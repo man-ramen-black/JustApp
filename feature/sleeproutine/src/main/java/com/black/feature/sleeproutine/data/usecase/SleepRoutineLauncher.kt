@@ -3,8 +3,10 @@ package com.black.feature.sleeproutine.data.usecase
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.net.toUri
 import com.black.core.util.Util
+import java.util.UUID
 
 /**
  * 수면 기록·YouTube 실행
@@ -28,12 +30,20 @@ class SleepRoutineLauncher(private val context: Context) {
         /**
          * [url]을 여는 인텐트 생성
          *
-         * [packageName]이 null이면 기본 앱(브라우저 등)으로 열림
+         * [packageName]이 null이면 기본 앱(브라우저 등)으로 열림.
+         *
+         * 대상 앱 태스크가 같은 인텐트(이전 수면 루틴이 연 같은 주소)로 만들어져 있으면 시스템이 태스크만 앞으로 가져오고 새 인텐트를 전달하지 않아, 백그라운드에서 보던 영상이 그대로 재생됨.
+         * 그래서 만들 때마다 고유 식별자를 붙여 태스크의 인텐트와 다르게 만들고, 식별자가 없는 Android 10 미만은 기존 태스크를 비우고 새로 엶
          */
         fun createYoutubeIntent(url: String, packageName: String?): Intent =
             Intent(Intent.ACTION_VIEW, url.trim().toUri()).apply {
                 if (packageName != null) {
                     setPackage(packageName)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    identifier = UUID.randomUUID().toString()
+                } else {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 }
             }
     }

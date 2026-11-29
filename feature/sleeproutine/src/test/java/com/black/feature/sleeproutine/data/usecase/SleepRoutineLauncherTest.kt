@@ -6,17 +6,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.black.test.BaseTest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** [SleepRoutineLauncher]의 Intent 생성과 수면 기록 실행 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -182,6 +185,43 @@ class SleepRoutineLauncherTest : BaseTest() {
         /** Then **/
         assertFalse(result)
         assertNull(shadowOf(application).nextStartedActivity)
+    }
+
+    /**
+     * 같은 주소로 만든 YouTube Intent가 매번 다른 인텐트인지 검증
+     *
+     * 이전 수면 루틴이 같은 주소로 만든 YouTube 태스크가 남아 있으면 같은 인텐트는 전달되지 않고 보던 영상이 재생되므로 서로 달라야 함.
+     *
+     * Given: 같은 URL·패키지
+     * When: createYoutubeIntent를 두 번 호출
+     * Then: 두 인텐트의 filterEquals가 false, 식별자가 있음
+     */
+    @Test
+    fun test_08_youtubeIntentDiffersEachTime() = runTest {
+        /** Given / When **/
+        val first = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
+        val second = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
+
+        /** Then **/
+        assertFalse(first.filterEquals(second))
+        assertNotNull(first.identifier)
+    }
+
+    /**
+     * Android 10 미만에서 YouTube Intent가 기존 태스크를 비우고 여는지 검증
+     *
+     * Given: Android 9(API 28)
+     * When: createYoutubeIntent 호출
+     * Then: FLAG_ACTIVITY_CLEAR_TASK 포함
+     */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.P])
+    fun test_09_youtubeIntentClearsTaskBelowQ() = runTest {
+        /** Given / When **/
+        val intent = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
+
+        /** Then **/
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
     }
 
     /** [intent]를 해석 가능한 Activity가 있는 것으로 등록 */
