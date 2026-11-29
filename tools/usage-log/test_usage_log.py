@@ -36,6 +36,17 @@ def local_ms(hour, minute, day=12):
     return int(local.timestamp() * 1000) - TIMEZONE_OFFSET_MINUTES * 60_000
 
 
+def local_value(hour, minute, day=12):
+    """2025-11-<day> hour:minute 현지 시각을 UTC epoch로 쓴 밀리초 (DB의 local_t 규약)"""
+    local = datetime.datetime(2025, 11, day, hour, minute, tzinfo=datetime.timezone.utc)
+    return int(local.timestamp() * 1000)
+
+
+def home_segment(state, start, end, start_mark, end_mark):
+    """home --json 구간 하나의 기대값"""
+    return {"state": state, "start": start, "end": end, "startMark": start_mark, "endMark": end_mark}
+
+
 def app_usage(record_id, package, app_name, start, end):
     return {"id": record_id, "type": "app_usage", "package": package, "appName": app_name,
             "start": start, "end": end, "t": start}
@@ -549,6 +560,71 @@ class QueryTest(UsageLogTestCase):
         ])
 
         self.assertEqual("집 도착 1번, 집 출발 0번", self.query("home", "2025-11-12").splitlines()[0])
+
+    def test_home_json_segments_with_states_and_marks(self):
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(8, 0)),
+            wifi("a-2", "wifi_disconnected", local_ms(9, 0)),
+            {"id": "a-3", "type": "gap", "start": local_ms(9, 10), "end": local_ms(9, 40),
+             "cause": "usage_events_expired", "t": local_ms(9, 10)},
+            wifi("a-4", "wifi_connected", local_ms(10, 0), ssid=None, home=None),
+            wifi("a-5", "wifi_disconnected", local_ms(11, 0), ssid=None, home=None),
+            {"id": "a-6", "type": "gap", "start": local_ms(12, 0), "end": local_ms(13, 0),
+             "cause": "collection_off", "t": local_ms(12, 0)},
+            dict(wifi("a-7", "wifi_connected", local_ms(14, 0)), inferred=True),
+        ])
+
+        output = json.loads(self.query("home", "2025-11-12", "--json"))
+
+        self.assertEqual({
+            "segments": [
+                home_segment("unknown", None, local_value(8, 0), None, "wifi"),
+                home_segment("home", local_value(8, 0), local_value(9, 0), "wifi", "wifi"),
+                home_segment("away", local_value(9, 0), local_value(10, 0), "wifi", "wifi"),
+                home_segment("unknown", local_value(10, 0), local_value(11, 0), "wifi", "wifi"),
+                home_segment("away", local_value(11, 0), local_value(12, 0), "wifi", None),
+                home_segment("unknown", local_value(12, 0), local_value(13, 0), None, None),
+                home_segment("away", local_value(13, 0), local_value(14, 0), None, "inferred"),
+                home_segment("home", local_value(14, 0), None, "inferred", None),
+            ],
+            "latest": local_value(14, 0),
+        }, output)
+
+    def test_home_json_selects_same_segments_as_text(self):
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(20, 0, day=11)),
+            wifi("a-2", "wifi_disconnected", local_ms(8, 0)),
+            wifi("a-3", "wifi_connected", local_ms(18, 0)),
+            wifi("a-4", "wifi_disconnected", local_ms(19, 0)),
+        ])
+
+        today = json.loads(self.query("home", "2025-11-12", "--json"))
+        next_day = json.loads(self.query("home", "2025-11-13", "--json"))
+        text = self.query("home", "2025-11-12").splitlines()
+
+        self.assertEqual([
+            home_segment("home", local_value(20, 0, day=11), local_value(8, 0), "wifi", "wifi"),
+            home_segment("away", local_value(8, 0), local_value(18, 0), "wifi", "wifi"),
+            home_segment("home", local_value(18, 0), local_value(19, 0), "wifi", "wifi"),
+            home_segment("away", local_value(19, 0), None, "wifi", None),
+        ], today["segments"])
+        self.assertEqual({"segments": [], "latest": local_value(19, 0)}, next_day)
+        self.assertEqual([
+            "집 도착 1번, 집 출발 2번",
+            "11-11 20:00~11-12 08:00 집 (12시간)",
+            "11-12 18:00~19:00 집 (1시간)",
+            "마지막 기록 11-12 19:00 기준 지금은 집 밖",
+        ], text)
+
+    def test_home_json_without_home_wifi(self):
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(8, 0), ssid="Office", home=False),
+            wifi("a-2", "wifi_disconnected", local_ms(9, 0), ssid="Office", home=False),
+        ])
+
+        output = json.loads(self.query("home", "2025-11-12", "--json"))
+
+        self.assertEqual({"segments": None, "latest": local_value(9, 0)}, output)
 
     def test_apps_totals_and_trend(self):
         self.ingest([

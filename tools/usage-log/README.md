@@ -321,6 +321,7 @@ py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
 | `notifications --new` | 지난 `--new` 뒤에 새로 쌓인 알림. 날짜와 함께 시각 순으로 출력합니다. |
 | `sms <날짜 또는 기간> [--who 이름이나 번호] [--search 검색어]` | 조건에 맞는 문자 전부를 시각 순으로. 한 줄에 시각, `받음`·`보냄`, 상대(`이름(번호)`), `[제목]`, 본문 전체, MMS 첨부가 있으면 `· 첨부 N`. `--who`는 이름이나 번호에 포함된 글자(번호는 숫자만 비교해 하이픈을 무시), `--search`는 제목·본문에 포함된 글자입니다. |
 | `home <날짜 또는 기간>` | 집에 있던 구간과 알 수 없는 구간 목록, 집 도착·출발 횟수, 마지막 기록 시각 기준 지금 집에 있는지. 추정 기록이 만든 시각에는 `(추정)`이 붙습니다. |
+| `home <날짜 또는 기간> --json` | 같은 기준으로 고른 집·밖·알 수 없음 구간을 스크립트가 읽는 JSON 한 줄로 출력합니다. 형식은 `{"segments": [{"state": "home"\|"away"\|"unknown", "start", "end", "startMark", "endMark"}], "latest": <마지막 기록 시각>}`이고, 시각은 현지 시각 밀리초, 열린 끝은 `null`, mark는 `"wifi"`·`"inferred"`·`null`입니다. 집 Wi-Fi 기록이 없으면 `segments`가 `null`입니다. |
 | `apps <기간> [--app 앱 이름]` | 기간 동안 앱별 사용 시간 합계와 날짜별 추이. |
 | `sql "<SELECT 문>"` | 읽기 전용 조회 결과. 위 명령으로 답할 수 없을 때만 씁니다. |
 

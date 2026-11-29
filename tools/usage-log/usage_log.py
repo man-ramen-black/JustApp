@@ -32,6 +32,11 @@
                                                 번호는 숫자만 비교해 하이픈을 무시
     home <날짜|날짜~날짜>                       집에 있던 구간과 집 여부를 알 수 없는 구간, 마지막 기록 시각.
                                                 추정 기록이 만든 경계 시각에는 "(추정)"
+    home <날짜|날짜~날짜> --json                같은 기준으로 고른 집·밖·알 수 없음 구간을 JSON 한 줄로 출력.
+                                                {"segments": [{"state": "home"|"away"|"unknown", "start", "end",
+                                                "startMark", "endMark"}], "latest": 마지막 기록 시각}.
+                                                시각은 현지 시각 밀리초, 열린 끝은 null, mark는 "wifi"·"inferred"·null,
+                                                집 Wi-Fi 기록이 없으면 segments가 null
     apps <날짜|날짜~날짜> [--app 이름]          앱별 사용 시간 합계와 날짜별 추이
     sql "<SELECT 문>"                           읽기 전용 조회 (SELECT 하나만, 최대 200행, 5초 넘으면 중단).
                                                 값 안의 줄바꿈은 ⏎, 탭은 공백으로 바꿔 열 구분(탭)을 지킴
@@ -99,6 +104,8 @@ HOME_KNOWN_GAP_CAUSES = ("usage_events_expired",)
 HOME = "집"
 AWAY = "밖"
 UNKNOWN = "알 수 없음"
+# home --json의 state 값 (봇·브리핑 스크립트가 읽으므로 바꾸지 않음)
+HOME_JSON_STATES = {HOME: "home", AWAY: "away", UNKNOWN: "unknown"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS records (
@@ -950,27 +957,16 @@ def describe_home_segment(segment, shown_start):
     return "%s~%s 알 수 없음 (%s)" % (start_text, end_text, segment["note"])
 
 
-def command_home(arguments):
-    window_start, window_end = parse_day_range(arguments.date)
-    connection = open_readonly_database()
-    segments = build_home_segments(connection)
-    if segments is None:
-        emit(["집 Wi-Fi 기록 없음"])
-        return
-    latest = latest_local_time(connection)
-    lines = []
-    arrivals = inferred_arrivals = leaves = inferred_leaves = 0
+def select_home_segments(segments, latest, window_start, window_end):
+    """조회 기간에 보여 줄 (구간, 표시 시작 시각) 목록
+
+    기간과 겹치거나 기간 안에서 시작한 구간이며, 텍스트 출력과 --json이 같은 선택을 씀.
+    표시 시작 시각은 첫 구간처럼 시작이 없으면 기간 시작. 끝이 열린 구간은 마지막 기록 시각까지로 겹침을 따지고,
+    길이가 없는 알 수 없음 구간(마지막 기록 뒤에서 시작해 끝이 열린 구간 등)은 뺌.
+    """
+    selected = []
     for segment in segments:
         start, end = segment["start"], segment["end"]
-        if segment["state"] == AWAY:
-            continue
-        # gap 경계(mark None)는 실제 도착·출발이 아니므로 세지 않음
-        if segment["state"] == HOME and segment["start_mark"] and window_start <= start < window_end:
-            arrivals += 1
-            inferred_arrivals += segment["start_mark"] == "inferred"
-        if segment["state"] == HOME and segment["end_mark"] and end is not None and window_start <= end < window_end:
-            leaves += 1
-            inferred_leaves += segment["end_mark"] == "inferred"
         shown_start = window_start if start is None else start
         resolved_end = max(latest, shown_start) if end is None else end
         if segment["state"] == UNKNOWN and resolved_end <= shown_start:
@@ -978,8 +974,49 @@ def command_home(arguments):
         starts_in_window = start is not None and window_start <= start < window_end
         if overlap(shown_start, resolved_end, window_start, window_end) <= 0 and not starts_in_window:
             continue
-        lines.append(describe_home_segment(segment, shown_start))
-    lines.insert(0, "집 도착 %s, 집 출발 %s" % (count_text(arrivals, inferred_arrivals), count_text(leaves, inferred_leaves)))
+        selected.append((segment, shown_start))
+    return selected
+
+
+def home_json_segment(segment):
+    """--json 출력의 구간 하나 (시각은 현지 시각 밀리초, 열린 끝은 None)"""
+    return {
+        "state": HOME_JSON_STATES[segment["state"]],
+        "start": segment["start"],
+        "end": segment["end"],
+        "startMark": segment["start_mark"],
+        "endMark": segment["end_mark"],
+    }
+
+
+def command_home(arguments):
+    window_start, window_end = parse_day_range(arguments.date)
+    connection = open_readonly_database()
+    segments = build_home_segments(connection)
+    latest = latest_local_time(connection)
+    if arguments.json:
+        selected = None if segments is None else select_home_segments(segments, latest, window_start, window_end)
+        output = {"segments": None if selected is None else [home_json_segment(segment) for segment, _ in selected],
+                  "latest": latest}
+        print(json.dumps(output, ensure_ascii=False))
+        return
+    if segments is None:
+        emit(["집 Wi-Fi 기록 없음"])
+        return
+    arrivals = inferred_arrivals = leaves = inferred_leaves = 0
+    for segment in segments:
+        start, end = segment["start"], segment["end"]
+        # gap 경계(mark None)는 실제 도착·출발이 아니므로 세지 않음
+        if segment["state"] == HOME and segment["start_mark"] and window_start <= start < window_end:
+            arrivals += 1
+            inferred_arrivals += segment["start_mark"] == "inferred"
+        if segment["state"] == HOME and segment["end_mark"] and end is not None and window_start <= end < window_end:
+            leaves += 1
+            inferred_leaves += segment["end_mark"] == "inferred"
+    lines = ["집 도착 %s, 집 출발 %s" % (count_text(arrivals, inferred_arrivals), count_text(leaves, inferred_leaves))]
+    for segment, shown_start in select_home_segments(segments, latest, window_start, window_end):
+        if segment["state"] != AWAY:
+            lines.append(describe_home_segment(segment, shown_start))
     now_text = {HOME: "집에 있음", AWAY: "집 밖", UNKNOWN: "집 여부를 알 수 없음"}[segments[-1]["state"]]
     lines.append("마지막 기록 %s 기준 지금은 %s" % (format_month_day_time(latest), now_text))
     emit(lines)
@@ -1092,6 +1129,7 @@ def build_parser():
 
     home = commands.add_parser("home", help="집에 있던 구간")
     home.add_argument("date", help="YYYY-MM-DD 또는 YYYY-MM-DD~YYYY-MM-DD")
+    home.add_argument("--json", action="store_true", help="집, 밖, 알 수 없음 구간과 마지막 기록 시각을 JSON 한 줄로")
     home.set_defaults(handler=command_home)
 
     apps = commands.add_parser("apps", help="앱별 사용 시간 합계와 날짜별 추이")
