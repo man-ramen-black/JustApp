@@ -58,6 +58,7 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
         private val KEY_SEND_SEQUENCE = longPreferencesKey("UsageLogSendSequence")
         private val KEY_LAST_SEND_RESULT = stringPreferencesKey("UsageLogLastSendResult")
         private val KEY_SMS_PROGRESS = stringPreferencesKey("UsageLogSmsProgress")
+        private val KEY_LISTENER_ALIVE_AT = longPreferencesKey("UsageLogListenerAliveAt")
     }
 
     override fun getDataStore(context: Context): DataStore<Preferences> = context.usageLogDataStore
@@ -254,6 +255,10 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
         }
         return JsonUtil.from<SmsProgress>(json, true, logInput = false)
     }
+
+    suspend fun getListenerAliveAt(): Long = get(KEY_LISTENER_ALIVE_AT, 0L)
+
+    suspend fun updateListenerAliveAt(time: Long): Result<Unit> = update(KEY_LISTENER_ALIVE_AT, time)
 
     /** 문자 수집 진행 상태 저장값이 있는지 여부(복원할 수 없는 값도 있음으로 봄) */
     suspend fun hasSmsProgress(): Boolean = get(KEY_SMS_PROGRESS, "").isNotEmpty()

@@ -1,5 +1,6 @@
 package com.black.app.service
 
+import android.content.ComponentName
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -14,15 +15,18 @@ import com.black.feature.usagelog.data.usecase.NotificationRecorder
 import com.black.feature.usagelog.data.usecase.WifiRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * JustApp의 유일한 알림 리스너(앱 공용 알림 리스너)
  *
  * 세 기능이 함께 쓰므로 기능 모듈에 두지 않고 앱에 하나로 둠.
- * - 기기 사용 기록: 알림 게시·제거를 [NotificationRecorder]에, Wi-Fi 연결·해제 감시([WifiConnectionMonitor])의 보고를 [WifiRecorder]에 넘김
+ * - 기기 사용 기록: 알림 게시·제거와 알림 접근 연결·해제를 [NotificationRecorder]에, Wi-Fi 연결·해제 감시([WifiConnectionMonitor])의 보고를 [WifiRecorder]에 넘김
  * - Todo 집 도착 알림: [WifiRecorder]가 알린 집 전환을 [homeTransitions]로 받은 순서대로 [TodoHomeArrivalUseCase]에 넘김
  * - 수면 루틴: 활성 미디어 세션 조회에 알림 접근이 허용된 리스너 컴포넌트로 씀(이 서비스가 따로 하는 일은 없음)
  *
@@ -70,35 +74,69 @@ class AppNotificationListenerService : NotificationListenerService() {
      */
     private val homeTransitions = SerialEventQueue<HomeTransition>()
 
+    /** [homeTransitions] 소비 코루틴, [onDestroy]에서 남은 전환 처리를 기다림 */
+    private var homeTransitionsJob: Job? = null
+
     override fun onCreate() {
         super.onCreate()
         notificationRecorder = NotificationRecorder(applicationContext, scope)
         // 단일 소비자라 앞 전환의 출발 시각 저장이 끝난 뒤 다음 도착을 판정함
-        scope.launch {
+        homeTransitionsJob = scope.launch {
             homeTransitions.consume(
                 onFailure = { Log.w("[AppNotificationListenerService] 집 전환 처리 실패: ${it::class.java.simpleName}") },
             ) { transition -> homeArrivalUseCase.onHomeTransition(transition) }
         }
     }
 
-    /** 알림 접근이 연결되면 Wi-Fi 감시도 시작 */
+    /**
+     * 알림 접근이 연결되면 끊겨 있던 구간을 기록하고 Wi-Fi 감시도 시작
+     *
+     * Wi-Fi 감시가 이 연결에 묶여 있어, 끊긴 동안의 Wi-Fi 변화는 다시 연결될 때 추정 기록으로만 남고 집 도착·출발 즉시 전송도 멈춤.
+     */
     override fun onListenerConnected() {
         super.onListenerConnected()
+        notificationRecorder.onListenerConnected()
         val monitor = wifiMonitor ?: WifiConnectionMonitor(applicationContext).also { wifiMonitor = it }
         val recorder = wifiRecorder ?: createWifiRecorder().also { wifiRecorder = it }
         monitor.start(recorder::openSession)
     }
 
+    /**
+     * 알림 접근이 끊기면 해제 시각을 남기고 다시 연결을 요청
+     *
+     * 제조사 정리 등으로 끊긴 연결은 시스템이 다시 붙여 주지 않을 수 있어 [requestRebind]로 요청함.
+     * 사용자가 알림 접근을 해제했으면 시스템이 요청을 거절하거나 예외를 던지며, 예외는 클래스 이름만 남김.
+     */
     override fun onListenerDisconnected() {
         wifiMonitor?.stop()
+        notificationRecorder.onListenerDisconnected()
+        try {
+            requestRebind(ComponentName(this, AppNotificationListenerService::class.java))
+        } catch (failure: Exception) {
+            Log.w("[AppNotificationListenerService] 다시 연결 요청 실패: ${failure::class.java.simpleName}")
+        }
         super.onListenerDisconnected()
     }
 
+    /**
+     * 대기열을 닫고, 이미 받은 알림·집 전환을 처리한 뒤 범위 취소
+     *
+     * 바로 취소하면 대기열에 남은 알림이 기록되지 않고 사라짐.
+     * 남은 처리가 [DRAIN_TIMEOUT] 안에 끝나지 않으면 그대로 취소하며, 프로세스가 먼저 끝나면 그 처리도 끝나지 않음.
+     */
     override fun onDestroy() {
         wifiMonitor?.stop()
+        notificationRecorder.onListenerDisconnected()
         notificationRecorder.close()
         homeTransitions.close()
-        scope.cancel()
+        val pendingTransitions = homeTransitionsJob
+        scope.launch {
+            withTimeoutOrNull(DRAIN_TIMEOUT) {
+                notificationRecorder.awaitProcessed()
+                pendingTransitions?.join()
+            }
+            scope.cancel()
+        }
         super.onDestroy()
     }
 
@@ -130,5 +168,9 @@ class AppNotificationListenerService : NotificationListenerService() {
      */
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         notificationRecorder.onRemoved(sbn, reason)
+    }
+
+    private companion object {
+        val DRAIN_TIMEOUT = 5.seconds
     }
 }

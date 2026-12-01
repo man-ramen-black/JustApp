@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.test.core.app.ApplicationProvider
+import com.black.feature.usagelog.model.GapCause
+import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.NotificationPostedRecord
 import com.black.feature.usagelog.model.NotificationRemovedRecord
 import com.black.feature.usagelog.model.RemovalReason
@@ -379,6 +382,29 @@ class NotificationRecordRulesTest : BaseTest() {
         /** Then **/
         assertEquals(listOf("홍길동: 회의", "김철수: 점심"), lines)
         assertEquals(emptyList<String>(), none)
+    }
+
+    /**
+     * 알림 접근이 다시 연결되면 마지막 확인 시각부터 연결 시각까지 알림·Wi-Fi 공백을 만드는지 검증
+     *
+     * Given: 마지막 확인 시각 1000, 확인 기록 없음(0), 연결 시각보다 늦은 확인 시각
+     * When: 연결 시각 5000으로 listenerGap 호출
+     * Then: GapRecord(1000, 5000, NOTIFICATION_LISTENER_STOPPED, [NOTIFICATION, WIFI]), 나머지는 null
+     */
+    @Test
+    fun test_17_listenerGapFromLastAlive() = runTest {
+        /** Given / When **/
+        val gap = NotificationRecordRules.listenerGap(aliveAt = 1_000L, now = 5_000L)
+        val neverAlive = NotificationRecordRules.listenerGap(aliveAt = 0L, now = 5_000L)
+        val notBefore = NotificationRecordRules.listenerGap(aliveAt = 6_000L, now = 5_000L)
+
+        /** Then **/
+        assertEquals(
+            GapRecord(1_000L, 5_000L, GapCause.NOTIFICATION_LISTENER_STOPPED, listOf(GapTarget.NOTIFICATION, GapTarget.WIFI)),
+            gap,
+        )
+        assertNull(neverAlive)
+        assertNull(notBefore)
     }
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

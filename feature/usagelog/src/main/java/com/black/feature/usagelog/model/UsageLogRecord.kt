@@ -124,6 +124,9 @@ enum class GapCause {
 
     /** 수집 진행 상태가 손상돼 마지막으로 읽은 곳을 잃은 기간 */
     @SerialName("progress_lost") PROGRESS_LOST,
+
+    /** 알림 접근 연결이 끊기거나 앱 프로세스가 죽어 알림과 Wi-Fi 변화를 받지 못한 기간 */
+    @SerialName("notification_listener_stopped") NOTIFICATION_LISTENER_STOPPED,
 }
 
 /** 공백 기록이 가리키는 기록 종류 */

@@ -269,6 +269,11 @@ fun UsageLogContent(
             onClick = onClickBatteryOptimization,
             modifier = Modifier.testTag(UsageLogTestTags.BATTERY_STATUS),
         )
+        Text(
+            text = stringResource(R.string.usage_log_permission_guide),
+            modifier = Modifier.padding(top = 8.dp),
+            style = AppTypography.ParagraphCaption,
+        )
 
         // 집 Wi-Fi 섹션
         SectionHeader(title = stringResource(R.string.usage_log_section_home_wifi))
@@ -607,6 +612,7 @@ private fun gapCauseResId(cause: GapCause): Int = when (cause) {
     GapCause.USAGE_EVENTS_EXPIRED -> R.string.usage_log_gap_usage_events_expired
     GapCause.UNSENT_DELETED -> R.string.usage_log_gap_unsent_deleted
     GapCause.PROGRESS_LOST -> R.string.usage_log_gap_progress_lost
+    GapCause.NOTIFICATION_LISTENER_STOPPED -> R.string.usage_log_gap_notification_listener_stopped
 }
 
 private const val RECORD_TIME_PATTERN = "MM-dd HH:mm"

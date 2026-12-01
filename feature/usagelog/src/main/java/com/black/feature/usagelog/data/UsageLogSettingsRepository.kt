@@ -113,6 +113,15 @@ class UsageLogSettingsRepository @Inject constructor(@ApplicationContext context
     suspend fun setSmsProgress(progress: SmsProgress): Result<Unit> = dataStore.updateSmsProgress(progress)
 
     /**
+     * 알림 접근 연결이 살아 있던 것으로 마지막에 확인한 시각
+     *
+     * 0이면 기록이 없음.
+     */
+    suspend fun getListenerAliveAt(): Long = dataStore.getListenerAliveAt()
+
+    suspend fun setListenerAliveAt(time: Long): Result<Unit> = dataStore.updateListenerAliveAt(time)
+
+    /**
      * 문자 수집 진행 상태 저장값이 있는지 여부
      *
      * [getSmsProgress]가 null인데 true면 저장값이 손상돼 복원하지 못한 것.

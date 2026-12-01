@@ -4,6 +4,9 @@ import android.app.Notification
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import com.black.core.util.Log
+import com.black.feature.usagelog.model.GapCause
+import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.NotificationPostedRecord
 import com.black.feature.usagelog.model.NotificationRemovedRecord
 import com.black.feature.usagelog.model.RemovalReason
@@ -110,6 +113,21 @@ object NotificationRecordRules {
     /** 메시지 문구, 긴 본문, 본문 순으로 비어 있지 않은 첫 값 */
     fun resolveText(messageText: CharSequence?, bigText: CharSequence?, text: CharSequence?): String? =
         listOf(messageText, bigText, text).firstOrNull { !it.isNullOrEmpty() }?.toString()
+
+    /**
+     * 알림 접근이 [now]에 다시 연결될 때 남길 연결 중단 공백
+     *
+     * [aliveAt]은 연결이 살아 있던 것으로 마지막에 확인한 시각이며, 0이면 확인한 적이 없어 null.
+     * 연결 해제 콜백 없이 프로세스가 죽은 경우도 마지막 확인 시각부터 비므로 해제 여부와 관계없이 그 시각부터 공백으로 봄.
+     * 마지막 확인 뒤 실제로 끊기기까지는 기록이 있을 수 있어 공백이 실제보다 앞에서 시작할 수 있음.
+     * 알림과, 같은 연결에 묶인 Wi-Fi 감시가 함께 멈추므로 두 종류를 가리킴.
+     */
+    fun listenerGap(aliveAt: Long, now: Long): GapRecord? {
+        if (aliveAt <= 0 || now <= aliveAt) {
+            return null
+        }
+        return GapRecord(aliveAt, now, GapCause.NOTIFICATION_LISTENER_STOPPED, listOf(GapTarget.NOTIFICATION, GapTarget.WIFI))
+    }
 
     /**
      * 이벤트를 저장할 기록으로 변환
