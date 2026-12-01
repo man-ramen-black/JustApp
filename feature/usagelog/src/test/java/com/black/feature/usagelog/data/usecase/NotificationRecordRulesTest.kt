@@ -20,7 +20,7 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [NotificationRecordRules]의 기록 대상 판정, 제거 이유 변환, 본문 선택, 메시지 스타일 읽기, 이벤트 처리 검증 */
+/** [NotificationRecordRules]의 기록 대상 판정, 제거 이유 변환, 본문 선택, 메시지 스타일·InboxStyle 읽기와 기록 변환, 이벤트 처리 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class NotificationRecordRulesTest : BaseTest() {
 
@@ -121,7 +121,7 @@ class NotificationRecordRulesTest : BaseTest() {
     }
 
     /**
-     * 본문이 마지막 메시지, 긴 본문, 본문 순으로 비어 있지 않은 첫 값이 되는지 검증
+     * 본문이 메시지 문구, 긴 본문, 본문 순으로 비어 있지 않은 첫 값이 되는지 검증
      *
      * Given: 세 값의 조합 네 가지
      * When: resolveText 호출
@@ -136,74 +136,81 @@ class NotificationRecordRulesTest : BaseTest() {
         assertNull(NotificationRecordRules.resolveText(null, "", null))
     }
 
-    private fun event(
-        removalReason: RemovalReason? = null,
+    private fun posted(
         snapshot: NotificationSnapshot = snapshot(),
-    ) = NotificationEvent(snapshot, "제목", "본문", "msg", null, removalReason, eventTime = 9_000L)
+        text: String? = "본문",
+        messages: List<NotificationMessage> = emptyList(),
+        lines: List<String> = emptyList(),
+    ) = NotificationEvent.Posted(snapshot, "제목", text, "msg", postedWhen = 1_000L, messages, lines, eventTime = 9_000L)
+
+    private fun removed(removalReason: RemovalReason) =
+        NotificationEvent.Removed(snapshot(), removalReason, eventTime = 9_000L)
+
+    private fun filter() = NotificationDuplicateFilter(startedAt = 0L)
 
     /**
      * 게시 이벤트가 알림 postTime의 게시 기록으로 변환되는지 검증
      *
-     * Given: 게시 이벤트, 중복 아님
-     * When: toRecord 호출
+     * Given: 게시 이벤트, 빈 중복 거르기
+     * When: toRecords 호출
      * Then: postTime, 앱 이름, 제목, 본문, 카테고리를 담은 NotificationPostedRecord
      */
     @Test
     fun test_07_postedEventToRecord() = runTest {
         /** Given / When **/
-        val record = NotificationRecordRules.toRecord(event(), "com.black.app", { "${it}앱" }, { _, _, _, _ -> false })
+        val records = NotificationRecordRules.toRecords(posted(), "com.black.app", { "${it}앱" }, filter())
 
         /** Then **/
-        assertEquals(NotificationPostedRecord("key", "com.other", "com.other앱", 1_000L, "제목", "본문", "msg"), record)
+        assertEquals(listOf(NotificationPostedRecord("key", "com.other", "com.other앱", 1_000L, "제목", "본문", "msg")), records)
     }
 
     /**
      * 제거 이벤트의 기록 시각이 콜백 시각인지 검증
      *
      * Given: eventTime 9000, postTime 1000인 CLICK 제거 이벤트
-     * When: toRecord 호출
-     * Then: time=9000인 NotificationRemovedRecord이고 중복 판정은 호출되지 않음
+     * When: toRecords 호출
+     * Then: time=9000인 NotificationRemovedRecord
      */
     @Test
     fun test_08_removedEventUsesEventTime() = runTest {
         /** Given / When **/
-        val record = NotificationRecordRules.toRecord(
-            event(RemovalReason.CLICK), "com.black.app", { it }, { _, _, _, _ -> error("제거는 중복 판정하지 않음") },
-        )
+        val records = NotificationRecordRules.toRecords(removed(RemovalReason.CLICK), "com.black.app", { it }, filter())
 
         /** Then **/
-        assertEquals(NotificationRemovedRecord("key", "com.other", 9_000L, RemovalReason.CLICK), record)
+        assertEquals(listOf(NotificationRemovedRecord("key", "com.other", 9_000L, RemovalReason.CLICK)), records)
     }
 
     /**
-     * 기록 대상이 아니거나 중복인 게시 이벤트는 null인지 검증
+     * 기록 대상이 아니거나 중복인 게시 이벤트는 빈 목록인지 검증
      *
-     * Given: 진행 중 알림, 중복으로 판정되는 알림
-     * When: toRecord 호출
-     * Then: 둘 다 null
+     * Given: 진행 중 알림, 같은 중복 거르기로 이미 기록한 알림
+     * When: toRecords 호출
+     * Then: 둘 다 빈 목록
      */
     @Test
     fun test_09_skippedOrDuplicateEventIsNull() = runTest {
         /** Given / When **/
-        val ongoing = NotificationRecordRules.toRecord(
-            event(snapshot = snapshot(isOngoing = true)), "com.black.app", { it }, { _, _, _, _ -> false },
+        val duplicateFilter = filter()
+        val ongoing = NotificationRecordRules.toRecords(
+            posted(snapshot = snapshot(isOngoing = true)), "com.black.app", { it }, duplicateFilter,
         )
-        val duplicate = NotificationRecordRules.toRecord(event(), "com.black.app", { it }, { _, _, _, _ -> true })
+        NotificationRecordRules.toRecords(posted(), "com.black.app", { it }, duplicateFilter)
+        val duplicate = NotificationRecordRules.toRecords(posted(), "com.black.app", { it }, duplicateFilter)
 
         /** Then **/
-        assertNull(ongoing)
-        assertNull(duplicate)
+        assertEquals(emptyList<UsageLogRecord>(), ongoing)
+        assertEquals(emptyList<UsageLogRecord>(), duplicate)
     }
 
     /**
-     * 메시지 스타일 알림에서 마지막 메시지의 문구와 시각을 읽는지 검증
+     * 메시지 스타일 알림에서 모든 메시지의 시각과 문구를 오래된 순으로 읽는지 검증
      *
      * Given: 메시지 두 개인 메시지 스타일 알림, 일반 알림
-     * When: lastMessageOf 호출
-     * Then: 마지막 메시지 문구와 시각 2000, 일반 알림은 null
+     * When: messagesOf 호출
+     * Then: 두 메시지(1000 첫 메시지, 2000 마지막 메시지), 일반 알림은 빈 목록
      */
     @Test
-    fun test_10_lastMessageOfMessagingStyle() = runTest {
+    fun test_10_messagesOfMessagingStyle() = runTest {
         /** Given **/
         val sender = Person.Builder().setName("보낸 사람").build()
         val messaging = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -216,24 +223,23 @@ class NotificationRecordRulesTest : BaseTest() {
         val plain = NotificationCompat.Builder(context, CHANNEL_ID).setContentText("본문").build()
 
         /** When **/
-        val lastMessage = NotificationRecordRules.lastMessageOf(messaging)
-        val none = NotificationRecordRules.lastMessageOf(plain)
+        val messages = NotificationRecordRules.messagesOf(messaging)
+        val none = NotificationRecordRules.messagesOf(plain)
 
         /** Then **/
-        assertEquals("마지막 메시지", lastMessage?.text?.toString())
-        assertEquals(2_000L, lastMessage?.timestamp)
-        assertNull(none)
+        assertEquals(listOf(NotificationMessage(1_000L, "첫 메시지"), NotificationMessage(2_000L, "마지막 메시지")), messages)
+        assertEquals(emptyList<NotificationMessage>(), none)
     }
 
     /**
-     * 메시지 스타일 읽기가 예외를 던지면 null로 진행하는지 검증
+     * 메시지 스타일 읽기가 예외를 던지면 빈 목록으로 진행하는지 검증
      *
      * Given: 메시지 스타일 추출이 예외를 던지도록 모킹
-     * When: lastMessageOf 호출
-     * Then: 예외 없이 null
+     * When: messagesOf 호출
+     * Then: 예외 없이 빈 목록
      */
     @Test
-    fun test_11_lastMessageOfFailureIsNull() = runTest {
+    fun test_11_messagesOfFailureIsEmpty() = runTest {
         /** Given **/
         mockkStatic(NotificationCompat.MessagingStyle::class)
         every { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(any()) } throws
@@ -241,10 +247,10 @@ class NotificationRecordRulesTest : BaseTest() {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID).setContentText("본문").build()
 
         /** When **/
-        val lastMessage = NotificationRecordRules.lastMessageOf(notification)
+        val messages = NotificationRecordRules.messagesOf(notification)
 
         /** Then **/
-        assertNull(lastMessage)
+        assertEquals(emptyList<NotificationMessage>(), messages)
     }
 
     /**
@@ -257,17 +263,17 @@ class NotificationRecordRulesTest : BaseTest() {
     @Test
     fun test_12_processReadsCollectionEnabledPerEvent() = runTest {
         /** Given **/
-        val filter = NotificationDuplicateFilter()
+        val filter = filter()
         val saved = mutableListOf<UsageLogRecord>()
         var enabled = true
-        process(event(), filter, { enabled }) { saved += it }
+        process(posted(), filter, { enabled }) { saved += it }
         enabled = false
 
         /** When **/
-        process(event(RemovalReason.DISMISS), filter, { enabled }) { saved += it }
-        process(event().copy(text = "꺼진 동안 본문"), filter, { enabled }) { saved += it }
+        process(removed(RemovalReason.DISMISS), filter, { enabled }) { saved += it }
+        process(posted(text = "꺼진 동안 본문"), filter, { enabled }) { saved += it }
         enabled = true
-        process(event(), filter, { enabled }) { saved += it }
+        process(posted(), filter, { enabled }) { saved += it }
 
         /** Then **/
         assertEquals(listOf(postedRecord, postedRecord), saved)
@@ -283,24 +289,96 @@ class NotificationRecordRulesTest : BaseTest() {
     @Test
     fun test_13_failedSaveForgetsContent() = runTest {
         /** Given **/
-        val filter = NotificationDuplicateFilter()
+        val filter = filter()
         val saved = mutableListOf<UsageLogRecord>()
         var saveCount = 0
-        val save: (UsageLogRecord) -> Unit = { record ->
+        val save: (List<UsageLogRecord>) -> Unit = { records ->
             saveCount++
             if (saveCount == 1) {
                 throw IllegalStateException("저장 실패")
             }
-            saved += record
+            saved += records
         }
 
         /** When **/
-        val failure = runCatching { process(event(), filter, save = save) }.exceptionOrNull()
-        process(event(), filter, save = save)
+        val failure = runCatching { process(posted(), filter, save = save) }.exceptionOrNull()
+        process(posted(), filter, save = save)
 
         /** Then **/
         assertTrue(failure is IllegalStateException)
         assertEquals(listOf(postedRecord), saved)
+    }
+
+    /**
+     * 메시지 스타일 게시가 아직 기록하지 않은 메시지마다 기록을 만들고, 문구 없는 메시지는 알림 본문을 쓰는지 검증
+     *
+     * Given: 메시지 m1을 기록한 중복 거르기
+     * When: m1, 문구 m2, 문구 없는 m3을 담은 게시를 toRecords
+     * Then: m2 문구 기록과 알림 본문 "사진" 기록 두 건
+     */
+    @Test
+    fun test_14_messagingStyleRecordsEveryNewMessage() = runTest {
+        /** Given **/
+        val duplicateFilter = filter()
+        val first = NotificationMessage(1_000L, "첫째")
+        NotificationRecordRules.toRecords(posted(messages = listOf(first)), "com.black.app", { "${it}앱" }, duplicateFilter)
+        val event = posted(text = "사진", messages = listOf(first, NotificationMessage(2_000L, "둘째"), NotificationMessage(3_000L, null)))
+
+        /** When **/
+        val records = NotificationRecordRules.toRecords(event, "com.black.app", { "${it}앱" }, duplicateFilter)
+
+        /** Then **/
+        assertEquals(
+            listOf(
+                NotificationPostedRecord("key", "com.other", "com.other앱", 1_000L, "제목", "둘째", "msg"),
+                NotificationPostedRecord("key", "com.other", "com.other앱", 1_000L, "제목", "사진", "msg"),
+            ),
+            records,
+        )
+    }
+
+    /**
+     * InboxStyle 게시가 새 줄만 줄바꿈으로 이어 기록 하나를 만드는지 검증
+     *
+     * Given: 줄 A를 기록한 중복 거르기
+     * When: 줄 A·B·C를 담은 게시를 toRecords
+     * Then: 본문이 "B\nC"인 기록 한 건
+     */
+    @Test
+    fun test_15_inboxStyleRecordsNewLines() = runTest {
+        /** Given **/
+        val duplicateFilter = filter()
+        NotificationRecordRules.toRecords(posted(lines = listOf("A")), "com.black.app", { "${it}앱" }, duplicateFilter)
+
+        /** When **/
+        val records = NotificationRecordRules.toRecords(posted(lines = listOf("A", "B", "C")), "com.black.app", { "${it}앱" }, duplicateFilter)
+
+        /** Then **/
+        assertEquals(listOf(NotificationPostedRecord("key", "com.other", "com.other앱", 1_000L, "제목", "B\nC", "msg")), records)
+    }
+
+    /**
+     * InboxStyle 알림의 비어 있지 않은 줄을 읽는지 검증
+     *
+     * Given: 줄 두 개인 InboxStyle 알림, 일반 알림
+     * When: linesOf 호출
+     * Then: 두 줄, 일반 알림은 빈 목록
+     */
+    @Test
+    fun test_16_linesOfInboxStyle() = runTest {
+        /** Given **/
+        val inbox = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setStyle(NotificationCompat.InboxStyle().addLine("홍길동: 회의").addLine("김철수: 점심"))
+            .build()
+        val plain = NotificationCompat.Builder(context, CHANNEL_ID).setContentText("본문").build()
+
+        /** When **/
+        val lines = NotificationRecordRules.linesOf(inbox.extras)
+        val none = NotificationRecordRules.linesOf(plain.extras)
+
+        /** Then **/
+        assertEquals(listOf("홍길동: 회의", "김철수: 점심"), lines)
+        assertEquals(emptyList<String>(), none)
     }
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
@@ -312,7 +390,7 @@ class NotificationRecordRulesTest : BaseTest() {
         event: NotificationEvent,
         filter: NotificationDuplicateFilter,
         enabled: () -> Boolean = { true },
-        save: (UsageLogRecord) -> Unit,
+        save: (List<UsageLogRecord>) -> Unit,
     ) = NotificationRecordRules.process(event, "com.black.app", { "${it}앱" }, filter, { enabled() }, { save(it) })
 
     private companion object {

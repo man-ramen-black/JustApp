@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
  *
  * @param ownPackageName 기록에서 뺄 이 앱의 패키지 이름
  * @param appNameOf 게시 기록에 남길 앱 이름 조회
+ * @param clock 지금 시각(epoch ms)
  */
 class NotificationRecorder(
     private val ownPackageName: String,
@@ -28,6 +29,7 @@ class NotificationRecorder(
     private val repository: UsageLogRepository,
     private val appNameOf: (String) -> String,
     scope: CoroutineScope,
+    private val clock: () -> Long,
 ) {
 
     /**
@@ -41,9 +43,10 @@ class NotificationRecorder(
         repository = UsageLogRepository(context.applicationContext),
         appNameOf = InstalledAppResolver(context.applicationContext)::cachedLabel,
         scope = scope,
+        clock = System::currentTimeMillis,
     )
 
-    private val duplicateFilter = NotificationDuplicateFilter()
+    private val duplicateFilter = NotificationDuplicateFilter(startedAt = clock())
 
     /** 콜백 도착 순서대로 하나씩 처리하기 위한 알림 이벤트 대기열 */
     private val events = SerialEventQueue<NotificationEvent>()
@@ -63,7 +66,7 @@ class NotificationRecorder(
                     duplicateFilter = duplicateFilter,
                     // 끈 직후 도착한 알림도 끈 상태로 판정하도록 이벤트마다 읽음
                     isCollectionEnabled = { settings.isCollectionEnabled() },
-                    save = { repository.add(listOf(it)) },
+                    save = { repository.add(it) },
                 )
             }
         }
@@ -104,7 +107,7 @@ class NotificationRecorder(
      * 시스템 객체는 넘기지 않음.
      */
     private fun enqueue(sbn: StatusBarNotification, removalReason: RemovalReason?) {
-        val eventTime = System.currentTimeMillis()
+        val eventTime = clock()
         try {
             val notification = sbn.notification
             val snapshot = NotificationSnapshot(
@@ -116,21 +119,21 @@ class NotificationRecorder(
             )
             // 제거 기록에는 제목·본문·카테고리가 쓰이지 않아 읽지 않음
             val event = if (removalReason != null) {
-                NotificationEvent(snapshot, null, null, null, null, removalReason, eventTime)
+                NotificationEvent.Removed(snapshot = snapshot, removalReason = removalReason, eventTime = eventTime)
             } else {
                 val extras = notification.extras
-                val lastMessage = NotificationRecordRules.lastMessageOf(notification)
-                NotificationEvent(
+                NotificationEvent.Posted(
                     snapshot = snapshot,
                     title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
                     text = NotificationRecordRules.resolveText(
-                        lastMessage?.text,
+                        null,
                         extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
                         extras.getCharSequence(Notification.EXTRA_TEXT),
                     ),
                     category = notification.category,
-                    lastMessageTime = lastMessage?.timestamp,
-                    removalReason = null,
+                    postedWhen = notification.`when`,
+                    messages = NotificationRecordRules.messagesOf(notification),
+                    lines = NotificationRecordRules.linesOf(extras),
                     eventTime = eventTime,
                 )
             }

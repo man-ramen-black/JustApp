@@ -7,6 +7,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import androidx.test.core.app.ApplicationProvider
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
@@ -75,7 +76,11 @@ class NotificationRecorderTest : BaseTest() {
         repository = repository,
         appNameOf = { packageName -> if (packageName == OTHER_PACKAGE) OTHER_APP_NAME else packageName },
         scope = recorderScope,
+        clock = { now },
     )
+
+    /** 기록기의 지금 시각 */
+    private var now = 0L
 
     /** 다른 앱이 시각 [postTime]에 게시한 제목·본문·메시지 카테고리 알림 */
     private fun statusBarNotification(postTime: Long = 1000L): StatusBarNotification {
@@ -84,6 +89,11 @@ class NotificationRecorderTest : BaseTest() {
             .setContentText("본문")
             .setCategory(Notification.CATEGORY_MESSAGE)
             .build()
+        return statusBarNotification(notification, postTime)
+    }
+
+    /** 다른 앱이 시각 [postTime]에 게시한 [notification] */
+    private fun statusBarNotification(notification: Notification, postTime: Long): StatusBarNotification {
         return StatusBarNotification(
             OTHER_PACKAGE,
             OTHER_PACKAGE,
@@ -224,5 +234,33 @@ class NotificationRecorderTest : BaseTest() {
         private const val OTHER_APP_NAME = "채팅"
         private const val OTHER_UID = 10_001
         private const val CHANNEL_ID = "chat"
+    }
+
+    /**
+     * 메시지 스타일 알림이 밀린 메시지를 한 번에 담아 다시 게시돼도 기록하지 않은 메시지를 모두 저장하는지 검증
+     *
+     * Given: 수집 켜짐, 메시지 하나(1000)인 대화 알림을 이미 기록
+     * When: 메시지 세 개(1000, 2000, 3000)를 담아 같은 key로 다시 게시
+     * Then: 첫 게시의 메시지 하나와 다시 게시의 새 메시지 둘, 모두 세 건 저장
+     */
+    @Test
+    fun test_05_messagingStyleRepostSavesEveryNewMessage() = runTest {
+        /** Given **/
+        val recorder = createRecorder()
+        val sender = Person.Builder().setName("보낸 사람").build()
+        fun conversation(vararg texts: Pair<String, Long>): Notification {
+            val style = NotificationCompat.MessagingStyle(Person.Builder().setName("나").build())
+            texts.forEach { (text, time) -> style.addMessage(text, time, sender) }
+            return NotificationCompat.Builder(context, CHANNEL_ID).setStyle(style).build()
+        }
+        recorder.onPosted(statusBarNotification(conversation("첫째" to 1_000L), postTime = 1_000L))
+        advanceUntilIdle()
+
+        /** When **/
+        recorder.onPosted(statusBarNotification(conversation("첫째" to 1_000L, "둘째" to 2_000L, "셋째" to 3_000L), postTime = 3_000L))
+        advanceUntilIdle()
+
+        /** Then **/
+        assertEquals(listOf("첫째", "둘째", "셋째"), saved.map { (it as NotificationPostedRecord).text })
     }
 }
