@@ -24,6 +24,12 @@ class SleepRoutineRunnerTest : BaseTest() {
         private const val VOLUME_LEVEL = 6
         private const val END_TIME_MILLIS = 3_600_000L
 
+        /** 가짜 YouTube가 연 지정 영상의 식별 값 */
+        private const val OPENED_MEDIA_KEY = "sleep"
+
+        /** 수면 루틴 전부터 보던 이전 영상의 식별 값 */
+        private const val PREVIOUS_MEDIA_KEY = "previous"
+
         /**
          * 앱 실행 단계 중 화면 끄기 전까지의 기기 동작 순서
          *
@@ -40,7 +46,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         )
 
         /** 앱 실행 단계가 모두 성공했을 때의 기기 동작 순서, 백그라운드 전환 뒤 화면 끄기 */
-        private val SCREEN_OFF_LAUNCH_CALL_NAMES = LAUNCH_CALL_NAMES + "lockScreen"
+        private val SCREEN_OFF_LAUNCH_CALL_NAMES = LAUNCH_CALL_NAMES + "requestScreenOff"
 
         /** 마무리 단계의 기기 동작 순서 */
         private val FINISH_CALL_NAMES = listOf("pauseYoutube", "disableDoNotDisturb")
@@ -57,29 +63,36 @@ class SleepRoutineRunnerTest : BaseTest() {
      * YouTube 상태는 마지막 명령으로 결정.
      * openYoutube 뒤 [playingDelayMillis]가 지나면 PLAYING, pauseYoutube 뒤 [pausedDelayMillis]가 지나면 PAUSED(그 전에는 일시정지 전 상태), playYoutube 뒤 PLAYING이고 처음 [ignorePlayCount]번의 playYoutube는 상태를 바꾸지 않음.
      * [pausedAfterOpen]이면 openYoutube 뒤에도 일시정지 상태로 남아 자동 재생하지 않고 playYoutube 뒤에야 PLAYING.
-     * lockScreen은 [screenLockable]을 반환하고 [lockScreenFailure]가 있으면 던짐.
+     * 열기 전에는 이전 영상 [previousMediaKey]·[previousPlaybackState]이고, openYoutube 뒤 [mediaLoadDelayMillis]가 지나야 [openedMediaKey]로 바뀌며 그 전 상태 조회는 이전 영상 상태.
+     * requestScreenOff는 [screenOffRequestable]을 반환하고 [screenOffFailure]가 있으면 던짐.
+     * openYoutube는 [youtubeOpenResult]를 반환하고 YOUTUBE_APP이 아니면 상태를 바꾸지 않음.
      * 상태 조회는 순서 단언을 흐리지 않도록 [calls] 대신 [playbackStateQueryCount]로 집계
      */
     private class FakeSleepRoutineActions(
         private val clock: () -> Long,
         private val doNotDisturbAllowed: Boolean = true,
         private val sleepTrackingFailure: Exception? = null,
-        private val youtubeOpenable: Boolean = true,
+        private val youtubeOpenResult: YoutubeOpenResult = YoutubeOpenResult.YOUTUBE_APP,
         private val youtubeObservable: Boolean = true,
         private val playingDelayMillis: Long = 4_000L,
         private val pausedDelayMillis: Long = 0L,
         ignorePlayCount: Int = 0,
         private val pauseFailure: Exception? = null,
         private val pausedAfterOpen: Boolean = false,
-        private val screenLockable: Boolean = true,
-        private val lockScreenFailure: Exception? = null,
+        private val screenOffRequestable: Boolean = true,
+        private val screenOffFailure: Exception? = null,
+        private val previousMediaKey: String? = null,
+        private val previousPlaybackState: MediaPlaybackState = MediaPlaybackState.OTHER,
+        private val openedMediaKey: String = OPENED_MEDIA_KEY,
+        private val mediaLoadDelayMillis: Long = 0L,
     ) : SleepRoutineActions {
         val calls = mutableListOf<String>()
         var playbackStateQueryCount = 0
             private set
 
         private var remainingIgnoredPlayCount = ignorePlayCount
-        private var playbackState: () -> MediaPlaybackState = { MediaPlaybackState.OTHER }
+        private var playbackState: () -> MediaPlaybackState = { previousPlaybackState }
+        private var mediaKey: () -> String? = { previousMediaKey }
 
         /** [name] 동작을 호출한 가상 시각 목록 */
         fun callTimes(name: String): List<Long> = calls
@@ -114,21 +127,26 @@ class SleepRoutineRunnerTest : BaseTest() {
             record("applyMediaVolume($level)")
         }
 
-        override fun openYoutube(url: String): Boolean {
+        override fun openYoutube(url: String): YoutubeOpenResult {
             record("openYoutube($url)")
-            if (!youtubeOpenable) {
-                return false
-            }
-            if (pausedAfterOpen) {
-                playbackState = { MediaPlaybackState.PAUSED }
-                return true
+            if (youtubeOpenResult != YoutubeOpenResult.YOUTUBE_APP) {
+                return youtubeOpenResult
             }
             val openedAt = clock()
-            // 빼기로 비교해 playingDelayMillis가 Long.MAX_VALUE여도 넘치지 않음
+            val stateBeforeOpen = playbackState
+            val mediaKeyBeforeOpen = mediaKey
+            // 빼기로 비교해 지연이 Long.MAX_VALUE여도 넘치지 않음
+            val loaded = { clock() - openedAt >= mediaLoadDelayMillis }
+            mediaKey = { if (loaded()) openedMediaKey else mediaKeyBeforeOpen() }
             playbackState = {
-                if (clock() - openedAt >= playingDelayMillis) MediaPlaybackState.PLAYING else MediaPlaybackState.OTHER
+                when {
+                    !loaded() -> stateBeforeOpen()
+                    pausedAfterOpen -> MediaPlaybackState.PAUSED
+                    clock() - openedAt >= playingDelayMillis -> MediaPlaybackState.PLAYING
+                    else -> MediaPlaybackState.OTHER
+                }
             }
-            return true
+            return YoutubeOpenResult.YOUTUBE_APP
         }
 
         override fun goHome() {
@@ -141,6 +159,8 @@ class SleepRoutineRunnerTest : BaseTest() {
             playbackStateQueryCount++
             return playbackState()
         }
+
+        override fun youtubeMediaKey(): String? = mediaKey()
 
         override fun playYoutube() {
             record("playYoutube")
@@ -161,10 +181,10 @@ class SleepRoutineRunnerTest : BaseTest() {
             }
         }
 
-        override fun lockScreen(): Boolean {
-            record("lockScreen")
-            lockScreenFailure?.let { throw it }
-            return screenLockable
+        override fun requestScreenOff(): Boolean {
+            record("requestScreenOff")
+            screenOffFailure?.let { throw it }
+            return screenOffRequestable
         }
     }
 
@@ -226,11 +246,11 @@ class SleepRoutineRunnerTest : BaseTest() {
                 "pauseYoutube@$pauseTime",
                 "goHome@$homeTime",
                 "playYoutube@${homeTime + 1_000}",
-                "lockScreen@${homeTime + 1_000}",
+                "requestScreenOff@${homeTime + 1_000}",
             ),
             actions.calls,
         )
-        // 로딩 대기가 끝난 5000이 아니라 PLAYING에 도달한 7000 이후, 제한 시간까지 기다리지 않고 상태 확인 한 간격 안에 일시정지
+        // PLAYING에 도달한 7000 이후, 제한 시간까지 기다리지 않고 상태 확인 한 간격 안에 일시정지
         assertTrue("pauseYoutube@$pauseTime", pauseTime in 7_000L..7_000L + SleepRoutineRunner.STATE_POLL_INTERVAL.inWholeMilliseconds)
         // 일시정지가 곧바로 반영되면 제한 시간까지 기다리지 않고 같은 시각에 홈
         assertEquals(pauseTime, homeTime)
@@ -307,16 +327,16 @@ class SleepRoutineRunnerTest : BaseTest() {
     }
 
     /**
-     * YouTube를 열지 못하면 백그라운드 전환을 건너뛰고 종료 시각에 마무리하는지 검증
+     * YouTube를 열지 못하면 백그라운드 전환과 마무리 일시정지를 건너뛰고 종료 시각에 방해 금지를 끄는지 검증
      *
-     * Given: openYoutube가 false
+     * Given: openYoutube가 NOT_OPENED
      * When: 시작해 끝까지 진행
-     * Then: onFailure(YOUTUBE), 실행 단계의 일시정지·홈·재생·화면 끄기 없음, 마무리 일시정지만 종료 시각에 1회
+     * Then: onFailure(YOUTUBE), 일시정지·홈·재생·화면 끄기 없음, 종료 시각에 disableDoNotDisturb만 실행
      */
     @Test
     fun test_05_youtubeOpenFailureSkipsBackgroundSwitch() = runTest {
         /** Given **/
-        val actions = FakeSleepRoutineActions(::virtualTimeMillis, youtubeOpenable = false)
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, youtubeOpenResult = YoutubeOpenResult.NOT_OPENED)
         val runner = createRunner(actions)
 
         /** When **/
@@ -326,10 +346,10 @@ class SleepRoutineRunnerTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(SleepRoutineFailure.YOUTUBE), failures)
         assertEquals(
-            listOf("enableDoNotDisturb", "startSleepTracking", "applyMediaVolume", "openYoutube", "pauseYoutube", "disableDoNotDisturb"),
+            listOf("enableDoNotDisturb", "startSleepTracking", "applyMediaVolume", "openYoutube", "disableDoNotDisturb"),
             actions.callNames(),
         )
-        assertEquals(listOf(END_TIME_MILLIS), actions.callTimes("pauseYoutube"))
+        assertEquals(listOf(END_TIME_MILLIS), actions.callTimes("disableDoNotDisturb"))
     }
 
     /**
@@ -359,7 +379,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         assertEquals(pauseTime + 1_000, homeTime)
         assertEquals(homeTime + 1_000, playTime)
         assertEquals(SCREEN_OFF_LAUNCH_CALL_NAMES, actions.callNames())
-        assertEquals(listOf(playTime), actions.callTimes("lockScreen"))
+        assertEquals(listOf(playTime), actions.callTimes("requestScreenOff"))
     }
 
     /**
@@ -367,7 +387,7 @@ class SleepRoutineRunnerTest : BaseTest() {
      *
      * Given: 열어도 재생 중이 되지 않는 YouTube(광고·느린 로딩)
      * When: 시작 후 종료 시각 직전까지 진행
-     * Then: 일시정지가 열기 3000 + 로딩 대기 2000 + 제한 시간 20000 = 25000에 실행되고 홈(25000)·재생(26000)·화면 끄기까지 진행
+     * Then: 일시정지가 열기 3000 + 제한 시간 20000 = 23000에 실행되고 홈(23000)·재생(24000)·화면 끄기까지 진행
      */
     @Test
     fun test_07_playingTimeoutStillContinues() = runTest {
@@ -381,22 +401,22 @@ class SleepRoutineRunnerTest : BaseTest() {
 
         /** Then **/
         assertEquals(SCREEN_OFF_LAUNCH_CALL_NAMES, actions.callNames())
-        assertEquals(listOf(25_000L), actions.callTimes("pauseYoutube"))
-        assertEquals(listOf(25_000L), actions.callTimes("goHome"))
-        assertEquals(listOf(26_000L), actions.callTimes("playYoutube"))
+        assertEquals(listOf(23_000L), actions.callTimes("pauseYoutube"))
+        assertEquals(listOf(23_000L), actions.callTimes("goHome"))
+        assertEquals(listOf(24_000L), actions.callTimes("playYoutube"))
     }
 
     /**
      * 홈 화면 이동 뒤 재생 명령이 무시되면 제한 시간 뒤 한 번 더 재생하는지 검증
      *
-     * Given: playYoutube를 두 번 모두 무시하는 YouTube
+     * Given: 첫 playYoutube를 무시하는 YouTube
      * When: 시작 후 종료 시각 직전까지 진행
-     * Then: playYoutube는 홈 + 1000인 8000과 재생 확인 제한 시간 3000이 지난 11000에 2회만 실행, 두 번째 재생 직후 화면 끄기
+     * Then: playYoutube는 홈 + 1000인 8000과 재생 확인 제한 시간 3000이 지난 11000에 2회만 실행, 두 번째 재생 직후 화면 끄기, 실패 없음
      */
     @Test
     fun test_08_ignoredResumeRetriesPlayOnce() = runTest {
         /** Given **/
-        val actions = FakeSleepRoutineActions(::virtualTimeMillis, ignorePlayCount = 2)
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, ignorePlayCount = 1)
         val runner = createRunner(actions)
 
         /** When **/
@@ -404,9 +424,10 @@ class SleepRoutineRunnerTest : BaseTest() {
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
-        assertEquals(LAUNCH_CALL_NAMES + "playYoutube" + "lockScreen", actions.callNames())
+        assertEquals(LAUNCH_CALL_NAMES + "playYoutube" + "requestScreenOff", actions.callNames())
         assertEquals(listOf(8_000L, 11_000L), actions.callTimes("playYoutube"))
-        assertEquals(listOf(11_000L), actions.callTimes("lockScreen"))
+        assertEquals(listOf(11_000L), actions.callTimes("requestScreenOff"))
+        assertEquals(emptyList<SleepRoutineFailure>(), failures)
     }
 
     /**
@@ -616,7 +637,7 @@ class SleepRoutineRunnerTest : BaseTest() {
      *
      * Given: 방해 금지·수면 기록·YouTube 열기가 모두 실패하고, onFailure는 기록 후 예외를 던짐
      * When: 시작해 끝까지 진행
-     * Then: 세 실패 모두 알림, 볼륨·YouTube 열기 시도 뒤 종료 시각에 pauseYoutube → disableDoNotDisturb 실행 후 종료
+     * Then: 세 실패 모두 알림, 볼륨·YouTube 열기 시도 뒤 종료 시각에 disableDoNotDisturb 실행 후 종료
      */
     @Test
     fun test_17_failureCallbackExceptionDoesNotStopRoutine() = runTest {
@@ -625,7 +646,7 @@ class SleepRoutineRunnerTest : BaseTest() {
             ::virtualTimeMillis,
             doNotDisturbAllowed = false,
             sleepTrackingFailure = ActivityNotFoundException("Sleep as Android not installed"),
-            youtubeOpenable = false,
+            youtubeOpenResult = YoutubeOpenResult.NOT_OPENED,
         )
         val runner = createRunner(
             actions,
@@ -645,24 +666,29 @@ class SleepRoutineRunnerTest : BaseTest() {
             failures,
         )
         assertEquals(
-            listOf("enableDoNotDisturb", "startSleepTracking", "applyMediaVolume", "openYoutube", "pauseYoutube", "disableDoNotDisturb"),
+            listOf("enableDoNotDisturb", "startSleepTracking", "applyMediaVolume", "openYoutube", "disableDoNotDisturb"),
             actions.callNames(),
         )
-        assertEquals(listOf("pauseYoutube@$END_TIME_MILLIS", "disableDoNotDisturb@$END_TIME_MILLIS"), actions.calls.takeLast(2))
+        assertEquals(listOf("disableDoNotDisturb@$END_TIME_MILLIS"), actions.calls.takeLast(1))
         assertTrue(job.isCompleted)
     }
 
     /**
-     * 같은 영상이 일시정지로 남아 있으면 로딩 대기 직후 재생 명령을 보내 제한 시간까지 기다리지 않는지 검증
+     * 같은 영상이 일시정지로 남아 있으면 영상 변경 대기 직후 재생 명령을 보내 재생 시작 제한 시간까지 기다리지 않는지 검증
      *
-     * Given: 열어도 자동 재생하지 않고 PAUSED로 남는 YouTube
+     * Given: 지정 영상이 일시정지로 남아 있고, 열어도 자동 재생하지 않고 PAUSED로 남는 YouTube
      * When: 시작 후 종료 시각 직전까지 진행
-     * Then: 로딩 대기 직후 5000에 playYoutube, PLAYING이 되자마자 같은 시각에 일시정지 → 홈, 1초 뒤 6000에 재생 → 화면 끄기
+     * Then: 영상 식별 값이 바뀌지 않아 영상 변경 제한 시간이 지난 직후 playYoutube, PLAYING이 되자마자 같은 시각에 일시정지 → 홈, 1초 뒤 재생 → 화면 끄기
      */
     @Test
-    fun test_18_pausedSameVideoGetsPlayCommandAfterLoadingDelay() = runTest {
+    fun test_18_pausedSameVideoGetsPlayCommandAfterMediaChangeTimeout() = runTest {
         /** Given **/
-        val actions = FakeSleepRoutineActions(::virtualTimeMillis, pausedAfterOpen = true)
+        val actions = FakeSleepRoutineActions(
+            ::virtualTimeMillis,
+            pausedAfterOpen = true,
+            previousMediaKey = OPENED_MEDIA_KEY,
+            previousPlaybackState = MediaPlaybackState.PAUSED,
+        )
         val runner = createRunner(actions)
 
         /** When **/
@@ -671,7 +697,7 @@ class SleepRoutineRunnerTest : BaseTest() {
 
         /** Then **/
         val openTime = actions.callTimes("openYoutube").single()
-        val loadedTime = openTime + SleepRoutineRunner.YOUTUBE_LOADING_DELAY.inWholeMilliseconds
+        val loadedTime = openTime + SleepRoutineRunner.MEDIA_CHANGE_TIMEOUT.inWholeMilliseconds
         assertEquals(listOf(loadedTime, loadedTime + 1_000), actions.callTimes("playYoutube"))
         assertEquals(listOf(loadedTime), actions.callTimes("pauseYoutube"))
         assertEquals(listOf(loadedTime), actions.callTimes("goHome"))
@@ -708,10 +734,10 @@ class SleepRoutineRunnerTest : BaseTest() {
      *
      * Given: 기본 가짜 기기 동작(모든 단계 성공)
      * When: 시작해 끝까지 진행
-     * Then: 백그라운드 전환의 마지막 재생 직후 lockScreen 1회, 마무리는 pauseYoutube → disableDoNotDisturb만, 실패 없음
+     * Then: 백그라운드 전환의 마지막 재생 직후 requestScreenOff 1회, 마무리는 pauseYoutube → disableDoNotDisturb만, 실패 없음
      */
     @Test
-    fun test_20_lockScreenRunsOnceAfterBackgroundSwitch() = runTest {
+    fun test_20_requestScreenOffRunsOnceAfterBackgroundSwitch() = runTest {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
@@ -722,7 +748,7 @@ class SleepRoutineRunnerTest : BaseTest() {
 
         /** Then **/
         assertEquals(SCREEN_OFF_LAUNCH_CALL_NAMES + FINISH_CALL_NAMES, actions.callNames())
-        assertEquals(listOf(actions.callTimes("playYoutube").last()), actions.callTimes("lockScreen"))
+        assertEquals(listOf(actions.callTimes("playYoutube").last()), actions.callTimes("requestScreenOff"))
         assertEquals(emptyList<SleepRoutineFailure>(), failures)
         assertTrue(job.isCompleted)
     }
@@ -730,14 +756,14 @@ class SleepRoutineRunnerTest : BaseTest() {
     /**
      * 화면을 끄지 못하면 SCREEN_OFF 실패를 알리고 종료 시각에 마무리하는지 검증
      *
-     * Given: 접근성 서비스가 꺼져 lockScreen이 false
+     * Given: 접근성 서비스가 꺼져 requestScreenOff가 false
      * When: 시작해 끝까지 진행
      * Then: onFailure(SCREEN_OFF) 1회, 종료 시각에 pauseYoutube → disableDoNotDisturb 실행 후 종료
      */
     @Test
-    fun test_21_lockScreenFalseReportsScreenOffFailure() = runTest {
+    fun test_21_requestScreenOffFalseReportsScreenOffFailure() = runTest {
         /** Given **/
-        val actions = FakeSleepRoutineActions(::virtualTimeMillis, screenLockable = false)
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, screenOffRequestable = false)
         val runner = createRunner(actions)
 
         /** When **/
@@ -754,16 +780,16 @@ class SleepRoutineRunnerTest : BaseTest() {
     /**
      * 화면 끄기가 예외를 던져도 SCREEN_OFF 실패를 알리고 종료 시각에 마무리하는지 검증
      *
-     * Given: lockScreen이 SecurityException을 던짐
+     * Given: requestScreenOff이 SecurityException을 던짐
      * When: 시작해 끝까지 진행
      * Then: onFailure(SCREEN_OFF) 1회, 종료 시각에 pauseYoutube → disableDoNotDisturb 실행 후 종료
      */
     @Test
-    fun test_22_lockScreenExceptionReportsScreenOffFailure() = runTest {
+    fun test_22_requestScreenOffExceptionReportsScreenOffFailure() = runTest {
         /** Given **/
         val actions = FakeSleepRoutineActions(
             ::virtualTimeMillis,
-            lockScreenFailure = SecurityException("broadcast not allowed"),
+            screenOffFailure = SecurityException("broadcast not allowed"),
         )
         val runner = createRunner(actions)
 
@@ -783,7 +809,7 @@ class SleepRoutineRunnerTest : BaseTest() {
      *
      * Given: 방해 금지 접근 권한이 없고 수면 기록 시작도 예외를 던짐
      * When: 시작해 끝까지 진행
-     * Then: onFailure가 DO_NOT_DISTURB, SLEEP_TRACKING, DO_NOT_DISTURB, SLEEP_TRACKING 순서, lockScreen 호출 없음
+     * Then: onFailure가 DO_NOT_DISTURB, SLEEP_TRACKING, DO_NOT_DISTURB, SLEEP_TRACKING 순서, requestScreenOff 호출 없음
      */
     @Test
     fun test_23_skippedScreenOffReportsFailedStepsAgainInOrder() = runTest {
@@ -809,7 +835,7 @@ class SleepRoutineRunnerTest : BaseTest() {
             ),
             failures,
         )
-        assertEquals(emptyList<Long>(), actions.callTimes("lockScreen"))
+        assertEquals(emptyList<Long>(), actions.callTimes("requestScreenOff"))
     }
 
     /**
@@ -817,10 +843,10 @@ class SleepRoutineRunnerTest : BaseTest() {
      *
      * Given: 앱 실행 단계 진행 중(YouTube를 연 뒤 백그라운드 전환 대기 중)
      * When: 실행 코루틴을 취소한 뒤 finish 호출
-     * Then: lockScreen 호출 없음, 마무리의 pauseYoutube → disableDoNotDisturb만 실행
+     * Then: requestScreenOff 호출 없음, 마무리의 pauseYoutube → disableDoNotDisturb만 실행
      */
     @Test
-    fun test_24_cancelDuringLaunchDoesNotLockScreen() = runTest {
+    fun test_24_cancelDuringLaunchDoesNotRequestScreenOff() = runTest {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
@@ -833,7 +859,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         waitCoroutine()
 
         /** Then **/
-        assertEquals(emptyList<Long>(), actions.callTimes("lockScreen"))
+        assertEquals(emptyList<Long>(), actions.callTimes("requestScreenOff"))
         assertEquals(FINISH_CALL_NAMES, actions.callNames().takeLast(2))
         assertTrue(job.isCancelled)
     }
@@ -884,5 +910,110 @@ class SleepRoutineRunnerTest : BaseTest() {
 
         /** Then **/
         assertEquals(FINISH_CALL_NAMES, actions.callNames())
+    }
+
+    /**
+     * 열기 전 이전 영상이 재생 중이면 그 재생 상태를 지정 영상의 재생으로 오인하지 않고 지정 영상이 재생된 뒤 일시정지하는지 검증
+     *
+     * Given: 이전 영상이 재생 중이고, 열기 6초 뒤 지정 영상으로 바뀌어 8초 뒤 재생 중이 되는 YouTube
+     * When: 시작 후 종료 시각 직전까지 진행
+     * Then: 일시정지는 지정 영상이 재생 중이 된 11000부터 상태 확인 한 간격 안, 그 뒤 홈 → 재생 → 화면 끄기, 실패 없음
+     */
+    @Test
+    fun test_27_previousPlayingVideoIsNotMistakenForOpenedVideo() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(
+            ::virtualTimeMillis,
+            previousMediaKey = PREVIOUS_MEDIA_KEY,
+            previousPlaybackState = MediaPlaybackState.PLAYING,
+            mediaLoadDelayMillis = 6_000L,
+            playingDelayMillis = 8_000L,
+        )
+        val runner = createRunner(actions)
+
+        /** When **/
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
+        advanceCoroutineTime(END_TIME_MILLIS - 1)
+
+        /** Then **/
+        val pauseTime = actions.callTimes("pauseYoutube").single()
+        assertTrue("pauseYoutube@$pauseTime", pauseTime in 11_000L..11_000L + SleepRoutineRunner.STATE_POLL_INTERVAL.inWholeMilliseconds)
+        assertEquals(SCREEN_OFF_LAUNCH_CALL_NAMES, actions.callNames())
+        assertEquals(emptyList<SleepRoutineFailure>(), failures)
+    }
+
+    /**
+     * 재생 명령을 다시 보내도 재생되지 않으면 YOUTUBE 실패를 알리고 화면을 끄지 않는지 검증
+     *
+     * Given: 홈 화면 이동 뒤 playYoutube를 두 번 모두 무시하는 YouTube(실행이 막혀 세션이 바뀌지 않는 경우 포함)
+     * When: 시작 후 종료 시각 직전까지 진행
+     * Then: playYoutube는 8000과 11000에 2회, 두 번째 재생 확인 제한 시간이 지난 14000까지 재생되지 않아 onFailure(YOUTUBE) 1회, requestScreenOff 호출 없음
+     */
+    @Test
+    fun test_28_youtubeNotResumedReportsFailureWithoutScreenOff() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, ignorePlayCount = 2)
+        val runner = createRunner(actions)
+
+        /** When **/
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
+        advanceCoroutineTime(END_TIME_MILLIS - 1)
+
+        /** Then **/
+        assertEquals(LAUNCH_CALL_NAMES + "playYoutube", actions.callNames())
+        assertEquals(listOf(8_000L, 11_000L), actions.callTimes("playYoutube"))
+        assertEquals(listOf(SleepRoutineFailure.YOUTUBE), failures)
+    }
+
+    /**
+     * YouTube 앱이 없어 기본 앱으로 열리면 YOUTUBE 실패를 알리고 백그라운드 전환 없이 종료 시각에 일시정지까지 마무리하는지 검증
+     *
+     * Given: openYoutube가 OTHER_APP
+     * When: 시작해 끝까지 진행
+     * Then: onFailure(YOUTUBE) 1회, 홈·재생·화면 끄기 없음, 종료 시각에 pauseYoutube → disableDoNotDisturb 실행
+     */
+    @Test
+    fun test_29_otherAppOpenReportsYoutubeFailure() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, youtubeOpenResult = YoutubeOpenResult.OTHER_APP)
+        val runner = createRunner(actions)
+
+        /** When **/
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
+        waitCoroutine()
+
+        /** Then **/
+        assertEquals(listOf(SleepRoutineFailure.YOUTUBE), failures)
+        assertEquals(
+            listOf("enableDoNotDisturb", "startSleepTracking", "applyMediaVolume", "openYoutube") + FINISH_CALL_NAMES,
+            actions.callNames(),
+        )
+        assertEquals(listOf("pauseYoutube@$END_TIME_MILLIS", "disableDoNotDisturb@$END_TIME_MILLIS"), actions.calls.takeLast(2))
+        assertTrue(job.isCompleted)
+    }
+
+    /**
+     * 방해 금지가 실패하고 YouTube 재생도 확인하지 못하면 화면을 끄지 않고 두 실패를 순서대로 알리는지 검증
+     *
+     * Given: 방해 금지 접근 권한이 없고 홈 화면 이동 뒤 playYoutube를 두 번 모두 무시하는 YouTube
+     * When: 시작 후 종료 시각 직전까지 진행
+     * Then: onFailure가 DO_NOT_DISTURB, DO_NOT_DISTURB, YOUTUBE 순서, requestScreenOff 호출 없음
+     */
+    @Test
+    fun test_30_youtubeFailureReportedWithEarlierFailures() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis, doNotDisturbAllowed = false, ignorePlayCount = 2)
+        val runner = createRunner(actions)
+
+        /** When **/
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
+        advanceCoroutineTime(END_TIME_MILLIS - 1)
+
+        /** Then **/
+        assertEquals(
+            listOf(SleepRoutineFailure.DO_NOT_DISTURB, SleepRoutineFailure.DO_NOT_DISTURB, SleepRoutineFailure.YOUTUBE),
+            failures,
+        )
+        assertEquals(emptyList<Long>(), actions.callTimes("requestScreenOff"))
     }
 }

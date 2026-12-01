@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
@@ -18,6 +19,9 @@ import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -28,7 +32,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
-/** [MediaSessionPlaybackController]의 재생 상태 변환과 재생·일시정지 경로(세션 제어·미디어 키) 검증 */
+/** [MediaSessionPlaybackController]의 재생 상태 변환, 미디어 식별 값, 재생·일시정지 경로(세션 제어·미디어 키) 검증 */
 @Config(sdk = [34])
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MediaSessionPlaybackControllerTest : BaseTest() {
@@ -270,6 +274,84 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
         assertEquals(listOf(true, true, true), results)
         verify(exactly = 1) { context.packageManager }
     }
+
+    /**
+     * 미디어 식별 값이 대상 앱 세션의 메타데이터로 만들어지고 영상마다 달라지는지 검증
+     *
+     * Given: 알림 접근 허용, 대상 앱 세션의 메타데이터가 영상 A, 이어서 영상 B
+     * When: 영상마다 mediaKey 호출, 이어서 알림 접근을 끄고 호출
+     * Then: A와 B의 값이 서로 다르고 null이 아님, 알림 접근이 없으면 null
+     */
+    @Test
+    fun test_07_mediaKeyFollowsTargetMetadata() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val target = session(PlaybackState.STATE_PLAYING)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(target)
+
+        /** When **/
+        shadowOf(target).setMetadata(metadata("A"))
+        val keyA = controller.mediaKey()
+        shadowOf(target).setMetadata(metadata("B"))
+        val keyB = controller.mediaKey()
+        setNotificationAccess(false)
+        val keyWithoutAccess = controller.mediaKey()
+
+        /** Then **/
+        assertNotNull(keyA)
+        assertNotNull(keyB)
+        assertNotEquals(keyA, keyB)
+        assertNull(keyWithoutAccess)
+    }
+
+    /**
+     * 메타데이터가 없는 세션이면 미디어 식별 값이 null인지 검증
+     *
+     * Given: 알림 접근 허용, 메타데이터 없는 대상 앱 세션
+     * When: mediaKey 호출
+     * Then: null
+     */
+    @Test
+    fun test_08_mediaKeyNullWithoutMetadata() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(session(PlaybackState.STATE_PLAYING))
+
+        /** When **/
+        val key = controller.mediaKey()
+
+        /** Then **/
+        assertNull(key)
+    }
+
+    /**
+     * 재생·일시정지 한 번에 알림 접근 허용 목록을 한 번만 읽는지 검증
+     *
+     * Given: 알림 접근 허용, 대상 앱 세션
+     * When: play, pause 호출
+     * Then: contentResolver 접근 2회(호출마다 1회), 세션 바인더에 play·pause 호출
+     */
+    @Test
+    fun test_09_playAndPauseCheckAccessOnce() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val target = session(PlaybackState.STATE_PAUSED)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(target)
+
+        /** When **/
+        controller.play()
+        controller.pause()
+
+        /** Then **/
+        verify(exactly = 2) { context.contentResolver }
+        assertEquals(listOf("play", "pause"), callsOf(target))
+    }
+
+    /** 제목이 [title]인 영상 메타데이터 */
+    private fun metadata(title: String): MediaMetadata = MediaMetadata.Builder()
+        .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+        .putLong(MediaMetadata.METADATA_KEY_DURATION, 60_000L)
+        .build()
 
     private companion object {
         /** 제어 대상으로 넘기는 미디어 앱 패키지명 */

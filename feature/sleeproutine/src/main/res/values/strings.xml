@@ -13,7 +13,7 @@
     <string name="sleep_routine_url_required">YouTube URL이 설정되지 않았습니다.\nJustApp의 수면 루틴 화면에서 설정해주세요.</string>
     <string name="sleep_routine_failed_do_not_disturb">방해 금지 접근 권한이 없어 방해 금지를 켜지 못했습니다.</string>
     <string name="sleep_routine_failed_sleep_tracking">Sleep as Android를 실행하지 못했습니다.</string>
-    <string name="sleep_routine_failed_youtube">YouTube를 열지 못했습니다.</string>
+    <string name="sleep_routine_failed_youtube">YouTube 앱으로 영상을 재생하지 못했습니다.</string>
     <string name="sleep_routine_failed_screen_off">접근성 서비스가 꺼져 있어 화면을 끄지 못했습니다.</string>
     <string name="fragment_name_sleep_routine">수면 루틴</string>
     <string name="sleep_routine_section_youtube">YouTube</string>

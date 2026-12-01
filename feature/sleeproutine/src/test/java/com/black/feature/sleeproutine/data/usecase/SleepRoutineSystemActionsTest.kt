@@ -121,7 +121,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
      *
      * Given: YouTube 패키지 지정 인텐트가 해석되는 환경
      * When: openYoutube 호출
-     * Then: true, 시작된 Intent의 패키지가 YouTube
+     * Then: YOUTUBE_APP, 시작된 Intent의 패키지가 YouTube
      */
     @Test
     fun test_05_openYoutubeUsesYoutubeAppWhenAvailable() = runTest {
@@ -135,7 +135,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
         val result = actions.openYoutube(YOUTUBE_URL)
 
         /** Then **/
-        assertTrue(result)
+        assertEquals(YoutubeOpenResult.YOUTUBE_APP, result)
         assertEquals(SleepRoutineSystemActions.YOUTUBE_PACKAGE, shadowOf(application).nextStartedActivity.`package`)
     }
 
@@ -144,7 +144,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
      *
      * Given: 패키지 없는 인텐트만 해석되고 YouTube 패키지 지정 인텐트는 해석되지 않는 환경
      * When: openYoutube 호출
-     * Then: true, 시작된 Intent는 패키지 없는 ACTION_VIEW이며 한 번만 시작됨
+     * Then: OTHER_APP, 시작된 Intent는 패키지 없는 ACTION_VIEW이며 한 번만 시작됨
      */
     @Test
     fun test_06_openYoutubeFallsBackToDefaultApp() = runTest {
@@ -159,21 +159,21 @@ class SleepRoutineSystemActionsTest : BaseTest() {
 
         /** Then **/
         val started = shadowOf(application).nextStartedActivity
-        assertTrue(result)
+        assertEquals(YoutubeOpenResult.OTHER_APP, result)
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertNull(started.`package`)
         assertNull(shadowOf(application).nextStartedActivity)
     }
 
     /**
-     * 열 수 있는 앱이 전혀 없으면 openYoutube가 false인지 검증
+     * 열 수 있는 앱이 전혀 없으면 openYoutube가 NOT_OPENED인지 검증
      *
      * Given: 어떤 인텐트도 해석되지 않는 환경
      * When: openYoutube 호출
-     * Then: false, 시작된 Activity 없음
+     * Then: NOT_OPENED, 시작된 Activity 없음
      */
     @Test
-    fun test_07_openYoutubeFalseWhenNothingResolves() = runTest {
+    fun test_07_openYoutubeNotOpenedWhenNothingResolves() = runTest {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
@@ -183,7 +183,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
         val result = actions.openYoutube(YOUTUBE_URL)
 
         /** Then **/
-        assertFalse(result)
+        assertEquals(YoutubeOpenResult.NOT_OPENED, result)
         assertNull(shadowOf(application).nextStartedActivity)
     }
 

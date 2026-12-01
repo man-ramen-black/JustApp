@@ -17,7 +17,7 @@ import java.util.UUID
  * [SleepRoutineActions]의 실제 기기 동작 구현
  *
  * 서비스에서 수면 기록·YouTube·홈 화면을 띄우므로 Android 10 이상은 다른 앱 위에 표시 권한(백그라운드 실행 제한 예외)이 있어야 실제로 뜸.
- * 제한으로 막힌 실행은 예외 없이 무시되어 성공으로 반환됨
+ * 제한으로 막힌 실행은 예외 없이 무시되어 성공으로 반환되고, [SleepRoutineRunner]가 YouTube 재생 상태로 실패를 가림
  */
 class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActions {
     companion object {
@@ -74,11 +74,14 @@ class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActi
     /**
      * [url]을 YouTube 앱으로 열기
      *
-     * 앱이 없으면 기본 앱으로 열고 그것도 실패하면 false
+     * 앱이 없으면 기본 앱으로 열고 그것도 실패하면 [YoutubeOpenResult.NOT_OPENED].
+     * 백그라운드 실행 제한으로 막힌 실행은 알 수 없어 연 것으로 반환
      */
-    override fun openYoutube(url: String): Boolean =
-        Util.startActivitySafely(context, createYoutubeIntent(url, YOUTUBE_PACKAGE)) ||
-            Util.startActivitySafely(context, createYoutubeIntent(url, null))
+    override fun openYoutube(url: String): YoutubeOpenResult = when {
+        Util.startActivitySafely(context, createYoutubeIntent(url, YOUTUBE_PACKAGE)) -> YoutubeOpenResult.YOUTUBE_APP
+        Util.startActivitySafely(context, createYoutubeIntent(url, null)) -> YoutubeOpenResult.OTHER_APP
+        else -> YoutubeOpenResult.NOT_OPENED
+    }
 
     /** 홈 화면 실행 결과는 다음 단계 진행에 쓰지 않아 무시 */
     override fun goHome() {
@@ -89,14 +92,17 @@ class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActi
 
     override fun youtubePlaybackState(): MediaPlaybackState = youtubePlaybackController.playbackState()
 
+    override fun youtubeMediaKey(): String? = youtubePlaybackController.mediaKey()
+
     override fun playYoutube() = youtubePlaybackController.play()
 
     override fun pauseYoutube() = youtubePlaybackController.pause()
 
     /**
-     * 접근성 서비스에 화면 잠금 요청
+     * 접근성 서비스의 화면 잠금 전역 동작으로 화면 끄기 요청
      *
-     * 요청은 브로드캐스트라 서비스의 실행 결과를 받지 못하므로, 요청을 보낼 수 있는 상태면 true
+     * 요청은 브로드캐스트라 서비스의 실행 결과를 받지 못하므로, 요청을 보낼 수 있는 상태면 true.
+     * 접근성 서비스 연결이 끊겨 요청이 처리되지 않아도 기기의 자동 꺼짐이 화면을 끔
      */
-    override fun lockScreen(): Boolean = SystemActions.requestLockScreen(context)
+    override fun requestScreenOff(): Boolean = SystemActions.requestLockScreen(context)
 }
