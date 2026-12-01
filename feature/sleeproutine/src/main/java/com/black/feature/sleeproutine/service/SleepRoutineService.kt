@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.black.core.service.BaseForegroundService
 import com.black.core.service.ServiceActivityTarget
+import com.black.core.system.DoNotDisturbController
 import com.black.core.system.PartialWakeLock
 import com.black.core.util.Extensions.appLaunchIntent
 import com.black.core.util.Log
@@ -25,6 +26,7 @@ import com.black.feature.sleeproutine.data.SleepRoutineRepository
 import com.black.feature.sleeproutine.data.usecase.SleepRoutineRunner
 import com.black.feature.sleeproutine.data.usecase.SleepRoutineSystemActions
 import com.black.feature.sleeproutine.model.SleepRoutineFailure
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.feature.sleeproutine.model.SleepRoutineSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +76,12 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
         /** 서비스 종료 뒤에도 마무리와 세션 삭제를 마치도록 서비스 수명과 분리한 범위 */
         private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+        private fun createRunner(
+            context: Context,
+            session: SleepRoutineSession,
+            onFailure: (SleepRoutineFailure) -> Unit,
+        ): SleepRoutineRunner = SleepRoutineRunner(SleepRoutineSystemActions(context), session, onFailure)
+
         /**
          * 저장된 세션 재개 인텐트
          *
@@ -88,9 +96,9 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val repository by lazy { SleepRoutineRepository(applicationContext) }
-    private val runner by lazy {
-        SleepRoutineRunner(SleepRoutineSystemActions(applicationContext), ::showFailureToast)
-    }
+
+    /** 이 인스턴스가 마지막으로 시작·재개한 세션의 러너, 마무리 여부를 되돌리지 않으므로 실행마다 새로 만듦 */
+    private var runner: SleepRoutineRunner? = null
 
     /** 시작·재개한 루틴 코루틴 */
     @VisibleForTesting
@@ -108,8 +116,8 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
      * 중지 요청 때 바로 마무리할지 판단에 사용.
      */
     @VisibleForTesting
-    internal var routineStarted = false
-        private set
+    internal val routineStarted: Boolean
+        get() = runner != null
 
     /** onCreate의 포그라운드 시작 거부 여부 */
     private var foregroundStartFailed = false
@@ -168,11 +176,11 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
     }
 
     private suspend fun startRoutine() {
-        val savedEndTimeMillis = repository.getSessionEndTime()
-        if (savedEndTimeMillis != null && savedEndTimeMillis > System.currentTimeMillis()) {
+        val savedSession = repository.getSession()
+        if (savedSession != null && savedSession.endTimeMillis > System.currentTimeMillis()) {
             // 프로세스 정리 뒤 START_STICKY 재생성 전에 바로가기를 누른 경우, 앱을 다시 실행하지 않고 남은 대기를 이어 감
             showToast(R.string.sleep_routine_already_running)
-            resumeSession(savedEndTimeMillis)
+            resumeSession(savedSession)
             return
         }
         val settings = repository.getSettings()
@@ -181,35 +189,39 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
             return
         }
         // Int 곱셈은 넘칠 수 있어 Long으로 계산
-        val endTimeMillis = System.currentTimeMillis() + settings.durationMinutes * 60_000L
+        val session = SleepRoutineSession(
+            endTimeMillis = System.currentTimeMillis() + settings.durationMinutes * 60_000L,
+            // 방해 금지를 켜기 전 상태로 판단해야 하므로 앱 실행 단계 전에 확인
+            disableDoNotDisturbOnFinish = DoNotDisturbController(applicationContext).isOff(),
+        )
         // 저장에 실패해도 루틴은 진행(프로세스가 정리되면 재개할 세션이 없음)
-        repository.startSession(endTimeMillis)
+        repository.startSession(session)
             .onFailure { Log.w("startSession failed : $it") }
-        beginProgress(endTimeMillis)
-        runner.start(
+        beginProgress(session).start(
             youtubeUrl = settings.youtubeUrl,
             volumeLevel = settings.volumeLevel.takeIf { settings.volumeEnabled },
-            endTimeMillis = endTimeMillis,
         )
         repository.clearSession()
     }
 
     private suspend fun resumeRoutine() {
-        val endTimeMillis = repository.getSessionEndTime() ?: return
-        resumeSession(endTimeMillis)
+        val session = repository.getSession() ?: return
+        resumeSession(session)
     }
 
-    /** 앱 실행 단계 없이 [endTimeMillis]까지 기다린 뒤 마무리 */
-    private suspend fun resumeSession(endTimeMillis: Long) {
-        beginProgress(endTimeMillis)
-        runner.resume(endTimeMillis)
+    /** 앱 실행 단계 없이 [session]의 종료 시각까지 기다린 뒤 마무리 */
+    private suspend fun resumeSession(session: SleepRoutineSession) {
+        beginProgress(session).resume()
         repository.clearSession()
     }
 
-    private fun beginProgress(endTimeMillis: Long) {
-        routineStarted = true
-        acquireWakeLock(endTimeMillis)
-        updateNotification(endTimeMillis)
+    /** [session] 진행 표시와 wake lock 시작, 이번 실행의 러너 반환 */
+    private fun beginProgress(session: SleepRoutineSession): SleepRoutineRunner {
+        val sessionRunner = createRunner(applicationContext, session, ::showFailureToast)
+        runner = sessionRunner
+        acquireWakeLock(session.endTimeMillis)
+        updateNotification(session.endTimeMillis)
+        return sessionRunner
     }
 
     /**
@@ -220,10 +232,9 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
      */
     private fun stopRoutine() {
         routineJob?.cancel()
-        val finishedHere = routineStarted
-        if (finishedHere) {
-            runner.finish()
-        }
+        val startedRunner = runner
+        val finishedHere = startedRunner != null
+        startedRunner?.finish()
         cleanupJob = cleanupScope.launch {
             if (!finishedHere) {
                 finishSavedSession()
@@ -251,11 +262,9 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
 
     /** 저장된 세션이 있으면 마무리 */
     private suspend fun finishSavedSession() {
-        if (repository.getSessionEndTime() == null) {
-            return
-        }
+        val session = repository.getSession() ?: return
         // 기기 동작은 루틴 코루틴과 같은 메인 스레드에서 실행
-        withContext(Dispatchers.Main) { runner.finish() }
+        withContext(Dispatchers.Main) { createRunner(applicationContext, session, onFailure = {}).finish() }
     }
 
     override fun onDestroy() {

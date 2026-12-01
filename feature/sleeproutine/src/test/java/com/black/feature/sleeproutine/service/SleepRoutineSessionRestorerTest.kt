@@ -2,6 +2,7 @@ package com.black.feature.sleeproutine.service
 
 import com.black.feature.sleeproutine.data.SleepRoutineRepository
 import com.black.feature.sleeproutine.data.datastore.SleepRoutineDataStore
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.test.BaseTest
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -45,7 +46,7 @@ class SleepRoutineSessionRestorerTest : BaseTest() {
     @Test
     fun test_01_savedSessionStartsResume() = runTest {
         /** Given **/
-        repository.startSession(System.currentTimeMillis() + 60 * 60_000L)
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         val started = SleepRoutineSessionRestorer(application).restore()

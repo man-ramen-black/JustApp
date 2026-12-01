@@ -16,6 +16,14 @@ class DoNotDisturbController(private val context: Context) {
     fun hasAccess(): Boolean = PermissionHelper.isNotificationPolicyAccessGranted(context)
 
     /**
+     * 방해 금지가 꺼져(모두 허용) 있는지 여부
+     *
+     * 조회에는 접근 권한이 필요 없음.
+     * 상태를 알 수 없으면(INTERRUPTION_FILTER_UNKNOWN) 꺼져 있다고 단정하지 않고 false
+     */
+    fun isOff(): Boolean = notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+
+    /**
      * 우선순위만 허용으로 켜기
      *
      * 접근 권한이 없으면 false

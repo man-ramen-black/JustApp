@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** [DoNotDisturbController]의 방해 금지 켜기·끄기 동작 검증 */
+/** [DoNotDisturbController]의 방해 금지 켜기·끄기와 꺼짐 여부 조회 검증 */
 @Config(sdk = [34])
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DoNotDisturbControllerTest : BaseTest() {
@@ -97,5 +97,31 @@ class DoNotDisturbControllerTest : BaseTest() {
 
         /** Then **/
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, after)
+    }
+
+    /**
+     * 모두 허용일 때만 꺼짐으로 판단하는지 검증
+     *
+     * Given: 방해 금지 접근 허용
+     * When: 필터를 ALL, PRIORITY, ALARMS로 바꾸며 isOff 호출
+     * Then: ALL만 true
+     */
+    @Test
+    fun test_04_isOffOnlyWhenAllAllowed() = runTest {
+        /** Given **/
+        shadowOf(notificationManager).setNotificationPolicyAccessGranted(true)
+
+        /** When **/
+        val results = listOf(
+            NotificationManager.INTERRUPTION_FILTER_ALL,
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY,
+            NotificationManager.INTERRUPTION_FILTER_ALARMS,
+        ).map { filter ->
+            notificationManager.setInterruptionFilter(filter)
+            controller.isOff()
+        }
+
+        /** Then **/
+        assertEquals(listOf(true, false, false), results)
     }
 }

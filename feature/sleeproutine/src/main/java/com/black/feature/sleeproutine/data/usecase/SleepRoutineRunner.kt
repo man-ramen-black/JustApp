@@ -3,6 +3,7 @@ package com.black.feature.sleeproutine.data.usecase
 import com.black.core.system.MediaPlaybackState
 import com.black.core.util.Log
 import com.black.feature.sleeproutine.model.SleepRoutineFailure
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
@@ -18,11 +19,15 @@ import kotlin.time.Duration.Companion.seconds
  * 백그라운드 재생 전환 뒤 화면 끄기.
  * 이번 실행에서 방해 금지·수면 기록이 실패했으면 화면을 끄지 않고 기기의 자동 꺼짐에 맡기며, 처음 띄운 실패 안내가 화면 끄기 시점까지 시간이 지나 사라져 있으므로 그 실패를 다시 알림
  *
+ * 마무리 여부를 되돌리지 않아 세션 하나의 실행에만 쓰고, 실행마다 새로 만듦.
+ *
+ * @param session 진행할 세션(종료 시각, 마무리 때 방해 금지 끄기 여부)
  * @param onFailure 실패해 건너뛴 단계 알림(서비스의 토스트 안내)
  * @param clock 종료 시각과 비교하는 현재 시각(벽시계)
  */
 class SleepRoutineRunner(
     private val actions: SleepRoutineActions,
+    private val session: SleepRoutineSession,
     private val onFailure: (SleepRoutineFailure) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -53,11 +58,16 @@ class SleepRoutineRunner(
     /**
      * 앱 실행 단계부터 종료 시각까지 진행한 뒤 마무리
      *
+     * 이미 마무리한 러너면 아무것도 하지 않음.
+     *
      * @param volumeLevel 맞출 미디어 볼륨 단계, null이면 볼륨을 바꾸지 않음
      */
-    suspend fun start(youtubeUrl: String, volumeLevel: Int?, endTimeMillis: Long) {
+    suspend fun start(youtubeUrl: String, volumeLevel: Int?) {
+        if (finished.get()) {
+            return
+        }
         launchApps(youtubeUrl, volumeLevel)
-        resume(endTimeMillis)
+        resume()
     }
 
     /**
@@ -65,13 +75,18 @@ class SleepRoutineRunner(
      *
      * 프로세스 정리 뒤 서비스가 다시 시작된 경우에 사용.
      */
-    suspend fun resume(endTimeMillis: Long) {
-        waitUntil(endTimeMillis)
+    suspend fun resume() {
+        if (finished.get()) {
+            return
+        }
+        waitUntil(session.endTimeMillis)
         finish()
     }
 
     /**
      * YouTube 일시정지 후 방해 금지 끄기
+     *
+     * 시작 전부터 방해 금지가 켜져 있던 세션([SleepRoutineSession.disableDoNotDisturbOnFinish]가 false)은 방해 금지를 그대로 둠.
      *
      * 미리 종료와 종료 시각 도달이 겹쳐도 한 번만 실행하고, 한 단계가 실패해도 다음 단계 진행.
      *
@@ -83,7 +98,9 @@ class SleepRoutineRunner(
             return
         }
         runStep { actions.pauseYoutube() }
-        runStep { actions.disableDoNotDisturb() }
+        if (session.disableDoNotDisturbOnFinish) {
+            runStep { actions.disableDoNotDisturb() }
+        }
     }
 
     private suspend fun launchApps(youtubeUrl: String, volumeLevel: Int?) {

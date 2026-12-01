@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.black.app.service.ForegroundServiceTestFixture
 import com.black.feature.sleeproutine.data.SleepRoutineRepository
 import com.black.feature.sleeproutine.data.datastore.SleepRoutineDataStore
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.feature.sleeproutine.service.SleepRoutineService
 import com.black.feature.todo.notification.TodoReminderRescheduler
 import com.black.test.BaseTest
@@ -107,7 +108,7 @@ class BootReceiverTest : BaseTest() {
     @Test
     fun test_03_bootCompletedResumesSleepRoutineSession() = runTest {
         /** Given **/
-        SleepRoutineRepository(context).startSession(System.currentTimeMillis() + 60 * 60_000L)
+        SleepRoutineRepository(context).startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         context.sendBroadcast(Intent(Intent.ACTION_BOOT_COMPLETED).setClass(context, BootReceiver::class.java))

@@ -22,7 +22,7 @@ class SleepRoutineSessionRestorer(context: Context) {
      * @return 시작 요청 여부
      */
     suspend fun restore(): Boolean {
-        if (repository.getSessionEndTime() == null) {
+        if (repository.getSession() == null) {
             return false
         }
         return try {

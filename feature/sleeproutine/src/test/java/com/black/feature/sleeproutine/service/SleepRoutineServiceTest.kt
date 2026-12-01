@@ -8,6 +8,7 @@ import com.black.core.service.BaseForegroundService
 import com.black.feature.sleeproutine.R
 import com.black.feature.sleeproutine.data.SleepRoutineRepository
 import com.black.feature.sleeproutine.data.datastore.SleepRoutineDataStore
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.test.BaseTest
 import com.black.test.TestUtil
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +134,7 @@ class SleepRoutineServiceTest : BaseTest() {
         /** Then **/
         assertEquals(application.getString(R.string.sleep_routine_url_required), ShadowToast.getTextOfLatestToast())
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
-        assertNull(repository.getSessionEndTime())
+        assertNull(repository.getSession())
         assertNull(shadowOf(application).nextStartedService)
     }
 
@@ -172,7 +173,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_03_stopIntentFinishesSavedSession() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(System.currentTimeMillis() + 60 * 60_000L)
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
 
         /** When **/
@@ -181,7 +182,7 @@ class SleepRoutineServiceTest : BaseTest() {
 
         /** Then **/
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
-        assertNull(repository.getSessionEndTime())
+        assertNull(repository.getSession())
         assertNull(controller.get().routineJob)
     }
 
@@ -218,7 +219,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_05_resumePastSessionFinishes() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(System.currentTimeMillis() - 60_000L)
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         val controller = startServiceWithoutIntent()
@@ -226,7 +227,7 @@ class SleepRoutineServiceTest : BaseTest() {
 
         /** Then **/
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
-        assertNull(repository.getSessionEndTime())
+        assertNull(repository.getSession())
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
     }
 
@@ -269,7 +270,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_07_destroyWithoutStopIntentFinishesRoutine() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(System.currentTimeMillis() + 60 * 60_000L)
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val controller = startServiceWithoutIntent()
         awaitRoutineStarted(controller.get())
 
@@ -279,7 +280,7 @@ class SleepRoutineServiceTest : BaseTest() {
         /** Then **/
         assertNotNull(controller.get().cleanupJob)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
-        assertNull(repository.getSessionEndTime())
+        assertNull(repository.getSession())
         assertFalse(requireNotNull(controller.get().routineJob).isActive)
     }
 
@@ -294,13 +295,13 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_08_startWithPendingSessionResumes() = runTest {
         /** Given **/
         val endTimeMillis = System.currentTimeMillis() + 60 * 60_000L
-        repository.startSession(endTimeMillis)
+        repository.startSession(SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish = true))
         val startIntent = Intent(application, SleepRoutineService::class.java)
 
         /** When **/
         val controller = startService(startIntent)
         awaitRoutineStarted(controller.get())
-        val savedEndTimeMillis = repository.getSessionEndTime()
+        val savedEndTimeMillis = repository.getSession()?.endTimeMillis
         val routineActive = requireNotNull(controller.get().routineJob).isActive
         // 단언이 실패해도 진행 중인 루틴이 남지 않도록 확인 전에 종료
         destroyService(controller)
@@ -336,6 +337,29 @@ class SleepRoutineServiceTest : BaseTest() {
         val shadowContentIntent = shadowOf(contentIntent)
         assertTrue(shadowContentIntent.isActivityIntent)
         assertEquals(ComponentName(application.packageName, LAUNCHER_ACTIVITY), shadowContentIntent.savedIntent.component)
+    }
+
+    /**
+     * 시작 전부터 방해 금지가 켜져 있던 세션은 중지 인텐트로 마무리해도 방해 금지를 그대로 두는지 검증
+     *
+     * Given: 방해 금지 접근 허용·우선순위만 허용, 마무리 때 방해 금지를 끄지 않는 세션 저장
+     * When: 중지 인텐트로 서비스 시작 후 정리 코루틴 완료 대기
+     * Then: 방해 금지 우선순위만 허용 유지, 세션 삭제
+     */
+    @Test
+    fun test_10_stopIntentKeepsDoNotDisturbEnabledBeforeStart() = runTest {
+        /** Given **/
+        enableDoNotDisturb()
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = false))
+        val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
+
+        /** When **/
+        val controller = startService(stopIntent)
+        requireNotNull(controller.get().cleanupJob).join()
+
+        /** Then **/
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, notificationManager.currentInterruptionFilter)
+        assertNull(repository.getSession())
     }
 
     private companion object {

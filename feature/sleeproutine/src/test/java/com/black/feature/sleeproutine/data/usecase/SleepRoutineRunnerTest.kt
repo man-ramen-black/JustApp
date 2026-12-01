@@ -3,6 +3,7 @@ package com.black.feature.sleeproutine.data.usecase
 import android.content.ActivityNotFoundException
 import com.black.core.system.MediaPlaybackState
 import com.black.feature.sleeproutine.model.SleepRoutineFailure
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.test.BaseTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -186,9 +187,12 @@ class SleepRoutineRunnerTest : BaseTest() {
 
     private fun createRunner(
         actions: SleepRoutineActions,
+        endTimeMillis: Long = END_TIME_MILLIS,
+        disableDoNotDisturbOnFinish: Boolean = true,
         onFailure: (SleepRoutineFailure) -> Unit = { failures.add(it) },
     ) = SleepRoutineRunner(
         actions = actions,
+        session = SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish),
         onFailure = onFailure,
         clock = ::wallClockMillis,
     )
@@ -207,7 +211,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -247,7 +251,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, volumeLevel = null, endTimeMillis = END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, volumeLevel = null) }
         waitCoroutine()
 
         /** Then **/
@@ -269,7 +273,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -294,7 +298,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -316,7 +320,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -342,7 +346,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -372,7 +376,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -396,7 +400,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -417,7 +421,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
 
         /** When **/
         advanceCoroutineTime(END_TIME_MILLIS - 1)
@@ -446,7 +450,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(20_000)
 
         /** When **/
@@ -472,11 +476,11 @@ class SleepRoutineRunnerTest : BaseTest() {
     fun test_11_resumeAfterEndTimeFinishesImmediately() = runTest {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
-        val runner = createRunner(actions)
+        val runner = createRunner(actions, endTimeMillis = 5_000)
         advanceCoroutineTime(10_000)
 
         /** When **/
-        launch { runner.resume(endTimeMillis = 5_000) }
+        launch { runner.resume() }
         waitCoroutine()
 
         /** Then **/
@@ -519,7 +523,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -543,7 +547,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -565,7 +569,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
-        val job = launch { runner.resume(END_TIME_MILLIS) }
+        val job = launch { runner.resume() }
         advanceCoroutineTime(100_000)
         val callsBeforeJump = actions.calls.toList()
 
@@ -590,11 +594,11 @@ class SleepRoutineRunnerTest : BaseTest() {
     fun test_16_resumeBeforeEndTimeFinishesAtEndTime() = runTest {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
-        val runner = createRunner(actions)
+        val runner = createRunner(actions, endTimeMillis = 100_000)
         advanceCoroutineTime(10_000)
 
         /** When **/
-        val job = launch { runner.resume(endTimeMillis = 100_000) }
+        val job = launch { runner.resume() }
         advanceCoroutineTime(100_000 - 10_000 - 1)
         val callsBeforeEnd = actions.calls.toList()
         advanceCoroutineTime(1)
@@ -632,7 +636,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         )
 
         /** When **/
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -662,7 +666,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -691,7 +695,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(END_TIME_MILLIS - 1)
 
         /** Then **/
@@ -713,7 +717,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -737,7 +741,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -764,7 +768,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -792,7 +796,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         val runner = createRunner(actions)
 
         /** When **/
-        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         waitCoroutine()
 
         /** Then **/
@@ -820,7 +824,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         /** Given **/
         val actions = FakeSleepRoutineActions(::virtualTimeMillis)
         val runner = createRunner(actions)
-        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL, END_TIME_MILLIS) }
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
         advanceCoroutineTime(SleepRoutineRunner.SLEEP_TO_YOUTUBE_DELAY.inWholeMilliseconds + 1)
 
         /** When **/
@@ -832,5 +836,53 @@ class SleepRoutineRunnerTest : BaseTest() {
         assertEquals(emptyList<Long>(), actions.callTimes("lockScreen"))
         assertEquals(FINISH_CALL_NAMES, actions.callNames().takeLast(2))
         assertTrue(job.isCancelled)
+    }
+
+    /**
+     * 시작 전부터 방해 금지가 켜져 있던 세션은 마무리에서 방해 금지를 끄지 않는지 검증
+     *
+     * Given: 마무리 때 방해 금지를 끄지 않는 세션
+     * When: 시작해 끝까지 진행
+     * Then: 실행 단계의 방해 금지 켜기는 그대로, 종료 시각 마무리는 pauseYoutube만 실행, disableDoNotDisturb 호출 없음
+     */
+    @Test
+    fun test_25_finishKeepsDoNotDisturbEnabledBeforeStart() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis)
+        val runner = createRunner(actions, disableDoNotDisturbOnFinish = false)
+
+        /** When **/
+        val job = launch { runner.start(YOUTUBE_URL, VOLUME_LEVEL) }
+        waitCoroutine()
+
+        /** Then **/
+        assertEquals(SCREEN_OFF_LAUNCH_CALL_NAMES + "pauseYoutube", actions.callNames())
+        assertEquals(listOf("pauseYoutube@$END_TIME_MILLIS"), actions.calls.takeLast(1))
+        assertTrue(job.isCompleted)
+    }
+
+    /**
+     * 마무리한 러너로 다시 시작하면 아무 단계도 실행하지 않는지 검증
+     *
+     * Given: finish로 마무리한 러너
+     * When: start, resume 호출
+     * Then: 마무리의 pauseYoutube → disableDoNotDisturb 외 호출 없음
+     */
+    @Test
+    fun test_26_finishedRunnerDoesNotStartAgain() = runTest {
+        /** Given **/
+        val actions = FakeSleepRoutineActions(::virtualTimeMillis)
+        val runner = createRunner(actions)
+        runner.finish()
+
+        /** When **/
+        launch {
+            runner.start(YOUTUBE_URL, VOLUME_LEVEL)
+            runner.resume()
+        }
+        waitCoroutine()
+
+        /** Then **/
+        assertEquals(FINISH_CALL_NAMES, actions.callNames())
     }
 }

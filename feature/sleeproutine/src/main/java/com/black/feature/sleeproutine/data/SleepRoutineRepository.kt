@@ -2,6 +2,7 @@ package com.black.feature.sleeproutine.data
 
 import android.content.Context
 import com.black.feature.sleeproutine.data.datastore.SleepRoutineDataStore
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.feature.sleeproutine.model.SleepRoutineSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -18,10 +19,10 @@ class SleepRoutineRepository @Inject constructor(@ApplicationContext context: Co
 
     suspend fun saveSettings(settings: SleepRoutineSettings): Result<Unit> = dataStore.updateSettings(settings)
 
-    /** 진행 중 세션 종료 시각(epoch ms), 진행 중이 아니면 null */
-    suspend fun getSessionEndTime(): Long? = dataStore.getSessionEndTime()
+    /** 진행 중 세션, 진행 중이 아니면 null */
+    suspend fun getSession(): SleepRoutineSession? = dataStore.getSession()
 
-    suspend fun startSession(endTimeMillis: Long): Result<Unit> = dataStore.updateSessionEndTime(endTimeMillis)
+    suspend fun startSession(session: SleepRoutineSession): Result<Unit> = dataStore.updateSession(session)
 
-    suspend fun clearSession(): Result<Unit> = dataStore.removeSessionEndTime()
+    suspend fun clearSession(): Result<Unit> = dataStore.removeSession()
 }
