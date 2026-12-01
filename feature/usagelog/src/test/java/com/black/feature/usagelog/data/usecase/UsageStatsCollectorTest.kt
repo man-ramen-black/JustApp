@@ -13,6 +13,7 @@ import com.black.feature.usagelog.data.datastore.UsageLogDataStore
 import com.black.feature.usagelog.model.AppUsageRecord
 import com.black.feature.usagelog.model.GapCause
 import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.ScreenOnRecord
 import com.black.test.BaseTest
 import io.mockk.coEvery
@@ -152,7 +153,7 @@ class UsageStatsCollectorTest : BaseTest() {
      *
      * Given: 커서 now-5일, 저장된 열린 구간, 첫 이벤트 now-2일
      * When: collect
-     * Then: GapRecord(커서, now-2일, USAGE_EVENTS_EXPIRED) 저장, 열린 구간 없음
+     * Then: 앱 사용만 가리키는 GapRecord(커서, now-2일, USAGE_EVENTS_EXPIRED) 저장, 열린 구간 없음
      */
     @Test
     fun test_04_expiredGapWhenCursorIsOld() = runTest {
@@ -165,7 +166,7 @@ class UsageStatsCollectorTest : BaseTest() {
         collector.collect()
 
         /** Then **/
-        val gap = GapRecord(now - 5 * day, now - 2 * day, GapCause.USAGE_EVENTS_EXPIRED)
+        val gap = GapRecord(now - 5 * day, now - 2 * day, GapCause.USAGE_EVENTS_EXPIRED, listOf(GapTarget.APP_USAGE))
         assertEquals(true, savedRecords().contains(gap))
         assertNull(settings.getOpenSession())
     }

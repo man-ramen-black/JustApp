@@ -10,6 +10,7 @@ import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.model.AppUsageRecord
 import com.black.feature.usagelog.model.GapCause
 import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.UsageLogRecord
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ class UsageStatsCollector(
         // 이벤트가 하나도 없으면 폰이 꺼져 있었거나 쓰지 않은 것과 구분할 수 없어 만료로 보지 않음
         val firstEventTime = events.firstOrNull()?.time
         if (firstEventTime != null && end - cursor > EXPIRY_CHECK_AGE_MILLIS && firstEventTime > cursor + EXPIRY_GAP_MIN_MILLIS) {
-            records.add(GapRecord(cursor, firstEventTime, GapCause.USAGE_EVENTS_EXPIRED))
+            records.add(GapRecord(cursor, firstEventTime, GapCause.USAGE_EVENTS_EXPIRED, listOf(GapTarget.APP_USAGE)))
             openSession = null
         }
 
