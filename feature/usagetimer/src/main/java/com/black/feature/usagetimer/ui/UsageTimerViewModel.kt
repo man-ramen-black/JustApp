@@ -118,7 +118,9 @@ class UsageTimerViewModel @Inject constructor(
      * 선택 앱의 최근 [RECENT_USAGE_PERIOD] 사용 구간을 조회해 UiState에 반영
      *
      * 권한이 없거나 조회에 실패하면 구간을 null로 두고 조회 불가로 표시. 앱 사이를 잠깐 오간 구간을 이어 붙이는 간격은
-     * 오버레이 타이머가 같은 이탈을 같은 사용으로 보는 [UsageTimerGlobal.SESSION_GRACE_MILLIS]와 맞춤.
+     * 오버레이 타이머의 유예 [UsageTimerGlobal.SESSION_GRACE_MILLIS]와 같은 값을 씀. 다만 오버레이는 타이머를 숨긴 시각
+     * (창 전환 뒤 [UsageTimerGlobal.HIDE_DEBOUNCE])부터, 목록은 보이는 구간이 끝난 정지(STOPPED) 시각부터 간격을 재므로
+     * 같은 이탈을 둘이 다르게 판단할 수 있음.
      *
      * 조회를 시작할 때 조회 불가 표시를 먼저 내려 다시 조회하는 동안 실패 문구가 남지 않게 하고, 이미 표시 중인
      * 구간은 그대로 둠.

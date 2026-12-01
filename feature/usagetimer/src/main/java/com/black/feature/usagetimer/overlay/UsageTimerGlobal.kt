@@ -7,6 +7,7 @@ import com.black.core.util.Log
 import com.black.core.util.OverlayViewUtil
 import com.black.feature.usagetimer.data.UsageTimerRepository
 import com.black.feature.usagetimer.service.UsageTimerWindowHandler
+import com.black.feature.usagetimer.ui.UsageTimerViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +31,11 @@ object UsageTimerGlobal {
     /**
      * 숨김 후 같은 앱으로 복귀 시 세션과 닫기를 이어가는 유예 시간(ms)
      *
-     * 권한 다이얼로그·공유 시트·알림창 등 일시적 창 전환을 흡수
+     * 권한 다이얼로그·공유 시트·알림창 등 일시적 창 전환을 흡수.
+     * 사용 타이머 화면의 최근 사용 구간도 같은 앱의 짧은 이탈을 이어 붙이는 간격으로 이 값을 써서, 바꾸면 화면의 구간과
+     * 사용 시간 합계도 함께 바뀜.
+     *
+     * @see UsageTimerViewModel
      */
     const val SESSION_GRACE_MILLIS = 10_000L
 
