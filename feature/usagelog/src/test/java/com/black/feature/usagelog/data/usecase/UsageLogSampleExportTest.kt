@@ -89,7 +89,7 @@ class UsageLogSampleExportTest : BaseTest() {
     @Test
     fun test_01_exportSampleFiles() = runTest {
         /** Given **/
-        val context = BatchContext(at(23, 0), SendReason.PERIODIC, "SM-FAKE", "com.black.app", 540, "install-sample")
+        val context = BatchContext(at(23, 0), SendReason.PERIODIC, DeviceInfo("SM-FAKE", "com.black.app") { 540 }, "install-sample")
         val records = fakeRecords()
         val plainText = UsageLogBatchEncoder.plainText(1, context, records)
 

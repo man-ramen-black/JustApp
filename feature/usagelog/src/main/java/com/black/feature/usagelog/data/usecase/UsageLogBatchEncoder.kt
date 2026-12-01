@@ -11,16 +11,22 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 
 /**
+ * 묶음 메타 줄에 들어가는 기기 정보
+ *
+ * [tzOffsetMinutes]는 시각을 받아 그 시점의 UTC 오프셋(분)을 돌려줌.
+ */
+data class DeviceInfo(val device: String, val appPackage: String, val tzOffsetMinutes: (Long) -> Int)
+
+/**
  * 한 번의 전송에 공통인 맥락
  *
+ * meta 줄의 기기 정보는 [deviceInfo]에서 [sentAt] 기준으로 바로 꺼내 씀.
  * [installId]는 meta 줄에 들어가지 않고 기록 id의 접두사로만 쓰임.
  */
 data class BatchContext(
     val sentAt: Long,
     val reason: SendReason,
-    val device: String,
-    val appPackage: String,
-    val tzOffsetMinutes: Int,
+    val deviceInfo: DeviceInfo,
     val installId: String,
 )
 
@@ -71,9 +77,9 @@ object UsageLogBatchEncoder {
             seq = sequence,
             sentAt = context.sentAt,
             reason = context.reason.value,
-            device = context.device,
-            appPackage = context.appPackage,
-            tzOffsetMinutes = context.tzOffsetMinutes,
+            device = context.deviceInfo.device,
+            appPackage = context.deviceInfo.appPackage,
+            tzOffsetMinutes = context.deviceInfo.tzOffsetMinutes(context.sentAt),
         )
         val builder = StringBuilder()
         builder.append(toJson(meta)).append('\n')

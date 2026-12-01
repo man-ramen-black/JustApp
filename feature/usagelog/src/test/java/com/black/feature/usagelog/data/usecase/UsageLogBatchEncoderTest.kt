@@ -19,7 +19,9 @@ import java.util.zip.GZIPInputStream
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class UsageLogBatchEncoderTest : BaseTest() {
 
-    private val context = BatchContext(1763000000000, SendReason.HOME_LEAVE, "SM-S921N", "com.black.app", 540, "install-1")
+    /** 보낸 시각에만 540분을 돌려줘 meta 줄의 오프셋이 보낸 시각 기준인지 드러나는 기기 정보 */
+    private val deviceInfo = DeviceInfo("SM-S921N", "com.black.app") { time -> if (time == SENT_AT) 540 else 0 }
+    private val context = BatchContext(SENT_AT, SendReason.HOME_LEAVE, deviceInfo, "install-1")
 
     /** 시각을 흩뿌려 gzip으로 거의 줄지 않는 가짜 기록 */
     private fun records(count: Int, firstId: Long = 1): List<StoredUsageLogRecord> {
@@ -35,7 +37,7 @@ class UsageLogBatchEncoderTest : BaseTest() {
      *
      * Given: 전송 맥락과 순번 123
      * When: plainText 호출
-     * Then: 첫 줄이 설계 형식의 meta JSON
+     * Then: 첫 줄이 설계 형식의 meta JSON이고 tzOffsetMinutes는 보낸 시각 기준
      */
     @Test
     fun test_01_plainTextFirstLineIsMeta() = runTest {
@@ -124,5 +126,9 @@ class UsageLogBatchEncoderTest : BaseTest() {
         assertEquals(List(batches.size) { 100L + it }, batches.map { it.sequence })
         assertEquals(stored.map { it.id }, batches.flatMap { it.recordIds })
         batches.filter { it.recordIds.size >= 2 }.forEach { assertTrue(it.attachment.size <= 600) }
+    }
+
+    private companion object {
+        const val SENT_AT = 1763000000000L
     }
 }

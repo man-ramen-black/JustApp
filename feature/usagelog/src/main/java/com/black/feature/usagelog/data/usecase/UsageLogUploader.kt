@@ -24,13 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * 묶음 메타 줄에 들어가는 기기 정보
- *
- * [tzOffsetMinutes]는 시각을 받아 그 시점의 UTC 오프셋(분)을 돌려줌.
- */
-data class DeviceInfo(val device: String, val appPackage: String, val tzOffsetMinutes: (Long) -> Int)
-
-/**
  * 미전송 기록을 암호화한 묶음으로 만들어 웹후크로 보내고 전송됨으로 표시
  *
  * 웹후크 주소·암호화 키·기록 내용·응답 본문은 로그에 남기지 않고 건수, 상태 코드, 예외 클래스 이름만 남김.
@@ -101,15 +94,7 @@ class UsageLogUploader(
             }
             val key = readKey() ?: return UploadResult.NotConfigured
             val installId = settings.getInstallId().getOrElse { return failed(true) }
-            val sentAt = clock()
-            val batchContext = BatchContext(
-                sentAt = sentAt,
-                reason = reason,
-                device = deviceInfo.device,
-                appPackage = deviceInfo.appPackage,
-                tzOffsetMinutes = deviceInfo.tzOffsetMinutes(sentAt),
-                installId = installId,
-            )
+            val batchContext = BatchContext(sentAt = clock(), reason = reason, deviceInfo = deviceInfo, installId = installId)
             val batches = UsageLogBatchEncoder.encode(records, settings.getSendSequence() + 1, batchContext, key)
             for (batch in batches) {
                 val result = sendWithRateLimitRetry(webhookUrl, batch)
