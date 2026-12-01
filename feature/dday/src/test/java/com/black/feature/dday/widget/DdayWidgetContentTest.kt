@@ -3,7 +3,8 @@ package com.black.feature.dday.widget
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
-import androidx.compose.ui.unit.dp
+import androidx.glance.Visibility
+import androidx.glance.VisibilityModifier
 import androidx.glance.action.ActionModifier
 import androidx.glance.appwidget.action.StartActivityIntentAction
 import androidx.glance.appwidget.testing.unit.assertHasStartActivityClickAction
@@ -31,7 +32,7 @@ class DdayWidgetContentTest : BaseTest() {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val style = DdayStyle()
-    private val widestText = DdayWidestText(title = "가장 넓은 제목", date = "가장 넓은 날짜")
+    private val widestText = DdayWidestText(label = "D-365", title = "가장 넓은 제목", date = "가장 넓은 날짜")
 
     private val removalItem = DdayItem(
         eventId = 11L,
@@ -77,7 +78,7 @@ class DdayWidgetContentTest : BaseTest() {
         setContext(context)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, result, 40.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, result, widestText) }
 
         /** Then **/
         onNode(hasText("D-Day")).assertExists()
@@ -102,7 +103,7 @@ class DdayWidgetContentTest : BaseTest() {
         val expectedIntent = Intent(Intent.ACTION_VIEW, DDAY_SETTINGS_DEEPLINK_URI).setPackage(context.packageName)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, DdayLoadResult.NoPermission, 0.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, DdayLoadResult.NoPermission, widestText) }
 
         /** Then **/
         onNode(hasText("캘린더 권한이 필요합니다.")).assertExists()
@@ -124,7 +125,7 @@ class DdayWidgetContentTest : BaseTest() {
         setContext(context)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, DdayLoadResult.Loaded(emptyList()), 0.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, DdayLoadResult.Loaded(emptyList()), widestText) }
 
         /** Then **/
         onNode(hasText("다가오는 일정이 없습니다.")).assertExists()
@@ -143,7 +144,7 @@ class DdayWidgetContentTest : BaseTest() {
         setContext(context)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, DdayLoadResult.Failed, 0.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, DdayLoadResult.Failed, widestText) }
 
         /** Then **/
         onNode(hasText("일정을 불러오지 못했습니다.")).assertExists()
@@ -163,7 +164,7 @@ class DdayWidgetContentTest : BaseTest() {
         setContext(context)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, result, 40.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, result, widestText) }
 
         /** Then **/
         onNode(hasText("(제목 없음)")).assertExists()
@@ -183,7 +184,7 @@ class DdayWidgetContentTest : BaseTest() {
         setContext(context)
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, result, 40.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, result, widestText) }
 
         /** Then **/
         onNode(hasClickAction().and(hasAnyDescendant(hasText("제모"))))
@@ -214,10 +215,34 @@ class DdayWidgetContentTest : BaseTest() {
         }
 
         /** When **/
-        provideComposable { DdayWidgetContent(style, result, 40.dp, widestText) }
+        provideComposable { DdayWidgetContent(style, result, widestText) }
 
         /** Then **/
         onNode(hasText("D-Day")).assert(centerAligned) { "D-Day 라벨이 가운데 정렬이 아님" }
         onNode(hasText("D-9")).assert(centerAligned) { "D-9 라벨이 가운데 정렬이 아님" }
+    }
+
+    /**
+     * 남은 날짜 칸이 고정 너비 대신 보이지 않는 가장 넓은 라벨로 너비를 맞추는지 검증
+     *
+     * Given: 가장 넓은 라벨이 D-365이고 D-Day 항목 하나가 담긴 Loaded 결과
+     * When: 위젯 본문을 그림
+     * Then: D-365 라벨 노드가 보이지 않음(Invisible) 상태로 있고, D-Day 라벨은 보임
+     */
+    @Test
+    fun test_08_widestLabelIsOverlaidInvisibly() = runGlanceAppWidgetUnitTest {
+        /** Given **/
+        val result = DdayLoadResult.Loaded(listOf(removalItem))
+        setContext(context)
+        val invisible = GlanceNodeMatcher<MappedNode>("invisible") { node ->
+            node.value.emittable.modifier.any { (it as? VisibilityModifier)?.visibility == Visibility.Invisible }
+        }
+
+        /** When **/
+        provideComposable { DdayWidgetContent(style, result, widestText) }
+
+        /** Then **/
+        onNode(hasText("D-365")).assert(invisible) { "가장 넓은 라벨이 보이지 않게 겹쳐지지 않음" }
+        onNode(hasText("D-Day")).assertExists()
     }
 }

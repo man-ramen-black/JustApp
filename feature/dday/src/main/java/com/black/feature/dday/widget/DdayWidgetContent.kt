@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.CalendarContract
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -42,6 +41,7 @@ import com.black.feature.dday.R
 import com.black.feature.dday.data.usecase.DdayLoadResult
 import com.black.feature.dday.model.DdayItem
 import com.black.feature.dday.model.DdayStyle
+import com.black.feature.dday.model.displayTitle
 
 /**
  * D-Day 설정 화면으로 이동하는 앱 딥링크
@@ -78,12 +78,12 @@ fun calendarEventIntent(item: DdayItem): Intent {
  * D-Day 위젯 본문
  *
  * 상태만 받아 그리므로 조회와 설정 읽기는 호출하는 쪽에서 끝냄.
- * [labelWidth]는 [measureLabelWidth]로 잰 남은 날짜 칸 너비, [widestText]는 [findWidestText]로 고른 가장 넓은 제목·날짜.
+ * [widestText]는 [findWidestText]로 고른 가장 넓은 남은 날짜·제목·날짜.
  * 위젯 색은 설정과 무관한 고정값이며 `AppColors`의 배경(`ScreenBackground`)·제목(`Title`)·보조 문구(`SubText`) 색을 씀.
- * 글꼴은 [WIDGET_FONT_FAMILY]로 고정함. 지정하지 않으면 런처 테마 글꼴로 그려져 [measureLabelWidth]로 잰 칸보다 라벨이 넓어지면서 `D-Day`가 잘림.
+ * 글꼴은 [WIDGET_FONT_FAMILY]로 고정함. 지정하지 않으면 런처 테마 글꼴로 그려져 [findWidestText]가 잰 것과 다른 문구가 가장 넓어질 수 있음.
  */
 @Composable
-fun DdayWidgetContent(style: DdayStyle, result: DdayLoadResult, labelWidth: Dp, widestText: DdayWidestText) {
+fun DdayWidgetContent(style: DdayStyle, result: DdayLoadResult, widestText: DdayWidestText) {
     val context = LocalContext.current
     var rootModifier = GlanceModifier
         .fillMaxSize()
@@ -113,13 +113,13 @@ fun DdayWidgetContent(style: DdayStyle, result: DdayLoadResult, labelWidth: Dp, 
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             } else {
-                ItemList(style = style, items = result.items, labelWidth = labelWidth, widestText = widestText)
+                ItemList(style = style, items = result.items, widestText = widestText)
             }
         }
     }
 }
 
-/** 위젯 글자를 그리는 글꼴, [measureLabelWidth]가 재는 글꼴과 같아야 함 */
+/** 위젯 글자를 그리는 글꼴, [findWidestText]가 재는 글꼴과 같아야 함 */
 private val WIDGET_FONT_FAMILY = FontFamily.SansSerif
 
 @Composable
@@ -143,14 +143,14 @@ private fun MessageText(text: String, style: DdayStyle, modifier: GlanceModifier
  * 높이를 내용에 맞춰 위젯 세로 가운데에 놓음. 항목이 위젯보다 길면 위젯 높이까지만 늘어나 스크롤됨.
  */
 @Composable
-private fun ItemList(style: DdayStyle, items: List<DdayItem>, labelWidth: Dp, widestText: DdayWidestText) {
+private fun ItemList(style: DdayStyle, items: List<DdayItem>, widestText: DdayWidestText) {
     LazyColumn(modifier = GlanceModifier.fillMaxWidth()) {
         itemsIndexed(items) { index, item ->
             Column(modifier = GlanceModifier.fillMaxWidth()) {
                 if (index > 0) {
                     Spacer(modifier = GlanceModifier.height(style.itemGap.dp))
                 }
-                ItemRow(style = style, item = item, labelWidth = labelWidth, widestText = widestText)
+                ItemRow(style = style, item = item, widestText = widestText)
             }
         }
     }
@@ -164,7 +164,7 @@ private fun ItemList(style: DdayStyle, items: List<DdayItem>, labelWidth: Dp, wi
  * 넓을 때는 여백이 0이 되고 묶음이 왼쪽부터 놓임.
  */
 @Composable
-private fun ItemRow(style: DdayStyle, item: DdayItem, labelWidth: Dp, widestText: DdayWidestText) {
+private fun ItemRow(style: DdayStyle, item: DdayItem, widestText: DdayWidestText) {
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -172,7 +172,7 @@ private fun ItemRow(style: DdayStyle, item: DdayItem, labelWidth: Dp, widestText
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(modifier = GlanceModifier.defaultWeight())
-        ItemContent(style = style, item = item, labelWidth = labelWidth, widestText = widestText)
+        ItemContent(style = style, item = item, widestText = widestText)
         Spacer(modifier = GlanceModifier.defaultWeight())
     }
 }
@@ -180,25 +180,19 @@ private fun ItemRow(style: DdayStyle, item: DdayItem, labelWidth: Dp, widestText
 /**
  * 남은 날짜 칸과 제목·날짜 묶음
  *
- * 항목마다 묶음 너비가 다르면 가운데에 놓을 때 남은 날짜 칸의 시작 위치가 어긋나므로, 가장 넓은 제목·날짜([widestText])를 보이지 않게 겹쳐 모든 항목의 제목 칸을 그 너비로 맞춤.
- * 너비를 고정값으로 주지 않고 글자로 맞추는 것은, 위젯보다 넓을 때 고정 너비는 글자 가운데에서 잘리지만 글자 칸은 위젯 안에서 줄어들어 기존처럼 한 줄만 보이기 때문.
+ * 항목마다 묶음 너비가 다르면 가운데에 놓을 때 남은 날짜 칸의 시작 위치가 어긋나므로, 가장 넓은 남은 날짜·제목·날짜([widestText])를
+ * 보이지 않게 겹쳐 모든 항목의 남은 날짜 칸과 제목 칸을 그 너비로 맞춤.
+ * 너비를 고정값으로 주지 않고 글자로 맞추는 것은, 런처가 지금 글씨 배율로 그린 글자 폭을 그대로 따르고(`D-Day`가 잘리지 않음),
+ * 위젯보다 넓을 때 고정 너비는 글자 가운데에서 잘리지만 글자 칸은 위젯 안에서 줄어들어 기존처럼 한 줄만 보이기 때문.
  */
 @Composable
-private fun ItemContent(style: DdayStyle, item: DdayItem, labelWidth: Dp, widestText: DdayWidestText) {
+private fun ItemContent(style: DdayStyle, item: DdayItem, widestText: DdayWidestText) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = item.label,
-            modifier = GlanceModifier.width(labelWidth),
-            style = TextStyle(
-                color = ColorProvider(AppColors.Title),
-                fontSize = style.labelTextSize.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                fontFamily = WIDGET_FONT_FAMILY,
-            ),
-            maxLines = 1,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Label(style = style, label = widestText.label, modifier = GlanceModifier.visibility(Visibility.Invisible))
+            Label(style = style, label = item.label, modifier = GlanceModifier)
+        }
         Spacer(modifier = GlanceModifier.width(style.labelGap.dp))
         Box {
             TitleDate(
@@ -209,12 +203,28 @@ private fun ItemContent(style: DdayStyle, item: DdayItem, labelWidth: Dp, widest
             )
             TitleDate(
                 style = style,
-                title = item.title ?: context.getString(R.string.dday_untitled),
+                title = item.displayTitle(context),
                 date = item.dateText,
                 modifier = GlanceModifier,
             )
         }
     }
+}
+
+@Composable
+private fun Label(style: DdayStyle, label: String, modifier: GlanceModifier) {
+    Text(
+        text = label,
+        modifier = modifier,
+        style = TextStyle(
+            color = ColorProvider(AppColors.Title),
+            fontSize = style.labelTextSize.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            fontFamily = WIDGET_FONT_FAMILY,
+        ),
+        maxLines = 1,
+    )
 }
 
 @Composable

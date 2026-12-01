@@ -2,7 +2,6 @@ package com.black.feature.dday.widget
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
@@ -29,8 +28,7 @@ class DdayWidgetRootTest : BaseTest() {
         result = DdayLoadResult.Loaded(
             listOf(DdayItem(eventId = 1L, title = title, label = "D-1", dateText = "9/4 Sun", begin = 1L, end = 2L)),
         ),
-        labelWidth = 30.dp,
-        widestText = DdayWidestText(title = "가장 넓은 제목", date = "가장 넓은 날짜"),
+        widestText = DdayWidestText(label = "D-365", title = "가장 넓은 제목", date = "가장 넓은 날짜"),
     )
 
     private fun tokenState(token: String): Preferences = preferencesOf(DDAY_REFRESH_TOKEN_KEY to token)

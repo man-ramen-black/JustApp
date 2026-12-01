@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.unit.Dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
@@ -19,11 +18,10 @@ import com.black.feature.dday.data.usecase.LoadDdayItemsUseCase
 import com.black.feature.dday.data.usecase.limitTo
 import com.black.feature.dday.model.DdayStyle
 
-/** 위젯에 그릴 일정 조회 결과, 스타일, 남은 날짜 칸 너비와 제목 칸 너비를 정하는 가장 넓은 제목·날짜 묶음 */
+/** 위젯에 그릴 일정 조회 결과, 스타일, 남은 날짜 칸과 제목 칸 너비를 정하는 가장 넓은 문구 묶음 */
 data class DdayWidgetData(
     val style: DdayStyle,
     val result: DdayLoadResult,
-    val labelWidth: Dp,
     val widestText: DdayWidestText,
 )
 
@@ -63,10 +61,10 @@ class DdayWidget : GlanceAppWidget() {
 val DDAY_REFRESH_TOKEN_KEY = stringPreferencesKey("dday_refresh_token")
 
 /**
- * 일정·스타일 조회와 남은 날짜 칸 너비 측정, 가장 넓은 제목·날짜 고르기
+ * 일정·스타일 조회와 가장 넓은 남은 날짜·제목·날짜 고르기
  *
  * 조회나 설정 읽기가 실패해도 위젯이 죽지 않도록 조회 실패 화면과 기본 스타일로 대체함.
- * 일정은 설정한 개수([DdayStyle.itemCount])만 남기고 그 항목으로 칸 너비를 잼.
+ * 일정은 설정한 개수([DdayStyle.itemCount])만 남기고 그 항목에서 가장 넓은 문구를 고름.
  */
 suspend fun loadDdayWidgetData(context: Context): DdayWidgetData {
     val style = runSuspendCatching { DdayRepository(context.applicationContext).getStyle() }
@@ -78,7 +76,6 @@ suspend fun loadDdayWidgetData(context: Context): DdayWidgetData {
     return DdayWidgetData(
         style = style,
         result = result,
-        labelWidth = measureLabelWidth(context, items.map { it.label }, style.labelTextSize),
         widestText = findWidestText(context, items, style),
     )
 }
@@ -113,5 +110,5 @@ fun DdayWidgetLoader(
             value = loadData()
         }
     }
-    DdayWidgetContent(style = data.style, result = data.result, labelWidth = data.labelWidth, widestText = data.widestText)
+    DdayWidgetContent(style = data.style, result = data.result, widestText = data.widestText)
 }

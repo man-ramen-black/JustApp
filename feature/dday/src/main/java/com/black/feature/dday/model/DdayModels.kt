@@ -1,5 +1,8 @@
 package com.black.feature.dday.model
 
+import android.content.Context
+import com.black.feature.dday.R
+
 /**
  * 위젯 스타일 조절 항목 하나
  *
@@ -54,7 +57,7 @@ data class DdayStyle(
     }
 }
 
-/** 위젯에 표시할 D-Day 항목 하나, [label]은 남은 날짜 문구, [dateText]는 날짜·시각 문구 */
+/** 위젯에 표시할 D-Day 항목 하나, [label]은 남은 날짜 문구, [dateText]는 날짜·시각 문구, [title]은 비었으면 null */
 data class DdayItem(
     val eventId: Long,
     val title: String?,
@@ -63,3 +66,10 @@ data class DdayItem(
     val begin: Long,
     val end: Long,
 )
+
+/**
+ * 화면에 그리는 제목, 제목이 없으면 제목 없음 문구
+ *
+ * 위젯·미리보기와 칸 너비 측정([com.black.feature.dday.widget.findWidestText])이 같은 문구를 쓰도록 이 함수로만 바꿈.
+ */
+fun DdayItem.displayTitle(context: Context): String = title ?: context.getString(R.string.dday_untitled)
