@@ -245,22 +245,28 @@ class UsageLogViewModel @Inject constructor(
     /**
      * 지금 보내기
      *
-     * 저장된 웹후크 주소와 암호화 키가 올바르고 대기 기록이 있으면 수동 전송을 예약함.
+     * 저장된 웹후크 주소와 암호화 키가 올바르면 수동 전송을 예약함.
      * 아니면 전송 작업이 아무것도 보내지 않고 끝나므로 그 이유를 안내 토스트로 보냄.
+     * 대기 기록이 0건이어도 예약하는데, 전송 작업이 먼저 수집해 새 앱 사용·문자 기록이 생길 수 있기 때문.
+     * 그 작업이 수집 뒤에도 보낼 기록이 없어 끝나면 그때 안내 토스트를 보내며, 화면을 떠난 뒤 끝나면 안내하지 않음.
      */
     fun sendNow() {
         val currentState = mutableUiState.value
         val blockedMessageResId = when {
             !currentState.webhookUrlValid -> R.string.usage_log_webhook_invalid
             AesGcmCipher.decodeKey(currentState.encryptionKey) == null -> R.string.usage_log_key_missing
-            currentState.pendingCount == 0 -> R.string.usage_log_nothing_to_send
             else -> null
         }
         if (blockedMessageResId != null) {
             sendEvent(EventShowToast(blockedMessageResId))
             return
         }
-        scheduler.enqueueSend(SendReason.MANUAL)
+        val requestId = scheduler.enqueueSend(SendReason.MANUAL)
+        launch {
+            if (scheduler.awaitNothingToSend(requestId)) {
+                sendEvent(EventShowToast(R.string.usage_log_nothing_to_send))
+            }
+        }
     }
 
     fun openUsageAccessSettings() {

@@ -19,13 +19,11 @@ import com.black.feature.usagelog.model.SendReason
 import com.black.feature.usagelog.model.StoredUsageLogRecord
 import com.black.feature.usagelog.worker.UsageLogScheduler
 import com.black.test.BaseTest
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
-import io.mockk.just
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +46,7 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 import java.io.IOException
+import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 
 /** [UsageLogViewModel]의 상태 구성, 수집 켜기·끄기, 집 Wi-Fi 등록·삭제, 전송 설정·지금 보내기, 권한·위치 설정 이동 분기와 이벤트 발송 검증 */
@@ -111,7 +110,8 @@ class UsageLogViewModelTest : BaseTest() {
             encryptionKey.value = firstArg()
             Result.success(Unit)
         }
-        every { scheduler.enqueueSend(any()) } just Runs
+        every { scheduler.enqueueSend(any()) } returns SEND_REQUEST_ID
+        coEvery { scheduler.awaitNothingToSend(any()) } returns false
         every { settings.collectionEnabled } returns collectionEnabled
         every { settings.homeSsids } returns homeSsids
         coEvery { settings.addHomeSsid(any()) } returns Result.success(Unit)
@@ -760,17 +760,18 @@ class UsageLogViewModelTest : BaseTest() {
     }
 
     /**
-     * 대기 기록이 없으면 지금 보내기가 예약하지 않고 안내 토스트를 보내는지 검증
+     * 대기 기록이 없어도 지금 보내기가 예약하고, 전송 작업이 보낼 기록 없이 끝나면 그때 안내 토스트를 보내는지 검증
      *
-     * Given: 올바른 웹후크 주소와 암호화 키, 대기 기록 0건
+     * Given: 올바른 웹후크 주소와 암호화 키, 대기 기록 0건, 예약한 작업이 보낼 기록 없이 끝남
      * When: sendNow 호출
-     * Then: EventShowToast(usage_log_nothing_to_send), enqueueSend 미호출
+     * Then: enqueueSend(MANUAL) 1회, 그 요청 id로 결과 대기, EventShowToast(usage_log_nothing_to_send)
      */
     @Test
-    fun test_24_sendNowWithoutPendingShowsToast() = runTest {
+    fun test_24_sendNowWithoutPendingEnqueuesThenShowsToastWhenNothingSent() = runTest {
         /** Given **/
         webhookUrl.value = "https://discord.com/api/webhooks/1/abc"
         encryptionKey.value = AesGcmCipher.encodeKey(AesGcmCipher.generateKey())
+        coEvery { scheduler.awaitNothingToSend(SEND_REQUEST_ID) } returns true
         val viewModel = createViewModel()
         val receivedEvents = collectEvents(viewModel)
 
@@ -783,7 +784,8 @@ class UsageLogViewModelTest : BaseTest() {
             listOf<ViewModelEvent>(UsageLogViewModel.EventShowToast(R.string.usage_log_nothing_to_send)),
             receivedEvents,
         )
-        verify(exactly = 0) { scheduler.enqueueSend(any()) }
+        verify(exactly = 1) { scheduler.enqueueSend(SendReason.MANUAL) }
+        coVerify(exactly = 1) { scheduler.awaitNothingToSend(SEND_REQUEST_ID) }
     }
 
     /**
@@ -1034,5 +1036,10 @@ class UsageLogViewModelTest : BaseTest() {
 
         /** Then **/
         coVerify(exactly = 2) { smsCollector.collect() }
+    }
+
+    private companion object {
+        /** 수동 전송 예약이 돌려주는 요청 id */
+        val SEND_REQUEST_ID: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
     }
 }

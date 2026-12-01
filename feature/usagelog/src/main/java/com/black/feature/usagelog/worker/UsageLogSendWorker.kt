@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.black.core.util.InstalledAppResolver
 import com.black.core.util.Log
 import com.black.core.util.runSuspendCatching
@@ -46,6 +47,9 @@ class UsageLogSendWorker(context: Context, params: WorkerParameters) : Coroutine
     companion object {
         const val KEY_REASON = "reason"
 
+        /** 작업 출력에서 보낼 기록이 없어 끝났는지 여부 */
+        const val KEY_NOTHING_TO_SEND = "nothing_to_send"
+
         /** 정기 전송이 재시도 대상 실패를 거듭할 때 첫 실행을 포함해 실행하는 최대 횟수 */
         const val MAX_PERIODIC_ATTEMPTS = 3
 
@@ -57,10 +61,12 @@ class UsageLogSendWorker(context: Context, params: WorkerParameters) : Coroutine
          * 지수 백오프가 최대 5시간까지 늘어나기 때문. 남은 기록은 다음 정기 전송이 보냄.
          * 즉시 전송은 새 예약이 [ExistingWorkPolicy.REPLACE]로 대체하므로 횟수 제한 없이 재시도함.
          * [runAttemptCount]는 WorkManager가 넘기는 값으로 첫 실행이 0.
+         * 보낼 기록이 없었으면 출력 [KEY_NOTHING_TO_SEND]를 true로 남겨 지금 보내기 화면이 안내함.
          */
         internal fun toWorkResult(result: UploadResult, reason: SendReason, runAttemptCount: Int): ListenableWorker.Result =
             when (result) {
-                UploadResult.NotConfigured, UploadResult.NothingToSend, is UploadResult.Sent -> ListenableWorker.Result.success()
+                UploadResult.NothingToSend -> ListenableWorker.Result.success(workDataOf(KEY_NOTHING_TO_SEND to true))
+                UploadResult.NotConfigured, is UploadResult.Sent -> ListenableWorker.Result.success()
                 is UploadResult.Failed -> when {
                     !result.retryable -> ListenableWorker.Result.failure()
                     reason == SendReason.PERIODIC && runAttemptCount + 1 >= MAX_PERIODIC_ATTEMPTS -> ListenableWorker.Result.failure()

@@ -19,6 +19,7 @@ import com.black.feature.usagelog.data.usecase.UsageLogUploader
 import com.black.feature.usagelog.model.SendReason
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -83,8 +84,10 @@ class UsageLogScheduler @Inject constructor(@ApplicationContext private val cont
      * 가속 실행은 API 31 이상에서만 요청하며, 그 미만에서는 `getForegroundInfo` 구현이 필요해 요청하지 않음.
      * 재시도 대기는 [WorkRequest.MIN_BACKOFF_MILLIS]부터 시작하지만, WorkManager는 첫 실행에만 가속 실행을 요청하고
      * 재시도는 일반 작업으로 예약하므로 대기 시간이 지나도 기기 상태(절전, 앱 대기 버킷)에 따라 더 늦게 실행될 수 있음.
+     *
+     * @return 예약한 요청의 id이며 [awaitNothingToSend]에 넘김
      */
-    fun enqueueSend(reason: SendReason) {
+    fun enqueueSend(reason: SendReason): UUID {
         val isPeriodic = reason == SendReason.PERIODIC
         val builder = OneTimeWorkRequestBuilder<UsageLogSendWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -97,11 +100,24 @@ class UsageLogScheduler @Inject constructor(@ApplicationContext private val cont
                 builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             }
         }
+        val request = builder.build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             if (isPeriodic) SEND_WORK_NAME else SEND_NOW_WORK_NAME,
             if (isPeriodic) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE,
-            builder.build(),
+            request,
         )
+        return request.id
+    }
+
+    /**
+     * 전송 작업 [requestId]가 끝날 때까지 기다려 수집 뒤에도 보낼 기록이 없었는지 여부
+     *
+     * 새 즉시 전송에 대체돼 취소됐거나 실패했거나 작업 정보가 없으면 false.
+     * 네트워크 조건을 기다리거나 재시도 중이면 끝날 때까지 돌아오지 않음.
+     */
+    suspend fun awaitNothingToSend(requestId: UUID): Boolean {
+        val info = WorkManager.getInstance(context).getWorkInfoByIdFlow(requestId).first { it == null || it.state.isFinished }
+        return info?.outputData?.getBoolean(UsageLogSendWorker.KEY_NOTHING_TO_SEND, false) == true
     }
 
     companion object {

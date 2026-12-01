@@ -1,6 +1,7 @@
 package com.black.feature.usagelog.worker
 
 import androidx.work.ListenableWorker
+import androidx.work.workDataOf
 import com.black.feature.usagelog.model.SendReason
 import com.black.feature.usagelog.model.UploadResult
 import com.black.test.BaseTest
@@ -80,11 +81,11 @@ class UsageLogSendWorkerTest : BaseTest() {
     }
 
     /**
-     * 설정 없음, 보낼 기록 없음, 전송 완료는 성공으로 끝내는지 검증
+     * 설정 없음, 보낼 기록 없음, 전송 완료는 성공으로 끝내고 보낼 기록 없음만 출력에 남기는지 검증
      *
      * Given: NotConfigured, NothingToSend, Sent(3)
      * When: 실행 횟수를 정기 전송 상한으로 해 PERIODIC의 toWorkResult 호출
-     * Then: 모두 success
+     * Then: 모두 success이고 NothingToSend만 출력 KEY_NOTHING_TO_SEND true
      */
     @Test
     fun test_04_nonFailureResultsSucceed() = runTest {
@@ -97,6 +98,11 @@ class UsageLogSendWorkerTest : BaseTest() {
         }
 
         /** Then **/
-        assertEquals(List(uploadResults.size) { ListenableWorker.Result.success() }, results)
+        val expected = listOf(
+            ListenableWorker.Result.success(),
+            ListenableWorker.Result.success(workDataOf(UsageLogSendWorker.KEY_NOTHING_TO_SEND to true)),
+            ListenableWorker.Result.success(),
+        )
+        assertEquals(expected, results)
     }
 }

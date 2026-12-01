@@ -14,6 +14,7 @@ import androidx.work.WorkRequest
 import androidx.work.Worker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import androidx.work.impl.WorkManagerImpl
 import androidx.work.impl.model.WorkSpec
 import androidx.work.testing.SynchronousExecutor
@@ -411,5 +412,32 @@ class UsageLogSchedulerTest : BaseTest() {
         assertNotEquals(legacy.id, info.id)
         assertEquals(WorkInfo.State.ENQUEUED, info.state)
         assertTrue(UsageLogCollectWorker::class.java.name in info.tags)
+    }
+
+    /**
+     * 즉시 전송 작업이 보낼 기록 없이 끝나면 결과 대기가 true, 전송하고 끝나면 false를 돌려주는지 검증
+     *
+     * Given: 출력 KEY_NOTHING_TO_SEND true로 끝나는 작업자, 이어서 출력 없이 끝나는 작업자
+     * When: 각각 enqueueSend(MANUAL)로 예약하고 네트워크 조건을 채운 뒤 awaitNothingToSend 호출
+     * Then: 첫 결과 true, 둘째 결과 false
+     */
+    @Test
+    fun test_13_awaitNothingToSendReadsWorkOutput() = runTest {
+        /** Given **/
+        val testDriver = WorkManagerTestInitHelper.getTestDriver(context)!!
+        NoOpWorker.result = ListenableWorker.Result.success(workDataOf(UsageLogSendWorker.KEY_NOTHING_TO_SEND to true))
+
+        /** When **/
+        val nothingRequestId = scheduler.enqueueSend(SendReason.MANUAL)
+        testDriver.setAllConstraintsMet(nothingRequestId)
+        val nothingToSend = scheduler.awaitNothingToSend(nothingRequestId)
+        NoOpWorker.result = ListenableWorker.Result.success()
+        val sentRequestId = scheduler.enqueueSend(SendReason.MANUAL)
+        testDriver.setAllConstraintsMet(sentRequestId)
+        val sent = scheduler.awaitNothingToSend(sentRequestId)
+
+        /** Then **/
+        assertTrue(nothingToSend)
+        assertFalse(sent)
     }
 }
