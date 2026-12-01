@@ -5,7 +5,6 @@ import android.os.SystemClock
 import com.black.core.broadcast.ReceiverRegistration
 import com.black.core.util.Log
 import com.black.core.util.OverlayViewUtil
-import com.black.feature.usagetimer.data.UsageTimerRepository
 import com.black.feature.usagetimer.service.UsageTimerWindowHandler
 import com.black.feature.usagetimer.ui.UsageTimerViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -172,13 +171,10 @@ object UsageTimerGlobal {
     /**
      * 선택 앱이 포그라운드가 될 때 타이머 표시
      * 세션 시작 시각은 UsageTimerGlobal이 보유, 뷰는 시작 시각을 주입받아 렌더링만 담당
+     *
+     * 일시정지 여부는 호출자가 [resolveTimerAction]에서 이미 읽어 판단했으므로 다시 읽지 않음.
      */
-    suspend fun showForApp(context: Context, packageName: String) {
-        if (isUsageTimerPaused(context)) {
-            Log.d("UsageTimer paused")
-            return
-        }
-
+    fun showForApp(context: Context, packageName: String) {
         // 표시 요청 시 예약된 지연 숨김 취소(앱 전환 버스트로 인한 깜빡임 방지)
         cancelHide()
 
@@ -346,14 +342,5 @@ object UsageTimerGlobal {
         usageTimerView = null
         currentPackageName = null
         sessionHiddenElapsedMillis = SystemClock.elapsedRealtime()
-    }
-
-    suspend fun isUsageTimerPaused(context: Context) : Boolean {
-        return usageTimerRepository(context).isPaused()
-    }
-
-    /** 접근성 서비스 context를 저장소가 붙잡지 않도록 applicationContext로 생성 */
-    private fun usageTimerRepository(context: Context): UsageTimerRepository {
-        return UsageTimerRepository(context.applicationContext)
     }
 }

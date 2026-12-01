@@ -56,7 +56,7 @@ class UsageTimerWindowHandler(private val service: AccessibilityService) {
     /** 활성 앱 기준 타이머 표시·숨김 처리 */
     private suspend fun handleActivePackage(activePackage: String?) {
         val selectedApps = repository.getSelectedApps()
-        val isPaused = UsageTimerGlobal.isUsageTimerPaused(service)
+        val isPaused = repository.isPaused()
         val action = UsageTimerGlobal.resolveTimerAction(activePackage, selectedApps, isPaused)
         Log.d("activePackage=$activePackage, selectedApps=$selectedApps, isPaused=$isPaused, action=$action")
         when (action) {
