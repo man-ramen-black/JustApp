@@ -57,6 +57,14 @@ class PreferenceUpdate<T : Any>(val key: Preferences.Key<T>, val value: T?) {
 abstract class BaseDataStore(private val context: Context) {
     protected abstract fun getDataStore(context: Context): DataStore<Preferences>
 
+    /**
+     * 읽기·저장 로그 기록 여부
+     *
+     * false면 키마다 `logValue`·`logWrite`를 넘기지 않아도 이 저장소의 읽기·저장·삭제 로그를 키 이름까지 남기지 않음(실패 예외 로그는 남김).
+     * 저장 순간의 logcat 시각 자체가 개인 데이터인 저장소에 씀.
+     */
+    protected open val logAccess: Boolean = true
+
     /** https://github.com/android/codelab-android-datastore/blob/preferences_datastore/app/src/main/java/com/codelab/android/datastore/data/UserPreferencesRepository.kt#L138 */
     protected suspend fun <T> get(key: Preferences.Key<T>, def: T, logValue: Boolean = true): T {
         val data = getDataStore(context).data
@@ -70,7 +78,9 @@ abstract class BaseDataStore(private val context: Context) {
             /** [DataStore.data] use data.first() to access a single snapshot. */
             .first()
             .toPreferences()[key] ?: def
-        Log.v(if (logValue) "[${key.name}] $data" else "[${key.name}]")
+        if (logAccess) {
+            Log.v(if (logValue) "[${key.name}] $data" else "[${key.name}]")
+        }
         return data
     }
 
@@ -106,7 +116,7 @@ abstract class BaseDataStore(private val context: Context) {
         logValue: Boolean = true,
         logWrite: Boolean = true,
     ): Result<Unit> {
-        if (logWrite) {
+        if (logWrite && logAccess) {
             Log.v(if (logValue) "[${key.name}] $data" else "[${key.name}]")
         }
         // 저장 실패는 로그를 남기고 실패 결과로 반환
@@ -134,7 +144,9 @@ abstract class BaseDataStore(private val context: Context) {
                 saved = transform(it[key] ?: def)
                 it[key] = saved
             }
-            Log.v(if (logValue) "[${key.name}] $saved" else "[${key.name}]")
+            if (logAccess) {
+                Log.v(if (logValue) "[${key.name}] $saved" else "[${key.name}]")
+            }
             saved
         }.onFailure { Log.e(it) }
     }
@@ -146,8 +158,10 @@ abstract class BaseDataStore(private val context: Context) {
      * 실패 처리는 [update]와 같음. [logValue]가 false면 값 없이 키 이름만 기록.
      */
     protected suspend fun updateAll(vararg updates: PreferenceUpdate<*>, logValue: Boolean = true): Result<Unit> {
-        val names = updates.joinToString { it.key.name }
-        Log.v(if (logValue) "[$names] ${updates.joinToString { "${it.value}" }}" else "[$names]")
+        if (logAccess) {
+            val names = updates.joinToString { it.key.name }
+            Log.v(if (logValue) "[$names] ${updates.joinToString { "${it.value}" }}" else "[$names]")
+        }
         return runSuspendCatching<Unit> {
             getDataStore(context).edit { preferences -> updates.forEach { it.applyTo(preferences) } }
         }.onFailure { Log.e(it) }
@@ -159,7 +173,9 @@ abstract class BaseDataStore(private val context: Context) {
      * 실패 처리는 [update]와 같음.
      */
     protected suspend fun <T> remove(key: Preferences.Key<T>): Result<Unit> {
-        Log.v("[${key.name}]")
+        if (logAccess) {
+            Log.v("[${key.name}]")
+        }
         return runSuspendCatching<Unit> { getDataStore(context).edit { it.remove(key) } }
             .onFailure { Log.e(it) }
     }

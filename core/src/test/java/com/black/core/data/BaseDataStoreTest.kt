@@ -31,7 +31,7 @@ import org.robolectric.RuntimeEnvironment
 import java.io.IOException
 import android.util.Log as AndroidLog
 
-/** [BaseDataStore] 하위 DataStore의 손상 파일 복구, 저장 실패 전달, 기본값 Flow, 읽고 고쳐 쓰기, 여러 키 함께 저장, 전체 삭제, 저장 로그 끄기 검증 */
+/** [BaseDataStore] 하위 DataStore의 손상 파일 복구, 저장 실패 전달, 기본값 Flow, 읽고 고쳐 쓰기, 여러 키 함께 저장, 전체 삭제, 저장 로그 끄기, 저장소 로그 끄기 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class BaseDataStoreTest : BaseTest() {
 
@@ -437,5 +437,59 @@ class BaseDataStoreTest : BaseTest() {
         assertEquals(1234L, dataStore.getSilentTimeFlow().first())
         verify(exactly = 0) { AndroidLog.v(any(), match { it.contains("silentTime") }) }
         verify(exactly = 1) { AndroidLog.v(any(), match { it.contains("[loggedTime]") && !it.contains("5678") }) }
+    }
+
+    /** 저장소 전체 로그 끄기 검증용 DataStore */
+    private class SilentTestDataStore(context: Context) : BaseDataStore(context) {
+        companion object {
+            private val Context.silentTestDataStore by blackDataStore("silentTest")
+
+            private val KEY_SILENT_TEXT = stringPreferencesKey("silentText")
+            private val KEY_SILENT_NUMBER = longPreferencesKey("silentNumber")
+            private val KEY_SILENT_SET = stringSetPreferencesKey("silentSet")
+        }
+
+        override fun getDataStore(context: Context): DataStore<Preferences> = context.silentTestDataStore
+
+        override val logAccess: Boolean = false
+
+        suspend fun updateText(text: String): Result<Unit> = update(KEY_SILENT_TEXT, text)
+
+        suspend fun getText(): String = get(KEY_SILENT_TEXT, "")
+
+        suspend fun addToSet(value: String): Result<Set<String>> = updateWith(KEY_SILENT_SET, emptySet()) { it + value }
+
+        suspend fun updateBoth(text: String, number: Long): Result<Unit> =
+            updateAll(PreferenceUpdate(KEY_SILENT_TEXT, text), PreferenceUpdate(KEY_SILENT_NUMBER, number))
+
+        suspend fun removeText(): Result<Unit> = remove(KEY_SILENT_TEXT)
+    }
+
+    /**
+     * 저장소의 로그 기록을 끄면 키마다 로그 설정을 넘기지 않아도 읽기·저장·삭제 로그를 남기지 않는지 검증
+     *
+     * Given: logAccess가 false인 DataStore, 저장값 없음
+     * When: 저장, 조회, 읽고 고쳐 쓰기, 여러 키 함께 저장, 삭제
+     * Then: 값은 저장·삭제대로 반영되고, Log.v에 세 키 이름이 한 번도 없음
+     */
+    @Test
+    fun test_13_logAccessOffSkipsAllAccessLogs() = runTest {
+        /** Given **/
+        val dataStore = SilentTestDataStore(context)
+
+        /** When **/
+        dataStore.updateText("first")
+        val saved = dataStore.getText()
+        dataStore.addToSet("element")
+        dataStore.updateBoth("second", 7L)
+        val removed = dataStore.removeText()
+
+        /** Then **/
+        assertEquals("first", saved)
+        assertTrue(removed.isSuccess)
+        assertEquals("", dataStore.getText())
+        verify(exactly = 0) {
+            AndroidLog.v(any(), match { it.contains("silentText") || it.contains("silentNumber") || it.contains("silentSet") })
+        }
     }
 }

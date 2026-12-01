@@ -19,7 +19,6 @@ import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
@@ -27,11 +26,11 @@ import javax.inject.Inject
 /**
  * 기기 사용 기록의 수집 설정과 진행 상태 저장소
  *
- * SSID(집 SSID 목록, 마지막 Wi-Fi 상태), 열린 구간, 문자 진행 상태(문자 키)는 개인 데이터라 로그에 값을 남기지 않음.
- * 웹후크 주소, 암호화 키, 설치 식별자도 비밀 값이라 로그에 값을 남기지 않음.
- * Wi-Fi 연결·해제마다 읽고 쓰는 수집 켜짐, 집 SSID 목록, 마지막 Wi-Fi 상태는 키 이름도 로그에 남기지 않음.
- * 실사용 앱(`stable`)도 core debug 변형을 써 core 로그가 찍히고, 그 logcat 시각이 곧 집 출발·도착 시각이기 때문.
- * 읽기는 로그를 남기지 않는 [flow]의 첫 값으로, 저장은 저장 로그를 끈 [update]로 처리.
+ * 이 저장소의 읽기·저장·삭제는 값과 키 이름 모두 로그에 남기지 않음([logAccess]).
+ * SSID, 열린 구간, 문자 키, 웹후크 주소, 암호화 키, 설치 식별자는 개인 데이터·비밀 값이고,
+ * 실사용 앱(`stable`)도 core debug 변형을 써 core 로그가 찍혀 Wi-Fi 상태·전송 결과 저장 로그의 logcat 시각이 곧 집 출발·도착 시각이 되기 때문.
+ * 보장 범위는 이 저장소의 로그뿐임.
+ * 집 출발·도착 직후 예약되는 전송 작업은 WorkManager 자체 로그와 수집기·업로더의 건수 로그를 남겨, logcat 시각으로 전환 시각을 수 초 오차로 짐작할 수 있음.
  */
 class UsageLogDataStore @Inject constructor(
     @ApplicationContext private val context: Context
@@ -56,12 +55,13 @@ class UsageLogDataStore @Inject constructor(
 
     override fun getDataStore(context: Context): DataStore<Preferences> = context.usageLogDataStore
 
+    override val logAccess: Boolean = false
+
     fun getCollectionEnabledFlow(): Flow<Boolean> = flow(KEY_COLLECTION_ENABLED).map { it ?: false }
 
     fun getHomeSsidsFlow(): Flow<Set<String>> = flow(KEY_HOME_SSIDS).map { it ?: emptySet() }
 
-    /** 수집 켜짐 여부, Wi-Fi 연결·해제마다 읽어 읽기 로그를 남기지 않음 */
-    suspend fun getCollectionEnabled(): Boolean = flow(KEY_COLLECTION_ENABLED, false).first()
+    suspend fun getCollectionEnabled(): Boolean = get(KEY_COLLECTION_ENABLED, false)
 
     suspend fun updateCollectionEnabled(enabled: Boolean): Result<Unit> = update(KEY_COLLECTION_ENABLED, enabled)
 
@@ -69,8 +69,7 @@ class UsageLogDataStore @Inject constructor(
 
     suspend fun updateCollectionOffSince(time: Long): Result<Unit> = update(KEY_COLLECTION_OFF_SINCE, time)
 
-    /** 집 SSID 목록, Wi-Fi 연결·해제마다 읽어 읽기 로그를 남기지 않음 */
-    suspend fun getHomeSsids(): Set<String> = flow(KEY_HOME_SSIDS, emptySet()).first()
+    suspend fun getHomeSsids(): Set<String> = get(KEY_HOME_SSIDS, emptySet())
 
     /**
      * 집 SSID 추가
@@ -78,7 +77,7 @@ class UsageLogDataStore @Inject constructor(
      * 읽고 쓰기를 한 번에 처리.
      */
     suspend fun addHomeSsid(ssid: String): Result<Unit> =
-        updateWith(KEY_HOME_SSIDS, emptySet(), logValue = false) { it + ssid }.map { }
+        updateWith(KEY_HOME_SSIDS, emptySet()) { it + ssid }.map { }
 
     /**
      * 집 SSID 삭제
@@ -86,7 +85,7 @@ class UsageLogDataStore @Inject constructor(
      * 읽고 쓰기를 한 번에 처리.
      */
     suspend fun removeHomeSsid(ssid: String): Result<Unit> =
-        updateWith(KEY_HOME_SSIDS, emptySet(), logValue = false) { it - ssid }.map { }
+        updateWith(KEY_HOME_SSIDS, emptySet()) { it - ssid }.map { }
 
     suspend fun getUsageCursor(): Long = get(KEY_USAGE_CURSOR, 0L)
 
@@ -105,7 +104,6 @@ class UsageLogDataStore @Inject constructor(
         return updateAll(
             PreferenceUpdate(KEY_OPEN_SESSION, json),
             PreferenceUpdate(KEY_USAGE_CURSOR, cursor),
-            logValue = false,
         )
     }
 
@@ -115,7 +113,7 @@ class UsageLogDataStore @Inject constructor(
      * 저장값이 없거나 복원할 수 없으면 null.
      */
     suspend fun getOpenSession(): OpenUsageSession? {
-        val json = get(KEY_OPEN_SESSION, "", logValue = false)
+        val json = get(KEY_OPEN_SESSION, "")
         if (json.isEmpty()) {
             return null
         }
@@ -129,7 +127,7 @@ class UsageLogDataStore @Inject constructor(
      */
     suspend fun updateOpenSession(session: OpenUsageSession?): Result<Unit> {
         val json = session?.let { JsonUtil.to(it, true) } ?: return remove(KEY_OPEN_SESSION)
-        return update(KEY_OPEN_SESSION, json, logValue = false)
+        return update(KEY_OPEN_SESSION, json)
     }
 
     /**
@@ -138,31 +136,26 @@ class UsageLogDataStore @Inject constructor(
      * 손상된 저장값 상황을 만드는 테스트에만 사용.
      */
     @VisibleForTesting
-    suspend fun updateRawOpenSession(json: String): Result<Unit> = update(KEY_OPEN_SESSION, json, logValue = false)
+    suspend fun updateRawOpenSession(json: String): Result<Unit> = update(KEY_OPEN_SESSION, json)
 
     /**
      * 마지막 Wi-Fi 상태
      *
      * 저장값이 없거나 복원할 수 없으면 `WifiState(false, null)`.
-     * Wi-Fi 연결·해제마다 읽어 읽기 로그를 남기지 않음.
      */
     suspend fun getLastWifiState(): WifiState {
-        val json = flow(KEY_LAST_WIFI_STATE, "").first()
+        val json = get(KEY_LAST_WIFI_STATE, "")
         if (json.isEmpty()) {
             return WifiState(false, null)
         }
         return JsonUtil.from<WifiState>(json, true, logInput = false) ?: WifiState(false, null)
     }
 
-    /**
-     * 마지막 Wi-Fi 상태를 SSID 포함 한 키에 한 번에 저장
-     *
-     * 집 출발·도착 직전에도 저장해, 키 이름만 남겨도 그 logcat 시각이 곧 출발·도착 시각이라 저장 로그 자체를 끔.
-     */
+    /** 마지막 Wi-Fi 상태를 SSID 포함 한 키에 한 번에 저장 */
     suspend fun updateLastWifiState(state: WifiState): Result<Unit> {
         val json = JsonUtil.to(state, true)
             ?: return Result.failure(IllegalStateException("Wi-Fi 상태 직렬화 실패"))
-        return update(KEY_LAST_WIFI_STATE, json, logWrite = false)
+        return update(KEY_LAST_WIFI_STATE, json)
     }
 
     /**
@@ -173,20 +166,20 @@ class UsageLogDataStore @Inject constructor(
      */
     suspend fun getInstallId(): Result<String> {
         // 없을 때만 새 UUID 저장
-        return updateWith(KEY_INSTALL_ID, "", logValue = false) { saved -> saved.ifEmpty { UUID.randomUUID().toString() } }
+        return updateWith(KEY_INSTALL_ID, "") { saved -> saved.ifEmpty { UUID.randomUUID().toString() } }
     }
 
     fun getWebhookUrlFlow(): Flow<String> = flow(KEY_WEBHOOK_URL).map { it ?: "" }
 
-    suspend fun getWebhookUrl(): String = get(KEY_WEBHOOK_URL, "", logValue = false)
+    suspend fun getWebhookUrl(): String = get(KEY_WEBHOOK_URL, "")
 
-    suspend fun updateWebhookUrl(url: String): Result<Unit> = update(KEY_WEBHOOK_URL, url, logValue = false)
+    suspend fun updateWebhookUrl(url: String): Result<Unit> = update(KEY_WEBHOOK_URL, url)
 
     fun getEncryptionKeyFlow(): Flow<String> = flow(KEY_ENCRYPTION_KEY).map { it ?: "" }
 
-    suspend fun getEncryptionKey(): String = get(KEY_ENCRYPTION_KEY, "", logValue = false)
+    suspend fun getEncryptionKey(): String = get(KEY_ENCRYPTION_KEY, "")
 
-    suspend fun updateEncryptionKey(key: String): Result<Unit> = update(KEY_ENCRYPTION_KEY, key, logValue = false)
+    suspend fun updateEncryptionKey(key: String): Result<Unit> = update(KEY_ENCRYPTION_KEY, key)
 
     /**
      * 암호화 키 보장
@@ -196,7 +189,7 @@ class UsageLogDataStore @Inject constructor(
      */
     suspend fun ensureEncryptionKey(): Result<String> {
         // 없을 때만 새 키 저장
-        return updateWith(KEY_ENCRYPTION_KEY, "", logValue = false) { saved ->
+        return updateWith(KEY_ENCRYPTION_KEY, "") { saved ->
             saved.ifEmpty { AesGcmCipher.encodeKey(AesGcmCipher.generateKey()) }
         }
     }
@@ -226,7 +219,7 @@ class UsageLogDataStore @Inject constructor(
      * 저장값이 없거나 복원할 수 없으면 null.
      */
     suspend fun getSmsProgress(): SmsProgress? {
-        val json = get(KEY_SMS_PROGRESS, "", logValue = false)
+        val json = get(KEY_SMS_PROGRESS, "")
         if (json.isEmpty()) {
             return null
         }
@@ -239,12 +232,12 @@ class UsageLogDataStore @Inject constructor(
      * 손상된 저장값 상황을 만드는 테스트에만 사용.
      */
     @VisibleForTesting
-    suspend fun updateRawSmsProgress(json: String): Result<Unit> = update(KEY_SMS_PROGRESS, json, logValue = false)
+    suspend fun updateRawSmsProgress(json: String): Result<Unit> = update(KEY_SMS_PROGRESS, json)
 
     /** 문자 수집 진행 상태를 한 키에 한 번에 저장 */
     suspend fun updateSmsProgress(progress: SmsProgress): Result<Unit> {
         val json = JsonUtil.to(progress, true)
             ?: return Result.failure(IllegalStateException("문자 수집 진행 상태 직렬화 실패"))
-        return update(KEY_SMS_PROGRESS, json, logValue = false)
+        return update(KEY_SMS_PROGRESS, json)
     }
 }

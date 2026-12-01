@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.black.core.crypto.AesGcmCipher
 import com.black.core.system.OpenUsageSession
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
+import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
 import com.black.test.BaseTest
@@ -309,33 +310,30 @@ class UsageLogSettingsRepositoryTest : BaseTest() {
     }
 
     /**
-     * Wi-Fi 연결·해제마다 읽고 쓰는 값이 키 이름도 로그에 남기지 않는지 검증
+     * 수집·전송 진행 값이 키 이름도 로그에 남기지 않는지 검증
+     *
+     * 집 출발·도착 직후의 저장·조회 로그 시각이 곧 전환 시각이라 값뿐 아니라 키 이름도 남기지 않아야 함.
      *
      * Given: 저장값 없음
-     * When: 마지막 Wi-Fi 상태 저장·조회, 수집 켜짐·집 SSID 조회, 대조용 사용 기록 커서 저장·조회
-     * Then: 저장한 Wi-Fi 상태 그대로 조회, Log.v에 세 키 이름이 없고 커서 키 이름은 저장·조회 2회
+     * When: 마지막 Wi-Fi 상태 저장·조회, 수집 켜짐·집 SSID 조회, 커서 저장·조회, 전송 순번·전송 결과 저장, 순번 조회
+     * Then: 저장한 Wi-Fi 상태 그대로 조회, Log.v에 이 저장소 키 이름(UsageLog 접두사)이 한 번도 없음
      */
     @Test
-    fun test_15_wifiEventValuesAreNotLogged() = runTest {
+    fun test_15_progressValuesAreNotLogged() = runTest {
         /** Given / When **/
         val saved = repository.setLastWifiState(WifiState(true, "MyHome_5G"))
         val state = repository.getLastWifiState()
         repository.isCollectionEnabled()
         repository.getHomeSsids()
-        repository.setUsageCursor(1000L)
+        repository.setUsageProgress(null, 1000L)
         repository.getUsageCursor()
+        repository.setSendSequence(3L)
+        repository.setLastSendResult(LastSendResult(2000L, true))
+        repository.getSendSequence()
 
         /** Then **/
         assertTrue(saved.isSuccess)
         assertEquals(WifiState(true, "MyHome_5G"), state)
-        verify(exactly = 0) {
-            Log.v(
-                any(),
-                match {
-                    it.contains("UsageLogLastWifiState") || it.contains("UsageLogCollectionEnabled") || it.contains("UsageLogHomeSsids")
-                },
-            )
-        }
-        verify(exactly = 2) { Log.v(any(), match { it.contains("[UsageLogUsageCursor]") }) }
+        verify(exactly = 0) { Log.v(any(), match { it.contains("UsageLog") }) }
     }
 }
