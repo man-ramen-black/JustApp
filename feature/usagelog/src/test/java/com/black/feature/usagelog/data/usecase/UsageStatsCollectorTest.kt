@@ -83,7 +83,7 @@ class UsageStatsCollectorTest : BaseTest() {
         database.close()
     }
 
-    private suspend fun savedRecords() = repository.getUnsent(100).map { it.record }
+    private suspend fun savedRecords() = repository.getUnsentReplacingCorruptWithGap(100).map { it.record }
 
     /**
      * 수집이 꺼져 있으면 아무것도 읽지 않는지 검증

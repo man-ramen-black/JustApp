@@ -72,7 +72,7 @@ class UsageLogRepositoryTest : BaseTest() {
         repository.add(records, now = 1000)
 
         /** Then **/
-        assertEquals(records, repository.getUnsent(10).map { it.record })
+        assertEquals(records, repository.getUnsentReplacingCorruptWithGap(10).map { it.record })
     }
 
     /**
@@ -88,10 +88,10 @@ class UsageLogRepositoryTest : BaseTest() {
         repository.add(listOf(screen(1), screen(2), screen(3)), now = 1000)
 
         /** When **/
-        repository.markSent(listOf(repository.getUnsent(10).first().id))
+        repository.markSent(listOf(repository.getUnsentReplacingCorruptWithGap(10).first().id))
 
         /** Then **/
-        assertEquals(2, repository.getUnsent(10).size)
+        assertEquals(2, repository.getUnsentReplacingCorruptWithGap(10).size)
     }
 
     /**
@@ -127,7 +127,7 @@ class UsageLogRepositoryTest : BaseTest() {
         assertEquals(3, repository.unsentCount().first())
 
         /** When **/
-        repository.markSent(listOf(repository.getUnsent(10).first().id))
+        repository.markSent(listOf(repository.getUnsentReplacingCorruptWithGap(10).first().id))
 
         /** Then **/
         assertEquals(2, repository.unsentCount().first())
@@ -146,7 +146,7 @@ class UsageLogRepositoryTest : BaseTest() {
         val now = 40 * day
         val old = now - 31 * day
         repository.add(listOf(screen(100), screen(9000)), now = old)
-        repository.markSent(repository.getUnsent(10).map { it.id })
+        repository.markSent(repository.getUnsentReplacingCorruptWithGap(10).map { it.id })
         repository.add(listOf(screen(1000), screen(5000)), now = old)
         val recent = screen(now)
         repository.add(listOf(recent), now = now)
@@ -171,7 +171,7 @@ class UsageLogRepositoryTest : BaseTest() {
         /** Given **/
         val now = 40 * day
         repository.add(listOf(screen(1000)), now = now - 31 * day)
-        repository.markSent(repository.getUnsent(10).map { it.id })
+        repository.markSent(repository.getUnsentReplacingCorruptWithGap(10).map { it.id })
 
         /** When **/
         repository.purgeExpired(now)
@@ -184,8 +184,8 @@ class UsageLogRepositoryTest : BaseTest() {
      * 복원할 수 없는 행이 있어도 나머지 기록을 돌려주고 미전송 조회가 손상 행을 공백 기록으로 바꾸는지 검증
      *
      * Given: 정상 기록 2건 사이에 json이 깨진 미전송 행 1건(time 2)
-     * When: recentRecords와 getUnsent 조회
-     * Then: 둘 다 정상 2건만 반환하고, getUnsent 이후 손상 행 대신 저장 시각이 now인 GapRecord(2, 2, UNSENT_DELETED)가 미전송으로 남음
+     * When: recentRecords와 getUnsentReplacingCorruptWithGap 조회
+     * Then: 둘 다 정상 2건만 반환하고, getUnsentReplacingCorruptWithGap 이후 손상 행 대신 저장 시각이 now인 GapRecord(2, 2, UNSENT_DELETED)가 미전송으로 남음
      */
     @Test
     fun test_07_corruptRowIsSkippedAndReplacedWithGapOnGetUnsent() = runTest {
@@ -196,14 +196,14 @@ class UsageLogRepositoryTest : BaseTest() {
 
         /** When **/
         val recent = repository.recentRecords(10).first()
-        val unsent = repository.getUnsent(10, now = 5000)
+        val unsent = repository.getUnsentReplacingCorruptWithGap(10, now = 5000)
 
         /** Then **/
         assertEquals(listOf(3L, 1L), recent.map { it.record.time })
         assertEquals(listOf(1L, 3L), unsent.map { it.record.time })
         assertEquals(
             listOf(screen(1), screen(3), GapRecord(2, 2, GapCause.UNSENT_DELETED)),
-            repository.getUnsent(10).map { it.record },
+            repository.getUnsentReplacingCorruptWithGap(10).map { it.record },
         )
         assertEquals(5000L, dao.getUnsent(10).last().createdAt)
     }
@@ -219,21 +219,21 @@ class UsageLogRepositoryTest : BaseTest() {
     fun test_08_markSentHandlesMoreIdsThanStatementLimit() = runTest {
         /** Given **/
         repository.add(List(2000) { screen(it.toLong()) }, now = 1000)
-        val ids = repository.getUnsent(5000).map { it.id }
+        val ids = repository.getUnsentReplacingCorruptWithGap(5000).map { it.id }
 
         /** When **/
         repository.markSent(ids)
 
         /** Then **/
         assertEquals(2000, ids.size)
-        assertEquals(0, repository.getUnsent(5000).size)
+        assertEquals(0, repository.getUnsentReplacingCorruptWithGap(5000).size)
     }
 
     /**
      * 한 문장의 id 상한보다 많은 손상 행도 한 번의 조회로 모두 지워지는지 검증
      *
      * Given: json이 깨진 미전송 행 2000건(time 0에서 1999)과 정상 1건
-     * When: getUnsent 호출
+     * When: getUnsentReplacingCorruptWithGap 호출
      * Then: 정상 1건만 반환하고, 손상 행은 모두 지워져 정상 기록과 GapRecord(0, 1999, UNSENT_DELETED)만 미전송으로 남음
      */
     @Test
@@ -243,13 +243,13 @@ class UsageLogRepositoryTest : BaseTest() {
         repository.add(listOf(screen(5000)), now = 1000)
 
         /** When **/
-        val unsent = repository.getUnsent(5000)
+        val unsent = repository.getUnsentReplacingCorruptWithGap(5000)
 
         /** Then **/
         assertEquals(listOf(screen(5000)), unsent.map { it.record })
         assertEquals(
             listOf(screen(5000), GapRecord(0, 1999, GapCause.UNSENT_DELETED)),
-            repository.getUnsent(5000).map { it.record },
+            repository.getUnsentReplacingCorruptWithGap(5000).map { it.record },
         )
     }
 
@@ -257,7 +257,7 @@ class UsageLogRepositoryTest : BaseTest() {
      * 조회한 행이 모두 손상이면 지운 뒤 다시 조회해 빈 목록을 돌려주지 않는지 검증
      *
      * Given: json이 깨진 미전송 행 2건(time 10, 20) 뒤에 정상 기록 1건
-     * When: getUnsent(2) 호출
+     * When: getUnsentReplacingCorruptWithGap(2) 호출
      * Then: 정상 기록과 GapRecord(10, 20, UNSENT_DELETED) 반환
      */
     @Test
@@ -272,7 +272,7 @@ class UsageLogRepositoryTest : BaseTest() {
         repository.add(listOf(screen(30)), now = 1000)
 
         /** When **/
-        val unsent = repository.getUnsent(2)
+        val unsent = repository.getUnsentReplacingCorruptWithGap(2)
 
         /** Then **/
         assertEquals(listOf(screen(30), GapRecord(10, 20, GapCause.UNSENT_DELETED)), unsent.map { it.record })

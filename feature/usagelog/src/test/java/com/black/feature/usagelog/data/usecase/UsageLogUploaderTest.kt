@@ -206,7 +206,7 @@ class UsageLogUploaderTest : BaseTest() {
         assertEquals("""{"kind":"justapp-usage-log","v":1,"seq":1}""", webhook.content)
         assertEquals("usage-log-1.bin", webhook.fileName)
         assertEquals(4, decryptToText(webhook.attachment).trimEnd('\n').lines().size)
-        assertEquals(0, repository.getUnsent(10).size)
+        assertEquals(0, repository.getUnsentReplacingCorruptWithGap(10).size)
         assertEquals(1L, settings.getSendSequence())
         assertEquals(LastSendResult(now, true), settings.lastSendResult.first())
     }
@@ -252,7 +252,7 @@ class UsageLogUploaderTest : BaseTest() {
 
         /** Then **/
         assertEquals(UploadResult.Failed(true), result)
-        assertEquals(3, repository.getUnsent(10).size)
+        assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
         assertEquals(LastSendResult(now, false), settings.lastSendResult.first())
     }
 
@@ -378,7 +378,7 @@ class UsageLogUploaderTest : BaseTest() {
         /** Then **/
         assertEquals(UploadResult.Failed(true), result)
         assertEquals(4, server.requestCount)
-        assertEquals(3, repository.getUnsent(10).size)
+        assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
     }
 
     /**
@@ -450,7 +450,7 @@ class UsageLogUploaderTest : BaseTest() {
         assertEquals(UploadResult.Failed(true), result)
         assertEquals(1, server.requestCount)
         assertEquals(0L, currentTime - start)
-        assertEquals(3, repository.getUnsent(10).size)
+        assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
     }
 
     /**
@@ -538,7 +538,7 @@ class UsageLogUploaderTest : BaseTest() {
         val lines = decryptToText(takeReceivedWebhooks().single().attachment).trimEnd('\n').lines()
         assertTrue(lines[1].contains("\"type\":\"screen_on\""))
         assertTrue(lines[2].contains("\"type\":\"gap\",\"start\":0,\"end\":${corruptCount - 1},\"cause\":\"unsent_deleted\""))
-        assertEquals(0, repository.getUnsent(10).size)
+        assertEquals(0, repository.getUnsentReplacingCorruptWithGap(10).size)
     }
 
     /**
@@ -671,7 +671,7 @@ class UsageLogUploaderTest : BaseTest() {
 
         /** Then **/
         assertEquals(UploadResult.Failed(true), result)
-        assertEquals(3, repository.getUnsent(10).size)
+        assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
         assertEquals(LastSendResult(now, false), settings.lastSendResult.first())
     }
 

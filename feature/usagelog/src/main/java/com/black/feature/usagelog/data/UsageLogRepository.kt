@@ -39,7 +39,7 @@ class UsageLogRepository(private val dao: UsageLogDao) {
      * [GapCause.UNSENT_DELETED] 공백 기록으로 남기며 삭제와 공백 추가는 한 트랜잭션. [now]는 공백 기록의 저장 시각.
      * 빈 목록이면 미전송 기록이 더 없다는 뜻이며, 조회한 행이 모두 손상이었으면 지운 뒤 다시 조회함.
      */
-    suspend fun getUnsent(limit: Int, now: Long = System.currentTimeMillis()): List<StoredUsageLogRecord> {
+    suspend fun getUnsentReplacingCorruptWithGap(limit: Int, now: Long = System.currentTimeMillis()): List<StoredUsageLogRecord> {
         while (true) {
             val entities = dao.getUnsent(limit)
             // 복원 가능한 행과 손상된 행 분리
@@ -60,7 +60,7 @@ class UsageLogRepository(private val dao: UsageLogDao) {
             // 손상된 행을 지우고 그 범위를 공백 기록으로 남김
             Log.w("[UsageLogRepository] 손상된 기록 ${corrupt.size}건 삭제, 공백 기록으로 대체")
             val gap = GapRecord(corrupt.minOf { it.time }, corrupt.maxOf { it.time }, GapCause.UNSENT_DELETED).toEntity(now)
-            dao.deleteAndAddGap(corrupt.map { it.id }, MAX_IDS_PER_STATEMENT, gap)
+            dao.deleteAndAddGap(corrupt.map { it.id }, gap)
             // 모두 손상이었으면 빈 목록이 "미전송 없음"으로 읽히지 않도록 뒤의 행과 공백 기록을 다시 조회
             if (stored.isNotEmpty()) {
                 return stored
@@ -71,13 +71,13 @@ class UsageLogRepository(private val dao: UsageLogDao) {
     /**
      * 기록을 전송됨으로 표시
      *
-     * [MAX_IDS_PER_STATEMENT]개씩 나눠 처리하되 한 호출은 한 트랜잭션이라 전부 표시되거나 하나도 표시되지 않음.
+     * [UsageLogDao.MAX_IDS_PER_STATEMENT]개씩 나눠 처리하되 한 호출은 한 트랜잭션이라 전부 표시되거나 하나도 표시되지 않음.
      */
     suspend fun markSent(ids: List<Long>) {
         if (ids.isEmpty()) {
             return
         }
-        dao.markSentInChunks(ids, MAX_IDS_PER_STATEMENT)
+        dao.markSentInChunks(ids)
     }
 
     /**
@@ -114,12 +114,6 @@ class UsageLogRepository(private val dao: UsageLogDao) {
     )
 
     companion object {
-        /**
-         * 문장 하나에 담는 id 개수 상한
-         *
-         * API 31 미만의 SQLite는 바인딩 변수를 999개까지만 허용하므로 그 아래로 잡음.
-         */
-        const val MAX_IDS_PER_STATEMENT = 900
         const val RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
     }
 }

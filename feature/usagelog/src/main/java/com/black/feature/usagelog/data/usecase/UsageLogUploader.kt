@@ -95,7 +95,7 @@ class UsageLogUploader(
         // 미전송 기록이 없어질 때까지 한 번에 읽어 묶음으로 전송
         var sentCount = 0
         while (true) {
-            val records = repository.getUnsent(MAX_RECORDS_PER_ROUND, clock())
+            val records = repository.getUnsentReplacingCorruptWithGap(MAX_RECORDS_PER_ROUND, clock())
             if (records.isEmpty()) {
                 break
             }

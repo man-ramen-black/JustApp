@@ -28,23 +28,23 @@ abstract class UsageLogDao {
     abstract suspend fun deleteByIds(ids: List<Long>)
 
     /**
-     * [ids]를 [chunkSize]개씩 나눠 전송됨으로 표시하며 한 트랜잭션으로 처리
+     * [ids]를 [MAX_IDS_PER_STATEMENT]개씩 나눠 전송됨으로 표시하며 한 트랜잭션으로 처리
      *
      * 중간에 실패하면 전부 되돌림.
      */
     @Transaction
-    open suspend fun markSentInChunks(ids: List<Long>, chunkSize: Int) {
-        ids.chunked(chunkSize).forEach { markSent(it) }
+    open suspend fun markSentInChunks(ids: List<Long>) {
+        ids.chunked(MAX_IDS_PER_STATEMENT).forEach { markSent(it) }
     }
 
     /**
-     * [ids]를 [chunkSize]개씩 나눠 삭제하고 [gap]을 추가하며 한 트랜잭션으로 처리
+     * [ids]를 [MAX_IDS_PER_STATEMENT]개씩 나눠 삭제하고 [gap]을 추가하며 한 트랜잭션으로 처리
      *
      * 중간에 실패하면 전부 되돌림.
      */
     @Transaction
-    open suspend fun deleteAndAddGap(ids: List<Long>, chunkSize: Int, gap: UsageLogEntity) {
-        ids.chunked(chunkSize).forEach { deleteByIds(it) }
+    open suspend fun deleteAndAddGap(ids: List<Long>, gap: UsageLogEntity) {
+        ids.chunked(MAX_IDS_PER_STATEMENT).forEach { deleteByIds(it) }
         insertAll(listOf(gap))
     }
 
@@ -75,5 +75,14 @@ abstract class UsageLogDao {
         val last = range.latest ?: return
         // 미전송이 있었으면 공백 기록 추가
         insertAll(listOf(createGap(first, last)))
+    }
+
+    companion object {
+        /**
+         * 문장 하나에 담는 id 개수 상한
+         *
+         * API 31 미만의 SQLite는 바인딩 변수를 999개까지만 허용하므로 그 아래로 잡음.
+         */
+        const val MAX_IDS_PER_STATEMENT = 900
     }
 }

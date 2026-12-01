@@ -103,7 +103,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         assertTrue(result.isSuccess)
-        assertEquals(emptyList<Any>(), repository.getUnsent(10))
+        assertEquals(emptyList<Any>(), repository.getUnsentReplacingCorruptWithGap(10))
         assertTrue(settings.isCollectionEnabled())
         coVerify { scheduler.schedulePeriodicCollect() }
     }
@@ -127,7 +127,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         controller.enable()
 
         /** Then **/
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(listOf(GapRecord(1000L, 5000L, GapCause.COLLECTION_OFF)), records)
         assertEquals(5000L, settings.getUsageCursor())
         assertNull(settings.getCollectionOff())
@@ -293,7 +293,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         controller.enable()
 
         /** Then **/
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(4000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
@@ -406,7 +406,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Then **/
         assertFalse(finishedDuringCollect)
         assertEquals(9000L, settings.getUsageCursor())
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(5000L, 6000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
@@ -434,7 +434,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         controller.ensureScheduled()
 
         /** Then **/
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(listOf(GapRecord(500L, 500L, GapCause.UNSENT_DELETED)), records)
         coVerify(exactly = 0) { scheduler.schedulePeriodicCollect() }
     }
@@ -506,7 +506,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         controller.enable()
 
         /** Then **/
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(3000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),
@@ -539,7 +539,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         controller.enable()
 
         /** Then **/
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(5000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
@@ -574,7 +574,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         assertEquals(1_200_000L - SmsCollector.SETTLE_DELAY_MILLIS, smsCursorAfterDisable)
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(1_000_000L, 1_200_000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
@@ -608,7 +608,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         assertTrue(result.isSuccess)
-        val records = repository.getUnsent(10).map { it.record }
+        val records = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
         assertEquals(
             listOf(
                 GapRecord(3000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),

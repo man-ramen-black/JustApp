@@ -86,7 +86,7 @@ class SmsCollectorTest : BaseTest() {
         database.close()
     }
 
-    private suspend fun savedRecords() = repository.getUnsent(100).map { it.record }
+    private suspend fun savedRecords() = repository.getUnsentReplacingCorruptWithGap(100).map { it.record }
 
     /**
      * 진행 상태가 없으면 지금부터 모으도록 저장만 하는지 검증
