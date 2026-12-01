@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import com.black.feature.usagelog.data.database.UsageLogDatabase
+import com.black.feature.usagelog.data.datastore.UsageLogDataStore
 import com.black.test.BaseTest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -73,14 +75,21 @@ class AppManifestTest : BaseTest() {
         return entries
     }
 
-    /** 기기 사용 기록 DB와 설정 파일을 [section]에서 빼는 항목 */
-    private fun usageLogExclusions(section: String): List<String> = listOf(
-        "$section exclude database UsageLog.db",
-        "$section exclude database UsageLog.db-wal",
-        "$section exclude database UsageLog.db-shm",
-        "$section exclude database UsageLog.db-journal",
-        "$section exclude file datastore/usage_log.preferences_pb",
-    )
+    /**
+     * 기기 사용 기록 DB와 설정 파일을 [section]에서 빼는 항목
+     *
+     * 파일 이름을 코드의 상수에서 가져와, 이름만 바꾸고 규칙 파일을 고치지 않으면 실패함.
+     */
+    private fun usageLogExclusions(section: String): List<String> {
+        val database = UsageLogDatabase.DATABASE_NAME
+        return listOf(
+            "$section exclude database $database",
+            "$section exclude database $database-wal",
+            "$section exclude database $database-shm",
+            "$section exclude database $database-journal",
+            "$section exclude file datastore/${UsageLogDataStore.DATASTORE_NAME}.preferences_pb",
+        )
+    }
 
     /** Todo 저장본 DB와 노션 연결 설정 파일을 [section]에서 빼는 항목 */
     private fun todoExclusions(section: String): List<String> = listOf(

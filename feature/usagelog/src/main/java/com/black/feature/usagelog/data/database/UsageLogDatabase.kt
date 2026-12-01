@@ -10,6 +10,14 @@ abstract class UsageLogDatabase : RoomDatabase() {
     abstract fun dao(): UsageLogDao
 
     companion object {
+        /**
+         * DB 파일 이름
+         *
+         * 기록 원문이라 앱 `res/xml/backup_rules.xml`·`data_extraction_rules.xml`에서 이 이름과 -wal·-shm·-journal 파일을 백업·기기 이전에서 뺌.
+         * 이름을 바꾸면 두 규칙 파일도 함께 고쳐야 하며, 앱의 `AppManifestTest`가 이 상수로 규칙을 확인해 어긋나면 실패함.
+         */
+        const val DATABASE_NAME = "UsageLog.db"
+
         @Volatile private var instance: UsageLogDatabase? = null
 
         fun getInstance(context: Context): UsageLogDatabase {
@@ -19,7 +27,7 @@ abstract class UsageLogDatabase : RoomDatabase() {
         }
 
         private fun buildDatabase(context: Context) =
-            Room.databaseBuilder(context.applicationContext, UsageLogDatabase::class.java, "UsageLog.db")
+            Room.databaseBuilder(context.applicationContext, UsageLogDatabase::class.java, DATABASE_NAME)
                 .build()
     }
 }

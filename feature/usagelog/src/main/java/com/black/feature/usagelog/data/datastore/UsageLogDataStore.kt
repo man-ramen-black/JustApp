@@ -33,7 +33,15 @@ import java.util.UUID
 class UsageLogDataStore(context: Context) : BaseDataStore(context) {
 
     companion object {
-        private val Context.usageLogDataStore: DataStore<Preferences> by blackDataStore(name = "usage_log")
+        /**
+         * DataStore 이름(파일은 `datastore/<이름>.preferences_pb`)
+         *
+         * 암호화 키·웹후크 주소·설치 식별자를 담아 앱 `res/xml/backup_rules.xml`·`data_extraction_rules.xml`에서 이 파일을 백업·기기 이전에서 뺌.
+         * 이름을 바꾸면 두 규칙 파일도 함께 고쳐야 하며, 앱의 `AppManifestTest`가 이 상수로 규칙을 확인해 어긋나면 실패함.
+         */
+        const val DATASTORE_NAME = "usage_log"
+
+        private val Context.usageLogDataStore: DataStore<Preferences> by blackDataStore(name = DATASTORE_NAME)
 
         private val KEY_COLLECTION_ENABLED = booleanPreferencesKey("UsageLogCollectionEnabled")
         private val KEY_COLLECTION_OFF_SINCE = longPreferencesKey("UsageLogCollectionOffSince")
