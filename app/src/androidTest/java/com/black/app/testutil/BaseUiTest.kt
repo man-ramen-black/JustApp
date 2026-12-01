@@ -403,6 +403,17 @@ abstract class BaseUiTest {
     }
 
     /**
+     * testTag가 [tag]인 노드가 사라질 때까지 최대 [timeoutMillis] 대기
+     *
+     * 백그라운드에서 다시 계산한 목록처럼 Compose 유휴 대기가 기다리지 않는 비동기 반영으로 사라지는 노드에 사용
+     */
+    protected fun waitUntilTagNotExists(tag: String, timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS) {
+        composeRule.waitUntil(timeoutMillis) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /**
      * testTag가 [tag]이고 [matcher]를 만족하는 노드가 생길 때까지 최대 [timeoutMillis] 대기
      *
      * [matcher]는 확인할 때마다 다시 만들어, 서비스 실행 상태처럼 대기 중에 바뀌는 기대값도 반영.
