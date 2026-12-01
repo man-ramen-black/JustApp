@@ -5,6 +5,9 @@ import com.black.core.model.HomeTransition
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.model.SendReason
+import com.black.feature.usagelog.model.UsageLogRecord
+import com.black.feature.usagelog.model.WifiConnectedRecord
+import com.black.feature.usagelog.model.WifiDisconnectedRecord
 import com.black.feature.usagelog.model.WifiState
 import com.black.test.BaseTest
 import io.mockk.Runs
@@ -30,6 +33,7 @@ import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -319,5 +323,53 @@ class WifiRecorderTest : BaseTest() {
 
     companion object {
         private const val HOME = "home-wifi"
+    }
+
+    /**
+     * 연결 기록 뒤 Wi-Fi 상태 저장이 실패해도 다음 끊김을 해제와 집 출발로 기록하는지 검증
+     *
+     * Given: 끊긴 상태로 저장됨, 첫 번째 Wi-Fi 상태 저장만 실패하는 설정 저장소
+     * When: 집 Wi-Fi 연결(1000) 뒤 해제(2000) 보고
+     * Then: 연결·해제 기록이 모두 저장되고 도착·출발 리스너와 두 전송 예약이 차례로 불림, 마지막 저장 상태는 끊김
+     */
+    @Test
+    fun test_07_saveFailureStillRecordsNextDisconnect() = runTest {
+        /** Given **/
+        var saveCount = 0
+        coEvery { settings.setLastWifiState(any()) } answers {
+            saveCount++
+            if (saveCount == 1) {
+                Result.failure(IOException("save failed"))
+            } else {
+                lastWifiState = firstArg()
+                Result.success(Unit)
+            }
+        }
+        val savedRecords = mutableListOf<UsageLogRecord>()
+        coEvery { repository.add(any(), any()) } answers { savedRecords += firstArg<List<UsageLogRecord>>() }
+        val recorder = createRecorder()
+
+        /** When **/
+        reportHomeArriveAndLeave(recorder)
+        advanceUntilIdle()
+
+        /** Then **/
+        assertEquals(
+            listOf(
+                WifiConnectedRecord(1000L, HOME, home = true, inferred = false),
+                WifiDisconnectedRecord(2000L, HOME, home = true, inferred = false),
+            ),
+            savedRecords,
+        )
+        assertEquals(
+            listOf(
+                "listener true 1000",
+                "send ${SendReason.HOME_ARRIVE}",
+                "listener false 2000",
+                "send ${SendReason.HOME_LEAVE}",
+            ),
+            steps,
+        )
+        assertEquals(WifiState(connected = false), lastWifiState)
     }
 }

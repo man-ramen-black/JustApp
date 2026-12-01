@@ -9,6 +9,7 @@ import com.black.core.wifi.WifiConnectionSession
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.model.SendReason
+import com.black.feature.usagelog.model.WifiState
 import com.black.feature.usagelog.worker.UsageLogScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -61,6 +62,16 @@ class WifiRecorder(
     private var consumerJob: Job? = null
 
     /**
+     * 기록은 남겼지만 저장하지 못한 마지막 Wi-Fi 상태
+     *
+     * 저장이 실패한 채 저장소 값으로 판정하면, 연결을 기록한 뒤에도 저장소에 "해제"가 남아 다음 끊김의 해제 기록과 집 출발 알림·전송이 빠짐.
+     * 그래서 저장에 성공할 때까지 판정기가 기록에 쓴 이 상태를 저장된 상태 대신 씀.
+     * 수집이 꺼진 동안 받은 이벤트에서 지움(다시 켜면 저장된 상태를 비우고 새로 맞추기 때문).
+     * 세션의 소비 코루틴은 이전 세션의 소비가 끝난 뒤 시작해 한 번에 하나만 접근함.
+     */
+    private var unsavedState: WifiState? = null
+
+    /**
      * 감시 세션 하나에 쓸 기록 세션
      *
      * [WifiConnectionMonitor.start]에 넘기며 콜백 등록 전에 불림.
@@ -79,8 +90,9 @@ class WifiRecorder(
     private suspend fun handle(machine: WifiTransitionMachine, event: WifiEvent) {
         val enabled = settings.isCollectionEnabled()
         val collectionContext = if (enabled) {
-            WifiCollectionContext(settings.getLastWifiState(), settings.getHomeSsids())
+            WifiCollectionContext(unsavedState ?: settings.getLastWifiState(), settings.getHomeSsids())
         } else {
+            unsavedState = null
             null
         }
         val decision = when (event) {
@@ -99,8 +111,11 @@ class WifiRecorder(
             repository.add(decision.records)
         }
         decision.newPersisted?.let { state ->
-            settings.setLastWifiState(state).exceptionOrNull()?.let {
-                Log.w("[WifiRecorder] Wi-Fi 상태 저장 실패: ${it::class.java.simpleName}")
+            val failure = settings.setLastWifiState(state).exceptionOrNull()
+            // 저장하지 못하면 다음 판정이 기록과 어긋난 저장소 값을 쓰지 않도록 기억해 둠
+            unsavedState = if (failure != null) state else null
+            failure?.let {
+                Log.w("[WifiRecorder] Wi-Fi 상태 저장 실패, 다음 판정은 기록한 상태 기준: ${it::class.java.simpleName}")
             }
         }
         decision.homeTransitions.forEach { transition ->
