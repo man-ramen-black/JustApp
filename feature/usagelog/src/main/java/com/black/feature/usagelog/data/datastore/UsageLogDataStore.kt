@@ -16,6 +16,7 @@ import com.black.core.system.OpenUsageSession
 import com.black.core.util.JsonUtil
 import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.LastSendResult
+import com.black.feature.usagelog.model.SentDatabaseState
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +60,7 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
         private val KEY_LAST_SEND_RESULT = stringPreferencesKey("UsageLogLastSendResult")
         private val KEY_SMS_PROGRESS = stringPreferencesKey("UsageLogSmsProgress")
         private val KEY_LISTENER_ALIVE_AT = longPreferencesKey("UsageLogListenerAliveAt")
+        private val KEY_SENT_DATABASE = stringPreferencesKey("UsageLogSentDatabase")
     }
 
     override fun getDataStore(context: Context): DataStore<Preferences> = context.usageLogDataStore
@@ -197,6 +199,39 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
     suspend fun getInstallId(): Result<String> {
         // 없을 때만 새 UUID 저장
         return updateWith(KEY_INSTALL_ID, "") { saved -> saved.ifEmpty { UUID.randomUUID().toString() } }
+    }
+
+    /**
+     * 전송에 쓰던 기록 DB 상태
+     *
+     * 저장값이 없거나 복원할 수 없으면 null.
+     */
+    suspend fun getSentDatabaseState(): SentDatabaseState? {
+        val json = get(KEY_SENT_DATABASE, "")
+        if (json.isEmpty()) {
+            return null
+        }
+        return JsonUtil.from<SentDatabaseState>(json, true, logInput = false)
+    }
+
+    suspend fun updateSentDatabaseState(state: SentDatabaseState): Result<Unit> {
+        val json = JsonUtil.to(state, true)
+            ?: return Result.failure(IllegalStateException("기록 DB 상태 직렬화 실패"))
+        return update(KEY_SENT_DATABASE, json)
+    }
+
+    /**
+     * 다시 만들어진 기록 DB로 바꾸며 설치 식별자를 새로 만듦
+     *
+     * 새 DB의 행 id가 1부터 다시 쓰여 기록 id(`설치 식별자-행 id`)가 이전 것과 겹치지 않도록, 새 설치 식별자와 DB 상태를 DataStore `edit` 한 번에 저장.
+     */
+    suspend fun replaceDatabase(state: SentDatabaseState): Result<Unit> {
+        val json = JsonUtil.to(state, true)
+            ?: return Result.failure(IllegalStateException("기록 DB 상태 직렬화 실패"))
+        return updateAll(
+            PreferenceUpdate(KEY_INSTALL_ID, UUID.randomUUID().toString()),
+            PreferenceUpdate(KEY_SENT_DATABASE, json),
+        )
     }
 
     fun getWebhookUrlFlow(): Flow<String> = flow(KEY_WEBHOOK_URL).map { it ?: "" }

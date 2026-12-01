@@ -127,6 +127,9 @@ enum class GapCause {
 
     /** 알림 접근 연결이 끊기거나 앱 프로세스가 죽어 알림과 Wi-Fi 변화를 받지 못한 기간 */
     @SerialName("notification_listener_stopped") NOTIFICATION_LISTENER_STOPPED,
+
+    /** 기록 DB가 다시 만들어져 보내지 못한 기록을 잃은 기간, 시작은 미전송 기록을 마지막으로 모두 보낸 시각이라 추정 */
+    @SerialName("database_reset") DATABASE_RESET,
 }
 
 /** 공백 기록이 가리키는 기록 종류 */

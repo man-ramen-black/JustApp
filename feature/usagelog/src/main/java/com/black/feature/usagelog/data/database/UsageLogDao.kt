@@ -2,6 +2,7 @@ package com.black.feature.usagelog.data.database
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -75,6 +76,25 @@ abstract class UsageLogDao {
         val last = range.latest ?: return
         // 미전송이 있었으면 공백 기록 추가
         insertAll(listOf(createGap(first, last)))
+    }
+
+    @Query("SELECT databaseId FROM usage_log_database WHERE id = 0")
+    abstract suspend fun getDatabaseId(): String?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertDatabaseIdentity(identity: UsageLogDatabaseIdentity)
+
+    /**
+     * 이 DB의 식별자이며 없으면 [createId]로 만들어 저장
+     *
+     * 확인과 저장을 한 트랜잭션으로 처리해 동시 호출에도 하나만 만들어짐.
+     */
+    @Transaction
+    open suspend fun ensureDatabaseId(createId: () -> String): String {
+        getDatabaseId()?.let { return it }
+        val databaseId = createId()
+        insertDatabaseIdentity(UsageLogDatabaseIdentity(databaseId = databaseId))
+        return databaseId
     }
 
     companion object {

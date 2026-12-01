@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 
-@Database(entities = [UsageLogEntity::class], version = 1, exportSchema = false)
+@Database(entities = [UsageLogEntity::class, UsageLogDatabaseIdentity::class], version = 2, exportSchema = false)
 abstract class UsageLogDatabase : RoomDatabase() {
     abstract fun dao(): UsageLogDao
 
@@ -26,8 +29,22 @@ abstract class UsageLogDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * DB 식별자 표 추가
+         *
+         * 식별자 행은 넣지 않고 처음 확인할 때 만듦([UsageLogDao.ensureDatabaseId]).
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `usage_log_database` (`id` INTEGER NOT NULL, `databaseId` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
         private fun buildDatabase(context: Context) =
             Room.databaseBuilder(context.applicationContext, UsageLogDatabase::class.java, DATABASE_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

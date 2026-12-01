@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -276,5 +278,31 @@ class UsageLogRepositoryTest : BaseTest() {
 
         /** Then **/
         assertEquals(listOf(screen(30), GapRecord(10, 20, GapCause.UNSENT_DELETED)), unsent.map { it.record })
+    }
+
+    /**
+     * DB 식별자가 같은 DB에서는 그대로이고 다른 DB에서는 달라지는지 검증
+     *
+     * Given: 메모리 DB 하나와 새로 만든 다른 메모리 DB
+     * When: 같은 DB에서 getDatabaseId 두 번, 다른 DB에서 한 번 호출
+     * Then: 같은 DB의 두 값은 같고 비어 있지 않으며, 다른 DB의 값과 다름
+     */
+    @Test
+    fun test_11_databaseIdIsStablePerDatabase() = runTest {
+        /** Given **/
+        val otherDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), UsageLogDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+
+        /** When **/
+        val first = repository.getDatabaseId()
+        val second = repository.getDatabaseId()
+        val other = UsageLogRepository(otherDatabase.dao()).getDatabaseId()
+        otherDatabase.close()
+
+        /** Then **/
+        assertTrue(first.isNotEmpty())
+        assertEquals(first, second)
+        assertNotEquals(first, other)
     }
 }

@@ -5,6 +5,7 @@ import com.black.core.system.OpenUsageSession
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
 import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.LastSendResult
+import com.black.feature.usagelog.model.SentDatabaseState
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,6 +71,22 @@ class UsageLogSettingsRepository @Inject constructor(@ApplicationContext context
      * 없으면 만들어 저장하며, 저장이 실패하면 실패 결과.
      */
     suspend fun getInstallId(): Result<String> = dataStore.getInstallId()
+
+    /**
+     * 전송에 쓰던 기록 DB와 그 DB의 미전송 기록을 마지막으로 모두 보낸 시각
+     *
+     * null이면 아직 확인한 적이 없음.
+     */
+    suspend fun getSentDatabase(): SentDatabaseState? = dataStore.getSentDatabaseState()
+
+    suspend fun setSentDatabase(state: SentDatabaseState): Result<Unit> = dataStore.updateSentDatabaseState(state)
+
+    /**
+     * 다시 만들어진 기록 DB로 바꾸며 설치 식별자를 새로 만듦
+     *
+     * 새 설치 식별자와 [state]는 함께 저장되거나 하나도 저장되지 않음.
+     */
+    suspend fun replaceDatabase(state: SentDatabaseState): Result<Unit> = dataStore.replaceDatabase(state)
 
     val webhookUrl: Flow<String> get() = dataStore.getWebhookUrlFlow()
 

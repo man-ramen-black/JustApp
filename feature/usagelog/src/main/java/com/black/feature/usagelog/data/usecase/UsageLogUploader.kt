@@ -12,8 +12,11 @@ import com.black.core.util.Log
 import com.black.core.util.runSuspendCatching
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
+import com.black.feature.usagelog.model.GapCause
+import com.black.feature.usagelog.model.GapRecord
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SendReason
+import com.black.feature.usagelog.model.SentDatabaseState
 import com.black.feature.usagelog.model.UploadResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
@@ -63,6 +66,7 @@ class UsageLogUploader(
      * 묶음마다 전송 성공 직후 전송됨 표시와 순번 저장을 함.
      * 암호화 키는 라운드마다 다시 읽어 화면에서 새로 만든 키를 다음 라운드부터 씀.
      * 일부 묶음을 보낸 뒤 실패해도 [UploadResult.Failed]이며, 이미 보낸 기록은 다시 보내지 않음.
+     * 보내기 전에 기록 DB가 다시 만들어졌는지 확인하고([checkDatabaseReset]), 확인하지 못하면 보내지 않고 실패함.
      */
     suspend fun upload(reason: SendReason): UploadResult = mutex.withLock { uploadLocked(reason) }
 
@@ -78,11 +82,19 @@ class UsageLogUploader(
             return UploadResult.NotConfigured
         }
 
+        // DB가 다시 만들어졌으면 이전 기록과 id가 겹치지 않게 한 뒤 전송
+        val databaseId = checkDatabaseReset() ?: return failed(true)
+
         // 미전송 기록이 없어질 때까지 한 번에 읽어 묶음으로 전송
         var sentCount = 0
         while (true) {
-            val records = repository.getUnsentReplacingCorruptWithGap(MAX_RECORDS_PER_ROUND, clock())
+            val checkedAt = clock()
+            val records = repository.getUnsentReplacingCorruptWithGap(MAX_RECORDS_PER_ROUND, checkedAt)
             if (records.isEmpty()) {
+                // 다음에 DB가 다시 만들어졌을 때 잃은 구간의 시작, 저장이 실패하면 이전 시각부터 공백이 됨
+                settings.setSentDatabase(SentDatabaseState(databaseId, checkedAt)).onFailure {
+                    Log.w("[UsageLogUploader] 기록 DB 상태 저장 실패: ${it::class.java.simpleName}")
+                }
                 break
             }
             val key = readKey() ?: return UploadResult.NotConfigured
@@ -127,6 +139,39 @@ class UsageLogUploader(
         runSuspendCatching { repository.purgeExpired(clock()) }.onFailure {
             Log.w("[UsageLogUploader] 보관 기간 정리 실패, 전송 계속: ${it::class.java.simpleName}")
         }
+    }
+
+    /**
+     * 기록 DB가 다시 만들어졌는지 확인하고, 그랬으면 잃은 구간을 공백으로 남기고 설치 식별자를 새로 만듦
+     *
+     * 행 id는 DB가 다시 만들어지면(손상된 파일 삭제 등) 1부터 다시 쓰여, 설치 식별자가 그대로면 기록 id(`설치 식별자-행 id`)가 이미 보낸 것과 겹쳐 PC가 새 기록을 중복으로 버림.
+     * 그래서 DB 안에 만드는 식별자를 DataStore에도 두고([SentDatabaseState]) 둘이 다르면 다시 만들어진 것으로 봄.
+     * DataStore 저장값이 없거나 복원할 수 없으면(처음 전송, 이 확인이 생기기 전 설치) 지금 DB를 기준으로 저장만 함.
+     * 공백은 이전 DB의 미전송 기록을 마지막으로 모두 보낸 시각부터 지금까지([GapCause.DATABASE_RESET]).
+     * 그보다 이른 시각의 기록(문자 다시 읽기, 긴 앱 사용 구간)도 잃었을 수 있어 시작은 추정.
+     * 공백을 넣은 뒤 DataStore 저장이 실패하면 다음 전송에서 같은 시작의 공백이 한 번 더 들어감.
+     *
+     * @return 지금 DB 식별자이며, 확인이나 저장이 실패하면 null(겹치는 id가 나가지 않도록 보내지 않음)
+     */
+    private suspend fun checkDatabaseReset(): String? {
+        val databaseId = runSuspendCatching { repository.getDatabaseId() }.getOrElse {
+            Log.w("[UsageLogUploader] 기록 DB 식별자 확인 실패: ${it::class.java.simpleName}")
+            return null
+        }
+        val saved = settings.getSentDatabase()
+        if (saved?.databaseId == databaseId) {
+            return databaseId
+        }
+        val now = clock()
+        if (saved == null) {
+            return databaseId.takeIf { settings.setSentDatabase(SentDatabaseState(databaseId, now)).isSuccess }
+        }
+        Log.w("[UsageLogUploader] 기록 DB가 다시 만들어져 공백 기록 추가, 설치 식별자 교체")
+        runSuspendCatching { repository.add(listOf(GapRecord(saved.allSentAt, now, GapCause.DATABASE_RESET)), now) }.getOrElse {
+            Log.w("[UsageLogUploader] DB 재생성 공백 기록 실패: ${it::class.java.simpleName}")
+            return null
+        }
+        return databaseId.takeIf { settings.replaceDatabase(SentDatabaseState(databaseId, now)).isSuccess }
     }
 
     /** 저장된 암호화 키이며 없거나 유효하지 않으면 null */

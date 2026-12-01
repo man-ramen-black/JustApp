@@ -12,6 +12,7 @@ import com.black.feature.usagelog.model.UsageLogRecord
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 import javax.inject.Inject
 
 /** 기기 사용 기록의 저장, 미전송 조회, 전송 표시, 보관 기간 정리 */
@@ -91,6 +92,13 @@ class UsageLogRepository(private val dao: UsageLogDao) {
                 UsageLogRecordCodec.decode(entity.json)?.let { StoredUsageLogRecord(entity.id, it) }
             }
         }
+
+    /**
+     * 이 DB 파일의 식별자
+     *
+     * 처음 부르면 새로 만들어 DB에 저장하며, DB가 다시 만들어지면 다른 값이 됨.
+     */
+    suspend fun getDatabaseId(): String = dao.ensureDatabaseId { UUID.randomUUID().toString() }
 
     /** 전송되지 않은 기록 건수 */
     fun unsentCount(): Flow<Int> = dao.unsentCount()

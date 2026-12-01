@@ -613,6 +613,7 @@ private fun gapCauseResId(cause: GapCause): Int = when (cause) {
     GapCause.UNSENT_DELETED -> R.string.usage_log_gap_unsent_deleted
     GapCause.PROGRESS_LOST -> R.string.usage_log_gap_progress_lost
     GapCause.NOTIFICATION_LISTENER_STOPPED -> R.string.usage_log_gap_notification_listener_stopped
+    GapCause.DATABASE_RESET -> R.string.usage_log_gap_database_reset
 }
 
 private const val RECORD_TIME_PATTERN = "MM-dd HH:mm"

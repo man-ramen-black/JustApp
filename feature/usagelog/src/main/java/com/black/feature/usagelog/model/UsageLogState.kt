@@ -46,3 +46,14 @@ data class CollectionOffState(val offAt: Long, val appUsageSince: Long, val smsS
  */
 @Serializable
 data class SmsProgress(val floor: Long, val cursor: Long, val seenKeys: Set<String> = emptySet())
+
+/**
+ * 전송에 쓰던 기록 DB와 그 DB의 미전송 기록을 마지막으로 모두 보낸 시각
+ *
+ * DataStore에 JSON 문자열로 저장되며, 기록 DB의 식별자와 비교해 DB가 다시 만들어졌는지 알아챔.
+ *
+ * @property databaseId 기록 DB 식별자
+ * @property allSentAt 미전송 기록이 없음을 마지막으로 확인한 시각이며, DB가 다시 만들어졌을 때 잃은 구간의 시작
+ */
+@Serializable
+data class SentDatabaseState(val databaseId: String, val allSentAt: Long)

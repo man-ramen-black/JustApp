@@ -17,6 +17,7 @@ import com.black.feature.usagelog.data.datastore.UsageLogDataStore
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.ScreenOnRecord
 import com.black.feature.usagelog.model.SendReason
+import com.black.feature.usagelog.model.SentDatabaseState
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.UploadResult
 import com.black.test.BaseTest
@@ -46,6 +47,8 @@ import okhttp3.mockwebserver.QueueDispatcher
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -816,6 +819,64 @@ class UsageLogUploaderTest : BaseTest() {
         assertEquals(0L, settings.getSendSequence())
         assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
         assertEquals(LastSendResult(now, false), settings.lastSendResult.first())
+    }
+
+    /**
+     * 처음 전송하면 공백 없이 지금 DB를 기준으로 저장하고, 모두 보낸 시각을 남기는지 검증
+     *
+     * Given: 설정 완료, 기록 1건, 저장된 기록 DB 상태 없음
+     * When: upload 호출
+     * Then: Sent(1), 기록 DB 상태가 이 DB 식별자와 now, 보낸 줄에 gap 없음
+     */
+    @Test
+    fun test_27_firstUploadSavesDatabaseStateWithoutGap() = runTest {
+        /** Given **/
+        configure()
+        addRecords(1)
+
+        /** When **/
+        val result = createUploader().upload(SendReason.PERIODIC)
+
+        /** Then **/
+        assertEquals(UploadResult.Sent(1), result)
+        assertEquals(SentDatabaseState(repository.getDatabaseId(), now), settings.getSentDatabase())
+        assertFalse(decryptToText(takeReceivedWebhooks().single().attachment).contains("\"type\":\"gap\""))
+    }
+
+    /**
+     * 기록 DB가 다시 만들어지면 잃은 구간을 공백으로 보내고 설치 식별자를 바꿔 기록 id가 겹치지 않는지 검증
+     *
+     * Given: 이전 DB의 기록 1건을 now에 모두 보냄, 그 뒤 새 DB에 기록 1건
+     * When: 새 DB 저장소로 1초 뒤 upload 호출
+     * Then: Sent(2), 기록 줄 id가 새 설치 식별자로 시작하고 이전 설치 식별자와 다름, gap(now, now + 1초, database_reset) 줄, 기록 DB 상태가 새 DB 식별자
+     */
+    @Test
+    fun test_28_databaseResetAddsGapAndRotatesInstallId() = runTest {
+        /** Given **/
+        configure()
+        addRecords(1)
+        createUploader().upload(SendReason.PERIODIC)
+        val oldInstallId = settings.getInstallId().getOrThrow()
+        val newDatabase = Room.inMemoryDatabaseBuilder(context, UsageLogDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val newRepository = UsageLogRepository(newDatabase.dao())
+        newRepository.add(listOf(ScreenOnRecord(now + 500)), now + 500)
+        val later = now + 1000
+
+        /** When **/
+        val result = UsageLogUploader(newRepository, settings, collector, smsCollector, webhookService, deviceInfo) { later }
+            .upload(SendReason.PERIODIC)
+
+        /** Then **/
+        val newInstallId = settings.getInstallId().getOrThrow()
+        val lines = decryptToText(takeReceivedWebhooks().last().attachment).trimEnd('\n').lines()
+        assertEquals(UploadResult.Sent(2), result)
+        assertNotEquals(oldInstallId, newInstallId)
+        assertTrue(lines[1].startsWith("{\"id\":\"$newInstallId-"))
+        assertTrue(lines[2].contains("\"type\":\"gap\",\"start\":$now,\"end\":$later,\"cause\":\"database_reset\""))
+        assertEquals(SentDatabaseState(newRepository.getDatabaseId(), later), settings.getSentDatabase())
+        newDatabase.close()
     }
 
     private companion object {
