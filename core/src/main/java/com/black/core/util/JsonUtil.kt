@@ -29,7 +29,8 @@ object JsonUtil {
             ignoreUnknownKeys = true
             // key 값이 없는 경우 변수에 null로 입력되도록 설정
             explicitNulls = false
-            // json string 파싱 시 디폴트 값도 반영
+            // 직렬화 시 기본값과 같은 프로퍼티도 생략하지 않고 출력
+            // 기본값 필드가 빠지면 안 되는 형식(기기 사용 기록 전송 줄의 type, t 등)이 기대므로 끄지 않음
             encodeDefaults = true
             // 데이터로 파싱 시 non-null 변수에 null을 설정하려고 하는 경우 default value로 대체
             // 참고 : json value가 타입에 맞지 않는 경우 등엔 동작하지 않음(Exception 발생)
