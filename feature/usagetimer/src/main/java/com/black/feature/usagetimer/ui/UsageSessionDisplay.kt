@@ -5,11 +5,12 @@ import com.black.core.system.AppUsageSession
 import com.black.core.util.DataUtil
 import com.black.feature.usagetimer.R
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-/** 구간 목록의 날짜 묶음 */
-enum class UsageDay { TODAY, YESTERDAY }
+/** 구간 목록 날짜 묶음의 이름 종류, [EARLIER]는 이름 대신 날짜로 표시 */
+enum class UsageDay { TODAY, YESTERDAY, EARLIER }
 
 /**
  * 화면에 보이는 사용 구간 한 줄
@@ -28,9 +29,12 @@ data class UsageSessionRow(
 /**
  * 같은 날짜에 시작한 줄 묶음
  *
+ * @property date 줄이 시작한 날짜
+ * @property day 조회한 날 기준 [date]의 이름 종류
  * @property totalMinutes 화면에서 숨긴 줄까지 포함한 그 날짜 줄 시간의 합
  */
 data class UsageDayGroup(
+    val date: LocalDate,
     val day: UsageDay,
     val totalMinutes: Long,
     val rows: List<UsageSessionRow>,
@@ -74,18 +78,23 @@ data class AppUsageDisplay(
  *
  * 밀리초 합계를 분으로 내리면 줄 시간의 합과 어긋나므로, 줄 시간은 분 단위로 내린 끝 시각과 시작 시각의 차이로 계산하고
  * 날짜 소계와 합계는 그 줄 시간의 합으로 계산함. 시각과 날짜는 기기 기본 시간대 기준이고 오늘은 [queriedAtMillis]의 날짜.
+ * 날짜로 묶으므로 하루가 24시간보다 짧은 날 다음 날처럼 조회 기간이 그제까지 걸쳐도 그제 구간이 어제로 묶이지 않음.
  */
 fun buildAppUsageDisplay(sessions: List<AppUsageSession>, queriedAtMillis: Long): AppUsageDisplay {
     val zone = ZoneId.systemDefault()
     val today = Instant.ofEpochMilli(queriedAtMillis).atZone(zone).toLocalDate()
     // 최신 순으로 정렬해 묶으면 오늘 묶음이 먼저 옴
-    val sessionsByDay = sessions.sortedByDescending { it.start }.groupBy { session ->
-        val startDate = Instant.ofEpochMilli(session.start).atZone(zone).toLocalDate()
-        if (startDate == today) UsageDay.TODAY else UsageDay.YESTERDAY
+    val sessionsByDate = sessions.sortedByDescending { it.start }.groupBy { session ->
+        Instant.ofEpochMilli(session.start).atZone(zone).toLocalDate()
     }
-    val groups = sessionsByDay.map { (day, daySessions) ->
-        val rows = daySessions.map(::toRow)
-        UsageDayGroup(day = day, totalMinutes = rows.sumOf { it.minutes }, rows = rows)
+    val groups = sessionsByDate.map { (date, dateSessions) ->
+        val rows = dateSessions.map(::toRow)
+        val day = when (date) {
+            today -> UsageDay.TODAY
+            today.minusDays(1) -> UsageDay.YESTERDAY
+            else -> UsageDay.EARLIER
+        }
+        UsageDayGroup(date = date, day = day, totalMinutes = rows.sumOf { it.minutes }, rows = rows)
     }
     return AppUsageDisplay(totalMinutes = groups.sumOf { it.totalMinutes }, groups = groups)
 }

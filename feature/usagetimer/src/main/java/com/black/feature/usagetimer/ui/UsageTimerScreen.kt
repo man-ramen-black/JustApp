@@ -2,7 +2,6 @@ package com.black.feature.usagetimer.ui
 
 import android.os.SystemClock
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -684,7 +683,7 @@ private fun UsageSessionList(
         Text(
             text = stringResource(
                 R.string.usage_timer_day_total,
-                stringResource(dayLabelResId(group.day)),
+                dayLabel(group),
                 formatUsageMinutes(resources, group.totalMinutes, hasSessions = true),
             ),
             style = AppTypography.Caption,
@@ -768,11 +767,12 @@ private fun sessionRangeText(row: UsageSessionRow): String {
     return stringResource(R.string.usage_timer_session_range, startText, endText)
 }
 
-/** 날짜 묶음 머리에 쓰는 날짜 이름 */
-@StringRes
-private fun dayLabelResId(day: UsageDay): Int = when (day) {
-    UsageDay.TODAY -> R.string.usage_timer_day_today
-    UsageDay.YESTERDAY -> R.string.usage_timer_day_yesterday
+/** 날짜 묶음 머리에 쓰는 날짜 이름, 그제 이전은 날짜 */
+@Composable
+private fun dayLabel(group: UsageDayGroup): String = when (group.day) {
+    UsageDay.TODAY -> stringResource(R.string.usage_timer_day_today)
+    UsageDay.YESTERDAY -> stringResource(R.string.usage_timer_day_yesterday)
+    UsageDay.EARLIER -> stringResource(R.string.usage_timer_day_date, group.date.monthValue, group.date.dayOfMonth)
 }
 
 /**

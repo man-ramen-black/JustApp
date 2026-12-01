@@ -19,6 +19,7 @@
     <string name="usage_timer_sessions_title">%1$s 사용 기록</string>
     <string name="usage_timer_day_today">오늘</string>
     <string name="usage_timer_day_yesterday">어제</string>
+    <string name="usage_timer_day_date">%1$d월 %2$d일</string>
     <string name="usage_timer_day_total">%1$s · %2$s</string>
     <string name="usage_timer_session_range">%1$s ~ %2$s</string>
     <string name="usage_timer_session_start_before">%1$s 이전</string>

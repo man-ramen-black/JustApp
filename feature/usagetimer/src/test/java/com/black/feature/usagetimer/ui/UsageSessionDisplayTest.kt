@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.TimeZone
@@ -196,5 +197,33 @@ class UsageSessionDisplayTest : BaseTest() {
         assertEquals("12분", formatUsageMinutes(resources, 12L, hasSessions = true))
         assertEquals("1시간 0분", formatUsageMinutes(resources, 60L, hasSessions = true))
         assertEquals("1시간 5분", formatUsageMinutes(resources, 65L, hasSessions = true))
+    }
+
+    /**
+     * 그제 이전에 시작한 구간을 어제로 묶지 않고 날짜별로 따로 묶는지 검증(하루가 24시간보다 짧은 날 다음 날 등)
+     *
+     * Given: 오늘 08:00~08:10, 어제 12:00~12:20, 그제 23:30~23:35
+     * When: 표시 모델 변환
+     * Then: 묶음 [TODAY 11-21, YESTERDAY 11-20, EARLIER 11-19], 소계 10분, 20분, 5분
+     */
+    @Test
+    fun test_08_olderDayIsNotYesterday() = runTest {
+        /** Given **/
+        val sessions = listOf(
+            AppUsageSession(at(21, 8, 0), at(21, 8, 10)),
+            AppUsageSession(at(20, 12, 0), at(20, 12, 20)),
+            AppUsageSession(at(19, 23, 30), at(19, 23, 35)),
+        )
+
+        /** When **/
+        val display = buildAppUsageDisplay(sessions, queriedAt)
+
+        /** Then **/
+        assertEquals(listOf(UsageDay.TODAY, UsageDay.YESTERDAY, UsageDay.EARLIER), display.groups.map { it.day })
+        assertEquals(
+            listOf(LocalDate.of(2026, 11, 21), LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 19)),
+            display.groups.map { it.date },
+        )
+        assertEquals(listOf(10L, 20L, 5L), display.groups.map { it.totalMinutes })
     }
 }
