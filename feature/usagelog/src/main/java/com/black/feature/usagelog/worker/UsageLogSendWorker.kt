@@ -1,40 +1,37 @@
 package com.black.feature.usagelog.worker
 
 import android.content.Context
+import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.black.core.util.InstalledAppResolver
 import com.black.core.util.Log
 import com.black.core.util.runSuspendCatching
-import com.black.feature.usagelog.data.UsageLogRepository
-import com.black.feature.usagelog.data.UsageLogSettingsRepository
-import com.black.feature.usagelog.data.usecase.SmsCollector
 import com.black.feature.usagelog.data.usecase.UsageLogUploader
-import com.black.feature.usagelog.data.usecase.UsageStatsCollector
 import com.black.feature.usagelog.model.SendReason
 import com.black.feature.usagelog.model.UploadResult
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 
 /**
  * 미전송 기록을 웹후크로 보내는 작업
  *
- * [UsageLogCollectWorker]처럼 hilt-work를 쓰지 않고 저장소를 직접 만듦.
  * 전송 계기는 입력 [KEY_REASON]의 [SendReason.value]이며, 없거나 알 수 없으면 [SendReason.PERIODIC].
+ * 의존은 앱의 `HiltWorkerFactory`가 주입함.
  */
-class UsageLogSendWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+@HiltWorker
+class UsageLogSendWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val uploader: UsageLogUploader,
+) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val reasonValue = inputData.getString(KEY_REASON)
         val reason = SendReason.entries.firstOrNull { it.value == reasonValue } ?: SendReason.PERIODIC
-        val uploadResult = runSuspendCatching {
-            val repository = UsageLogRepository(applicationContext)
-            val settings = UsageLogSettingsRepository(applicationContext)
-            val collector = UsageStatsCollector(applicationContext, settings, repository, InstalledAppResolver(applicationContext))
-            val smsCollector = SmsCollector(applicationContext, settings, repository)
-            UsageLogUploader(applicationContext, repository, settings, collector, smsCollector).upload(reason)
-        }.getOrElse {
+        val uploadResult = runSuspendCatching { uploader.upload(reason) }.getOrElse {
             Log.w("[UsageLogSendWorker] 전송 작업 실패: ${it::class.java.simpleName}")
             UploadResult.Failed(true)
         }

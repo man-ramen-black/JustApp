@@ -113,6 +113,9 @@ dependencies {
 
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
+    // App이 기능 모듈의 @HiltWorker 작업을 만드는 HiltWorkerFactory를 WorkManager에 넘김
+    implementation(libs.androidx.hilt.work)
+    implementation(libs.androidx.work.runtime.ktx)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
@@ -134,6 +137,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.work.testing)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -13,6 +13,7 @@ import com.black.feature.todo.data.usecase.TodoHomeArrivalUseCase
 import com.black.feature.usagelog.data.usecase.HomeTransitionListener
 import com.black.feature.usagelog.data.usecase.NotificationRecorder
 import com.black.feature.usagelog.data.usecase.WifiRecorder
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -32,10 +34,17 @@ import kotlin.time.Duration.Companion.seconds
  *
  * 기능 모듈은 이 클래스를 참조하지 않고 [PermissionHelper.findNotificationListenerService]로 매니페스트 선언에서 찾으므로, 매니페스트에 다른 알림 리스너를 추가하지 않음.
  * 클래스 경로(매니페스트의 `android:name`)가 바뀌면 시스템에 저장된 알림 접근 허용과 맞지 않아 허용이 풀리고, 업데이트 뒤 다시 허용해야 함.
- * 기존 서비스(`AppAccessibilityService`)처럼 Hilt 주입 없이 기록기와 처리기를 직접 만듦(서비스에 `@AndroidEntryPoint`를 쓰는 곳이 없음).
+ * 기기 사용 기록 기록기는 Hilt가 주입한 팩토리로 서비스의 범위를 넘겨 만들고, Todo 집 도착 처리기는 직접 만듦.
  * 알림 제목·본문은 로그에 남기지 않음.
  */
+@AndroidEntryPoint
 class AppNotificationListenerService : NotificationListenerService() {
+
+    @Inject
+    lateinit var notificationRecorderFactory: NotificationRecorder.Factory
+
+    @Inject
+    lateinit var wifiRecorderFactory: WifiRecorder.Factory
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val homeArrivalUseCase by lazy { TodoHomeArrivalUseCase(applicationContext) }
@@ -43,7 +52,7 @@ class AppNotificationListenerService : NotificationListenerService() {
     /**
      * 알림 게시·제거 기록기
      *
-     * 필드 초기화 시점에는 `applicationContext`가 아직 없어 [onCreate]에서 만듦.
+     * 필드 초기화 시점에는 주입 전이라 [onCreate]에서 만듦.
      */
     private lateinit var notificationRecorder: NotificationRecorder
 
@@ -79,7 +88,7 @@ class AppNotificationListenerService : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
-        notificationRecorder = NotificationRecorder(applicationContext, scope)
+        notificationRecorder = notificationRecorderFactory.create(scope)
         // 단일 소비자라 앞 전환의 출발 시각 저장이 끝난 뒤 다음 도착을 판정함
         homeTransitionsJob = scope.launch {
             homeTransitions.consume(
@@ -140,8 +149,7 @@ class AppNotificationListenerService : NotificationListenerService() {
         super.onDestroy()
     }
 
-    private fun createWifiRecorder() = WifiRecorder(
-        context = applicationContext,
+    private fun createWifiRecorder() = wifiRecorderFactory.create(
         scope = scope,
         listener = HomeTransitionListener { transition -> homeTransitions.offer(transition) },
     )

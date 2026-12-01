@@ -13,7 +13,7 @@ import com.black.feature.todo.model.TodoSyncStatus
  * Todo 노션 동기화 작업
  *
  * 15분 주기 작업과 완료 체크·추가 직후의 바로 동기화 작업이 함께 쓰며, 노션 목록을 읽은 뒤 반영 대기 항목도 노션에 보냄.
- * `UsageLogSendWorker`처럼 hilt-work를 쓰지 않고 저장소를 직접 만듦.
+ * `@HiltWorker`가 아니어서 앱의 `HiltWorkerFactory`가 기본 생성으로 넘기며, 저장소는 직접 만듦.
  */
 class TodoSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 

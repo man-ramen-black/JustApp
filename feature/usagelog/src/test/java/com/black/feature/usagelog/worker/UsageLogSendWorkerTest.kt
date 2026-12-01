@@ -1,19 +1,44 @@
 package com.black.feature.usagelog.worker
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.black.feature.usagelog.data.usecase.UsageLogUploader
 import com.black.feature.usagelog.model.SendReason
 import com.black.feature.usagelog.model.UploadResult
 import com.black.test.BaseTest
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [UsageLogSendWorker]의 전송 결과별 작업 결과와 정기 전송 재시도 상한 검증 */
+/** [UsageLogSendWorker]의 전송 계기 해석, 전송 결과별 작업 결과와 정기 전송 재시도 상한 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class UsageLogSendWorkerTest : BaseTest() {
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val uploader = mockk<UsageLogUploader>()
+
+    /** 입력 reason이 [reasonValue]이고 Hilt가 넘기는 업로더를 목업으로 넣은 작업 */
+    private fun createWorker(reasonValue: String?): UsageLogSendWorker =
+        TestListenableWorkerBuilder<UsageLogSendWorker>(context)
+            .setInputData(workDataOf(UsageLogSendWorker.KEY_REASON to reasonValue))
+            .setWorkerFactory(object : WorkerFactory() {
+                override fun createWorker(
+                    appContext: Context,
+                    workerClassName: String,
+                    workerParameters: WorkerParameters,
+                ): ListenableWorker = UsageLogSendWorker(appContext, workerParameters, uploader)
+            })
+            .build()
 
     /**
      * 정기 전송이 재시도 대상으로 실패하면 상한 실행 전까지 재시도하고 상한 실행에서 실패로 끝내는지 검증
@@ -104,5 +129,45 @@ class UsageLogSendWorkerTest : BaseTest() {
             ListenableWorker.Result.success(),
         )
         assertEquals(expected, results)
+    }
+
+    /**
+     * 입력 reason으로 전송 계기를 정하고, 없거나 알 수 없으면 정기 전송으로 보내는지 검증
+     *
+     * Given: 보낼 기록 3건을 보냈다고 답하는 업로더
+     * When: reason "home_arrive", 알 수 없는 값, 없음으로 각각 doWork 호출
+     * Then: 모두 success, upload(HOME_ARRIVE) 1회와 upload(PERIODIC) 2회 호출
+     */
+    @Test
+    fun test_05_doWorkUploadsWithInputReason() = runTest {
+        /** Given **/
+        coEvery { uploader.upload(any()) } returns UploadResult.Sent(3)
+
+        /** When **/
+        val results = listOf("home_arrive", "unknown", null).map { createWorker(it).doWork() }
+
+        /** Then **/
+        assertEquals(List(3) { ListenableWorker.Result.success() }, results)
+        coVerify(exactly = 1) { uploader.upload(SendReason.HOME_ARRIVE) }
+        coVerify(exactly = 2) { uploader.upload(SendReason.PERIODIC) }
+    }
+
+    /**
+     * 업로더가 예외를 던지면 재시도 대상 실패로 보고 재시도하는지 검증
+     *
+     * Given: upload가 예외
+     * When: reason "manual"로 doWork 호출
+     * Then: retry
+     */
+    @Test
+    fun test_06_doWorkRetriesWhenUploaderThrows() = runTest {
+        /** Given **/
+        coEvery { uploader.upload(any()) } throws IllegalStateException("upload failed")
+
+        /** When **/
+        val result = createWorker("manual").doWork()
+
+        /** Then **/
+        assertEquals(ListenableWorker.Result.retry(), result)
     }
 }

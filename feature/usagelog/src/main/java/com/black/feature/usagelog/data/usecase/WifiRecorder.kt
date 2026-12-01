@@ -1,6 +1,5 @@
 package com.black.feature.usagelog.data.usecase
 
-import android.content.Context
 import com.black.core.model.HomeTransition
 import com.black.core.util.Log
 import com.black.core.util.SerialEventQueue
@@ -11,6 +10,9 @@ import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.model.SendReason
 import com.black.feature.usagelog.model.WifiState
 import com.black.feature.usagelog.worker.UsageLogScheduler
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -45,14 +47,27 @@ class WifiRecorder(
     private val scheduleSend: (SendReason) -> Unit,
 ) {
 
-    /** Hilt 주입 없이 저장소를 직접 만드는 서비스용 생성자 */
-    constructor(context: Context, scope: CoroutineScope, listener: HomeTransitionListener) : this(
-        settings = UsageLogSettingsRepository(context.applicationContext),
-        repository = UsageLogRepository(context.applicationContext),
+    /** 알림 리스너 서비스가 [Factory]로 만드는 생성자이며, 서비스의 [scope]와 [listener]만 넘기고 나머지는 Hilt가 주입함 */
+    @AssistedInject
+    constructor(
+        settings: UsageLogSettingsRepository,
+        repository: UsageLogRepository,
+        scheduler: UsageLogScheduler,
+        @Assisted scope: CoroutineScope,
+        @Assisted listener: HomeTransitionListener,
+    ) : this(
+        settings = settings,
+        repository = repository,
         scope = scope,
         listener = listener,
-        scheduleSend = UsageLogScheduler(context.applicationContext)::enqueueSend,
+        scheduleSend = scheduler::enqueueSend,
     )
+
+    /** 서비스의 코루틴 범위와 집 전환 리스너로 기록기를 만드는 Hilt 팩토리 */
+    @AssistedFactory
+    interface Factory {
+        fun create(scope: CoroutineScope, listener: HomeTransitionListener): WifiRecorder
+    }
 
     /**
      * 마지막으로 시작한 세션의 소비 코루틴

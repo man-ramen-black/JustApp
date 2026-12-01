@@ -9,6 +9,10 @@ import com.black.core.util.SerialEventQueue
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.model.RemovalReason
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,19 +44,28 @@ class NotificationRecorder(
     private val clock: () -> Long,
 ) {
 
-    /**
-     * Hilt 주입 없이 저장소를 직접 만드는 서비스용 생성자
-     *
-     * 기존 서비스(`AppAccessibilityService`)처럼 서비스에 `@AndroidEntryPoint`를 쓰는 곳이 없음.
-     */
-    constructor(context: Context, scope: CoroutineScope) : this(
+    /** 알림 리스너 서비스가 [Factory]로 만드는 생성자이며, 서비스의 [scope]만 넘기고 나머지는 Hilt가 주입함 */
+    @AssistedInject
+    constructor(
+        @ApplicationContext context: Context,
+        settings: UsageLogSettingsRepository,
+        repository: UsageLogRepository,
+        installedAppResolver: InstalledAppResolver,
+        @Assisted scope: CoroutineScope,
+    ) : this(
         ownPackageName = context.packageName,
-        settings = UsageLogSettingsRepository(context.applicationContext),
-        repository = UsageLogRepository(context.applicationContext),
-        appNameOf = InstalledAppResolver(context.applicationContext)::cachedLabel,
+        settings = settings,
+        repository = repository,
+        appNameOf = installedAppResolver::cachedLabel,
         scope = scope,
         clock = System::currentTimeMillis,
     )
+
+    /** 서비스의 코루틴 범위로 기록기를 만드는 Hilt 팩토리 */
+    @AssistedFactory
+    interface Factory {
+        fun create(scope: CoroutineScope): NotificationRecorder
+    }
 
     private val duplicateFilter = NotificationDuplicateFilter(startedAt = clock())
 

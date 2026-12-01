@@ -14,7 +14,7 @@ import com.black.feature.dday.widget.DdayWidgetRefresher
  * 콘텐츠 URI 트리거 작업은 한 번 실행되면 끝나므로 직접 다시 걸어야 함.
  * 갱신 도중 생긴 캘린더 변경을 놓치지 않도록 갱신보다 먼저 다음 감시를 검.
  * 다시 걸 때 `REPLACE`를 쓰면 실행 중인 자신을 취소하므로 [ExistingWorkPolicy.APPEND_OR_REPLACE]로 뒤에 이어 붙임.
- * `TodoSyncWorker`처럼 hilt-work를 쓰지 않고 기본 팩토리 생성자를 씀.
+ * `TodoSyncWorker`처럼 `@HiltWorker`가 아니어서 앱의 `HiltWorkerFactory`가 기본 팩토리 생성자로 넘김.
  */
 class DdayCalendarChangeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 

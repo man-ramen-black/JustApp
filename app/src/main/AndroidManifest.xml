@@ -48,6 +48,18 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33">
 
+        <!-- WorkManager는 App이 HiltWorkerFactory로 초기화하므로 기본 초기화 제외 -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!--
         [configChanges]
         https://developer.android.com/guide/topics/manifest/activity-element?hl=ko#config
