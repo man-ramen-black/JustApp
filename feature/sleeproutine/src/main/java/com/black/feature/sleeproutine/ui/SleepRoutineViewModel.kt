@@ -19,7 +19,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SleepRoutineViewModel @Inject constructor(
     private val repository: SleepRoutineRepository,
-    private val systemStatus: SleepRoutineSystemStatus,
+    private val systemControl: SleepRoutineSystemControl,
 ) : EventViewModel() {
 
     /** 수면 루틴 화면 일회성 이벤트 */
@@ -49,7 +49,7 @@ class SleepRoutineViewModel @Inject constructor(
         launch { loadSettings() }
         // 알림의 지금 종료·종료 시각 도달로 서비스가 멈춘 경우도 실행 섹션에 반영
         launch {
-            systemStatus.running.collect { running ->
+            systemControl.running.collect { running ->
                 mutableUiState.update { it.copy(running = running) }
             }
         }
@@ -62,7 +62,7 @@ class SleepRoutineViewModel @Inject constructor(
 
     private suspend fun loadSettings() {
         val settings = repository.getSettings()
-        val maxLevel = systemStatus.maxVolumeLevel()
+        val maxLevel = systemControl.maxVolumeLevel()
         mutableUiState.update {
             it.copy(
                 settingsLoaded = true,
@@ -80,11 +80,11 @@ class SleepRoutineViewModel @Inject constructor(
     fun refreshStatus() {
         mutableUiState.update {
             it.copy(
-                doNotDisturbAccessGranted = systemStatus.hasDoNotDisturbAccess(),
-                overlayGranted = systemStatus.canDrawOverlays(),
-                notificationListenerEnabled = systemStatus.isNotificationListenerEnabled(),
-                notificationsEnabled = systemStatus.canShowNotification(),
-                accessibilityServiceEnabled = systemStatus.isAccessibilityServiceEnabled(),
+                doNotDisturbAccessGranted = systemControl.hasDoNotDisturbAccess(),
+                overlayGranted = systemControl.canDrawOverlays(),
+                notificationListenerEnabled = systemControl.isNotificationListenerEnabled(),
+                notificationsEnabled = systemControl.canShowNotification(),
+                accessibilityServiceEnabled = systemControl.isAccessibilityServiceEnabled(),
             )
         }
     }
@@ -101,8 +101,9 @@ class SleepRoutineViewModel @Inject constructor(
         mutableUiState.update { it.copy(volumeEnabled = enabled) }
     }
 
+    /** 슬라이더 범위(0부터 최대 단계)로 들어오는 값이라 범위 제한 없이 반영 */
     fun updateVolumeLevel(level: Int) {
-        mutableUiState.update { it.copy(volumeLevel = level.coerceIn(0, it.maxVolumeLevel)) }
+        mutableUiState.update { it.copy(volumeLevel = level) }
     }
 
     fun save() {
@@ -121,13 +122,13 @@ class SleepRoutineViewModel @Inject constructor(
     fun startRoutine() {
         launchSaveIfIdle {
             if (saveInputs()) {
-                systemStatus.startRoutine()
+                systemControl.startRoutine()
             }
         }
     }
 
     fun stopRoutine() {
-        systemStatus.stopRoutine()
+        systemControl.stopRoutine()
     }
 
     fun openDoNotDisturbSettings() {
