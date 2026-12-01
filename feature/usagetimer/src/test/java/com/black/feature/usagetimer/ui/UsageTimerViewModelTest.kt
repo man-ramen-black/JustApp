@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -514,7 +513,7 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: 선택 앱 [com.a, com.b], 권한 허용, 저장소가 앱별 사용 구간 반환
      * When: ViewModel 생성 후 화면 ON_RESUME처럼 refreshStatus 호출
-     * Then: recentUsage가 그 결과, 조회 불가 아님, usageAccessGranted true, 24시간·10초 간격으로 한 번만 조회
+     * Then: recentUsageState가 그 결과의 Loaded, usageAccessGranted true, 24시간·10초 간격으로 한 번만 조회
      */
     @Test
     fun test_18_firstResumeLoadsRecentUsageOnce() = runTest {
@@ -523,8 +522,7 @@ class UsageTimerViewModelTest : BaseTest() {
 
         /** Then **/
         val state = viewModel.uiState.value
-        assertEquals(sampleUsage, state.recentUsage)
-        assertFalse(state.recentUsageUnavailable)
+        assertEquals(RecentUsageState.Loaded(sampleUsage), state.recentUsageState)
         assertTrue(state.usageAccessGranted)
         coVerify(exactly = 1) { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) }
         coVerify { appUsageTimeRepository.getRecentUsageSessions(listOf("com.a", "com.b"), 24.hours, 10_000L) }
@@ -535,10 +533,10 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: getRecentUsageSessions가 null 반환
      * When: ViewModel 생성 후 refreshStatus 호출
-     * Then: recentUsage null, recentUsageUnavailable true
+     * Then: recentUsageState Unavailable
      */
     @Test
-    fun test_19_recentUsageNullWhenUnavailable() = runTest {
+    fun test_19_recentUsageUnavailableWhenNull() = runTest {
         /** Given **/
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } returns null
 
@@ -546,9 +544,7 @@ class UsageTimerViewModelTest : BaseTest() {
         val viewModel = createResumedViewModel()
 
         /** Then **/
-        val state = viewModel.uiState.value
-        assertNull(state.recentUsage)
-        assertTrue(state.recentUsageUnavailable)
+        assertEquals(RecentUsageState.Unavailable, viewModel.uiState.value.recentUsageState)
     }
 
     /**
@@ -556,7 +552,7 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: 생성 뒤 권한 거부, 저장소가 com.a 빈 구간 목록 반환으로 변경
      * When: refreshStatus 호출 후 코루틴 완료 대기
-     * Then: usageAccessGranted false, recentUsage가 바뀐 결과
+     * Then: usageAccessGranted false, recentUsageState가 바뀐 결과의 Loaded
      */
     @Test
     fun test_20_refreshStatusReloadsUsageAndPermission() = runTest {
@@ -572,7 +568,7 @@ class UsageTimerViewModelTest : BaseTest() {
 
         /** Then **/
         assertFalse(viewModel.uiState.value.usageAccessGranted)
-        assertEquals(reloadedUsage, viewModel.uiState.value.recentUsage)
+        assertEquals(RecentUsageState.Loaded(reloadedUsage), viewModel.uiState.value.recentUsageState)
     }
 
     /**
@@ -602,7 +598,7 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: getRecentUsageSessions가 RuntimeException을 던짐
      * When: ViewModel 생성 후 refreshStatus 호출
-     * Then: recentUsage null, recentUsageUnavailable true, 일시정지 시간 입력과 선택 앱은 정상 로드
+     * Then: recentUsageState Unavailable, 일시정지 시간 입력과 선택 앱은 정상 로드
      */
     @Test
     fun test_22_usageQueryFailureHidesUsage() = runTest {
@@ -614,8 +610,7 @@ class UsageTimerViewModelTest : BaseTest() {
 
         /** Then **/
         val state = viewModel.uiState.value
-        assertNull(state.recentUsage)
-        assertTrue(state.recentUsageUnavailable)
+        assertEquals(RecentUsageState.Unavailable, state.recentUsageState)
         assertEquals("3", state.pauseDurationInput)
         assertEquals(listOf("com.a", "com.b"), state.selectedApps.map { it.packageName })
     }
@@ -645,7 +640,7 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: 첫 조회는 1초 뒤 조회 시각 1, 둘째 조회는 즉시 조회 시각 2 결과 반환
      * When: 첫 refreshStatus의 조회가 진행 중일 때 refreshStatus를 다시 호출한 뒤 모두 끝날 때까지 대기
-     * Then: recentUsage가 둘째 조회 결과
+     * Then: recentUsageState가 둘째 조회 결과의 Loaded
      */
     @Test
     fun test_24_staleUsageQueryDoesNotOverwriteNewer() = runTest {
@@ -663,7 +658,7 @@ class UsageTimerViewModelTest : BaseTest() {
         waitCoroutine()
 
         /** Then **/
-        assertEquals(2L, viewModel.uiState.value.recentUsage?.queriedAtMillis)
+        assertEquals(RecentUsageState.Loaded(RecentAppUsage(2L, emptyMap())), viewModel.uiState.value.recentUsageState)
     }
 
     /**
@@ -785,7 +780,7 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: getRecentUsageSessions가 1초 뒤에 돌아옴
      * When: ViewModel 생성 후 refreshStatus 호출 직후(시간 진행 없음)
-     * Then: recentUsage null, recentUsageUnavailable false
+     * Then: recentUsageState Loading
      */
     @Test
     fun test_30_initialUsageIsLoadingNotUnavailable() = runTest {
@@ -801,8 +796,7 @@ class UsageTimerViewModelTest : BaseTest() {
         advanceCoroutineTime(0)
 
         /** Then **/
-        assertNull(viewModel.uiState.value.recentUsage)
-        assertFalse(viewModel.uiState.value.recentUsageUnavailable)
+        assertEquals(RecentUsageState.Loading, viewModel.uiState.value.recentUsageState)
     }
 
     /**
@@ -810,14 +804,14 @@ class UsageTimerViewModelTest : BaseTest() {
      *
      * Given: 조회 불가(null 반환)로 생성된 뒤, 새 조회가 1초 뒤에 돌아오도록 변경
      * When: refreshStatus 호출 직후(시간 진행 없음)
-     * Then: recentUsageUnavailable false(조회 중), 1초 뒤 결과 반영 후 recentUsage 표시
+     * Then: 조회 중에는 Loading, 1초 뒤 결과의 Loaded
      */
     @Test
     fun test_31_refreshStatusClearsUnavailableWhileQuerying() = runTest {
         /** Given **/
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } returns null
         val viewModel = createResumedViewModel()
-        val unavailableBefore = viewModel.uiState.value.recentUsageUnavailable
+        val stateBefore = viewModel.uiState.value.recentUsageState
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } coAnswers {
             delay(1000)
             sampleUsage
@@ -828,12 +822,10 @@ class UsageTimerViewModelTest : BaseTest() {
         advanceCoroutineTime(0)
 
         /** Then **/
-        assertTrue(unavailableBefore)
-        assertFalse(viewModel.uiState.value.recentUsageUnavailable)
-        assertNull(viewModel.uiState.value.recentUsage)
+        assertEquals(RecentUsageState.Unavailable, stateBefore)
+        assertEquals(RecentUsageState.Loading, viewModel.uiState.value.recentUsageState)
         advanceCoroutineTime(1000)
-        assertEquals(sampleUsage, viewModel.uiState.value.recentUsage)
-        assertFalse(viewModel.uiState.value.recentUsageUnavailable)
+        assertEquals(RecentUsageState.Loaded(sampleUsage), viewModel.uiState.value.recentUsageState)
     }
 
     /**
@@ -870,5 +862,33 @@ class UsageTimerViewModelTest : BaseTest() {
         /** Then **/
         coVerify(exactly = 0) { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) }
         assertTrue(viewModel.uiState.value.usageAccessGranted)
+    }
+
+    /**
+     * 결과가 있는 상태에서 다시 조회하는 동안 새 결과가 올 때까지 이전 결과를 유지하는지 검증
+     *
+     * Given: 첫 조회 결과 sampleUsage, 새 조회는 1초 뒤 조회 시각 2 결과 반환
+     * When: refreshStatus 호출 직후(시간 진행 없음), 1초 뒤
+     * Then: 조회 중에는 Loaded(sampleUsage), 1초 뒤 Loaded(조회 시각 2)
+     */
+    @Test
+    fun test_34_refreshKeepsPreviousResultWhileQuerying() = runTest {
+        /** Given **/
+        val viewModel = createResumedViewModel()
+        val reloadedUsage = RecentAppUsage(2L, emptyMap())
+        coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } coAnswers {
+            delay(1000)
+            reloadedUsage
+        }
+
+        /** When **/
+        viewModel.refreshStatus()
+        advanceCoroutineTime(0)
+        val stateWhileQuerying = viewModel.uiState.value.recentUsageState
+        advanceCoroutineTime(1000)
+
+        /** Then **/
+        assertEquals(RecentUsageState.Loaded(sampleUsage), stateWhileQuerying)
+        assertEquals(RecentUsageState.Loaded(reloadedUsage), viewModel.uiState.value.recentUsageState)
     }
 }

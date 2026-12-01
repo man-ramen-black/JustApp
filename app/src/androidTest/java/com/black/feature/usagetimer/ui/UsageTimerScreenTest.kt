@@ -618,9 +618,11 @@ class UsageTimerScreenTest : BaseUiTest() {
             uiState = UsageTimerUiState(
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(10, 0), at(11, 5)))),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(10, 0), at(11, 5)))),
+                    ),
                 ),
             ),
         )
@@ -652,7 +654,7 @@ class UsageTimerScreenTest : BaseUiTest() {
             uiState = UsageTimerUiState(
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsageUnavailable = true,
+                recentUsageState = RecentUsageState.Unavailable,
             ),
         )
 
@@ -684,7 +686,7 @@ class UsageTimerScreenTest : BaseUiTest() {
             uiState = UsageTimerUiState(
                 usageAccessGranted = true,
                 selectedApps = emptyList(),
-                recentUsage = RecentAppUsage(queriedAtMillis = at(23, 50), sessions = emptyMap()),
+                recentUsageState = RecentUsageState.Loaded(RecentAppUsage(queriedAtMillis = at(23, 50), sessions = emptyMap())),
             ),
         )
 
@@ -750,9 +752,11 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = multiRowApps,
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(10, 0), at(10, 30)))),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(10, 0), at(10, 30)))),
+                    ),
                 ),
             ),
         )
@@ -809,9 +813,11 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 59, 30),
-                    sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(0, 0), at(23, 59)))),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 59, 30),
+                        sessions = mapOf("com.example.app" to listOf(AppUsageSession(at(0, 0), at(23, 59)))),
+                    ),
                 ),
             ),
             fontScale = 1.3f,
@@ -847,11 +853,13 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp, longNameApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf(
-                        "com.example.app" to listOf(AppUsageSession(at(10, 0), at(10, 30))),
-                        "com.example.long" to emptyList(),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf(
+                            "com.example.app" to listOf(AppUsageSession(at(10, 0), at(10, 30))),
+                            "com.example.long" to emptyList(),
+                        ),
                     ),
                 ),
                 usageSessionsPackageName = "com.example.long",
@@ -889,13 +897,15 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf(
-                        "com.example.app" to listOf(
-                            AppUsageSession(at(23, 10, daysAgo = 1), at(0, 12)),
-                            AppUsageSession(at(21, 40, 50), at(22, 15, 10)),
-                            AppUsageSession(at(22, 30, 10), at(22, 30, 50)),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf(
+                            "com.example.app" to listOf(
+                                AppUsageSession(at(23, 10, daysAgo = 1), at(0, 12)),
+                                AppUsageSession(at(21, 40, 50), at(22, 15, 10)),
+                                AppUsageSession(at(22, 30, 10), at(22, 30, 50)),
+                            ),
                         ),
                     ),
                 ),
@@ -937,12 +947,14 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = queriedAtMillis,
-                    sessions = mapOf(
-                        "com.example.app" to listOf(
-                            AppUsageSession(periodStartMillis, at(23, 59, daysAgo = 1), startsBeforePeriod = true),
-                            AppUsageSession(at(23, 30), at(23, 50), inProgress = true),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = queriedAtMillis,
+                        sessions = mapOf(
+                            "com.example.app" to listOf(
+                                AppUsageSession(periodStartMillis, at(23, 59, daysAgo = 1), startsBeforePeriod = true),
+                                AppUsageSession(at(23, 30), at(23, 50), inProgress = true),
+                            ),
                         ),
                     ),
                 ),
@@ -977,10 +989,12 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf(
-                        "com.example.app" to (10..16).map { hour -> AppUsageSession(at(hour, 0), at(hour, 10)) },
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf(
+                            "com.example.app" to (10..16).map { hour -> AppUsageSession(at(hour, 0), at(hour, 10)) },
+                        ),
                     ),
                 ),
             ),
@@ -1025,9 +1039,11 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(
-                    queriedAtMillis = at(23, 50),
-                    sessions = mapOf("com.example.app" to emptyList()),
+                recentUsageState = RecentUsageState.Loaded(
+                    RecentAppUsage(
+                        queriedAtMillis = at(23, 50),
+                        sessions = mapOf("com.example.app" to emptyList()),
+                    ),
                 ),
             ),
         )
@@ -1064,7 +1080,7 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = false,
                 selectedApps = multiRowApps,
-                recentUsageUnavailable = true,
+                recentUsageState = RecentUsageState.Unavailable,
             ),
         )
 
@@ -1105,7 +1121,7 @@ class UsageTimerScreenTest : BaseUiTest() {
                 pauseStateLoaded = true,
                 usageAccessGranted = true,
                 selectedApps = listOf(exampleApp),
-                recentUsage = RecentAppUsage(queriedAtMillis = at(23, 50), sessions = emptyMap()),
+                recentUsageState = RecentUsageState.Loaded(RecentAppUsage(queriedAtMillis = at(23, 50), sessions = emptyMap())),
             ),
         )
 

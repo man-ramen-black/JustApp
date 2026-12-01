@@ -427,8 +427,9 @@ private fun TargetAppsSection(
     onClickAppTile: (String) -> Unit,
     onClickSelectApp: () -> Unit,
 ) {
+    val recentUsageState = uiState.recentUsageState
     // 조회에 실패하면 기간 동안의 사용 시간을 보여 주지 못하므로 제목에서 기간을 뺌
-    val usageAvailable = uiState.usageAccessGranted && !uiState.recentUsageUnavailable
+    val usageAvailable = uiState.usageAccessGranted && recentUsageState !is RecentUsageState.Unavailable
     val periodHours = UsageTimerViewModel.RECENT_USAGE_PERIOD.inWholeHours
     SectionHeader(
         if (usageAvailable && uiState.selectedApps.isNotEmpty()) {
@@ -437,9 +438,8 @@ private fun TargetAppsSection(
             stringResource(R.string.usage_timer_section_target_apps)
         },
     )
-    val recentUsage = uiState.recentUsage
-    val displays = remember(recentUsage) {
-        recentUsage?.let { usage ->
+    val displays = remember(recentUsageState) {
+        (recentUsageState as? RecentUsageState.Loaded)?.usage?.let { usage ->
             usage.sessions.mapValues { (_, sessions) -> buildAppUsageDisplay(sessions, usage.queriedAtMillis) }
         }
     }
@@ -469,18 +469,21 @@ private fun TargetAppsSection(
             text = stringResource(R.string.usage_timer_usage_permission_hint),
             tag = UsageTimerTestTags.USAGE_PERMISSION_HINT,
         )
-        uiState.recentUsageUnavailable -> StatusText(
-            text = stringResource(R.string.usage_timer_sessions_failed),
-            tag = UsageTimerTestTags.USAGE_SESSIONS_FAILED,
-        )
-        // 조회 중이면 아무것도 그리지 않음(거짓 "기록 없음" 방지)
-        else -> displays?.get(viewingApp.packageName)?.let { display ->
-            UsageSessionList(
-                packageName = viewingApp.packageName,
-                appLabel = viewingApp.label,
-                display = display,
-                periodHours = periodHours,
+        else -> when (recentUsageState) {
+            RecentUsageState.Unavailable -> StatusText(
+                text = stringResource(R.string.usage_timer_sessions_failed),
+                tag = UsageTimerTestTags.USAGE_SESSIONS_FAILED,
             )
+            // 조회 중이면 아무것도 그리지 않음(거짓 "기록 없음" 방지), 막 추가해 결과에 없는 앱도 조회 중
+            RecentUsageState.Loading -> Unit
+            is RecentUsageState.Loaded -> displays?.get(viewingApp.packageName)?.let { display ->
+                UsageSessionList(
+                    packageName = viewingApp.packageName,
+                    appLabel = viewingApp.label,
+                    display = display,
+                    periodHours = periodHours,
+                )
+            }
         }
     }
 }

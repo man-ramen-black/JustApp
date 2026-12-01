@@ -27,14 +27,8 @@ data class UsageTimerUiState(
     val overlayPermissionGranted: Boolean = false,
     /** 사용 정보 접근 권한 허용 여부 */
     val usageAccessGranted: Boolean = false,
-    /**
-     * 선택 앱별 최근 사용 구간
-     *
-     * null이면 아직 조회 전이거나 조회할 수 없음([recentUsageUnavailable]). 맵에 없는 앱은 조회 중(막 추가한 앱).
-     */
-    val recentUsage: RecentAppUsage? = null,
-    /** 권한이 없거나 조회에 실패해 최근 사용 구간을 알 수 없는지 */
-    val recentUsageUnavailable: Boolean = false,
+    /** 선택 앱별 최근 사용 구간 조회 상태 */
+    val recentUsageState: RecentUsageState = RecentUsageState.Loading,
     /** 구간 목록을 볼 앱의 패키지 이름. null이거나 선택 앱에 없으면 첫 번째 앱 */
     val usageSessionsPackageName: String? = null,
 ) {
@@ -45,6 +39,22 @@ data class UsageTimerUiState(
     /** 구간 목록을 볼 앱 */
     val usageSessionsApp: SelectedAppUiItem?
         get() = selectedApps.firstOrNull { it.packageName == usageSessionsPackageName } ?: selectedApps.firstOrNull()
+}
+
+/** 선택 앱별 최근 사용 구간 조회 상태 */
+sealed interface RecentUsageState {
+    /** 첫 조회 중이거나 실패 뒤 다시 조회 중이라 보여 줄 결과가 없음 */
+    data object Loading : RecentUsageState
+
+    /**
+     * 조회 결과
+     *
+     * 다시 조회하는 동안에도 새 결과가 올 때까지 유지. [usage]에 없는 앱은 조회 중(막 추가한 앱).
+     */
+    data class Loaded(val usage: RecentAppUsage) : RecentUsageState
+
+    /** 권한이 없거나 조회에 실패해 알 수 없음 */
+    data object Unavailable : RecentUsageState
 }
 
 /** 일시정지 시간 입력이 1 이상의 정수면 그 값, 아니면 null */
