@@ -9,7 +9,7 @@ import com.black.app.ui.navigation.AppRoute
 import com.black.app.ui.navigation.applyDefaultNavOptions
 import com.black.core.component.BaseFragment
 import com.black.core.ui.theme.BlackTheme
-import com.black.feature.pokerogue.ui.PokeRogueFragment
+import com.black.feature.pokerogue.ui.PokeRogueScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import com.black.feature.pokerogue.R as PokeRogueR
@@ -40,7 +40,7 @@ class MainFragment : BaseFragment<FragmentMainBinding>() {
                 getString(R.string.fragment_name_calculator),
                 R.drawable.ic_calculator,
             ) { navigateByActivity(AppRoute.Calculator) },
-            /** [PokeRogueFragment] */
+            /** [PokeRogueScreen] */
             MainItem(
                 getString(PokeRogueR.string.poke_rogue),
                 PokeRogueR.drawable.ic_poke_rogue,

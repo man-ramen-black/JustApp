@@ -40,4 +40,6 @@ object AppColors {
     val LightPreviewBackground = Color(0xFFF2F2F4)
     /** 밝은 상단바 미리보기 아이콘 색 */
     val LightPreviewContent = Color(0xFF1A1A1C)
+    /** 게임 화면 위에 띄우는 창(PokeRogue 상성표)의 테두리 */
+    val OverlayPanelBorder = Color(0xFF888888)
 }

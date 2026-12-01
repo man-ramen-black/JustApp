@@ -16,7 +16,7 @@ import com.black.feature.appinstallnotification.ui.AppInstallNotificationScreen
 import com.black.feature.calculator.ui.CalculatorScreen
 import com.black.feature.dday.ui.DdayScreen
 import com.black.feature.floatingbutton.ui.FloatingSettingScreen
-import com.black.feature.pokerogue.ui.PokeRogueFragment
+import com.black.feature.pokerogue.ui.PokeRogueScreen
 import com.black.feature.sleeproutine.ui.SleepRoutineScreen
 import com.black.feature.studypopup.ui.StudyPopupSettingScreen
 import com.black.feature.todo.ui.TodoScreen
@@ -62,7 +62,9 @@ fun AppNavHost(
         composable<AppRoute.UsageTimer> {
             UsageTimerScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
         }
-        composable<AppRoute.PokeRogue> { AndroidFragment<PokeRogueFragment>(Modifier.fillMaxSize()) }
+        composable<AppRoute.PokeRogue> {
+            PokeRogueScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
+        }
         composable<AppRoute.Floating> {
             FloatingSettingScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
         }

@@ -5,4 +5,11 @@
     <string name="reload_confirm_message">새로고침 하시겠습니까?</string>
 
     <string name="poke_rogue_back_pressed_message">\'뒤로\' 버튼을 한 번 더 누르면 게임이 종료됩니다.</string>
+
+    <string name="poke_rogue_play">게임 시작</string>
+    <string name="poke_rogue_reload">새로고침</string>
+    <string name="poke_rogue_rotate">화면 회전</string>
+    <string name="poke_rogue_open_match_up">상성표 열기</string>
+    <string name="poke_rogue_close_match_up">상성표 닫기</string>
+    <string name="poke_rogue_hide_button">버튼 숨기기</string>
 </resources>

@@ -63,7 +63,7 @@
 
         [MainActivity configChanges]
         PokeRogue 게임(WebView의 JS 메모리)이 회전·폴더블 접음/펼침으로 끊기지 않도록 재생성 없이 직접 처리.
-        방향별 레이아웃(layout-land)은 자동으로 다시 적용되지 않아 그 화면이 onConfigurationChanged에서 교체(PokeRogueFragment).
+        방향별 배치는 그 화면이 컴포지션의 Configuration 방향으로 나눔(PokeRogueScreen).
         앱이 항상 어두운 테마(night 리소스 없음)라 uiMode가 바뀌어도 화면이 달라지지 않아 함께 처리.
         언어·글꼴 크기처럼 지정하지 않은 설정이 바뀌면 재생성되어 게임이 처음부터 시작됨
 

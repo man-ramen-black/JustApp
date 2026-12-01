@@ -10,4 +10,7 @@ object AppShapes {
 
     /** 알림 미리보기 카드 모서리(알림창 카드 근사) */
     val NotificationPreview = RoundedCornerShape(16.dp)
+
+    /** 게임 화면 위에 띄우는 창(PokeRogue 상성표) 모서리 */
+    val OverlayPanel = RoundedCornerShape(5.dp)
 }

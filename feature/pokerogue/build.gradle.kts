@@ -2,10 +2,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.android.legacy.kapt)
     alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.jetbrains.kotlin.serialization)
     alias(libs.plugins.jetbrains.kotlin.parcelize)
+    alias(libs.plugins.jetbrains.kotlin.compose)
     alias(libs.plugins.dagger.hilt)
 }
 
@@ -43,7 +43,7 @@ android {
 
     buildFeatures {
         buildConfig = true
-        dataBinding = true
+        compose = true
     }
 
     testOptions {
@@ -61,6 +61,9 @@ dependencies {
 
     implementation(project(":core"))
     implementation(libs.hilt)
+    implementation(libs.androidx.hilt.navigation.compose)
+    // 뒤로 가기 처리(BackHandler)와 WebView·창 설정에 쓰는 Activity(LocalActivity)
+    implementation(libs.androidx.activity.compose)
     testImplementation(project(":test"))
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
