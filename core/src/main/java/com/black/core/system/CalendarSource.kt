@@ -30,7 +30,7 @@ interface CalendarSource {
 /**
  * ContentResolver 기반 [CalendarSource]
  *
- * 캘린더 읽기 권한이 없으면 null. 조회 예외는 클래스 이름만 남기고 null(일정 제목이 섞일 수 있어 메시지는 남기지 않음).
+ * 캘린더 읽기 권한이 없거나 제공자가 null 커서를 돌려주면 null. 조회 예외는 클래스 이름만 남기고 null(일정 제목이 섞일 수 있어 메시지는 남기지 않음).
  * `READ_CALENDAR` 권한은 core가 아닌 이 클래스를 쓰는 `:feature:dday` 모듈의 매니페스트에서 선언.
  */
 class SystemCalendarSource(private val context: Context) : CalendarSource {
@@ -51,19 +51,20 @@ class SystemCalendarSource(private val context: Context) : CalendarSource {
             val selection = "${CalendarContract.Calendars.SYNC_EVENTS} = 1"
             val sortOrder = "${CalendarContract.Calendars.ACCOUNT_NAME}, ${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME}"
             val calendars = ArrayList<DeviceCalendar>()
-            context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI, projection, selection, null, sortOrder)
-                ?.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        calendars.add(
-                            DeviceCalendar(
-                                id = cursor.getLong(0),
-                                displayName = cursor.getString(1).orEmpty(),
-                                accountName = cursor.getString(2).orEmpty(),
-                                color = cursor.getInt(3),
-                            ),
-                        )
-                    }
+            val cursor = context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI, projection, selection, null, sortOrder)
+                ?: return nullCursor("캘린더")
+            cursor.use {
+                while (cursor.moveToNext()) {
+                    calendars.add(
+                        DeviceCalendar(
+                            id = cursor.getLong(0),
+                            displayName = cursor.getString(1).orEmpty(),
+                            accountName = cursor.getString(2).orEmpty(),
+                            color = cursor.getInt(3),
+                        ),
+                    )
                 }
+            }
             calendars
         } catch (failure: Exception) {
             Log.w("[SystemCalendarSource] 캘린더 조회 실패: ${failure::class.java.simpleName}")
@@ -95,7 +96,8 @@ class SystemCalendarSource(private val context: Context) : CalendarSource {
                 "(${CalendarContract.Instances.STATUS} IS NULL OR " +
                 "${CalendarContract.Instances.STATUS} != ${CalendarContract.Events.STATUS_CANCELED})"
             val instances = ArrayList<CalendarEventInstance>()
-            context.contentResolver.query(uri, projection, selection, null, null)?.use { cursor ->
+            val cursor = context.contentResolver.query(uri, projection, selection, null, null) ?: return nullCursor("일정")
+            cursor.use {
                 while (cursor.moveToNext()) {
                     instances.add(
                         CalendarEventInstance(
@@ -114,6 +116,16 @@ class SystemCalendarSource(private val context: Context) : CalendarSource {
             Log.w("[SystemCalendarSource] 일정 조회 실패: ${failure::class.java.simpleName}")
             null
         }
+    }
+
+    /**
+     * 제공자가 커서 대신 null을 돌려준 조회의 실패 처리
+     *
+     * 빈 목록으로 돌려주면 호출하는 쪽이 조회 실패를 일정·캘린더 없음으로 다루므로 조회 실패(null)로 돌려줌.
+     */
+    private fun <T> nullCursor(target: String): T? {
+        Log.w("[SystemCalendarSource] $target 조회 실패: null 커서")
+        return null
     }
 
     private fun canReadOrLog(): Boolean {
