@@ -17,6 +17,7 @@ import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -138,5 +139,23 @@ class DdayWidgetRefresherTest : BaseTest() {
         /** Then **/
         assertTrue(workInfos(alternateWorkName).all { it.state == WorkInfo.State.CANCELLED })
         assertEquals(listOf(WorkInfo.State.ENQUEUED), workInfos(primaryWorkName).map { it.state })
+    }
+
+    /**
+     * 갱신 요청이 수신기를 지정한 ACTION_REFRESH 브로드캐스트로 나가는지 검증
+     *
+     * Given: 보낸 브로드캐스트가 없는 상태
+     * When: requestRefresh 호출
+     * Then: 마지막 브로드캐스트의 액션이 ACTION_REFRESH이고 대상이 DdayWidgetReceiver
+     */
+    @Test
+    fun test_05_requestRefreshSendsExplicitBroadcast() = runTest {
+        /** Given / When **/
+        refresher.requestRefresh()
+
+        /** Then **/
+        val intent = shadowOf(RuntimeEnvironment.getApplication()).broadcastIntents.last()
+        assertEquals(DdayWidgetReceiver.ACTION_REFRESH, intent.action)
+        assertEquals(DdayWidgetReceiver::class.java.name, intent.component?.className)
     }
 }

@@ -38,6 +38,15 @@ class DdayWidgetRefresher @Inject constructor(@ApplicationContext context: Conte
         GlanceAppWidgetManager(context).getGlanceIds(DdayWidget::class.java).isNotEmpty()
 
     /**
+     * 수신기에 갱신 요청을 보내 [refreshAndReschedule]을 수신기(`goAsync`)의 수명 안에서 실행
+     *
+     * 화면처럼 곧 사라질 수 있는 곳에서 부름. 부른 쪽의 코루틴 범위가 끝나도 갱신이 취소되지 않음.
+     */
+    fun requestRefresh() {
+        context.sendBroadcast(DdayWidgetReceiver.refreshIntent(context))
+    }
+
+    /**
      * 놓인 위젯 전부 갱신
      *
      * Glance 세션이 살아 있으면 `update()`는 `provideGlance`를 다시 부르지 않고 상태만 바꿔 다시 구성하므로,

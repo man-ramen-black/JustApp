@@ -139,6 +139,11 @@ fun DdayScreen(
         viewModel.refresh()
     }
 
+    // 화면이 보이는 동안 홈 화면 위젯은 보이지 않으므로 바뀐 설정과 권한은 떠날 때 한 번 반영
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.refreshWidget()
+    }
+
     // 일회성 이벤트 처리
     viewModel.CollectEvents { event ->
         when (event) {

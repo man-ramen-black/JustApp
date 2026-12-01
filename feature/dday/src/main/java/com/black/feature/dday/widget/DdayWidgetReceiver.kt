@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * 재부팅·앱 업데이트 뒤에도 시스템이 `onUpdate`를 부르므로 따로 부팅 수신기를 두지 않음.
  * 첫 위젯을 놓으면 `onEnabled` 뒤에 `onUpdate`가 오므로 예약은 `onUpdate`에서만 함.
  * `onUpdate`·`onDisabled`의 예약과 취소는 suspend가 아닌 짧은 호출이라 `goAsync` 없이 동기로 처리함.
- * 자정·시간 변경 액션은 [DdayWidgetRefresher.refreshAndReschedule]로 예약을 다시 걸고 위젯을 갱신함.
+ * 자정·시간 변경·갱신 요청 액션은 [DdayWidgetRefresher.refreshAndReschedule]로 예약을 다시 걸고 위젯을 갱신함.
  */
 class DdayWidgetReceiver : GlanceAppWidgetReceiver() {
 
@@ -40,7 +40,7 @@ class DdayWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_MIDNIGHT_REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> launchAsync {
+            ACTION_MIDNIGHT_REFRESH, ACTION_REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> launchAsync {
                 DdayWidgetRefresher(context).refreshAndReschedule(runningWatchWorkName = null)
             }
 
@@ -66,5 +66,11 @@ class DdayWidgetReceiver : GlanceAppWidgetReceiver() {
 
     companion object {
         const val ACTION_MIDNIGHT_REFRESH = "com.black.feature.dday.action.MIDNIGHT_REFRESH"
+
+        /** 설정 화면을 떠날 때 보내는 갱신 요청 액션 */
+        const val ACTION_REFRESH = "com.black.feature.dday.action.REFRESH"
+
+        /** [ACTION_REFRESH]를 이 수신기에 보내는 명시적 인텐트 */
+        fun refreshIntent(context: Context): Intent = Intent(context, DdayWidgetReceiver::class.java).setAction(ACTION_REFRESH)
     }
 }

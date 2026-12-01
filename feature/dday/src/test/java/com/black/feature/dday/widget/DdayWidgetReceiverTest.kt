@@ -186,6 +186,28 @@ class DdayWidgetReceiverTest : BaseTest() {
     }
 
     /**
+     * 설정 화면의 갱신 요청을 받으면 위젯을 갱신하는지 검증
+     *
+     * Given: 위젯이 놓였고(갱신은 실제 Glance 대신 생략) 예약이 없는 상태
+     * When: refreshIntent 브로드캐스트 수신
+     * Then: refresh 호출, 자정 알람 예약
+     */
+    @Test
+    fun test_06_refreshActionRefreshes() = runTest {
+        /** Given **/
+        mockkConstructor(DdayWidgetRefresher::class)
+        coEvery { anyConstructed<DdayWidgetRefresher>().hasWidgets() } returns true
+        coEvery { anyConstructed<DdayWidgetRefresher>().refresh() } just Runs
+
+        /** When **/
+        receiver.onReceive(context, DdayWidgetReceiver.refreshIntent(context))
+
+        /** Then **/
+        coVerify(timeout = 10_000L) { anyConstructed<DdayWidgetRefresher>().refresh() }
+        assertNotNull(alarmShadow().peekNextScheduledAlarm())
+    }
+
+    /**
      * 첫 위젯 배치의 onEnabled는 예약하지 않고 뒤이은 onUpdate에 맡기는지 검증
      *
      * Given: 예약이 없는 상태

@@ -57,7 +57,7 @@ class DdayScreenTest : BaseUiTest() {
      * 권한이 없으면 권한 행만 보이고 캘린더 목록은 없는지 검증
      *
      * Given:
-     * - permissionGranted false
+     * - preview NoPermission(권한 없음)
      * When:
      * - DdayContent 호스팅
      * Then:
@@ -66,7 +66,7 @@ class DdayScreenTest : BaseUiTest() {
     @Test
     fun test_01_noPermissionShowsPermissionRowOnly() {
         /** Given **/
-        contentUiState.value = DdayUiState(loaded = true, permissionGranted = false)
+        contentUiState.value = DdayUiState(loaded = true, preview = DdayLoadResult.NoPermission)
 
         /** When **/
         hostDdayContent()
@@ -92,7 +92,6 @@ class DdayScreenTest : BaseUiTest() {
         val changes = mutableListOf<Pair<Long, Boolean>>()
         contentUiState.value = DdayUiState(
             loaded = true,
-            permissionGranted = true,
             calendars = listOf(
                 DdayCalendarOption(personalCalendar, included = true),
                 DdayCalendarOption(workCalendar, included = false),
