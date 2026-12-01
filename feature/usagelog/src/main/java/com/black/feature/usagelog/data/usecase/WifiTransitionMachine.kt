@@ -38,7 +38,7 @@ class WifiDecision(
  * 판정 결과는 컨텍스트(수집 켜짐일 때만 넘김)가 있을 때만 냄.
  *
  * 등록 전에 이미 연결돼 있던 네트워크(initialHandles)의 첫 보고는 서비스가 멈춘 사이의 변화일 수 있어
- * 실제 기록이 아니라 [WifiStateTracker.reconcile]의 추정 기록으로 처리함.
+ * 실제 기록이 아니라 [WifiRecordRules.reconcile]의 추정 기록으로 처리함.
  * 그동안 수집 켜짐 이벤트는 첫 보고가 대신하므로 건너뜀.
  *
  * 집 Wi-Fi 등록·삭제로 지금 연결의 집 여부가 바뀌면 추정 기록을 남김.
@@ -88,7 +88,7 @@ class WifiTransitionMachine(initialHandles: Set<Long>) {
             if (context == null) {
                 return WifiDecision.NONE
             }
-            val record = WifiConnectedRecord(time, ssid, WifiStateTracker.isHome(ssid, context.homes), inferred = true)
+            val record = WifiConnectedRecord(time, ssid, WifiRecordRules.isHome(ssid, context.homes), inferred = true)
             return decision(listOf(record), context)
         }
 
@@ -98,9 +98,9 @@ class WifiTransitionMachine(initialHandles: Set<Long>) {
             return WifiDecision.NONE
         }
         val records = if (wasInitial) {
-            WifiStateTracker.reconcile(context.persisted, currentState, context.homes, time)
+            WifiRecordRules.reconcile(context.persisted, currentState, context.homes, time)
         } else {
-            WifiStateTracker.onConnected(context.persisted, ssid, context.homes, time)
+            WifiRecordRules.onConnected(context.persisted, ssid, context.homes, time)
         }
         return decision(records, context)
     }
@@ -120,11 +120,11 @@ class WifiTransitionMachine(initialHandles: Set<Long>) {
             val records = if (remaining != null) {
                 currentHandle = remaining.key
                 currentState = WifiState(true, remaining.value)
-                context?.let { WifiStateTracker.onConnected(it.persisted, remaining.value, it.homes, time) }
+                context?.let { WifiRecordRules.onConnected(it.persisted, remaining.value, it.homes, time) }
             } else {
                 currentHandle = null
                 currentState = WifiState(connected = false)
-                context?.let { WifiStateTracker.onDisconnected(it.persisted, it.homes, time) }
+                context?.let { WifiRecordRules.onDisconnected(it.persisted, it.homes, time) }
             }
             return if (context == null || records == null) WifiDecision.NONE else decision(records, context)
         }
@@ -165,8 +165,8 @@ class WifiTransitionMachine(initialHandles: Set<Long>) {
         }
         recordedHomes = context.homes
         val ssid = currentState.ssid
-        val wasHome = currentState.connected && WifiStateTracker.isHome(ssid, previousHomes) == true
-        val isHome = currentState.connected && WifiStateTracker.isHome(ssid, context.homes) == true
+        val wasHome = currentState.connected && WifiRecordRules.isHome(ssid, previousHomes) == true
+        val isHome = currentState.connected && WifiRecordRules.isHome(ssid, context.homes) == true
         if (wasHome == isHome) {
             return WifiDecision.NONE
         }
@@ -185,7 +185,7 @@ class WifiTransitionMachine(initialHandles: Set<Long>) {
         if (context == null) {
             return WifiDecision.NONE
         }
-        return decision(WifiStateTracker.reconcile(context.persisted, currentState, context.homes, time), context)
+        return decision(WifiRecordRules.reconcile(context.persisted, currentState, context.homes, time), context)
     }
 
     private fun decision(records: List<WifiRecord>, context: WifiCollectionContext): WifiDecision {

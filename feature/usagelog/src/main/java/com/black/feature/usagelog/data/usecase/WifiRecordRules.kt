@@ -1,6 +1,5 @@
 package com.black.feature.usagelog.data.usecase
 
-import com.black.core.model.HomeTransition
 import com.black.feature.usagelog.model.WifiConnectedRecord
 import com.black.feature.usagelog.model.WifiDisconnectedRecord
 import com.black.feature.usagelog.model.WifiRecord
@@ -11,7 +10,7 @@ import com.black.feature.usagelog.model.WifiState
  *
  * SSID를 읽지 못하면(위치 권한·위치 설정 없음) ssid와 집 여부 모두 null로 기록됨.
  */
-object WifiStateTracker {
+object WifiRecordRules {
 
     /**
      * SSID가 등록된 집 Wi-Fi인지 판정
@@ -68,13 +67,4 @@ object WifiStateTracker {
         } else {
             onDisconnected(persisted, homeSsids, time, inferred = true)
         }
-}
-
-/**
- * 집 도착·출발 알림 수신자
- *
- * 집 Wi-Fi 연결이 도착, 해제가 출발.
- */
-fun interface HomeTransitionListener {
-    fun onHomeTransition(transition: HomeTransition)
 }

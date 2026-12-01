@@ -1,6 +1,7 @@
 package com.black.feature.usagelog.data.usecase
 
 import android.content.Context
+import com.black.core.model.HomeTransition
 import com.black.core.util.Log
 import com.black.core.util.SerialEventQueue
 import com.black.core.wifi.WifiConnectionMonitor
@@ -218,4 +219,13 @@ class WifiRecorder(
         private val SETTINGS_RETRY_DELAY = 5.seconds
         private val INITIAL_REPORT_TIMEOUT = 5.seconds
     }
+}
+
+/**
+ * 집 도착·출발 알림 수신자
+ *
+ * 집 Wi-Fi 연결이 도착, 해제가 출발.
+ */
+fun interface HomeTransitionListener {
+    fun onHomeTransition(transition: HomeTransition)
 }

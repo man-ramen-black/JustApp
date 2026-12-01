@@ -12,9 +12,9 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [WifiStateTracker]의 집 판정, 연결·해제·보정 기록 계산 검증 */
+/** [WifiRecordRules]의 집 판정, 연결·해제·보정 기록 계산 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class WifiStateTrackerTest : BaseTest() {
+class WifiRecordRulesTest : BaseTest() {
 
     private val homes = setOf("MyHome_5G")
     private val disconnected = WifiState(false, null)
@@ -30,9 +30,9 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_02_isHome() = runTest {
         /** When / Then **/
-        assertEquals(true, WifiStateTracker.isHome("MyHome_5G", homes))
-        assertEquals(false, WifiStateTracker.isHome("Cafe", homes))
-        assertNull(WifiStateTracker.isHome(null, homes))
+        assertEquals(true, WifiRecordRules.isHome("MyHome_5G", homes))
+        assertEquals(false, WifiRecordRules.isHome("Cafe", homes))
+        assertNull(WifiRecordRules.isHome(null, homes))
     }
 
     /**
@@ -45,7 +45,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_03_connectFromDisconnectedRecordsOne() = runTest {
         /** When **/
-        val records = WifiStateTracker.onConnected(disconnected, "MyHome_5G", homes, 100)
+        val records = WifiRecordRules.onConnected(disconnected, "MyHome_5G", homes, 100)
 
         /** Then **/
         assertEquals(listOf(WifiConnectedRecord(100, "MyHome_5G", true, false)), records)
@@ -61,7 +61,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_04_connectSameSsidAgainRecordsNothing() = runTest {
         /** When / Then **/
-        assertTrue(WifiStateTracker.onConnected(atHome, "MyHome_5G", homes, 100).isEmpty())
+        assertTrue(WifiRecordRules.onConnected(atHome, "MyHome_5G", homes, 100).isEmpty())
     }
 
     /**
@@ -74,7 +74,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_05_connectDifferentSsidRecordsDisconnectThenConnect() = runTest {
         /** When **/
-        val records = WifiStateTracker.onConnected(atHome, "Cafe", homes, 100)
+        val records = WifiRecordRules.onConnected(atHome, "Cafe", homes, 100)
 
         /** Then **/
         assertEquals(
@@ -96,7 +96,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_06_disconnectRecordsPreviousSsidAndHome() = runTest {
         /** When **/
-        val records = WifiStateTracker.onDisconnected(atHome, homes, 100)
+        val records = WifiRecordRules.onDisconnected(atHome, homes, 100)
 
         /** Then **/
         assertEquals(listOf(WifiDisconnectedRecord(100, "MyHome_5G", true, false)), records)
@@ -112,7 +112,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_07_disconnectWhenAlreadyDisconnectedRecordsNothing() = runTest {
         /** When / Then **/
-        assertTrue(WifiStateTracker.onDisconnected(disconnected, homes, 100).isEmpty())
+        assertTrue(WifiRecordRules.onDisconnected(disconnected, homes, 100).isEmpty())
     }
 
     /**
@@ -125,7 +125,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_08_reconcileMarksInferred() = runTest {
         /** When **/
-        val records = WifiStateTracker.reconcile(atHome, disconnected, homes, 100)
+        val records = WifiRecordRules.reconcile(atHome, disconnected, homes, 100)
 
         /** Then **/
         assertEquals(listOf(WifiDisconnectedRecord(100, "MyHome_5G", true, true)), records)
@@ -141,8 +141,8 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_09_reconcileSameStateRecordsNothing() = runTest {
         /** When / Then **/
-        assertTrue(WifiStateTracker.reconcile(atHome, atHome, homes, 100).isEmpty())
-        assertTrue(WifiStateTracker.reconcile(disconnected, disconnected, homes, 100).isEmpty())
+        assertTrue(WifiRecordRules.reconcile(atHome, atHome, homes, 100).isEmpty())
+        assertTrue(WifiRecordRules.reconcile(disconnected, disconnected, homes, 100).isEmpty())
     }
 
     /**
@@ -155,7 +155,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_10_unknownSsidRecordsNullHome() = runTest {
         /** When **/
-        val records = WifiStateTracker.onConnected(disconnected, null, homes, 100)
+        val records = WifiRecordRules.onConnected(disconnected, null, homes, 100)
 
         /** Then **/
         assertEquals(listOf(WifiConnectedRecord(100, null, null, false)), records)
@@ -171,7 +171,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_11_reconcileDisconnectedToConnected() = runTest {
         /** When **/
-        val records = WifiStateTracker.reconcile(disconnected, atHome, homes, 100)
+        val records = WifiRecordRules.reconcile(disconnected, atHome, homes, 100)
 
         /** Then **/
         assertEquals(listOf(WifiConnectedRecord(100, "MyHome_5G", true, true)), records)
@@ -187,7 +187,7 @@ class WifiStateTrackerTest : BaseTest() {
     @Test
     fun test_12_reconcileDifferentSsidRecordsTwo() = runTest {
         /** When **/
-        val records = WifiStateTracker.reconcile(atHome, WifiState(true, "Cafe"), homes, 100)
+        val records = WifiRecordRules.reconcile(atHome, WifiState(true, "Cafe"), homes, 100)
 
         /** Then **/
         assertEquals(
