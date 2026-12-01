@@ -59,11 +59,11 @@ class SleepRoutineDataStore @Inject constructor(
         logValue = false,
     )
 
-    /** 진행 중 세션 종료 시각, 없으면 0 */
-    suspend fun getSessionEndTime(): Long = get(KEY_SESSION_END_TIME, 0L)
+    /** 진행 중 세션 종료 시각, 없으면 null */
+    suspend fun getSessionEndTime(): Long? = getOrNull(KEY_SESSION_END_TIME)
 
-    /** 진행 중 세션 종료 시각 Flow, 없으면 0 */
-    fun sessionEndTimeFlow(): Flow<Long> = flow(KEY_SESSION_END_TIME, 0L)
+    /** 진행 중 세션 종료 시각 Flow, 없으면 null */
+    fun sessionEndTimeFlow(): Flow<Long?> = flow(KEY_SESSION_END_TIME)
 
     suspend fun updateSessionEndTime(timestamp: Long): Result<Unit> = update(KEY_SESSION_END_TIME, timestamp)
 

@@ -160,6 +160,8 @@ class BaseDataStoreTest : BaseTest() {
         suspend fun removeText(): Result<Unit> = remove(KEY_TEXT)
 
         fun getTextFlow(): Flow<String> = flow(KEY_TEXT, "default")
+
+        suspend fun getTextOrNull(): String? = getOrNull(KEY_TEXT)
     }
 
     /** 읽기가 항상 [error]로 실패하는 DataStore를 쓰는 저장소 */
@@ -437,5 +439,28 @@ class BaseDataStoreTest : BaseTest() {
         assertEquals(1234L, dataStore.getSilentTimeFlow().first())
         verify(exactly = 0) { AndroidLog.v(any(), match { it.contains("silentTime") }) }
         verify(exactly = 1) { AndroidLog.v(any(), match { it.contains("[loggedTime]") && !it.contains("5678") }) }
+    }
+
+    /**
+     * 저장값이 없으면 null, 있으면 저장값을 돌려주는지 검증
+     *
+     * Given: 값을 지운 DataStore
+     * When: 저장 전 조회, "saved" 저장 후 조회
+     * Then: 저장 전 null, 저장 후 "saved"
+     */
+    @Test
+    fun test_13_getOrNullDistinguishesAbsentValue() = runTest {
+        /** Given **/
+        val dataStore = FlowTestDataStore(context)
+        dataStore.removeText()
+
+        /** When **/
+        val before = dataStore.getTextOrNull()
+        dataStore.updateText("saved")
+        val after = dataStore.getTextOrNull()
+
+        /** Then **/
+        assertEquals(null, before)
+        assertEquals("saved", after)
     }
 }

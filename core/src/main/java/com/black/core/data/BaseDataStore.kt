@@ -92,6 +92,18 @@ abstract class BaseDataStore(private val context: Context) {
     }
 
     /**
+     * 저장값 조회, 저장값이 없거나 읽기에 실패(IOException)하면 null
+     *
+     * 값이 없음을 기본값으로 흉내 내지 않고 그대로 구분해야 하는 키에 사용.
+     * [logValue]가 false면 값 없이 키 이름만 기록.
+     */
+    protected suspend fun <T> getOrNull(key: Preferences.Key<T>, logValue: Boolean = true): T? {
+        val data = flow(key).first()
+        Log.v(if (logValue) "[${key.name}] $data" else "[${key.name}]")
+        return data
+    }
+
+    /**
      * 값 저장
      *
      * 결과를 돌려주며 실패면 원인 예외를 담음.
