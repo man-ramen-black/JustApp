@@ -1,5 +1,6 @@
 package com.black.feature.usagelog.model
 
+import com.black.feature.usagelog.data.UsageLogRecordCodec
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -8,6 +9,11 @@ import kotlinx.serialization.Serializable
  *
  * DB 저장과 PC 전송의 공통 모델.
  * 하위 클래스의 [SerialName]이 전송 JSON의 type 값이고, 프로퍼티의 [SerialName]이 JSON 키.
+ *
+ * `id`와 `type`은 예약 키라 하위 기록의 프로퍼티(JSON 키)로 쓰지 않음.
+ * `type`은 직렬화 구분자라 같은 이름의 프로퍼티가 있으면 인코딩 예외로 수집이 매번 실패하고,
+ * `id`는 전송 줄 맨 앞에 붙이는 기록 식별자([UsageLogRecordCodec.toJsonLine])라 한 줄에 `id`가 둘이 되어 PC의 중복 거르기 키가 바뀜.
+ * `UsageLogRecordCodecTest`가 모든 하위 기록의 키를 확인함.
  */
 @Serializable
 sealed interface UsageLogRecord {

@@ -223,4 +223,28 @@ class UsageLogRecordCodecTest : BaseTest() {
             line,
         )
     }
+
+    /**
+     * 모든 하위 기록이 예약 키 id·type을 JSON 키로 갖지 않는지 검증
+     *
+     * Given: 기록 직렬화기의 하위 기록 목록
+     * When: 하위 기록마다 JSON 키 이름 수집
+     * Then: 하위 기록이 하나 이상이고, 어느 기록에도 id·type 키가 없음
+     */
+    @Test
+    fun test_09_recordsDoNotUseReservedKeys() = runTest {
+        /** Given **/
+        // 다형 직렬화기의 두 번째 요소(value)가 하위 기록 직렬화기 목록
+        val subclasses = UsageLogRecord.serializer().descriptor.getElementDescriptor(1)
+        val subclassDescriptors = (0 until subclasses.elementsCount).map { subclasses.getElementDescriptor(it) }
+
+        /** When **/
+        val reservedKeyUsers = subclassDescriptors.filter { descriptor ->
+            (0 until descriptor.elementsCount).any { descriptor.getElementName(it) in setOf("id", "type") }
+        }.map { it.serialName }
+
+        /** Then **/
+        assertTrue(subclassDescriptors.size >= 10)
+        assertEquals(emptyList<String>(), reservedKeyUsers)
+    }
 }
