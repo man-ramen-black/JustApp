@@ -132,7 +132,7 @@ fun UsageTimerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // 설정 앱에서 권한을 바꾸고 돌아온 경우의 상태 갱신
+    // 화면을 처음 열 때와 설정 앱에서 권한을 바꾸고 돌아온 경우의 상태 갱신(이미 RESUMED인 화면에 붙어도 ON_RESUME이 옴)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshStatus()
     }

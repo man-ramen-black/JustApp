@@ -65,8 +65,8 @@ class UsageTimerViewModel @Inject constructor(
     private var recentUsageJob: Job? = null
 
     init {
-        // 첫 화면부터 실제 권한 상태 표시
-        refreshStatus()
+        // 첫 화면부터 실제 권한 상태 표시. 사용 구간 조회는 화면을 처음 열 때도 오는 ON_RESUME의 refreshStatus가 맡아 한 번만 시작
+        updatePermissionStatus()
         // 일시정지 값은 선택 앱 해석(앱 수만큼 걸림)을 기다리지 않도록 따로 읽음
         launch {
             val pauseRemainTimeMillis = repository.getPauseRemainTimeMillis()
@@ -90,13 +90,21 @@ class UsageTimerViewModel @Inject constructor(
         }
     }
 
-    /** 설정 앱에서 권한을 바꾸고 돌아온 경우를 위한 권한 상태 갱신 */
+    /**
+     * 권한 상태와 최근 사용 구간 갱신
+     *
+     * 화면을 처음 열 때와 설정 앱에서 권한을 바꾸고 돌아온 경우에 화면의 ON_RESUME에서 호출.
+     */
     fun refreshStatus() {
-        // 세 권한 상태 조회
+        updatePermissionStatus()
+        // 권한이 바뀌었을 수 있으므로 사용 시간도 다시 조회
+        refreshRecentUsage()
+    }
+
+    private fun updatePermissionStatus() {
         val accessibilityServiceEnabled = accessibilityServiceStatus.isAccessibilityServiceEnabled()
         val overlayPermissionGranted = overlayPermissionStatus.canDrawOverlays()
         val usageAccessGranted = usageAccessStatus.isUsageAccessGranted()
-        // UiState 반영
         mutableUiState.update {
             it.copy(
                 accessibilityServiceEnabled = accessibilityServiceEnabled,
@@ -104,8 +112,6 @@ class UsageTimerViewModel @Inject constructor(
                 usageAccessGranted = usageAccessGranted,
             )
         }
-        // 권한이 바뀌었을 수 있으므로 사용 시간도 다시 조회
-        refreshRecentUsage()
     }
 
     /**

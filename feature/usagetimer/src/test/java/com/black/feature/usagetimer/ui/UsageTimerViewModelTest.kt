@@ -90,6 +90,22 @@ class UsageTimerViewModelTest : BaseTest() {
         appUsageTimeRepository,
     ).also { waitCoroutine() }
 
+    /** ViewModel 생성 후 화면을 처음 열 때의 ON_RESUME처럼 refreshStatus까지 호출하고 완료 대기 */
+    private fun createResumedViewModel() = createViewModel().also {
+        it.refreshStatus()
+        waitCoroutine()
+    }
+
+    /** init 로드를 기다리지 않은 ViewModel */
+    private fun createViewModelWithoutWaiting() = UsageTimerViewModel(
+        repository,
+        installedAppResolver,
+        overlayPermissionStatus,
+        accessibilityServiceStatus,
+        usageAccessStatus,
+        appUsageTimeRepository,
+    )
+
     /**
      * 생성 시 저장된 일시정지 시간·선택 앱이 UiState로 로드되는지 검증
      *
@@ -494,22 +510,23 @@ class UsageTimerViewModelTest : BaseTest() {
     }
 
     /**
-     * 생성 시 선택 앱의 최근 24시간 사용 구간과 사용 정보 접근 권한이 UiState로 로드되는지 검증
+     * 화면을 처음 열 때 선택 앱의 최근 24시간 사용 구간을 한 번만 조회해 UiState로 로드하는지 검증
      *
      * Given: 선택 앱 [com.a, com.b], 권한 허용, 저장소가 앱별 사용 구간 반환
-     * When: ViewModel 생성(초기 로드 완료 대기)
-     * Then: recentUsage가 그 결과, 조회 불가 아님, usageAccessGranted true, 24시간·10초 간격으로 조회
+     * When: ViewModel 생성 후 화면 ON_RESUME처럼 refreshStatus 호출
+     * Then: recentUsage가 그 결과, 조회 불가 아님, usageAccessGranted true, 24시간·10초 간격으로 한 번만 조회
      */
     @Test
-    fun test_18_initLoadsRecentUsage() = runTest {
+    fun test_18_firstResumeLoadsRecentUsageOnce() = runTest {
         /** When **/
-        val viewModel = createViewModel()
+        val viewModel = createResumedViewModel()
 
         /** Then **/
         val state = viewModel.uiState.value
         assertEquals(sampleUsage, state.recentUsage)
         assertFalse(state.recentUsageUnavailable)
         assertTrue(state.usageAccessGranted)
+        coVerify(exactly = 1) { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) }
         coVerify { appUsageTimeRepository.getRecentUsageSessions(listOf("com.a", "com.b"), 24.hours, 10_000L) }
     }
 
@@ -517,7 +534,7 @@ class UsageTimerViewModelTest : BaseTest() {
      * 저장소가 사용 구간을 돌려주지 못하면 조회 불가 상태가 되는지 검증
      *
      * Given: getRecentUsageSessions가 null 반환
-     * When: ViewModel 생성
+     * When: ViewModel 생성 후 refreshStatus 호출
      * Then: recentUsage null, recentUsageUnavailable true
      */
     @Test
@@ -526,7 +543,7 @@ class UsageTimerViewModelTest : BaseTest() {
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } returns null
 
         /** When **/
-        val viewModel = createViewModel()
+        val viewModel = createResumedViewModel()
 
         /** Then **/
         val state = viewModel.uiState.value
@@ -584,7 +601,7 @@ class UsageTimerViewModelTest : BaseTest() {
      * 사용 구간 조회가 예외로 실패해도 조회 불가로만 두고 다른 상태는 정상 로드하는지 검증
      *
      * Given: getRecentUsageSessions가 RuntimeException을 던짐
-     * When: ViewModel 생성
+     * When: ViewModel 생성 후 refreshStatus 호출
      * Then: recentUsage null, recentUsageUnavailable true, 일시정지 시간 입력과 선택 앱은 정상 로드
      */
     @Test
@@ -593,7 +610,7 @@ class UsageTimerViewModelTest : BaseTest() {
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } throws RuntimeException("query failed")
 
         /** When **/
-        val viewModel = createViewModel()
+        val viewModel = createResumedViewModel()
 
         /** Then **/
         val state = viewModel.uiState.value
@@ -627,7 +644,7 @@ class UsageTimerViewModelTest : BaseTest() {
      * 늦게 끝난 옛 사용 구간 조회가 새 조회 결과를 덮어쓰지 않는지 검증
      *
      * Given: 첫 조회는 1초 뒤 조회 시각 1, 둘째 조회는 즉시 조회 시각 2 결과 반환
-     * When: ViewModel 생성 직후 첫 조회가 진행 중일 때 refreshStatus 호출 후 모두 끝날 때까지 대기
+     * When: 첫 refreshStatus의 조회가 진행 중일 때 refreshStatus를 다시 호출한 뒤 모두 끝날 때까지 대기
      * Then: recentUsage가 둘째 조회 결과
      */
     @Test
@@ -637,14 +654,8 @@ class UsageTimerViewModelTest : BaseTest() {
             delay(1000)
             RecentAppUsage(1L, emptyMap())
         } andThen RecentAppUsage(2L, emptyMap())
-        val viewModel = UsageTimerViewModel(
-            repository,
-            installedAppResolver,
-            overlayPermissionStatus,
-            accessibilityServiceStatus,
-            usageAccessStatus,
-            appUsageTimeRepository,
-        )
+        val viewModel = createViewModelWithoutWaiting()
+        viewModel.refreshStatus()
         advanceCoroutineTime(0)
 
         /** When **/
@@ -760,14 +771,7 @@ class UsageTimerViewModelTest : BaseTest() {
         }
 
         /** When **/
-        val viewModel = UsageTimerViewModel(
-            repository,
-            installedAppResolver,
-            overlayPermissionStatus,
-            accessibilityServiceStatus,
-            usageAccessStatus,
-            appUsageTimeRepository,
-        )
+        val viewModel = createViewModelWithoutWaiting()
         advanceCoroutineTime(0)
 
         /** Then **/
@@ -780,7 +784,7 @@ class UsageTimerViewModelTest : BaseTest() {
      * 첫 조회가 끝나기 전에는 조회 불가가 아니라 조회 중 상태인지 검증
      *
      * Given: getRecentUsageSessions가 1초 뒤에 돌아옴
-     * When: ViewModel 생성 직후(시간 진행 없음)
+     * When: ViewModel 생성 후 refreshStatus 호출 직후(시간 진행 없음)
      * Then: recentUsage null, recentUsageUnavailable false
      */
     @Test
@@ -792,14 +796,8 @@ class UsageTimerViewModelTest : BaseTest() {
         }
 
         /** When **/
-        val viewModel = UsageTimerViewModel(
-            repository,
-            installedAppResolver,
-            overlayPermissionStatus,
-            accessibilityServiceStatus,
-            usageAccessStatus,
-            appUsageTimeRepository,
-        )
+        val viewModel = createViewModelWithoutWaiting()
+        viewModel.refreshStatus()
         advanceCoroutineTime(0)
 
         /** Then **/
@@ -818,7 +816,7 @@ class UsageTimerViewModelTest : BaseTest() {
     fun test_31_refreshStatusClearsUnavailableWhileQuerying() = runTest {
         /** Given **/
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } returns null
-        val viewModel = createViewModel()
+        val viewModel = createResumedViewModel()
         val unavailableBefore = viewModel.uiState.value.recentUsageUnavailable
         coEvery { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) } coAnswers {
             delay(1000)
@@ -855,5 +853,22 @@ class UsageTimerViewModelTest : BaseTest() {
 
         /** Then **/
         assertEquals("com.a", viewModel.uiState.value.usageSessionsApp?.packageName)
+    }
+
+    /**
+     * 생성만으로는 최근 사용 구간을 조회하지 않는지 검증(화면을 열 때 ON_RESUME과 겹쳐 두 번 조회하지 않음)
+     *
+     * Given: 기본 모킹
+     * When: ViewModel 생성(초기 로드 완료 대기)
+     * Then: getRecentUsageSessions 호출 없음, 권한 상태는 반영
+     */
+    @Test
+    fun test_33_initDoesNotQueryRecentUsage() = runTest {
+        /** When **/
+        val viewModel = createViewModel()
+
+        /** Then **/
+        coVerify(exactly = 0) { appUsageTimeRepository.getRecentUsageSessions(any(), any(), any()) }
+        assertTrue(viewModel.uiState.value.usageAccessGranted)
     }
 }
