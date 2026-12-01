@@ -18,7 +18,7 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [DdayWidgetRoot]의 첫 프레임과 갱신 토큰 변경 때 재조회 동작 검증 */
+/** [DdayWidgetRoot]의 첫 프레임, 첫 구성의 재조회 여부와 갱신 토큰 변경 때 재조회 동작 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DdayWidgetRootTest : BaseTest() {
 
@@ -36,24 +36,36 @@ class DdayWidgetRootTest : BaseTest() {
     private fun tokenState(token: String): Preferences = preferencesOf(DDAY_REFRESH_TOKEN_KEY to token)
 
     /**
-     * 처음 구성에서 조회 결과를 그리는지 검증
+     * 미리 읽은 뒤 토큰이 바뀌었으면 처음 구성에서 다시 조회해 그리는지 검증
      *
-     * Given: 토큰 a와 제목 "첫째"를 돌려주는 조회
+     * Given: 미리 읽기 전 토큰 a, 현재 토큰 b, 미리 읽은 제목 "초기", 제목 "첫째"를 돌려주는 조회
      * When: 위젯 뿌리를 그림
-     * Then: "첫째" 노드가 존재
+     * Then: 조회 1번, "첫째" 노드가 있고 "초기" 노드는 없음
      */
     @Test
-    fun test_01_firstCompositionLoadsData() = runGlanceAppWidgetUnitTest {
+    fun test_01_firstCompositionLoadsWhenTokenChanged() = runGlanceAppWidgetUnitTest {
         /** Given **/
         setContext(context)
-        setState(tokenState("a"))
+        setState(tokenState("b"))
+        var loadCount = 0
 
         /** When **/
-        provideComposable { DdayWidgetRoot(initialData = dataOf("첫째"), loadData = { dataOf("첫째") }) }
+        provideComposable {
+            DdayWidgetRoot(
+                initialToken = "a",
+                initialData = dataOf("초기"),
+                loadData = {
+                    loadCount++
+                    dataOf("첫째")
+                },
+            )
+        }
         awaitIdle()
 
         /** Then **/
+        assertEquals(1, loadCount)
         onNode(hasText("첫째")).assertExists()
+        onNode(hasText("초기")).assertDoesNotExist()
     }
 
     /**
@@ -71,7 +83,7 @@ class DdayWidgetRootTest : BaseTest() {
 
         /** When **/
         provideComposable {
-            DdayWidgetLoader(token = "a", initialData = dataOf("초기"), loadData = { neverLoaded.await() })
+            DdayWidgetLoader(token = "a", initialToken = null, initialData = dataOf("초기"), loadData = { neverLoaded.await() })
         }
         awaitIdle()
 
@@ -82,7 +94,7 @@ class DdayWidgetRootTest : BaseTest() {
     /**
      * 같은 구성 안에서 갱신 토큰이 바뀌면 다시 조회해 화면이 바뀌는지 검증
      *
-     * Given: 첫 조회 중에 토큰이 a에서 b로 바뀌고 조회마다 다른 제목을 돌려주는 구성, 미리 읽은 제목은 "초기"
+     * Given: 미리 읽기 전 토큰 없음, 첫 조회 중에 토큰이 a에서 b로 바뀌고 조회마다 다른 제목을 돌려주는 구성, 미리 읽은 제목은 "초기"
      * When: 위젯 로더를 그리고 유휴까지 대기
      * Then: 조회가 두 번 일어나고 두 번째 제목만 표시됨
      */
@@ -97,6 +109,7 @@ class DdayWidgetRootTest : BaseTest() {
         provideComposable {
             DdayWidgetLoader(
                 token = token.value,
+                initialToken = null,
                 initialData = dataOf("초기"),
                 loadData = {
                     loadCount++
@@ -114,5 +127,37 @@ class DdayWidgetRootTest : BaseTest() {
         onNode(hasText("둘째")).assertExists()
         onNode(hasText("초기")).assertDoesNotExist()
         onNode(hasText("첫째")).assertDoesNotExist()
+    }
+
+    /**
+     * 미리 읽은 뒤 토큰이 그대로면 처음 구성에서 다시 조회하지 않는지 검증
+     *
+     * Given: 미리 읽기 전 토큰과 현재 토큰이 모두 a, 미리 읽은 제목 "초기"
+     * When: 위젯 뿌리를 그림
+     * Then: 조회 0번, "초기" 노드가 존재
+     */
+    @Test
+    fun test_04_sameTokenSkipsFirstLoad() = runGlanceAppWidgetUnitTest {
+        /** Given **/
+        setContext(context)
+        setState(tokenState("a"))
+        var loadCount = 0
+
+        /** When **/
+        provideComposable {
+            DdayWidgetRoot(
+                initialToken = "a",
+                initialData = dataOf("초기"),
+                loadData = {
+                    loadCount++
+                    dataOf("첫째")
+                },
+            )
+        }
+        awaitIdle()
+
+        /** Then **/
+        assertEquals(0, loadCount)
+        onNode(hasText("초기")).assertExists()
     }
 }

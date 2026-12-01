@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.currentState
 import com.black.core.util.runSuspendCatching
 import com.black.feature.dday.data.DdayRepository
@@ -33,15 +34,23 @@ data class DdayWidgetData(
  * 새 세션의 첫 화면은 `provideContent` 앞에서 읽은 데이터로 그리고, 그 뒤의 일정과 스타일은 [DdayWidgetRoot]가 읽음.
  * Glance의 `IgnoreResult`는 공개 API가 아니라 쓸 수 없고, 데이터 없이 빈 화면을 올리면 새 세션마다 위젯이 투명하게 깜빡이므로
  * 첫 화면에 쓸 데이터를 미리 읽어 둠.
- * Glance는 세션이 살아 있는 동안(처음 45초, 이후 유휴 5초) `update()`가 `provideGlance`를 다시 부르지 않고
+ * Glance는 세션이 살아 있는 동안(첫 구성 뒤 45초, 그 사이 이벤트를 받을 때 남은 시간이 5초 미만이면 5초 연장,
+ * 기기가 유휴 모드에 들어가면 5초 안에 끝남) `update()`가 `provideGlance`를 다시 부르지 않고
  * 상태만 바꿔 다시 구성하므로, `provideGlance`에서 한 번 읽으면 그 사이의 갱신이 화면에 반영되지 않음.
+ * 미리 읽기 전의 갱신 토큰을 함께 넘겨, 첫 구성에서는 토큰이 그 뒤에 바뀌었을 때만 다시 읽음.
  */
 class DdayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // 데이터보다 먼저 읽어야, 미리 읽는 도중 바뀐 토큰을 첫 구성이 놓치지 않음
+        val initialToken = getAppWidgetState<Preferences>(context, id)[DDAY_REFRESH_TOKEN_KEY]
         val initialData = loadDdayWidgetData(context)
         provideContent {
-            DdayWidgetRoot(initialData = initialData, loadData = { loadDdayWidgetData(context) })
+            DdayWidgetRoot(
+                initialToken = initialToken,
+                initialData = initialData,
+                loadData = { loadDdayWidgetData(context) },
+            )
         }
     }
 }
@@ -80,21 +89,29 @@ suspend fun loadDdayWidgetData(context: Context): DdayWidgetData {
  * Glance 단위 테스트는 구성 뒤에 상태를 바꿀 수 없어, 토큰을 받는 [DdayWidgetLoader]를 따로 둠.
  */
 @Composable
-fun DdayWidgetRoot(initialData: DdayWidgetData, loadData: suspend () -> DdayWidgetData) {
+fun DdayWidgetRoot(initialToken: String?, initialData: DdayWidgetData, loadData: suspend () -> DdayWidgetData) {
     val token = currentState<Preferences>()[DDAY_REFRESH_TOKEN_KEY]
-    DdayWidgetLoader(token = token, initialData = initialData, loadData = loadData)
+    DdayWidgetLoader(token = token, initialToken = initialToken, initialData = initialData, loadData = loadData)
 }
 
 /**
- * [initialData]를 먼저 그리고, [token]이 바뀌거나 처음 구성될 때마다 [loadData]로 다시 읽어 [DdayWidgetContent]를 그림
+ * [initialData]를 먼저 그리고, [token]이 [initialToken]과 다르면 [loadData]로 다시 읽어 [DdayWidgetContent]를 그림
  *
- * 처음 구성에서도 다시 읽는 것은 [initialData]를 읽은 뒤 구성되기 전에 바뀐 토큰을 놓치지 않기 위함.
+ * [initialToken]은 [initialData]를 읽기 전의 토큰이라, 처음 구성에서 토큰이 같으면 [initialData]가 최신이므로 다시 읽지 않음.
+ * 다르면 [initialData]를 읽은 뒤 구성되기 전에 바뀐 토큰이라 다시 읽음. 토큰은 매번 새 UUID라 이전 값으로 돌아가지 않음.
  * 다시 읽는 동안에는 이전 데이터를 그대로 두고, 앞선 조회가 끝나기 전에 토큰이 또 바뀌면 앞선 조회를 취소함.
  */
 @Composable
-fun DdayWidgetLoader(token: String?, initialData: DdayWidgetData, loadData: suspend () -> DdayWidgetData) {
+fun DdayWidgetLoader(
+    token: String?,
+    initialToken: String?,
+    initialData: DdayWidgetData,
+    loadData: suspend () -> DdayWidgetData,
+) {
     val data by produceState(initialValue = initialData, token) {
-        value = loadData()
+        if (token != initialToken) {
+            value = loadData()
+        }
     }
     DdayWidgetContent(style = data.style, result = data.result, labelWidth = data.labelWidth, widestText = data.widestText)
 }
