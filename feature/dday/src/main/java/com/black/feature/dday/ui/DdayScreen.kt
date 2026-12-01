@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -384,9 +383,8 @@ private fun StyleAdjustRow(
     style: DdayStyle,
     onAdjustStyle: (DdayStyleField, Int) -> Unit,
 ) {
-    val name = stringResource(field.nameResId())
+    val name = stringResource(field.nameResId)
     val value = style[field]
-    val unitResId = field.unitResId()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -406,7 +404,7 @@ private fun StyleAdjustRow(
             modifier = Modifier.testTag(DdayTestTags.styleDecrease(field)),
         )
         Text(
-            text = stringResource(unitResId, value),
+            text = stringResource(field.unitResId, value),
             modifier = Modifier
                 .width(56.dp)
                 .testTag(DdayTestTags.styleValue(field)),
@@ -441,32 +439,4 @@ private fun StepButton(
             tint = AppColors.Title,
         )
     }
-}
-
-@StringRes
-private fun DdayStyleField.unitResId(): Int = when (this) {
-    DdayStyleField.LABEL_TEXT_SIZE,
-    DdayStyleField.TITLE_TEXT_SIZE,
-    DdayStyleField.DATE_TEXT_SIZE,
-    -> R.string.dday_unit_sp
-
-    DdayStyleField.LABEL_GAP,
-    DdayStyleField.TITLE_DATE_GAP,
-    DdayStyleField.ITEM_GAP,
-    DdayStyleField.PADDING,
-    -> R.string.dday_unit_dp
-
-    DdayStyleField.ITEM_COUNT -> R.string.dday_unit_count
-}
-
-@StringRes
-private fun DdayStyleField.nameResId(): Int = when (this) {
-    DdayStyleField.LABEL_TEXT_SIZE -> R.string.dday_style_label_text_size
-    DdayStyleField.TITLE_TEXT_SIZE -> R.string.dday_style_title_text_size
-    DdayStyleField.DATE_TEXT_SIZE -> R.string.dday_style_date_text_size
-    DdayStyleField.LABEL_GAP -> R.string.dday_style_label_gap
-    DdayStyleField.TITLE_DATE_GAP -> R.string.dday_style_title_date_gap
-    DdayStyleField.ITEM_GAP -> R.string.dday_style_item_gap
-    DdayStyleField.PADDING -> R.string.dday_style_padding
-    DdayStyleField.ITEM_COUNT -> R.string.dday_style_item_count
 }
