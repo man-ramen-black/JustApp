@@ -123,9 +123,20 @@ enum class GapCause {
     @SerialName("unsent_deleted") UNSENT_DELETED,
 }
 
+/** 공백 기록이 가리키는 기록 종류 */
+@Serializable
+enum class GapTarget {
+    /** 시스템 사용 기록에서 읽는 앱 사용 구간과 화면 켜짐·꺼짐·잠금 해제 */
+    @SerialName("app_usage") APP_USAGE,
+    @SerialName("notification") NOTIFICATION,
+    @SerialName("wifi") WIFI,
+    @SerialName("sms") SMS,
+}
+
 /**
  * 기록이 비어 있는 구간
  *
+ * @property targets 기록이 비어 있는 기록 종류. 기본값은 모든 종류이고, 이 필드가 없던 때 저장된 공백도 복원하면 모든 종류
  * @property time [start]와 같아야 하며 `copy(start = …)`를 쓸 때 함께 바꿀 것.
  */
 @Serializable
@@ -134,6 +145,7 @@ data class GapRecord(
     val start: Long,
     val end: Long,
     val cause: GapCause,
+    val targets: List<GapTarget> = GapTarget.entries.toList(),
     @SerialName("t") override val time: Long = start,
 ) : UsageLogRecord
 

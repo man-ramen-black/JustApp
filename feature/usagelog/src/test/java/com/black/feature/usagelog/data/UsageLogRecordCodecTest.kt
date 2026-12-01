@@ -3,6 +3,7 @@ package com.black.feature.usagelog.data
 import com.black.feature.usagelog.model.AppUsageRecord
 import com.black.feature.usagelog.model.GapCause
 import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.NotificationPostedRecord
 import com.black.feature.usagelog.model.NotificationRemovedRecord
 import com.black.feature.usagelog.model.RemovalReason
@@ -167,7 +168,7 @@ class UsageLogRecordCodecTest : BaseTest() {
         )
         assertEquals(
             Json.parseToJsonElement(
-                """{"id":"x-2","type":"gap","t":1000,"start":1000,"end":5000,"cause":"collection_off"}""",
+                """{"id":"x-2","type":"gap","t":1000,"start":1000,"end":5000,"cause":"collection_off","targets":["app_usage","notification","wifi","sms"]}""",
             ),
             Json.parseToJsonElement(gapLine),
         )
@@ -246,5 +247,27 @@ class UsageLogRecordCodecTest : BaseTest() {
         /** Then **/
         assertTrue(subclassDescriptors.size >= 10)
         assertEquals(emptyList<String>(), reservedKeyUsers)
+    }
+
+    /**
+     * 종류를 지정한 공백은 그 종류만 쓰고, targets가 없던 때 저장된 공백은 모든 종류로 복원되는지 검증
+     *
+     * Given: 앱 사용만 가리키는 공백 기록, targets 키가 없는 공백 JSON
+     * When: toJsonLine과 decode 호출
+     * Then: targets가 ["app_usage"]인 줄, 복원한 공백의 targets는 모든 종류
+     */
+    @Test
+    fun test_10_gapTargetsWrittenAndDefaultToAll() = runTest {
+        /** Given **/
+        val appUsageGap = GapRecord(1000, 5000, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE))
+        val legacyJson = """{"type":"gap","start":1000,"end":5000,"cause":"collection_off","t":1000}"""
+
+        /** When **/
+        val line = UsageLogRecordCodec.toJsonLine("x-3", appUsageGap)
+        val legacy = UsageLogRecordCodec.decode(legacyJson)
+
+        /** Then **/
+        assertEquals("""["app_usage"]""", Json.parseToJsonElement(line).jsonObject["targets"].toString())
+        assertEquals(GapRecord(1000, 5000, GapCause.COLLECTION_OFF, GapTarget.entries.toList()), legacy)
     }
 }

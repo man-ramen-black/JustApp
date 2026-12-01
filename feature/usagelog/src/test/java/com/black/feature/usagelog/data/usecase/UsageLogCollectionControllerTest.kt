@@ -9,8 +9,10 @@ import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.data.database.UsageLogDatabase
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
+import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.GapCause
 import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.ScreenOnRecord
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
@@ -34,6 +36,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -110,7 +113,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
      *
      * Given: 시각 1000에 disable
      * When: 시각 5000에 enable
-     * Then: GapRecord(1000, 5000, COLLECTION_OFF) 추가, 커서 5000, 꺼진 시각 0
+     * Then: GapRecord(1000, 5000, COLLECTION_OFF) 추가, 커서 5000, 꺼진 시점 없음
      */
     @Test
     fun test_02_reEnableAddsCollectionOffGap() = runTest {
@@ -127,15 +130,15 @@ class UsageLogCollectionControllerTest : BaseTest() {
         val records = repository.getUnsent(10).map { it.record }
         assertEquals(listOf(GapRecord(1000L, 5000L, GapCause.COLLECTION_OFF)), records)
         assertEquals(5000L, settings.getUsageCursor())
-        assertEquals(0L, settings.getCollectionOffSince())
+        assertNull(settings.getCollectionOff())
     }
 
     /**
-     * 끄면 열린 구간 시작이 꺼진 시각에 반영되고 주기 작업이 취소되는지 검증
+     * 끄면 꺼진 시점에 열린 구간 시작과 문자 커서가 반영되고 주기 작업이 취소되는지 검증
      *
      * Given: 켜진 상태, 저장된 열린 구간(시작 100), 문자 커서 5000
      * When: 시각 7000에 disable
-     * Then: 꺼진 시각은 열린 구간 시작 100, 꺼짐, 주기 작업 취소
+     * Then: 꺼진 시점(끈 시각 7000, 앱 사용 100, 문자 5000), 꺼짐, 주기 작업 취소
      */
     @Test
     fun test_03_disableSavesOpenSessionStartAndCancels() = runTest {
@@ -151,7 +154,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         assertTrue(result.isSuccess)
-        assertEquals(100L, settings.getCollectionOffSince())
+        assertEquals(CollectionOffState(offAt = 7000L, appUsageSince = 100L, smsSince = 5000L), settings.getCollectionOff())
         assertEquals(false, settings.isCollectionEnabled())
         verify { scheduler.cancelPeriodicCollect() }
     }
@@ -212,7 +215,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         val failure = IOException("add failed")
         val failingRepository = mockk<UsageLogRepository>()
         coEvery { failingRepository.add(any(), any()) } throws failure
-        settings.setCollectionOffSince(1000L)
+        settings.setCollectionOff(CollectionOffState(1000L, 1000L, 1000L))
         now = 5000L
         val controller = createController(repositoryToUse = failingRepository)
 
@@ -269,11 +272,11 @@ class UsageLogCollectionControllerTest : BaseTest() {
     }
 
     /**
-     * 끈 시각보다 앞선 커서와 열린 구간 시작부터 공백 기록이 시작되는지 검증
+     * 끈 시각보다 앞선 열린 구간 시작과 문자 커서부터 종류별 공백 기록이 시작되는지 검증
      *
      * Given: 켜진 상태, 커서 5000, 문자 커서 6000, 시작 4000인 열린 구간
      * When: 시각 7000에 disable, 시각 9000에 enable
-     * Then: GapRecord(4000, 9000, COLLECTION_OFF) 하나
+     * Then: 앱 사용 공백 4000~7000, 문자 공백 6000~7000, 전체 공백 7000~9000
      */
     @Test
     fun test_09_disableGapStartsAtUnreadRange() = runTest {
@@ -291,7 +294,14 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(4000L, 9000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(4000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(6000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),
+                GapRecord(7000L, 9000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**
@@ -299,12 +309,12 @@ class UsageLogCollectionControllerTest : BaseTest() {
      *
      * Given: 꺼진 시각 1000, 켜짐 저장이 실패하는 설정 저장소
      * When: 시각 5000에 enable
-     * Then: Result.failure, 꺼짐 그대로, 꺼진 시각 1000 유지, 예약 호출 없음
+     * Then: Result.failure, 꺼짐 그대로, 꺼진 시점 1000 유지, 예약 호출 없음
      */
     @Test
     fun test_10_enableKeepsOffSinceWhenEnabledSaveFails() = runTest {
         /** Given **/
-        settings.setCollectionOffSince(1000L)
+        settings.setCollectionOff(CollectionOffState(1000L, 1000L, 1000L))
         val failingSettings = spyk(settings)
         coEvery { failingSettings.setCollectionEnabled(true) } returns Result.failure(IOException("save failed"))
         val controller = createController(settingsToUse = failingSettings)
@@ -316,7 +326,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Then **/
         assertTrue(result.isFailure)
         assertEquals(false, settings.isCollectionEnabled())
-        assertEquals(1000L, settings.getCollectionOffSince())
+        assertEquals(CollectionOffState(1000L, 1000L, 1000L), settings.getCollectionOff())
         coVerify(exactly = 0) { scheduler.schedulePeriodicCollect() }
     }
 
@@ -325,14 +335,14 @@ class UsageLogCollectionControllerTest : BaseTest() {
      *
      * Given: 켜진 상태, 꺼진 시각 저장이 실패하는 설정 저장소
      * When: 시각 7000에 disable
-     * Then: Result.failure, 켜짐 그대로, 꺼진 시각 0, 주기 작업 취소 없음
+     * Then: Result.failure, 켜짐 그대로, 꺼진 시점 없음, 주기 작업 취소 없음
      */
     @Test
     fun test_11_disableKeepsEnabledWhenOffSinceSaveFails() = runTest {
         /** Given **/
         createController().enable()
         val failingSettings = spyk(settings)
-        coEvery { failingSettings.setCollectionOffSince(any()) } returns Result.failure(IOException("save failed"))
+        coEvery { failingSettings.setCollectionOff(any()) } returns Result.failure(IOException("save failed"))
         val controller = createController(settingsToUse = failingSettings)
         now = 7000L
 
@@ -342,7 +352,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Then **/
         assertTrue(result.isFailure)
         assertTrue(settings.isCollectionEnabled())
-        assertEquals(0L, settings.getCollectionOffSince())
+        assertNull(settings.getCollectionOff())
         verify(exactly = 0) { scheduler.cancelPeriodicCollect() }
     }
 
@@ -351,7 +361,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
      *
      * Given: 켜진 상태, 커서 1000, 열린 구간을 읽는 시점에 멈추는 수집기(읽는 범위 끝 5000)
      * When: 수집이 멈춘 동안 시각 6000에 disable, 시각 9000에 enable을 시작한 뒤 수집 재개
-     * Then: 수집이 멈춘 동안 켜기·끄기가 끝나지 않음, 커서 9000, GapRecord(5000, 9000, COLLECTION_OFF) 하나
+     * Then: 수집이 멈춘 동안 켜기·끄기가 끝나지 않음, 커서 9000, 앱 사용 공백 5000~6000과 전체 공백 6000~9000
      */
     @Test
     fun test_12_toggleDuringCollectKeepsEnableCursor() = runTest {
@@ -397,7 +407,13 @@ class UsageLogCollectionControllerTest : BaseTest() {
         assertFalse(finishedDuringCollect)
         assertEquals(9000L, settings.getUsageCursor())
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(5000L, 9000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(5000L, 6000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(6000L, 9000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**
@@ -469,11 +485,11 @@ class UsageLogCollectionControllerTest : BaseTest() {
     }
 
     /**
-     * 끄기 전 문자 수집으로도 문자 커서가 옮겨지지 않아 가장 이르면 공백 기록이 문자 커서부터 시작하는지 검증
+     * 끄기 전 문자 수집으로도 문자 커서가 옮겨지지 않으면 문자 공백이 문자 커서부터 시작하는지 검증
      *
      * Given: 켜진 상태, 앱 사용 커서 5000, 문자 커서 3000, 커서를 옮기지 않는 문자 수집
      * When: 시각 7000에 disable, 시각 9000에 enable
-     * Then: GapRecord(3000, 9000, COLLECTION_OFF) 하나
+     * Then: 문자 공백 3000~7000, 앱 사용 공백 5000~7000, 전체 공백 7000~9000
      */
     @Test
     fun test_16_disableGapStartsAtSmsCursorWhenEarliest() = runTest {
@@ -491,15 +507,22 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(3000L, 9000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(3000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),
+                GapRecord(5000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(7000L, 9000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**
-     * 문자 읽기 권한이 없으면 문자 커서를 공백 시작 후보에서 빼는지 검증
+     * 문자 읽기 권한이 없으면 문자 커서로 문자 공백을 만들지 않는지 검증
      *
      * Given: 켜진 상태, 앱 사용 커서 5000, 문자 커서 3000, 문자 읽기 권한 없음
      * When: 시각 7000에 disable, 시각 9000에 enable
-     * Then: GapRecord(5000, 9000, COLLECTION_OFF) 하나
+     * Then: 앱 사용 공백 5000~7000, 전체 공백 7000~9000(문자 공백 없음)
      */
     @Test
     fun test_17_disableGapIgnoresSmsCursorWithoutPermission() = runTest {
@@ -517,15 +540,21 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(5000L, 9000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(5000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(7000L, 9000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**
-     * 끄기 전에 문자를 수집해, 멈춰 있던 문자 커서가 공백 시작을 앞당기지 않는지 검증
+     * 끄기 전에 문자를 수집해, 멈춰 있던 문자 커서가 문자 공백 시작을 앞당기지 않는지 검증
      *
      * Given: 켜진 상태, 앱 사용 커서 1,000,000, 문자 커서 300,000, 새 문자가 없는 문자 저장소
      * When: 시각 1,200,000에 disable, 시각 1,500,000에 enable
-     * Then: 끈 직후 문자 커서가 끈 시각에서 미룸 시간을 뺀 값, GapRecord(1,000,000, 1,500,000, COLLECTION_OFF) 하나
+     * Then: 끈 직후 문자 커서가 끈 시각에서 미룸 시간을 뺀 값, 앱 사용 공백 1,000,000~1,200,000, 문자 공백 1,080,000~1,200,000, 전체 공백 1,200,000~1,500,000
      */
     @Test
     fun test_18_disableCollectsSmsBeforeGapStart() = runTest {
@@ -546,7 +575,14 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Then **/
         assertEquals(1_200_000L - SmsCollector.SETTLE_DELAY_MILLIS, smsCursorAfterDisable)
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(1_000_000L, 1_500_000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(1_000_000L, 1_200_000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(1_080_000L, 1_200_000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),
+                GapRecord(1_200_000L, 1_500_000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**
@@ -554,7 +590,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
      *
      * Given: 켜진 상태, 앱 사용 커서 5000, 문자 커서 3000, 예외를 던지는 문자 수집
      * When: 시각 7000에 disable, 시각 9000에 enable
-     * Then: disable 성공, GapRecord(3000, 9000, COLLECTION_OFF) 하나
+     * Then: disable 성공, 문자 공백 3000~7000, 앱 사용 공백 5000~7000, 전체 공백 7000~9000
      */
     @Test
     fun test_19_disableContinuesWhenSmsCollectFails() = runTest {
@@ -573,7 +609,14 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Then **/
         assertTrue(result.isSuccess)
         val records = repository.getUnsent(10).map { it.record }
-        assertEquals(listOf(GapRecord(3000L, 9000L, GapCause.COLLECTION_OFF)), records)
+        assertEquals(
+            listOf(
+                GapRecord(3000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.SMS)),
+                GapRecord(5000L, 7000L, GapCause.COLLECTION_OFF, listOf(GapTarget.APP_USAGE)),
+                GapRecord(7000L, 9000L, GapCause.COLLECTION_OFF),
+            ),
+            records,
+        )
     }
 
     /**

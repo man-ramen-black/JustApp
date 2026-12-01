@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.black.core.crypto.AesGcmCipher
 import com.black.core.system.OpenUsageSession
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
+import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
@@ -52,7 +53,7 @@ class UsageLogSettingsRepositoryTest : BaseTest() {
         /** Given / When / Then **/
         assertEquals(false, repository.isCollectionEnabled())
         assertEquals(false, repository.collectionEnabled.first())
-        assertEquals(0L, repository.getCollectionOffSince())
+        assertNull(repository.getCollectionOff())
         assertEquals(emptySet<String>(), repository.getHomeSsids())
         assertEquals(emptySet<String>(), repository.homeSsids.first())
         assertEquals(0L, repository.getUsageCursor())
@@ -315,5 +316,30 @@ class UsageLogSettingsRepositoryTest : BaseTest() {
         assertTrue(saved.isSuccess)
         assertEquals(WifiState(true, "MyHome_5G"), state)
         verify(exactly = 0) { Log.v(any(), match { it.contains("UsageLog") }) }
+    }
+
+    /**
+     * 수집을 끈 시점이 저장·삭제되고, 끈 시각만 저장하던 때의 값은 모든 종류가 그 시각부터 빈 것으로 읽히는지 검증
+     *
+     * Given: 끈 시각만 저장하던 때의 값 1000
+     * When: 조회, 새 시점 저장 후 조회, null 저장 후 조회
+     * Then: (1000, 1000, 1000), 저장한 시점, null(옛 값도 지워짐)
+     */
+    @Test
+    fun test_16_collectionOffStateRoundTripAndLegacy() = runTest {
+        /** Given **/
+        UsageLogDataStore(context).updateLegacyCollectionOffSince(1000L)
+        val state = CollectionOffState(offAt = 7000L, appUsageSince = 4000L, smsSince = 6000L)
+
+        /** When **/
+        val legacy = repository.getCollectionOff()
+        repository.setCollectionOff(state)
+        val saved = repository.getCollectionOff()
+        repository.setCollectionOff(null)
+
+        /** Then **/
+        assertEquals(CollectionOffState(1000L, 1000L, 1000L), legacy)
+        assertEquals(state, saved)
+        assertNull(repository.getCollectionOff())
     }
 }

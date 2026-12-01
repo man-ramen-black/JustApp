@@ -7,8 +7,7 @@ import com.black.core.util.PermissionHelper
 import com.black.core.util.runSuspendCatching
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
-import com.black.feature.usagelog.model.GapCause
-import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
 import com.black.feature.usagelog.receiver.UsageLogPackageReplacedReceiver
@@ -51,7 +50,7 @@ class UsageLogCollectionController(
      * 수집 켜기
      *
      * 암호화 키가 없으면 먼저 만들며, 실패하면 상태를 바꾸지 않고 그 결과를 돌려줌.
-     * 꺼져 있던 구간은 공백 기록으로 남기고 커서·열린 구간·Wi-Fi 상태·문자 진행 상태를 지금 기준으로 비움.
+     * 꺼져 있던 구간은 기록 종류별 공백 기록([CollectionOffState.gapsUntil])으로 남기고 커서·열린 구간·Wi-Fi 상태·문자 진행 상태를 지금 기준으로 비움.
      * Wi-Fi 감시는 켜짐으로 바뀌는 순간 저장된 Wi-Fi 상태를 기준으로 맞추므로 Wi-Fi 상태를 비운 뒤에 켜짐을 저장함.
      * 꺼진 시각은 켜짐 저장과 예약 뒤에 지워, 켜짐 저장이 실패해도 다음 켜기에서 공백 기록의 시작을 잃지 않음.
      * 진행 중인 수집이 끝난 뒤 실행해 그 수집의 커서 저장이 켠 시각을 덮지 않음.
@@ -65,9 +64,9 @@ class UsageLogCollectionController(
         settings.ensureEncryptionKey().onFailure { return Result.failure(it) }
         val now = clock()
         // 꺼져 있던 구간 공백 기록
-        val offSince = settings.getCollectionOffSince()
-        if (offSince > 0) {
-            runSuspendCatching { repository.add(listOf(GapRecord(offSince, now, GapCause.COLLECTION_OFF)), now) }
+        val off = settings.getCollectionOff()
+        if (off != null) {
+            runSuspendCatching { repository.add(off.gapsUntil(now), now) }
                 .onFailure { return Result.failure(it) }
         }
         // 진행 상태 초기화 후 켜짐 저장
@@ -77,16 +76,16 @@ class UsageLogCollectionController(
         settings.setCollectionEnabled(true).onFailure { return Result.failure(it) }
         // 켜졌으면 예약을 먼저 해 꺼진 시각 정리가 실패해도 주기 수집은 돌아감
         runSuspendCatching { scheduler.schedulePeriodicCollect() }.onFailure { return Result.failure(it) }
-        return settings.setCollectionOffSince(0L)
+        return settings.setCollectionOff(null)
     }
 
     /**
      * 수집 끄기
      *
-     * 다시 켤 때 공백 기록의 시작으로 쓸 꺼진 시각을 저장함.
-     * 커서 이후와 열린 구간은 아직 기록되지 않아 끈 뒤 읽지 않으므로, 지금·커서·열린 구간 시작 중 가장 이른 시각을 씀.
-     * 문자 읽기 권한이 있으면 문자 커서도 후보에 넣고, 권한이 없으면 문자를 읽지 못해 공백이 문자 커서까지 늘어나지 않도록 뺌.
-     * 권한을 막 허용해 문자 커서가 켠 시각에 머물러 있으면 공백이 앱 사용 기록이 있는 기간까지 늘어나므로, 후보를 정하기 전에 문자를 한 번 수집함.
+     * 다시 켤 때 공백 기록에 쓸 꺼진 시점([CollectionOffState])을 저장함.
+     * 알림·Wi-Fi는 실시간으로 기록해 끈 시각부터 비고, 앱 사용은 커서 이후와 열린 구간이 아직 기록되지 않아 끈 뒤 읽지 않으므로 커서·열린 구간 시작 중 이른 시각부터 빔.
+     * 문자는 문자 커서부터 비며, 권한이 없으면 문자를 모으지 않던 것이라 끈 시각부터 빈 것으로 봄.
+     * 권한을 막 허용해 문자 커서가 켠 시각에 머물러 있으면 문자 공백이 실제로 읽을 수 있던 기간까지 늘어나므로, 시작을 정하기 전에 문자를 한 번 수집함.
      * 그 수집이 실패하면 로그만 남기고 끄기를 계속하며, 이때는 문자 커서부터 공백이 시작됨.
      * 꺼진 시각을 꺼짐보다 먼저 저장해, 꺼진 시각 저장이 실패하면 켜진 채로 남아 공백 기록 없이 꺼지는 일이 없음.
      * 열린 구간은 꺼진 동안 읽는 곳이 없고 다시 켤 때 비우므로 지우지 않음.
@@ -105,7 +104,8 @@ class UsageLogCollectionController(
         val cursor = settings.getUsageCursor().takeIf { it > 0 } ?: now
         val openSessionStart = settings.getOpenSession()?.start ?: now
         val smsCursor = if (isSmsGranted()) settings.getSmsProgress()?.cursor ?: now else now
-        settings.setCollectionOffSince(minOf(now, cursor, openSessionStart, smsCursor)).onFailure { return Result.failure(it) }
+        val off = CollectionOffState(offAt = now, appUsageSince = minOf(now, cursor, openSessionStart), smsSince = minOf(now, smsCursor))
+        settings.setCollectionOff(off).onFailure { return Result.failure(it) }
         settings.setCollectionEnabled(false).onFailure { return Result.failure(it) }
         return runSuspendCatching { scheduler.cancelPeriodicCollect() }
     }

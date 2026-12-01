@@ -115,8 +115,9 @@ setx USAGE_LOG_DB "C:\Users\<사용자>\.usage_log\usage_log.sqlite3"
 | `sms` | `messageKey`, `direction`, `peers`, `subject`, `text`, `mms`, `attachments` | 받은·보낸 문자와 MMS입니다. `direction`은 `received`, `sent` 중 하나이고 `peers`는 `address`와 `name`(연락처 이름, 없으면 `null`)을 가진 상대 목록입니다. `subject`·`text`가 없으면 `null`이고 `attachments`는 MMS 첨부 개수입니다. 수집을 켠 뒤에 오거나 보낸 문자만 담으며 채팅+(RCS)는 제외합니다. `messageKey`가 같은 문자는 `id`가 달라도 한 번만 쌓입니다. |
 | `wifi_connected` | `ssid`, `home`, `inferred` | `home`은 `true`, `false`, `null` 중 하나입니다. SSID를 읽지 못하면(위치 권한·위치 설정 없음) `ssid`와 `home`이 `null`입니다. |
 | `wifi_disconnected` | `ssid`, `home`, `inferred` | `ssid`와 `home`은 직전에 연결되어 있던 Wi-Fi 기준입니다. |
-| `gap` | `start`, `end`, `cause` | 기록이 없는 구간입니다. `cause`는 `collection_off`(수집을 끈 기간), `usage_events_expired`(시스템 보관 기간이 지나 앱 사용·화면 기록을 잃은 기간), `unsent_deleted`(보내기 전에 30일이 지나 지운 기록의 범위) 중 하나입니다. "폰을 쓰지 않음"이 아니라 "기록 없음"으로 다룹니다. |
+| `gap` | `start`, `end`, `cause`, `targets` | 기록이 없는 구간입니다. `cause`는 `collection_off`(수집을 끈 기간), `usage_events_expired`(시스템 보관 기간이 지나 앱 사용·화면 기록을 잃은 기간), `unsent_deleted`(보내기 전에 30일이 지나 지운 기록의 범위) 중 하나입니다. `targets`는 기록이 없는 종류의 목록으로 `app_usage`(앱 사용·화면 켜짐·꺼짐·잠금 해제), `notification`(알림 게시·제거), `wifi`, `sms` 중에서 담습니다. `targets`가 없는 줄은 모든 종류입니다. "폰을 쓰지 않음"이 아니라 그 종류의 "기록 없음"으로 다룹니다. |
 
+- 수집을 끄면 다시 켤 때 `collection_off` `gap`이 종류별로 나뉘어 옵니다. 끈 시각부터 다시 켠 시각까지는 모든 종류이고, 알림·Wi-Fi는 실시간으로 기록해 끈 시각 전까지 남아 있지만 앱 사용·문자는 마지막으로 읽은 곳부터 비므로 그 앞부분은 `targets`가 `["app_usage"]`나 `["sms"]`인 `gap`으로 따로 옵니다.
 - 집 도착은 `home`이 `true`인 `wifi_connected`, 집 출발은 `home`이 `true`인 `wifi_disconnected`입니다.
 - 폰은 Wi-Fi 연결·해제를 거르지 않고 있는 그대로 보냅니다. 공유기 재시작 같은 짧은 끊김은 PC 쪽(6절의 3분 규칙)에서 처리합니다.
 

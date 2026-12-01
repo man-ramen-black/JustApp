@@ -3,6 +3,7 @@ package com.black.feature.usagelog.data
 import android.content.Context
 import com.black.core.system.OpenUsageSession
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
+import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
@@ -21,13 +22,18 @@ class UsageLogSettingsRepository @Inject constructor(@ApplicationContext context
     suspend fun setCollectionEnabled(enabled: Boolean): Result<Unit> = dataStore.updateCollectionEnabled(enabled)
 
     /**
-     * 수집을 끈 시각
+     * 수집을 끈 시점과 끌 때 아직 읽지 않은 범위의 시작
      *
-     * 0이면 끈 기록이 없음.
+     * null이면 끈 기록이 없음.
      */
-    suspend fun getCollectionOffSince(): Long = dataStore.getCollectionOffSince()
+    suspend fun getCollectionOff(): CollectionOffState? = dataStore.getCollectionOffState()
 
-    suspend fun setCollectionOffSince(time: Long): Result<Unit> = dataStore.updateCollectionOffSince(time)
+    /**
+     * 수집을 끈 시점 저장
+     *
+     * null이면 끈 기록을 지움.
+     */
+    suspend fun setCollectionOff(state: CollectionOffState?): Result<Unit> = dataStore.updateCollectionOffState(state)
 
     val homeSsids: Flow<Set<String>> get() = dataStore.getHomeSsidsFlow()
 

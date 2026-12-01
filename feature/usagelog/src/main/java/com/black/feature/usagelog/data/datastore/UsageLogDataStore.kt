@@ -14,6 +14,7 @@ import com.black.core.data.PreferenceUpdate
 import com.black.core.data.blackDataStore
 import com.black.core.system.OpenUsageSession
 import com.black.core.util.JsonUtil
+import com.black.feature.usagelog.model.CollectionOffState
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
@@ -44,7 +45,9 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
         private val Context.usageLogDataStore: DataStore<Preferences> by blackDataStore(name = DATASTORE_NAME)
 
         private val KEY_COLLECTION_ENABLED = booleanPreferencesKey("UsageLogCollectionEnabled")
+        /** 수집을 끈 시각만 저장하던 때의 키, 그때 끈 채로 업데이트한 설치를 위해 읽기만 함 */
         private val KEY_COLLECTION_OFF_SINCE = longPreferencesKey("UsageLogCollectionOffSince")
+        private val KEY_COLLECTION_OFF_STATE = stringPreferencesKey("UsageLogCollectionOffState")
         private val KEY_HOME_SSIDS = stringSetPreferencesKey("UsageLogHomeSsids")
         private val KEY_USAGE_CURSOR = longPreferencesKey("UsageLogUsageCursor")
         private val KEY_OPEN_SESSION = stringPreferencesKey("UsageLogOpenSession")
@@ -69,9 +72,43 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
 
     suspend fun updateCollectionEnabled(enabled: Boolean): Result<Unit> = update(KEY_COLLECTION_ENABLED, enabled)
 
-    suspend fun getCollectionOffSince(): Long = get(KEY_COLLECTION_OFF_SINCE, 0L)
+    /**
+     * 수집을 끈 시점
+     *
+     * 끈 기록이 없거나 복원할 수 없으면 null.
+     * 끈 시각만 저장하던 때의 값이 남아 있으면 모든 종류가 그 시각부터 빈 것으로 돌려줌.
+     */
+    suspend fun getCollectionOffState(): CollectionOffState? {
+        val json = get(KEY_COLLECTION_OFF_STATE, "")
+        if (json.isNotEmpty()) {
+            return JsonUtil.from<CollectionOffState>(json, true, logInput = false)
+        }
+        val legacyOffSince = get(KEY_COLLECTION_OFF_SINCE, 0L)
+        return if (legacyOffSince > 0) CollectionOffState(legacyOffSince, legacyOffSince, legacyOffSince) else null
+    }
 
-    suspend fun updateCollectionOffSince(time: Long): Result<Unit> = update(KEY_COLLECTION_OFF_SINCE, time)
+    /**
+     * 수집을 끈 시점 저장
+     *
+     * null이면 끈 기록을 지우며, 끈 시각만 저장하던 때의 키도 함께 지움.
+     */
+    suspend fun updateCollectionOffState(state: CollectionOffState?): Result<Unit> {
+        val json = state?.let {
+            JsonUtil.to(it, true) ?: return Result.failure(IllegalStateException("수집 끈 시점 직렬화 실패"))
+        }
+        return updateAll(
+            PreferenceUpdate(KEY_COLLECTION_OFF_STATE, json),
+            PreferenceUpdate<Long>(KEY_COLLECTION_OFF_SINCE, null),
+        )
+    }
+
+    /**
+     * 끈 시각만 저장하던 때의 값을 그대로 저장
+     *
+     * 업데이트 전 상태를 만드는 테스트에만 사용.
+     */
+    @VisibleForTesting
+    suspend fun updateLegacyCollectionOffSince(time: Long): Result<Unit> = update(KEY_COLLECTION_OFF_SINCE, time)
 
     suspend fun getHomeSsids(): Set<String> = get(KEY_HOME_SSIDS, emptySet())
 
