@@ -22,11 +22,13 @@ class WindowAlarmScheduler(context: Context) {
     }
 
     companion object {
-        /** [operation]으로 건 알람과 그 PendingIntent 취소 */
+        /**
+         * [operation]으로 건 알람과 그 PendingIntent 취소
+         *
+         * 취소는 알람 종류와 무관하게 같으므로 [ExactAlarmScheduler.cancel]에 맡김.
+         */
         fun cancel(context: Context, operation: PendingIntent) {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.cancel(operation)
-            operation.cancel()
+            ExactAlarmScheduler.cancel(context, operation)
         }
     }
 }
