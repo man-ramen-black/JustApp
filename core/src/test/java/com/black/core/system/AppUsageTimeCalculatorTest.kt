@@ -28,6 +28,12 @@ class AppUsageTimeCalculatorTest : BaseTest() {
         resumed("a", 5000), paused("a", 6000), resumed("home", 6000),
     )
 
+    /** a와 b를 번갈아 1000~3000 a, 3000~6000 b, 6000~8000 a, 8000~9000 b로 쓰는 이벤트 */
+    private fun alternatingEvents() = listOf(
+        resumed("a", 1000), paused("a", 3000), resumed("b", 3000), paused("b", 6000),
+        resumed("a", 6000), paused("a", 8000), resumed("b", 8000), paused("b", 9000), resumed("home", 9000),
+    )
+
     /** [AppUsageTimeCalculator.usageSessions] 결과를 앱별 구간 길이 합으로 변환(합계 검증용) */
     private fun sumUsageMillis(
         events: List<RawUsageEvent>,
@@ -121,9 +127,9 @@ class AppUsageTimeCalculatorTest : BaseTest() {
     }
 
     /**
-     * 간격 이하의 이탈을 간격까지 포함해 합치는지 검증
+     * 선택하지 않은 앱으로 간 간격 이하의 이탈을 간격까지 포함해 합치는지 검증
      *
-     * Given: a 1000~2000, 홈 3000ms, a 5000~6000
+     * Given: a 1000~2000, 요청하지 않은 홈 3000ms, a 5000~6000
      * When: gap 10000
      * Then: 1000~6000 합쳐 5000
      */
@@ -608,5 +614,37 @@ class AppUsageTimeCalculatorTest : BaseTest() {
 
         /** Then **/
         assertEquals(mapOf("a" to listOf(AppUsageSession(1000, 10_000, inProgress = true))), result)
+    }
+
+    /**
+     * 요청한 두 앱을 번갈아 쓰면 서로의 사용 시간을 이탈로 합치지 않는지 검증
+     *
+     * Given: a 1000~3000, b 3000~6000, a 6000~8000, b 8000~9000
+     * When: [a, b], gap 10000으로 합산
+     * Then: 합치지 않아 a 4000, b 4000
+     */
+    @Test
+    fun test_29_alternatingRequestedAppsNotMerged() = runTest {
+        /** Given / When **/
+        val result = sumUsageMillis(alternatingEvents(), 0, 10_000, listOf("a", "b"), 10_000)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 4000L, "b" to 4000L), result)
+    }
+
+    /**
+     * 번갈아 쓴 다른 앱을 요청하지 않으면 그 앱에 있던 시간을 이탈로 합치는지 검증
+     *
+     * Given: test_29 이벤트
+     * When: [a], gap 10000으로 합산
+     * Then: 1000~8000으로 합쳐 a 7000
+     */
+    @Test
+    fun test_30_alternatingUnrequestedAppMerged() = runTest {
+        /** Given / When **/
+        val result = sumUsageMillis(alternatingEvents(), 0, 10_000, listOf("a"), 10_000)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 7000L), result)
     }
 }
