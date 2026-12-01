@@ -1,5 +1,6 @@
 package com.black.feature.sleeproutine.service
 
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
@@ -31,6 +32,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowToast
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -49,9 +51,10 @@ class SleepRoutineServiceTest : BaseTest() {
     private val notificationManager = application.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private var serviceController: ServiceController<SleepRoutineService>? = null
 
-    /** DataStore가 프로세스 단일 인스턴스라 다른 테스트 클래스가 남긴 설정·세션 삭제 */
+    /** DataStore가 프로세스 단일 인스턴스라 다른 테스트 클래스가 남긴 설정·세션과 종료 시각 알람 삭제 */
     @Before
     fun clearDataStoreBefore() = runTest {
+        ShadowAlarmManager.reset()
         SleepRoutineDataStore(application).clear()
     }
 
@@ -71,7 +74,7 @@ class SleepRoutineServiceTest : BaseTest() {
     private suspend fun destroyService(controller: ServiceController<SleepRoutineService>) {
         controller.destroy()
         serviceController = null
-        controller.get().cleanupJob?.join()
+        SleepRoutineService.cleanupJob?.join()
     }
 
     /**
@@ -152,7 +155,7 @@ class SleepRoutineServiceTest : BaseTest() {
 
         /** When **/
         val controller = startService(stopIntent)
-        controller.get().cleanupJob?.join()
+        SleepRoutineService.cleanupJob?.join()
         destroyService(controller)
 
         /** Then **/
@@ -178,7 +181,7 @@ class SleepRoutineServiceTest : BaseTest() {
 
         /** When **/
         val controller = startService(stopIntent)
-        requireNotNull(controller.get().cleanupJob).join()
+        requireNotNull(SleepRoutineService.cleanupJob).join()
 
         /** Then **/
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
@@ -278,7 +281,7 @@ class SleepRoutineServiceTest : BaseTest() {
         destroyService(controller)
 
         /** Then **/
-        assertNotNull(controller.get().cleanupJob)
+        assertNotNull(SleepRoutineService.cleanupJob)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
         assertNull(repository.getSession())
         assertFalse(requireNotNull(controller.get().routineJob).isActive)
@@ -329,7 +332,7 @@ class SleepRoutineServiceTest : BaseTest() {
         val controller = startService(stopIntent)
         // 중지하면 포그라운드 알림이 지워지므로 그 전에 읽음
         val notification = shadowOf(controller.get()).lastForegroundNotification
-        controller.get().cleanupJob?.join()
+        SleepRoutineService.cleanupJob?.join()
         destroyService(controller)
 
         /** Then **/
@@ -355,11 +358,144 @@ class SleepRoutineServiceTest : BaseTest() {
 
         /** When **/
         val controller = startService(stopIntent)
-        requireNotNull(controller.get().cleanupJob).join()
+        requireNotNull(SleepRoutineService.cleanupJob).join()
 
         /** Then **/
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, notificationManager.currentInterruptionFilter)
         assertNull(repository.getSession())
+    }
+
+    /**
+     * 저장된 세션이 있으면 재개 인텐트로 서비스를 시작하는지 검증
+     *
+     * Given: 종료 시각이 남은 세션 저장
+     * When: restoreSession 호출
+     * Then: true, SleepRoutineService 시작 인텐트에 재개 표시
+     */
+    @Test
+    fun test_11_restoreSessionStartsResume() = runTest {
+        /** Given **/
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+
+        /** When **/
+        val started = SleepRoutineService.restoreSession(application)
+
+        /** Then **/
+        val startedService = requireNotNull(shadowOf(application).nextStartedService)
+        assertTrue(started)
+        assertEquals(SleepRoutineService::class.java.name, startedService.component?.className)
+        assertTrue(startedService.getBooleanExtra(SleepRoutineService.EXTRA_RESUME, false))
+    }
+
+    /**
+     * 저장된 세션이 없으면 서비스를 시작하지 않는지 검증
+     *
+     * Given: 저장된 세션 없음
+     * When: restoreSession 호출
+     * Then: false, 서비스 시작 인텐트 없음
+     */
+    @Test
+    fun test_12_restoreSessionWithoutSessionDoesNotStart() = runTest {
+        /** Given **/
+        // 저장된 세션 없음(DataStore 초기화 상태)
+
+        /** When **/
+        val started = SleepRoutineService.restoreSession(application)
+
+        /** Then **/
+        assertFalse(started)
+        assertNull(shadowOf(application).nextStartedService)
+    }
+
+    /**
+     * 중지 인텐트를 받으면 세션 정리를 마친 뒤에 멈추는지 검증
+     *
+     * Given: 방해 금지 접근 허용·우선순위만 허용, 종료 시각이 남은 세션 저장
+     * When: 중지 인텐트로 서비스 시작, 정리 코루틴 완료 대기
+     * Then: 시작 명령 직후에는 멈추지 않음, 정리 뒤 stopSelf 호출·방해 금지 꺼짐·세션 삭제
+     */
+    @Test
+    fun test_13_stopIntentStopsAfterCleanup() = runTest {
+        /** Given **/
+        enableDoNotDisturb()
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
+
+        /** When **/
+        val controller = startService(stopIntent)
+        // 정리 뒤 멈춤은 테스트 스케줄러(메인)로 넘어가 테스트 본문이 멈추기 전에는 실행되지 않음
+        val stoppedBeforeCleanup = shadowOf(controller.get()).isStoppedBySelf
+        requireNotNull(SleepRoutineService.cleanupJob).join()
+
+        /** Then **/
+        assertFalse(stoppedBeforeCleanup)
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notificationManager.currentInterruptionFilter)
+        assertNull(repository.getSession())
+    }
+
+    /**
+     * 세션을 재개하면 종료 시각 알람을 걸고, 마무리하면 알람을 취소하는지 검증
+     *
+     * Given: 종료 시각이 1시간 남은 세션 저장
+     * When: 빈 인텐트로 재개해 알람 예약까지 대기한 뒤 서비스 종료(중지 인텐트 없는 종료로 마무리)
+     * Then: 재개 중에는 종료 시각의 알람 하나, 마무리 뒤 알람 없음
+     */
+    @Test
+    fun test_14_resumeSchedulesFinishAlarmAndFinishCancelsIt() = runTest {
+        /** Given **/
+        val endTimeMillis = System.currentTimeMillis() + 60 * 60_000L
+        repository.startSession(SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish = true))
+        val alarmManager = application.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+        /** When **/
+        val controller = startServiceWithoutIntent()
+        awaitCondition { shadowOf(alarmManager).scheduledAlarms.isNotEmpty() }
+        val alarmTimes = shadowOf(alarmManager).scheduledAlarms.map { it.triggerAtMs }
+        destroyService(controller)
+
+        /** Then **/
+        assertEquals(listOf(endTimeMillis), alarmTimes)
+        assertEquals(emptyList<Any>(), shadowOf(alarmManager).scheduledAlarms)
+    }
+
+    /**
+     * 지금 종료 직후 같은 인스턴스에 시작 요청이 오면 이전 세션 정리를 마친 뒤 새로 시작하는지 검증
+     *
+     * Given: 기본 설정(YouTube URL 비어 있음), 종료 시각이 1시간 남은 세션 저장
+     * When: 중지 인텐트로 서비스 시작 직후 같은 서비스에 시작 명령 전달, 루틴 코루틴 완료 대기
+     * Then: 이전 세션을 이어 가지 않고 URL 설정 안내 토스트(이미 진행 중 안내 아님), 세션 삭제
+     */
+    @Test
+    fun test_15_startRightAfterStopWaitsForCleanup() = runTest {
+        /** Given **/
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
+
+        /** When **/
+        val controller = startService(stopIntent)
+        controller.withIntent(Intent(application, SleepRoutineService::class.java)).startCommand(0, 2)
+        requireNotNull(controller.get().routineJob).join()
+
+        /** Then **/
+        assertEquals(application.getString(R.string.sleep_routine_url_required), ShadowToast.getTextOfLatestToast())
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertNull(repository.getSession())
+    }
+
+    /**
+     * [condition]이 참이 될 때까지 실제 시간으로 최대 5초 대기
+     *
+     * 서비스 코루틴의 IO 작업은 테스트 스케줄러 밖에서 끝나 가상 시간 진행으로는 기다릴 수 없음
+     */
+    private suspend fun awaitCondition(condition: () -> Boolean) {
+        repeat(500) {
+            if (condition()) {
+                return
+            }
+            withContext(Dispatchers.Default) { delay(10.milliseconds) }
+        }
+        fail("condition not met")
     }
 
     private companion object {
