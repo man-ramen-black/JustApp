@@ -64,8 +64,6 @@ dependencies {
 
     api(libs.androidx.datastore)
 
-    api(libs.flexbox)
-
     api(libs.kotlinx.serialization.json)
     // JsonUtil이 공개 API로 노출(이전에는 retrofit converter-gson을 거쳐 들어오던 버전 유지)
     api(libs.gson)

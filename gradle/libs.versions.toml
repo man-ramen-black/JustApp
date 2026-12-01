@@ -26,7 +26,6 @@ constraintlayout = "2.1.4"
 mockk = "1.13.11"
 robolectric = "4.12.2"
 kotlinxCoroutinesTest = "1.9.0-RC"
-flexbox = "3.0.0"
 googleServices = "4.4.4"
 firebaseBom = "33.1.1"
 firebaseCrashlyticsPlugin = "3.0.7"
@@ -66,7 +65,6 @@ mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
-flexbox = { group = "com.google.android.flexbox", name = "flexbox", version.ref = "flexbox" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }

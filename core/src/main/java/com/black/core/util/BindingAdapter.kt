@@ -2,8 +2,6 @@ package com.black.core.util
 
 import android.graphics.Rect
 import android.view.View
-import android.view.ViewGroup
-import android.webkit.WebView
 import android.widget.ImageView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -13,10 +11,6 @@ import androidx.databinding.InverseBindingListener
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.flexbox.FlexDirection
-import com.google.android.flexbox.FlexWrap
-import com.google.android.flexbox.FlexboxLayoutManager
-import com.google.android.flexbox.JustifyContent
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /*
@@ -142,49 +136,6 @@ object RecyclerViewBindingAdapter {
             view.adapter = adapter
         }
         adapter.submitList(list ?: return)
-    }
-
-    @BindingAdapter("hasFixedSize")
-    @JvmStatic
-    fun setHasFixedSize(view: RecyclerView, value: Boolean) {
-        view.setHasFixedSize(value)
-    }
-
-    @BindingAdapter("flexDirection")
-    @JvmStatic
-    fun setFlexDirection(view: RecyclerView, @FlexDirection value: Int) {
-        val layoutManager = view.layoutManager as? FlexboxLayoutManager
-        layoutManager?.flexDirection = value
-    }
-
-    @BindingAdapter("justifyContent")
-    @JvmStatic
-    fun setJustifyContent(view: RecyclerView, @JustifyContent value: Int) {
-        val layoutManager = view.layoutManager as? FlexboxLayoutManager
-        layoutManager?.justifyContent = value
-    }
-
-    @BindingAdapter("flexWrap")
-    @JvmStatic
-    fun setFlexWrap(view: RecyclerView, @FlexWrap value: Int) {
-        val layoutManager = view.layoutManager as? FlexboxLayoutManager
-        layoutManager?.flexWrap = value
-    }
-}
-
-object WebViewBindingAdapter {
-    @BindingAdapter("webView")
-    @JvmStatic
-    fun addWebView(parent: ViewGroup, webView: WebView?) {
-        webView ?: return
-        webView.layoutParams = (webView.layoutParams ?: ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            .apply {
-                width = ViewGroup.LayoutParams.MATCH_PARENT
-                height = ViewGroup.LayoutParams.MATCH_PARENT
-            }
-
-        (webView.parent as? ViewGroup)?.removeView(webView)
-        parent.addView(webView)
     }
 }
 

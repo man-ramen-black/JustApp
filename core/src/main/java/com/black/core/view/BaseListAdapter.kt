@@ -25,8 +25,7 @@ abstract class BaseListAdapter<DATA>(itemCallback: DiffUtil.ItemCallback<DATA> =
     /**
      * prefetch 뒤 목록이 바뀌어도 옛 위치를 읽지 않도록 받은 위치로 즉시 바인딩
      *
-     * 바인딩 식도 바로 실행해 LayoutManager가 바인딩 전 내용으로 항목 크기를 재지 않게 함.
-     * FlexboxLayoutManager는 항목을 붙이기 전에 크기를 재므로, 미루면 레이아웃을 새로 만든 직후 중첩 목록 항목이 빈 크기로 남음
+     * 바인딩 식도 바로 실행해 LayoutManager가 바인딩 전 내용으로 항목 크기를 재지 않게 함
      */
     override fun onBindViewHolder(holder: BaseViewHolder<ViewDataBinding, DATA>, position: Int) {
         holder.bind(getItem(position))
