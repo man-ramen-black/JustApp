@@ -647,4 +647,26 @@ class AppUsageTimeCalculatorTest : BaseTest() {
         /** Then **/
         assertEquals(mapOf("a" to 7000L), result)
     }
+
+    /**
+     * 종료 이벤트 없이 기기 시작만 있어도 재부팅을 건너 구간을 합치지 않는지 검증
+     *
+     * Given: a 1000~2000(정지 없이 재개 상태), 기기 시작 5000, 잠금 해제 6000, a 7000~8000
+     * When: gap 10000으로 합산
+     * Then: a는 기기 시작 시각 5000에 닫힌 1000~5000과 7000~8000으로 합치지 않아 5000
+     */
+    @Test
+    fun test_31_deviceStartupBlocksMergeAcrossReboot() = runTest {
+        /** Given **/
+        val events = listOf(
+            resumed("a", 1000), screen(RawUsageEventKind.DEVICE_STARTUP, 5000), screen(RawUsageEventKind.UNLOCK, 6000),
+            resumed("a", 7000), paused("a", 8000), resumed("home", 8000),
+        )
+
+        /** When **/
+        val result = sumUsageMillis(events, 0, 10_000, listOf("a"), 10_000)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 5000L), result)
+    }
 }

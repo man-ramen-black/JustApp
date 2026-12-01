@@ -167,4 +167,28 @@ class AppUsageIntervalTrackerTest : BaseTest() {
         assertEquals(listOf(null, null), results)
         assertEquals(OpenUsageSession("a", 1000), tracker.openSession)
     }
+
+    /**
+     * 기기 종료·시작이 화면 꺼짐처럼 열린 구간을 닫는지 검증
+     *
+     * Given: a 실행 1000, b 실행 5000
+     * When: a 뒤 기기 종료 2000, b 뒤 기기 시작 6000
+     * Then: a 1000~2000, b 5000~6000 반환, 열린 구간 없음
+     */
+    @Test
+    fun test_08_deviceShutdownAndStartupCloseOpenSession() = runTest {
+        /** Given **/
+        val tracker = AppUsageIntervalTracker()
+        tracker.accept(resumed("a", 1000))
+
+        /** When **/
+        val closedByShutdown = tracker.accept(screen(RawUsageEventKind.DEVICE_SHUTDOWN, 2000))
+        tracker.accept(resumed("b", 5000))
+        val closedByStartup = tracker.accept(screen(RawUsageEventKind.DEVICE_STARTUP, 6000))
+
+        /** Then **/
+        assertEquals(AppUsageInterval("a", 1000, 2000), closedByShutdown)
+        assertEquals(AppUsageInterval("b", 5000, 6000), closedByStartup)
+        assertNull(tracker.openSession)
+    }
 }

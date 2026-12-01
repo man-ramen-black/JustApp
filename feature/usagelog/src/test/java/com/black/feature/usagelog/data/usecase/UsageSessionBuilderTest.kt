@@ -274,4 +274,27 @@ class UsageSessionBuilderTest : BaseTest() {
         assertEquals(listOf(ScreenOffRecord(1500)), result.records)
         assertNull(result.openSession)
     }
+
+    /**
+     * 기기 종료·시작은 열린 구간을 닫되 화면 기록을 만들지 않는지 검증
+     *
+     * Given: a 실행 1000, 기기 종료 2000, 기기 시작 3000, b 실행 4000, 기기 시작 6000
+     * When: 변환
+     * Then: a 구간 1000~2000, b 구간 4000~6000만 있고 화면 기록 없음, 열린 구간 없음
+     */
+    @Test
+    fun test_14_deviceShutdownAndStartupCloseWithoutScreenRecords() = runTest {
+        /** Given / When **/
+        val result = build(
+            listOf(
+                resumed("a", 1000), screen(RawUsageEventKind.DEVICE_SHUTDOWN, 2000),
+                screen(RawUsageEventKind.DEVICE_STARTUP, 3000), resumed("b", 4000),
+                screen(RawUsageEventKind.DEVICE_STARTUP, 6000),
+            ),
+        )
+
+        /** Then **/
+        assertEquals(listOf(AppUsageRecord("a", "a앱", 1000, 2000), AppUsageRecord("b", "b앱", 4000, 6000)), result.records)
+        assertNull(result.openSession)
+    }
 }

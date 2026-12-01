@@ -17,6 +17,7 @@ object AppUsageTimeCalculator {
      * 앞 구간 끝과 다음 구간 시작의 차이가 [mergeGapMillis] 이하이고 그 사이(양 끝 포함)에 화면이 꺼져 있던 때가 없으면
      * 같은 앱의 두 구간을 이탈 시간까지 포함해 하나로 합침. [mergeGapMillis]가 0이면 합치지 않음.
      * 화면이 꺼져 있던 때는 SCREEN_OFF부터 다음 SCREEN_ON·UNLOCK까지라, 앞 구간이 화면이 꺼진 동안 끝났어도 합치지 않음.
+     * 기기 종료·시작도 화면 꺼짐처럼 그때를 시작하거나 이어 가고 끝내지 않으므로, 종료 이벤트가 없어도 재부팅을 건너 합치지 않음.
      * 그 사이에 [packageNames]의 다른 앱이 포그라운드였어도 합치지 않음. 요청한 앱 둘을 번갈아 쓸 때 서로의 시간이 이탈로 합쳐져
      * 두 앱 모두 전체 경과 시간이 되는 것을 막기 위함이고, 요청하지 않은 앱(홈 화면 등)에 잠깐 다녀온 시간은 합침.
      * [events]는 [begin]보다 앞서 시작한 구간을 경계부터 세도록 기간보다 앞에서 조회한 이벤트여도 됨.
@@ -47,7 +48,8 @@ object AppUsageTimeCalculator {
         for (event in events) {
             when (event.kind) {
                 // 연달아 온 화면 꺼짐은 처음 꺼진 시각부터 셈
-                RawUsageEventKind.SCREEN_OFF -> screenOffStart = screenOffStart ?: event.time
+                RawUsageEventKind.SCREEN_OFF, RawUsageEventKind.DEVICE_SHUTDOWN, RawUsageEventKind.DEVICE_STARTUP ->
+                    screenOffStart = screenOffStart ?: event.time
                 RawUsageEventKind.SCREEN_ON, RawUsageEventKind.UNLOCK -> screenOffStart?.let { start ->
                     screenOffPeriods.add(start..event.time)
                     screenOffStart = null

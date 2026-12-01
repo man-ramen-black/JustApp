@@ -148,6 +148,35 @@ class SystemUsageEventSourceTest : BaseTest() {
         )
     }
 
+    /**
+     * 기기 종료·시작이 화면 꺼짐과 다른 기기 종료·시작 종류로 변환되는지 검증
+     *
+     * Given: 사용 정보 접근 허용, 앱 재개 뒤 기기 종료, 기기 시작 이벤트
+     * When: query 호출
+     * Then: RESUMED, DEVICE_SHUTDOWN, DEVICE_STARTUP 순서이고 기기 이벤트에는 클래스 이름 없음
+     */
+    @Test
+    fun test_05_convertsDeviceShutdownAndStartup() = runTest {
+        /** Given **/
+        setUsageAccessMode(AppOpsManager.MODE_ALLOWED)
+        addEvent(APP_PACKAGE, 1000, UsageEvents.Event.ACTIVITY_RESUMED, APP_CLASS)
+        addEvent(SYSTEM_PACKAGE, 2000, UsageEvents.Event.DEVICE_SHUTDOWN, SYSTEM_CLASS)
+        addEvent(SYSTEM_PACKAGE, 3000, UsageEvents.Event.DEVICE_STARTUP, SYSTEM_CLASS)
+
+        /** When **/
+        val events = SystemUsageEventSource(context).query(0, 10_000)
+
+        /** Then **/
+        assertEquals(
+            listOf(
+                RawUsageEvent(RawUsageEventKind.RESUMED, APP_PACKAGE, 1000, APP_CLASS),
+                RawUsageEvent(RawUsageEventKind.DEVICE_SHUTDOWN, SYSTEM_PACKAGE, 2000),
+                RawUsageEvent(RawUsageEventKind.DEVICE_STARTUP, SYSTEM_PACKAGE, 3000),
+            ),
+            events,
+        )
+    }
+
     private companion object {
         const val APP_PACKAGE = "com.example.app"
         const val APP_CLASS = "com.example.app.MainActivity"

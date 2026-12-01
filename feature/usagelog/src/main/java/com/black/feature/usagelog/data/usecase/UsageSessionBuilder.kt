@@ -49,7 +49,8 @@ object UsageSessionBuilder {
                 RawUsageEventKind.SCREEN_OFF -> records.add(ScreenOffRecord(event.time))
                 RawUsageEventKind.SCREEN_ON -> records.add(ScreenOnRecord(event.time))
                 RawUsageEventKind.UNLOCK -> records.add(UnlockRecord(event.time))
-                RawUsageEventKind.RESUMED, RawUsageEventKind.PAUSED, RawUsageEventKind.STOPPED -> Unit
+                RawUsageEventKind.RESUMED, RawUsageEventKind.PAUSED, RawUsageEventKind.STOPPED,
+                RawUsageEventKind.DEVICE_SHUTDOWN, RawUsageEventKind.DEVICE_STARTUP -> Unit
             }
         }
         return UsageSessionResult(records.sortedBy { it.time }, tracker.openSession)

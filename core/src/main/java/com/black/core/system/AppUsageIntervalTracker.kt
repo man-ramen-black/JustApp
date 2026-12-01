@@ -41,7 +41,8 @@ class AppUsageIntervalTracker(openSession: OpenUsageSession? = null) {
                     openSession = current.copy(pausedAt = event.time)
                 }
             }
-            RawUsageEventKind.SCREEN_OFF -> {
+            // 기기 종료·시작도 화면 꺼짐처럼 열린 구간을 닫음
+            RawUsageEventKind.SCREEN_OFF, RawUsageEventKind.DEVICE_SHUTDOWN, RawUsageEventKind.DEVICE_STARTUP -> {
                 openSession = null
                 return current?.toInterval(event.time)
             }

@@ -238,4 +238,28 @@ class AppVisibleIntervalTrackerTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(AppUsageInterval("a", 1000, 4500)), closed)
     }
+
+    /**
+     * 기기 종료가 보이는 구간을 닫고 기기 시작 뒤 잠금 해제 전의 일시 정지는 구간을 열지 않는지 검증
+     *
+     * Given: a 재개 1000, 기기 종료 2000, 기기 시작 3000, a 일시 정지 3100, 잠금 해제 4000, a 일시 정지 4000
+     * When: 이벤트 반영 후 closeAll(10000)
+     * Then: a 1000~2000, 4000~10000
+     */
+    @Test
+    fun test_11_deviceShutdownAndStartupActAsScreenOff() = runTest {
+        /** Given **/
+        val tracker = AppVisibleIntervalTracker()
+        val events = listOf(
+            resumed("a", "A", 1000), screen(RawUsageEventKind.DEVICE_SHUTDOWN, 2000),
+            screen(RawUsageEventKind.DEVICE_STARTUP, 3000), paused("a", "A", 3100),
+            screen(RawUsageEventKind.UNLOCK, 4000), paused("a", "A", 4000),
+        )
+
+        /** When **/
+        val closed = tracker.acceptAll(events) + tracker.closeAll(10_000)
+
+        /** Then **/
+        assertEquals(listOf(AppUsageInterval("a", 1000, 2000), AppUsageInterval("a", 4000, 10_000)), closed)
+    }
 }

@@ -1,7 +1,12 @@
 package com.black.core.system
 
-/** 시스템 사용 통계에서 읽은 이벤트 종류 */
-enum class RawUsageEventKind { RESUMED, PAUSED, STOPPED, SCREEN_ON, SCREEN_OFF, UNLOCK }
+/**
+ * 시스템 사용 통계에서 읽은 이벤트 종류
+ *
+ * [STOPPED]는 액티비티 종료도 포함. [DEVICE_SHUTDOWN]·[DEVICE_STARTUP]은 화면 이벤트가 아니지만 구간 계산에서는
+ * 열린 구간을 닫는 [SCREEN_OFF]처럼 다룸.
+ */
+enum class RawUsageEventKind { RESUMED, PAUSED, STOPPED, SCREEN_ON, SCREEN_OFF, UNLOCK, DEVICE_SHUTDOWN, DEVICE_STARTUP }
 
 /**
  * 시스템 사용 통계 이벤트 한 건

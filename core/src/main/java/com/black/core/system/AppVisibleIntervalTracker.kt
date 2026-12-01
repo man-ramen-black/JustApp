@@ -8,7 +8,8 @@ package com.black.core.system
  * 액티비티 인스턴스 ID가 공개 API가 아니라 액티비티는 패키지와 클래스 이름 한 쌍으로 구분함.
  * - RESUMED·PAUSED: 그 액티비티 보임
  * - STOPPED: 그 액티비티 안 보임
- * - SCREEN_OFF: 모든 액티비티 안 보임
+ * - SCREEN_OFF·기기 종료·기기 시작: 모든 액티비티 안 보임. 기기 시작도 화면 꺼짐처럼 다뤄, 부팅 뒤 SCREEN_ON·UNLOCK 전까지는
+ *   꺼진 상태로 봄
  * - SCREEN_OFF 뒤 SCREEN_ON·UNLOCK 전의 PAUSED: 무시. 화면이 꺼지며 앞 앱이 남기는 일시 정지라 보이는 구간을 다시 열면
  *   꺼진 시간이 보인 시간으로 잡힘. 잠금 해제 뒤 작은 창이 다시 남기는 PAUSED는 보임으로 셈.
  *
@@ -69,7 +70,7 @@ class AppVisibleIntervalTracker {
                     return listOf(AppUsageInterval(packageName, visible.start, event.time))
                 }
             }
-            RawUsageEventKind.SCREEN_OFF -> {
+            RawUsageEventKind.SCREEN_OFF, RawUsageEventKind.DEVICE_SHUTDOWN, RawUsageEventKind.DEVICE_STARTUP -> {
                 screenOff = true
                 return closeAll(event.time)
             }
