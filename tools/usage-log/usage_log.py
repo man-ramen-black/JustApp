@@ -29,7 +29,8 @@
                                                 끝에 "외 N줄"이 붙고 다음 --new가 이어서 돌려줌
     sms <날짜|날짜~날짜> [--who 이름이나 번호] [--search 단어]
                                                 받은·보낸 문자와 MMS를 본문 전체로 시각 순 출력.
-                                                번호는 숫자만 비교해 하이픈을 무시
+                                                번호는 숫자만 비교해 하이픈을 무시.
+                                                폰이 일부를 읽지 못한 문자는 끝에 "· 일부 못 읽음"
     home <날짜|날짜~날짜>                       집에 있던 구간과 집 여부를 알 수 없는 구간, 마지막 기록 시각.
                                                 추정 기록이 만든 경계 시각에는 "(추정)"
     home <날짜|날짜~날짜> --json                같은 기준으로 고른 집·밖·알 수 없음 구간을 JSON 한 줄로 출력.
@@ -48,8 +49,9 @@ DB 테이블
     records        기록 한 건당 한 행. id가 기본키이며 같은 id는 한 번만 들어감.
                    t, start_t, end_t는 epoch 밀리초, local_t, local_start, local_end는 현지 시각으로 옮긴 같은 값,
                    tz_offset_minutes는 그 기록이 속한 묶음의 시간대 값.
-                   문자(sms) 열 message_key, direction, peers(JSON), subject, is_mms, attachments는 이 스크립트가
+                   문자(sms) 열 message_key, direction, peers(JSON), subject, is_mms, attachments, incomplete는 이 스크립트가
                    처음 쓰기용으로 DB를 열 때 더해지고, message_key가 같은 기록은 id가 달라도 한 번만 들어감.
+                   공백(gap) 열 targets(기록 없는 종류의 JSON 목록, NULL이면 모든 종류)도 같은 때 더해짐.
     read_position  notifications --new가 마지막으로 출력한 알림 records의 rowid. 출력을 마친 뒤에만 옮김.
 """
 
@@ -94,11 +96,26 @@ DAY_MS = 24 * HOUR_MS
 
 GAP_CAUSE_LABELS = {
     "collection_off": "수집을 끈 기간",
-    "usage_events_expired": "시스템 보관 기간이 지나 앱 사용·화면 기록 없음",
+    "usage_events_expired": "시스템 보관 기간이 지남",
     "unsent_deleted": "보내기 전에 지운 기록",
+    "progress_lost": "폰이 수집 위치를 잃은 기간, 시작은 추정",
+    "notification_listener_stopped": "알림 접근이 끊긴 기간, 시작은 실제보다 이를 수 있음",
+    "database_reset": "폰 기록 DB를 다시 만들며 잃은 기록, 시작은 추정이며 그 전 기록도 빠졌을 수 있음",
 }
-# 앱 사용·화면 기록만 잃고 Wi-Fi 기록은 남아 집 여부를 계속 알 수 있는 gap 원인
-HOME_KNOWN_GAP_CAUSES = ("usage_events_expired",)
+# gap targets 값과 출력 이름 (출력 순서도 이 순서)
+GAP_TARGET_LABELS = {
+    "app_usage": "앱 사용·화면",
+    "notification": "알림",
+    "wifi": "Wi-Fi",
+    "sms": "문자",
+}
+ALL_GAP_TARGETS = frozenset(GAP_TARGET_LABELS)
+# 보내지 못한 기록을 잃은 gap 원인과, 그 범위가 끝난 뒤 다음 Wi-Fi 기록 전까지의 알 수 없음 사유
+# (잃은 기록에 Wi-Fi 변화가 있었는지 모르므로 범위 뒤의 집 여부도 모름)
+LOST_RECORD_AFTER_NOTES = {
+    "unsent_deleted": "보내기 전에 지운 기록 뒤",
+    "database_reset": "폰 기록 DB를 다시 만든 뒤",
+}
 
 # 집 여부 상태 (출력에 그대로 쓰는 글자)
 HOME = "집"
@@ -147,17 +164,22 @@ SMS_COLUMNS = (
     ("subject", "TEXT"),
     ("is_mms", "INTEGER"),
     ("attachments", "INTEGER"),
+    ("incomplete", "INTEGER"),
+)
+# 공백 기록용 열 (targets는 기록 없는 종류의 JSON 목록, 없으면 모든 종류)
+GAP_COLUMNS = (
+    ("targets", "TEXT"),
 )
 
 INSERT_SQL = """
 INSERT OR IGNORE INTO records (
     id, type, t, local_t, tz_offset_minutes, seq, package_name, app_name, start_t, end_t,
     local_start, local_end, notification_key, title, text, category, ssid, home, inferred, reason, cause,
-    message_key, direction, peers, subject, is_mms, attachments
+    message_key, direction, peers, subject, is_mms, attachments, incomplete, targets
 ) VALUES (
     :id, :type, :t, :local_t, :tz_offset_minutes, :seq, :package_name, :app_name, :start_t, :end_t,
     :local_start, :local_end, :notification_key, :title, :text, :category, :ssid, :home, :inferred, :reason, :cause,
-    :message_key, :direction, :peers, :subject, :is_mms, :attachments
+    :message_key, :direction, :peers, :subject, :is_mms, :attachments, :incomplete, :targets
 )
 """
 
@@ -224,7 +246,7 @@ def open_writable_database():
 
 
 def migrate(connection):
-    """records 표에 없는 문자 열을 더하고 문자 키 유일 색인을 만듦
+    """records 표에 없는 문자·공백 열을 더하고 문자 키 유일 색인을 만듦
 
     같은 문자가 폰에서 두 번 오더라도 INSERT OR IGNORE로 한 번만 쌓이게 함.
     """
@@ -233,7 +255,7 @@ def migrate(connection):
     connection.execute("BEGIN IMMEDIATE")
     try:
         existing = {row[1] for row in connection.execute("PRAGMA table_info(records)")}
-        for name, column_type in SMS_COLUMNS:
+        for name, column_type in SMS_COLUMNS + GAP_COLUMNS:
             if name not in existing:
                 connection.execute("ALTER TABLE records ADD COLUMN %s %s" % (name, column_type))
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS records_message_key ON records (message_key)")
@@ -302,6 +324,8 @@ def build_row(record, meta):
         "subject": record.get("subject"),
         "is_mms": to_flag_or_none(record.get("mms")),
         "attachments": to_int_or_none(record.get("attachments")),
+        "incomplete": to_flag_or_none(record.get("incomplete")),
+        "targets": None if record.get("targets") is None else json.dumps(record["targets"], ensure_ascii=False),
     }
 
 
@@ -470,14 +494,44 @@ def total_usage_by_app(intervals, window_start, window_end):
     return totals
 
 
+def gap_cause_label(row):
+    return GAP_CAUSE_LABELS.get(row["cause"], "원인 불명")
+
+
+def gap_targets(row):
+    """gap 행이 가리키는 기록 종류 집합
+
+    targets가 없는 행(targets를 보내기 전 앱의 기록, 열이 생기기 전에 쌓인 행)은 모든 종류로 보되,
+    그때의 usage_events_expired는 시스템 사용 기록만 잃은 공백이라 앱 사용·화면만으로 봄.
+    값이 깨졌거나 빈 목록이면 모든 종류로 봄.
+    """
+    try:
+        targets = json.loads(row_value(row, "targets") or "null")
+    except ValueError:
+        targets = None
+    if isinstance(targets, list) and targets and all(isinstance(target, str) for target in targets):
+        return frozenset(targets)
+    if row_value(row, "targets") is None and row["cause"] == "usage_events_expired":
+        return frozenset(("app_usage",))
+    return ALL_GAP_TARGETS
+
+
+def gap_kind_text(targets):
+    """`기록 없음` 앞에 붙일 종류까지 담은 글 (모든 종류면 `기록 없음`만)"""
+    if ALL_GAP_TARGETS <= targets:
+        return "기록 없음"
+    labels = [label for target, label in GAP_TARGET_LABELS.items() if target in targets]
+    return "%s 기록 없음" % ", ".join(labels) if labels else "일부 기록 없음"
+
+
 def fetch_gaps(connection, window_start, window_end):
-    """창과 겹치는 기록 없음 구간을 (시작, 끝, 원인 설명) 목록으로 반환"""
+    """창과 겹치는 기록 없음 구간을 (시작, 끝, 종류를 담은 `기록 없음` 글, 원인 설명) 목록으로 반환"""
     rows = connection.execute(
-        "SELECT local_start, local_end, cause FROM records "
+        "SELECT * FROM records "
         "WHERE type = 'gap' AND local_end > ? AND local_start < ? ORDER BY local_start",
         (window_start, window_end),
     ).fetchall()
-    return [(row["local_start"], row["local_end"], GAP_CAUSE_LABELS.get(row["cause"], "원인 불명")) for row in rows]
+    return [(row["local_start"], row["local_end"], gap_kind_text(gap_targets(row)), gap_cause_label(row)) for row in rows]
 
 
 def home_debounce_ms():
@@ -503,8 +557,8 @@ def build_home_segments(connection):
     원소는 new_segment의 dict이며 시각은 현지 시각 밀리초. 목록은 시간 순으로 빈틈없이 이어지고,
     첫 구간 start와 마지막 구간 end는 None(첫 기록 전부터, 마지막 기록 뒤로 이어짐).
     mark는 그 경계를 만든 Wi-Fi 기록으로 "wifi"(실제), "inferred"(추정), None(gap 경계·첫 기록 전).
-    알 수 없음은 첫 Wi-Fi 기록 전, SSID를 몰라 home이 null인 연결, Wi-Fi 기록이 빠진 gap 안,
-    보내기 전에 지운 기록 범위 뒤의 첫 Wi-Fi 기록 전까지.
+    알 수 없음은 첫 Wi-Fi 기록 전, SSID를 몰라 home이 null인 연결, targets에 wifi가 든 gap 안,
+    보내지 못한 기록을 잃은 gap(LOST_RECORD_AFTER_NOTES) 범위 뒤의 첫 Wi-Fi 기록 전까지.
     해제 뒤 USAGE_LOG_HOME_DEBOUNCE_MINUTES 안에 다시 집에 연결되면 같은 집 구간으로 이어 붙임.
     """
     has_home = connection.execute(
@@ -527,13 +581,16 @@ def build_home_segments(connection):
             events.append((row["t"], 1, order, row["local_t"], HOME, mark, None))
         else:
             events.append((row["t"], 1, order, row["local_t"], UNKNOWN, mark, "Wi-Fi 이름을 알 수 없음"))
-    gaps = connection.execute(
-        "SELECT end_t, local_start, local_end, cause FROM records WHERE type = 'gap' ORDER BY start_t, rowid"
-    ).fetchall()
+    # Wi-Fi 기록이 빠진 gap만 집 여부에 영향
+    gaps = [
+        gap for gap in connection.execute("SELECT * FROM records WHERE type = 'gap' ORDER BY start_t, rowid").fetchall()
+        if "wifi" in gap_targets(gap)
+    ]
     for gap in gaps:
-        if gap["cause"] == "unsent_deleted":
-            # 지운 범위 안의 Wi-Fi 변화를 모르므로 범위가 끝난 뒤에도 다음 Wi-Fi 기록 전까지 알 수 없음
-            events.append((gap["end_t"], 0, 0, gap["local_end"], UNKNOWN, None, "보내기 전에 지운 기록 뒤"))
+        after_note = LOST_RECORD_AFTER_NOTES.get(gap["cause"])
+        if after_note:
+            # 잃은 범위 안의 Wi-Fi 변화를 모르므로 범위가 끝난 뒤에도 다음 Wi-Fi 기록 전까지 알 수 없음
+            events.append((gap["end_t"], 0, 0, gap["local_end"], UNKNOWN, None, after_note))
     events.sort(key=lambda event: event[:3])
 
     segments = [new_segment(UNKNOWN, None, None, "첫 Wi-Fi 기록 전")]
@@ -556,8 +613,7 @@ def build_home_segments(connection):
             merged.append(segment)
 
     for gap in gaps:
-        if gap["cause"] not in HOME_KNOWN_GAP_CAUSES:
-            merged = carve_unknown(merged, gap["local_start"], gap["local_end"], GAP_CAUSE_LABELS.get(gap["cause"], "원인 불명"))
+        merged = carve_unknown(merged, gap["local_start"], gap["local_end"], gap_cause_label(gap))
     return merged
 
 
@@ -662,9 +718,9 @@ def command_summary(arguments):
             lines.append("집에 있던 시간 %s" % (format_duration(lengths[HOME]) if lengths[HOME] else "없음"))
         if lengths[UNKNOWN]:
             lines.append("집 여부를 알 수 없는 시간 %s" % format_duration(lengths[UNKNOWN]))
-    for start, end, cause in gaps:
+    for start, end, kind_text, cause in gaps:
         lines.append(
-            "기록 없음 %s~%s (%s)" % (format_time(max(start, window_start)), format_time(min(end, window_end)), cause)
+            "%s %s~%s (%s)" % (kind_text, format_time(max(start, window_start)), format_time(min(end, window_end)), cause)
         )
     lines.append("마지막 기록 %s" % format_month_day_time(latest))
     emit(lines)
@@ -700,8 +756,8 @@ def command_timeline(arguments):
         ranked = sorted(totals.items(), key=lambda item: -item[1])[:3]
         usage_text = ", ".join("%s %s" % (name, format_duration(length)) for name, length in ranked)
         gap_text = ", ".join(
-            "기록 없음 %s~%s" % (format_time(max(start, cursor)), format_time(min(end, next_boundary)))
-            for start, end, _ in gaps
+            "%s %s~%s" % (kind_text, format_time(max(start, cursor)), format_time(min(end, next_boundary)))
+            for start, end, kind_text, _ in gaps
             if overlap(start, end, cursor, next_boundary)
         )
         detail = ", ".join(part for part in (usage_text, gap_text) if part)
@@ -833,7 +889,12 @@ def format_sms(row, show_date):
         parts.append("(내용 없음)")
     line = " ".join(parts)
     attachments = row_value(row, "attachments") or 0
-    return "%s · 첨부 %d" % (line, attachments) if attachments else line
+    if attachments:
+        line = "%s · 첨부 %d" % (line, attachments)
+    # 폰이 MMS 파트·주소를 끝내 다 읽지 못한 문자라 본문·상대·첨부 수가 빠졌을 수 있음
+    if row_value(row, "incomplete"):
+        line = "%s · 일부 못 읽음" % line
+    return line
 
 
 def phone_digits(text):

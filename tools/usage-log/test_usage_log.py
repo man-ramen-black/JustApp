@@ -76,6 +76,17 @@ def sms(record_id, time, direction, peers, text, subject=None, mms=False, attach
             "attachments": attachments}
 
 
+def gap(record_id, start, end, cause, targets=None):
+    """공백 기록 (targets가 None이면 필드 없이 만든 예전 형식)"""
+    record = {"id": record_id, "type": "gap", "start": start, "end": end, "cause": cause, "t": start}
+    if targets is not None:
+        record["targets"] = targets
+    return record
+
+
+ALL_TARGETS = ["app_usage", "notification", "wifi", "sms"]
+
+
 def encrypt_batch(records, key=TEST_KEY, seq=1, offset_minutes=TIMEZONE_OFFSET_MINUTES, version=1, app="com.black.app"):
     """meta 줄과 기록 줄을 gzip·AES-GCM으로 만든 첨부 파일 바이트"""
     meta = {"type": "meta", "v": version, "seq": seq, "sentAt": local_ms(23, 0), "reason": "periodic",
@@ -507,7 +518,7 @@ class QueryTest(UsageLogTestCase):
             "2025-11-12 시간대별 기록",
             "07:00~08:00 알 수 없음",
             "08:00~09:00 집",
-            "09:00~10:00 밖 기록 없음 09:10~09:40",
+            "09:00~10:00 밖 앱 사용·화면 기록 없음 09:10~09:40",
             "10:00~11:00 알 수 없음",
             "11:00~12:00 밖",
             "12:00~13:00 알 수 없음 기록 없음 12:00~13:00",
@@ -707,7 +718,7 @@ CREATE TABLE records (
     cause TEXT
 )
 """
-EXPECTED_SMS_COLUMNS = ["message_key", "direction", "peers", "subject", "is_mms", "attachments"]
+EXPECTED_SMS_COLUMNS = ["message_key", "direction", "peers", "subject", "is_mms", "attachments", "incomplete"]
 
 
 class SmsTest(UsageLogTestCase):
@@ -857,7 +868,7 @@ class SmsTest(UsageLogTestCase):
 
         Given 문자 열이 없는 옛 records 표와 알림 한 건이 있는 DB가
         When 문자를 적재하면
-        Then 옛 알림 조회는 그대로이고 새 열 6개와 유일 색인이 생겨 같은 messageKey는 중복 처리됨
+        Then 옛 알림 조회는 그대로이고 새 문자 열과 유일 색인이 생겨 같은 messageKey는 중복 처리됨
         """
         # Given
         self.create_old_database()
@@ -1075,6 +1086,193 @@ class SmsTest(UsageLogTestCase):
         self.assertEqual(1, len(country_code_only))
         self.assertIn("국제 형식", country_code_only[0])
         self.assertEqual("조건에 맞는 문자 없음", one_digit_after.strip())
+
+    def test_15_incomplete_sms_is_marked(self):
+        """
+        일부를 읽지 못한 문자 표시
+
+        Given incomplete가 true인 MMS, false인 문자, 필드가 없는 예전 형식 문자를 적재했을 때
+        When sms로 조회하고 sql로 incomplete 열을 보면
+        Then incomplete가 true인 문자만 줄 끝에 일부 못 읽음이 붙고 열에는 1, 0, NULL로 저장됨
+        """
+        # Given
+        peers = [{"address": "01012345678", "name": "홍길동"}]
+        self.ingest([
+            dict(sms("s-1", local_ms(9, 0), "received", peers, "본문 일부", mms=True, attachments=1), incomplete=True),
+            dict(sms("s-2", local_ms(9, 5), "received", [], None, mms=True), incomplete=True),
+            dict(sms("s-3", local_ms(9, 10), "sent", peers, "다 읽음"), incomplete=False),
+            sms("s-4", local_ms(9, 15), "sent", peers, "예전 형식"),
+        ])
+
+        # When
+        lines = self.query("sms", "2025-11-12").splitlines()
+        stored = self.query("sql", "SELECT id, incomplete FROM records ORDER BY id").splitlines()
+
+        # Then
+        self.assertEqual([
+            "09:00 받음 홍길동(01012345678) 본문 일부 · 첨부 1 · 일부 못 읽음",
+            "09:05 받음 (상대 없음) (내용 없음) · 일부 못 읽음",
+            "09:10 보냄 홍길동(01012345678) 다 읽음",
+            "09:15 보냄 홍길동(01012345678) 예전 형식",
+        ], lines)
+        self.assertEqual(["id\tincomplete", "s-1\t1", "s-2\t1", "s-3\t0", "s-4\tNULL"], stored)
+
+
+class GapTargetsTest(UsageLogTestCase):
+
+    def test_01_partial_gaps_show_kinds_and_only_wifi_gap_hides_home(self):
+        """
+        종류가 나뉜 공백의 표시와 집 여부
+
+        Given 집에 있는 동안 앱 사용·화면만, 문자만, 알림·Wi-Fi만 빈 공백이 있을 때
+        When summary, timeline, home으로 조회하면
+        Then 기록 없음 앞에 빈 종류가 붙고, Wi-Fi가 빈 공백만 집 여부를 알 수 없음으로 만듦
+        """
+        # Given
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(8, 0)),
+            gap("a-2", local_ms(9, 0), local_ms(10, 0), "collection_off", ["app_usage"]),
+            gap("a-3", local_ms(10, 0), local_ms(10, 30), "progress_lost", ["sms"]),
+            gap("a-4", local_ms(11, 0), local_ms(12, 0), "notification_listener_stopped", ["notification", "wifi"]),
+            wifi("a-5", "wifi_disconnected", local_ms(13, 0)),
+        ])
+
+        # When
+        summary = self.query("summary", "2025-11-12").splitlines()
+        timeline = self.query("timeline", "2025-11-12", "09:00", "12:00").splitlines()
+        home = self.query("home", "2025-11-12").splitlines()
+
+        # Then
+        self.assertIn("집에 있던 시간 4시간", summary)
+        gap_lines = [line for line in summary if "기록 없음 " in line]
+        self.assertEqual([
+            "앱 사용·화면 기록 없음 09:00~10:00 (수집을 끈 기간)",
+            "문자 기록 없음 10:00~10:30 (폰이 수집 위치를 잃은 기간, 시작은 추정)",
+            "알림, Wi-Fi 기록 없음 11:00~12:00 (알림 접근이 끊긴 기간, 시작은 실제보다 이를 수 있음)",
+        ], gap_lines)
+        self.assertEqual([
+            "2025-11-12 시간대별 기록",
+            "09:00~10:00 집 앱 사용·화면 기록 없음 09:00~10:00",
+            "10:00~11:00 집 문자 기록 없음 10:00~10:30",
+            "11:00~12:00 알 수 없음 알림, Wi-Fi 기록 없음 11:00~12:00",
+        ], timeline)
+        self.assertEqual([
+            "집 도착 1번, 집 출발 1번",
+            "11-12 00:00~08:00 알 수 없음 (첫 Wi-Fi 기록 전)",
+            "11-12 08:00~11:00 집 (3시간)",
+            "11-12 11:00~12:00 알 수 없음 (알림 접근이 끊긴 기간, 시작은 실제보다 이를 수 있음)",
+            "11-12 12:00~13:00 집 (1시간)",
+            "마지막 기록 11-12 13:00 기준 지금은 집 밖",
+        ], home)
+
+    def test_02_database_reset_keeps_home_unknown_until_next_wifi(self):
+        """
+        폰 기록 DB 재생성 공백 뒤의 집 여부
+
+        Given 집에 있다가 모든 종류가 빈 database_reset 공백이 있고 그 뒤 다음 Wi-Fi 기록이 늦게 올 때
+        When home과 summary로 조회하면
+        Then 공백 동안과 공백 뒤 다음 Wi-Fi 기록 전까지 알 수 없음이고 summary에 원인이 나옴
+        """
+        # Given
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(8, 0)),
+            gap("a-2", local_ms(9, 0), local_ms(10, 0), "database_reset", ALL_TARGETS),
+            simple("a-3", "screen_on", local_ms(12, 0)),
+            wifi("a-4", "wifi_connected", local_ms(13, 0)),
+        ])
+
+        # When
+        home = self.query("home", "2025-11-12").splitlines()
+        summary = self.query("summary", "2025-11-12").splitlines()
+
+        # Then
+        self.assertEqual([
+            "집 도착 2번, 집 출발 0번",
+            "11-12 00:00~08:00 알 수 없음 (첫 Wi-Fi 기록 전)",
+            "11-12 08:00~09:00 집 (1시간)",
+            "11-12 09:00~10:00 알 수 없음 (폰 기록 DB를 다시 만들며 잃은 기록, 시작은 추정이며 그 전 기록도 빠졌을 수 있음)",
+            "11-12 10:00~13:00 알 수 없음 (폰 기록 DB를 다시 만든 뒤)",
+            "11-12 13:00~ 집에 있음 (마지막 기록까지)",
+            "마지막 기록 11-12 13:00 기준 지금은 집에 있음",
+        ], home)
+        self.assertIn(
+            "기록 없음 09:00~10:00 (폰 기록 DB를 다시 만들며 잃은 기록, 시작은 추정이며 그 전 기록도 빠졌을 수 있음)",
+            summary)
+
+    def test_03_gap_without_targets_is_every_kind_except_old_usage_events_expired(self):
+        """
+        targets가 없는 예전 공백
+
+        Given targets 없는 collection_off·usage_events_expired 공백과 targets에 wifi가 든 usage_events_expired 공백이 있을 때
+        When summary와 home으로 조회하면
+        Then targets 없는 usage_events_expired만 앱 사용·화면 공백으로 집 여부에 영향이 없고 나머지는 모든 종류로 다룸
+        """
+        # Given
+        self.ingest([
+            wifi("a-1", "wifi_connected", local_ms(8, 0)),
+            gap("a-2", local_ms(9, 0), local_ms(10, 0), "usage_events_expired"),
+            gap("a-3", local_ms(11, 0), local_ms(12, 0), "collection_off"),
+            gap("a-4", local_ms(13, 0), local_ms(14, 0), "usage_events_expired", ALL_TARGETS),
+            wifi("a-5", "wifi_disconnected", local_ms(15, 0)),
+        ])
+
+        # When
+        summary = self.query("summary", "2025-11-12").splitlines()
+        home = self.query("home", "2025-11-12").splitlines()
+
+        # Then
+        self.assertEqual([
+            "앱 사용·화면 기록 없음 09:00~10:00 (시스템 보관 기간이 지남)",
+            "기록 없음 11:00~12:00 (수집을 끈 기간)",
+            "기록 없음 13:00~14:00 (시스템 보관 기간이 지남)",
+        ], [line for line in summary if "기록 없음 " in line])
+        self.assertEqual([
+            "11-12 08:00~11:00 집 (3시간)",
+            "11-12 11:00~12:00 알 수 없음 (수집을 끈 기간)",
+            "11-12 12:00~13:00 집 (1시간)",
+            "11-12 13:00~14:00 알 수 없음 (시스템 보관 기간이 지남)",
+            "11-12 14:00~15:00 집 (1시간)",
+        ], home[2:7])
+
+    def test_04_old_database_gap_is_read_and_migrated(self):
+        """
+        targets 열이 없는 옛 DB의 공백
+
+        Given targets 열이 없는 옛 records 표에 집 Wi-Fi 연결과 collection_off 공백 행이 있을 때
+        When ingest 없이 summary·home을 조회하고, 그 뒤 targets가 있는 공백을 적재하면
+        Then 옛 공백은 모든 종류로 조회되고 적재 뒤 targets 열이 생겨 새 공백의 종류가 나옴
+        """
+        # Given
+        connection = sqlite3.connect(os.environ["USAGE_LOG_DB"])
+        try:
+            connection.execute(OLD_RECORDS_TABLE)
+            offset = TIMEZONE_OFFSET_MINUTES * 60_000
+            connection.execute(
+                "INSERT INTO records (id, type, t, local_t, tz_offset_minutes, ssid, home, inferred)"
+                " VALUES ('w-1', 'wifi_connected', ?, ?, ?, 'HomeWifi', 1, 0)",
+                (local_ms(8, 0), local_ms(8, 0) + offset, TIMEZONE_OFFSET_MINUTES))
+            connection.execute(
+                "INSERT INTO records (id, type, t, local_t, tz_offset_minutes, start_t, end_t, local_start, local_end, cause)"
+                " VALUES ('g-1', 'gap', ?, ?, ?, ?, ?, ?, ?, 'collection_off')",
+                (local_ms(9, 0), local_ms(9, 0) + offset, TIMEZONE_OFFSET_MINUTES, local_ms(9, 0), local_ms(10, 0),
+                 local_ms(9, 0) + offset, local_ms(10, 0) + offset))
+            connection.commit()
+        finally:
+            connection.close()
+
+        # When
+        before_summary = self.query("summary", "2025-11-12").splitlines()
+        before_home = self.query("home", "2025-11-12").splitlines()
+        self.ingest([gap("a-1", local_ms(11, 0), local_ms(12, 0), "progress_lost", ["sms"])])
+        after_summary = self.query("summary", "2025-11-12").splitlines()
+
+        # Then
+        self.assertIn("기록 없음 09:00~10:00 (수집을 끈 기간)", before_summary)
+        self.assertIn("11-12 09:00~10:00 알 수 없음 (수집을 끈 기간)", before_home)
+        self.assertIn("문자 기록 없음 11:00~12:00 (폰이 수집 위치를 잃은 기간, 시작은 추정)", after_summary)
+        self.assertEqual(
+            "targets\n[\"sms\"]\n",
+            self.query("sql", "SELECT targets FROM records WHERE id = 'a-1'"))
 
 
 class SqlTest(UsageLogTestCase):

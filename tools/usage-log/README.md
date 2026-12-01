@@ -115,7 +115,7 @@ setx USAGE_LOG_DB "C:\Users\<사용자>\.usage_log\usage_log.sqlite3"
 | `sms` | `messageKey`, `direction`, `peers`, `subject`, `text`, `mms`, `attachments`, `incomplete` | 받은·보낸 문자와 MMS입니다. `direction`은 `received`, `sent` 중 하나이고 `peers`는 `address`와 `name`(연락처 이름, 없으면 `null`)을 가진 상대 목록입니다. `subject`·`text`가 없으면 `null`이고 `attachments`는 MMS 첨부 개수입니다. `incomplete`가 `true`면 폰이 MMS 파트·주소를 끝내 다 읽지 못해 본문·상대·첨부 개수가 빠졌을 수 있는 문자이고, 없으면 `false`로 다룹니다. 수집을 켠 뒤에 오거나 보낸 문자만 담으며 채팅+(RCS)는 제외합니다. `messageKey`가 같은 문자는 `id`가 달라도 한 번만 쌓입니다. |
 | `wifi_connected` | `ssid`, `home`, `inferred` | `home`은 `true`, `false`, `null` 중 하나입니다. SSID를 읽지 못하면(위치 권한·위치 설정 없음) `ssid`와 `home`이 `null`입니다. |
 | `wifi_disconnected` | `ssid`, `home`, `inferred` | `ssid`와 `home`은 직전에 연결되어 있던 Wi-Fi 기준입니다. |
-| `gap` | `start`, `end`, `cause`, `targets` | 기록이 없는 구간입니다. `cause`는 `collection_off`(수집을 끈 기간), `usage_events_expired`(시스템 보관 기간이 지나 앱 사용·화면 기록을 잃은 기간), `unsent_deleted`(보내기 전에 30일이 지나 지운 기록의 범위), `progress_lost`(폰에 저장한 수집 위치가 손상돼 마지막으로 읽은 곳을 잃은 기간, 시작은 추정), `notification_listener_stopped`(알림 접근 연결이 끊기거나 앱이 종료돼 알림과 Wi-Fi 변화를 받지 못한 기간, 시작은 연결이 살아 있던 것으로 마지막에 확인한 시각이라 실제보다 이를 수 있음) 중 하나입니다. `targets`는 기록이 없는 종류의 목록으로 `app_usage`(앱 사용·화면 켜짐·꺼짐·잠금 해제), `notification`(알림 게시·제거), `wifi`, `sms` 중에서 담습니다. `targets`가 없는 줄은 모든 종류입니다. "폰을 쓰지 않음"이 아니라 그 종류의 "기록 없음"으로 다룹니다. |
+| `gap` | `start`, `end`, `cause`, `targets` | 기록이 없는 구간입니다. `cause`는 `collection_off`(수집을 끈 기간), `usage_events_expired`(시스템 보관 기간이 지나 앱 사용·화면 기록을 잃은 기간), `unsent_deleted`(보내기 전에 30일이 지나 지운 기록의 범위), `progress_lost`(폰에 저장한 수집 위치가 손상돼 마지막으로 읽은 곳을 잃은 기간, 시작은 추정), `notification_listener_stopped`(알림 접근 연결이 끊기거나 앱이 종료돼 알림과 Wi-Fi 변화를 받지 못한 기간, 시작은 연결이 살아 있던 것으로 마지막에 확인한 시각이라 실제보다 이를 수 있음), `database_reset`(폰의 기록 DB가 다시 만들어져 보내지 못한 기록을 잃은 기간, 시작은 폰이 마지막으로 미전송 기록을 모두 보낸 시각이라 추정이며 그보다 이른 시각의 기록도 빠졌을 수 있음) 중 하나입니다. `targets`는 기록이 없는 종류의 목록으로 `app_usage`(앱 사용·화면 켜짐·꺼짐·잠금 해제), `notification`(알림 게시·제거), `wifi`, `sms` 중에서 담습니다. `targets`가 없는 줄은 모든 종류입니다. "폰을 쓰지 않음"이 아니라 그 종류의 "기록 없음"으로 다룹니다. |
 
 - 수집을 끄면 다시 켤 때 `collection_off` `gap`이 종류별로 나뉘어 옵니다. 끈 시각부터 다시 켠 시각까지는 모든 종류이고, 알림·Wi-Fi는 실시간으로 기록해 끈 시각 전까지 남아 있지만 앱 사용·문자는 마지막으로 읽은 곳부터 비므로 그 앞부분은 `targets`가 `["app_usage"]`나 `["sms"]`인 `gap`으로 따로 옵니다.
 - 집 도착은 `home`이 `true`인 `wifi_connected`, 집 출발은 `home`이 `true`인 `wifi_disconnected`입니다.
@@ -128,7 +128,7 @@ setx USAGE_LOG_DB "C:\Users\<사용자>\.usage_log\usage_log.sqlite3"
 
 ### 순번과 중복 거르기
 
-- `id`는 기록마다 고유합니다. 설치마다 한 번 만드는 임의 ID와 기록 번호를 이은 값이라, 앱을 다시 설치해도 겹치지 않습니다. `ingest`는 `id`로 걸러 같은 기록을 한 번만 저장합니다.
+- `id`는 기록마다 고유합니다. 형식은 `<설치 ID>-<번호>`이고, 설치 ID는 설치마다 한 번 만드는 임의 ID입니다. 폰의 기록 DB가 다시 만들어지면 설치 ID도 새로 만들므로, 앱을 다시 설치하거나 기록 DB가 다시 만들어져도 `id`가 겹치지 않습니다. `ingest`는 `id`로 걸러 같은 기록을 한 번만 저장합니다.
 - `seq`는 반복될 수 있습니다. 디스코드가 메시지를 받았는데 응답이 폰에 닿지 못하면 폰은 같은 순번으로 다시 보내고, 앱 데이터를 지우거나 다시 설치하면 순번이 1부터 다시 시작합니다. 그래서 중복 거르기는 `seq`가 아니라 기록 `id`로 합니다.
 - 문자(`sms`)는 `id`에 더해 `messageKey`로도 걸러, `messageKey`가 같은 문자는 `id`가 달라도 한 번만 저장합니다.
 - 순번이 건너뛴 것을 찾아 알리는 기능은 없습니다.
@@ -293,10 +293,12 @@ client.run(os.environ["DISCORD_BOT_TOKEN"])
     - `지움`: 사용자가 직접 지움
     - 표시 없음: 앱이 스스로 거둔 알림, 그 밖의 제거, 아직 제거되지 않은 알림
 - 집 여부는 집, 밖, 알 수 없음 셋으로 나눕니다. 알 수 없음은 집 밖으로 세지 않습니다.
-    - 알 수 없음이 되는 경우: 첫 Wi-Fi 기록 전, SSID를 몰라 `home`이 `null`인 연결 동안, `collection_off`·`unsent_deleted` `gap` 동안, `unsent_deleted` 범위 뒤 다음 Wi-Fi 기록 전까지
-    - `usage_events_expired` `gap`은 Wi-Fi 기록이 남아 있으므로 집 여부에 영향이 없습니다.
+    - 알 수 없음이 되는 경우: 첫 Wi-Fi 기록 전, SSID를 몰라 `home`이 `null`인 연결 동안, `targets`에 `wifi`가 든 `gap` 동안, `unsent_deleted`·`database_reset` 범위 뒤 다음 Wi-Fi 기록 전까지
+    - `targets`에 `wifi`가 없는 `gap`(앱 사용·문자만 빈 `collection_off`, `progress_lost` 등)은 Wi-Fi 기록이 남아 있으므로 집 여부에 영향이 없습니다.
+    - `targets`가 없는 `gap`은 모든 종류로 다룹니다. 다만 `targets`를 보내기 전 앱이 보낸 `usage_events_expired`는 앱 사용·화면 기록만 잃은 공백이라 집 여부에 영향이 없습니다.
 - `home` 조회는 집 Wi-Fi가 해제된 뒤 3분 안에 다시 연결되면 집을 떠난 것으로 보지 않습니다. 3분은 기본값이고 `USAGE_LOG_HOME_DEBOUNCE_MINUTES`로 바꿉니다.
 - 집 도착·출발에 LLM 없는 규칙 동작(조명 켜기 등)을 붙인다면 같은 3분 기준으로 확정된 이벤트에만 실행합니다. 이 규칙 동작은 `usage_log.py`에 들어 있지 않습니다. 집 도착·출발 때는 폰이 즉시 전송합니다.
+- 모든 종류가 빈 `gap`은 `기록 없음`, 일부 종류만 빈 `gap`은 `앱 사용·화면 기록 없음`, `알림, Wi-Fi 기록 없음`처럼 빈 종류를 앞에 붙여 출력합니다. 종류 이름은 `앱 사용·화면`(`app_usage`), `알림`(`notification`), `Wi-Fi`(`wifi`), `문자`(`sms`)입니다.
 - 폰은 아직 보내지 않은 기록만 1시간마다 보내므로, 평소 비서가 보는 기록은 최대 1시간 늦을 수 있습니다. `summary`와 `home`은 마지막 기록 시각을 함께 출력합니다.
 
 ## 7. 조회 명령 사용 예
@@ -316,11 +318,11 @@ py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
 
 | 명령 | 돌려주는 내용 |
 |---|---|
-| `summary <날짜>` | 하루 합계. 앱별 사용 시간 상위 10개, 화면 켠 횟수, 잠금 해제 횟수, 받은 알림 건수, 첫 사용과 마지막 사용 시각, 집에 있던 시간과 집 여부를 알 수 없는 시간, `gap` 구간, 마지막 기록 시각. 기간은 받지 않습니다. 약 300토큰입니다. |
+| `summary <날짜>` | 하루 합계. 앱별 사용 시간 상위 10개, 화면 켠 횟수, 잠금 해제 횟수, 받은 알림 건수, 첫 사용과 마지막 사용 시각, 집에 있던 시간과 집 여부를 알 수 없는 시간, `gap` 구간(빈 종류와 원인), 마지막 기록 시각. 기간은 받지 않습니다. 약 300토큰입니다. |
 | `timeline <날짜> [시작 시각] [끝 시각]` | 시간대별 한 줄. 집, 밖, 알 수 없음, 마지막 기록 뒤 중 가장 긴 상태와 주로 쓴 앱과 사용 시간, `gap` 구간. 시각은 `00:00`부터 `24:00`까지이고 생략하면 하루 전체입니다. 기간은 받지 않습니다. |
 | `notifications <날짜 또는 기간> [--app 앱 이름] [--search 검색어]` | 조건에 맞는 알림 전부. 한 줄에 시각, 앱 이름, 제목, 본문 전체, `열어 봄`·`지움` 표시. |
 | `notifications --new` | 지난 `--new` 뒤에 새로 쌓인 알림. 날짜와 함께 시각 순으로 출력합니다. |
-| `sms <날짜 또는 기간> [--who 이름이나 번호] [--search 검색어]` | 조건에 맞는 문자 전부를 시각 순으로. 한 줄에 시각, `받음`·`보냄`, 상대(`이름(번호)`), `[제목]`, 본문 전체, MMS 첨부가 있으면 `· 첨부 N`. `--who`는 이름이나 번호에 포함된 글자(번호는 숫자만 비교해 하이픈을 무시), `--search`는 제목·본문에 포함된 글자입니다. |
+| `sms <날짜 또는 기간> [--who 이름이나 번호] [--search 검색어]` | 조건에 맞는 문자 전부를 시각 순으로. 한 줄에 시각, `받음`·`보냄`, 상대(`이름(번호)`), `[제목]`, 본문 전체, MMS 첨부가 있으면 `· 첨부 N`, 폰이 MMS 파트·주소를 끝내 다 읽지 못한 문자(`incomplete`)면 `· 일부 못 읽음`(본문·상대·첨부 개수가 빠졌을 수 있음). `--who`는 이름이나 번호에 포함된 글자(번호는 숫자만 비교해 하이픈을 무시), `--search`는 제목·본문에 포함된 글자입니다. |
 | `home <날짜 또는 기간>` | 집에 있던 구간과 알 수 없는 구간 목록, 집 도착·출발 횟수, 마지막 기록 시각 기준 지금 집에 있는지. 추정 기록이 만든 시각에는 `(추정)`이 붙습니다. |
 | `home <날짜 또는 기간> --json` | 같은 기준으로 고른 집·밖·알 수 없음 구간을 스크립트가 읽는 JSON 한 줄로 출력합니다. 형식은 `{"segments": [{"state": "home"\|"away"\|"unknown", "start", "end", "startMark", "endMark"}], "latest": <마지막 기록 시각>}`이고, 시각은 현지 시각 밀리초, 열린 끝은 `null`, mark는 `"wifi"`·`"inferred"`·`null`입니다. 집 Wi-Fi 기록이 없으면 `segments`가 `null`입니다. |
 | `apps <기간> [--app 앱 이름]` | 기간 동안 앱별 사용 시간 합계와 날짜별 추이. |
@@ -337,8 +339,8 @@ py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
 `sql`은 다음과 같이 동작합니다.
 
 - SELECT 하나만 실행하고 최대 200행을 돌려줍니다. 5초를 넘기면 중단하고 오류로 끝납니다.
-- 표는 `records`입니다. 주요 열은 `type`, `app_name`, `title`, `text`, `ssid`, `home`, `inferred`, `cause`, 문자 열 `direction`, `peers`(JSON), `subject`, `attachments`, 현지 시각 열 `local_t`·`local_start`·`local_end`(epoch 밀리초)입니다. `package_name`, `notification_key`, epoch 열 `t`·`start_t`·`end_t`도 고를 수 있지만 비서의 답에는 쓰지 않습니다.
-- 문자 열은 새 스크립트가 쓰기용으로 DB를 처음 연 뒤(`ingest` 한 번)에야 생깁니다. 그 전에 `sql`로 문자 열을 고르면 `no such column` 오류가 납니다.
+- 표는 `records`입니다. 주요 열은 `type`, `app_name`, `title`, `text`, `ssid`, `home`, `inferred`, `cause`, `targets`(`gap`의 빈 종류 JSON 목록, `NULL`이면 모든 종류), 문자 열 `direction`, `peers`(JSON), `subject`, `attachments`, `incomplete`(1이면 일부를 읽지 못한 문자, `NULL`·0이면 다 읽은 문자), 현지 시각 열 `local_t`·`local_start`·`local_end`(epoch 밀리초)입니다. `package_name`, `notification_key`, epoch 열 `t`·`start_t`·`end_t`도 고를 수 있지만 비서의 답에는 쓰지 않습니다.
+- 문자 열과 `targets`는 새 스크립트가 쓰기용으로 DB를 처음 연 뒤(`ingest` 한 번)에야 생깁니다. 그 전에 `sql`로 그 열을 고르면 `no such column` 오류가 납니다.
 - 열은 탭으로 나뉩니다. 값 안의 탭은 공백으로, 줄바꿈은 ` ⏎ `로 바꿉니다.
 
 그 밖의 출력 규칙은 다음과 같습니다.
