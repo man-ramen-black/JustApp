@@ -235,14 +235,16 @@ class UsageStatsCollectorTest : BaseTest() {
     }
 
     /**
-     * 3일을 넘고 이벤트가 하나도 없으면 end까지 공백 기록을 남기는지 검증
+     * 3일을 넘어도 이벤트가 하나도 없으면 만료 공백 없이 커서만 옮기는지 검증
+     *
+     * 이벤트가 없으면 폰이 꺼져 있었거나 쓰지 않은 것과 시스템이 지운 것을 구분할 수 없음.
      *
      * Given: 커서 now-5일, 이벤트 없음
      * When: collect
-     * Then: GapRecord(커서, now-10분, USAGE_EVENTS_EXPIRED)
+     * Then: 저장된 기록 없음, 커서 now-10분
      */
     @Test
-    fun test_08_gapUntilEndWhenNoEventsAndOld() = runTest {
+    fun test_08_noGapWhenNoEventsAndOld() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
         settings.setUsageProgress(null, now - 5 * day)
@@ -251,8 +253,8 @@ class UsageStatsCollectorTest : BaseTest() {
         collector.collect()
 
         /** Then **/
-        val gap = GapRecord(now - 5 * day, now - 10 * minute, GapCause.USAGE_EVENTS_EXPIRED)
-        assertEquals(listOf(gap), savedRecords())
+        assertEquals(emptyList<Any>(), savedRecords())
+        assertEquals(now - 10 * minute, settings.getUsageCursor())
     }
 
     /**
@@ -382,5 +384,84 @@ class UsageStatsCollectorTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(ScreenOnRecord(now - 30 * minute)), savedRecords())
         assertEquals(now - 10 * minute, settings.getUsageCursor())
+    }
+
+    /**
+     * 벽시계가 크게 되돌아가면 열린 구간을 이전 커서에서 닫고 커서를 되돌린 시각으로 옮기는지 검증
+     *
+     * Given: 커서 now+2시간(시계가 2시간 되돌아감), 저장된 열린 구간 a(now+1시간)
+     * When: collect
+     * Then: 조회 없음, a 구간 now+1시간~now+2시간 저장, 열린 구간 없음, 커서 now-10분
+     */
+    @Test
+    fun test_14_clockReversalRewindsCursor() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        settings.setUsageProgress(OpenUsageSession("a", now + hour, null), now + 2 * hour)
+
+        /** When **/
+        collector.collect()
+
+        /** Then **/
+        assertEquals(emptyList<Pair<Long, Long>>(), queries)
+        assertEquals(listOf(AppUsageRecord("a", "a앱", now + hour, now + 2 * hour)), savedRecords())
+        assertNull(settings.getOpenSession())
+        assertEquals(now - 10 * minute, settings.getUsageCursor())
+    }
+
+    /**
+     * 시계를 되돌린 뒤 다음 수집이 되돌린 시각부터 이벤트를 읽는지 검증
+     *
+     * Given: 커서 now+2시간, 첫 수집으로 커서를 되돌린 뒤 이벤트 화면 켜짐 now-5분, 시계 now+10분
+     * When: 다시 collect
+     * Then: 조회 구간 now-10분~now, 화면 켜짐 기록 저장
+     */
+    @Test
+    fun test_15_collectResumesAfterClockReversal() = runTest {
+        /** Given **/
+        var clockNow = now
+        val movingCollector = UsageStatsCollector(
+            source = { begin, end ->
+                queries.add(begin to end)
+                events
+            },
+            settings = settings,
+            repository = repository,
+            appNameOf = { it },
+            clock = { clockNow },
+        )
+        settings.setCollectionEnabled(true)
+        settings.setUsageProgress(null, now + 2 * hour)
+        movingCollector.collect()
+        events = listOf(RawUsageEvent(RawUsageEventKind.SCREEN_ON, null, now - 5 * minute))
+        clockNow = now + 10 * minute
+
+        /** When **/
+        movingCollector.collect()
+
+        /** Then **/
+        assertEquals(listOf(now - 10 * minute to now), queries)
+        assertEquals(listOf(ScreenOnRecord(now - 5 * minute)), savedRecords())
+    }
+
+    /**
+     * 시각 동기화 같은 작은 역행은 커서를 되돌리지 않고 기다리는지 검증
+     *
+     * Given: 커서 now-5분(end보다 5분 뒤)
+     * When: collect
+     * Then: 조회 없음, 커서 그대로
+     */
+    @Test
+    fun test_16_smallClockReversalWaits() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        settings.setUsageProgress(null, now - 5 * minute)
+
+        /** When **/
+        collector.collect()
+
+        /** Then **/
+        assertEquals(emptyList<Pair<Long, Long>>(), queries)
+        assertEquals(now - 5 * minute, settings.getUsageCursor())
     }
 }
