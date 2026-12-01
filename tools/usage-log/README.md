@@ -33,7 +33,7 @@
 
 | 환경 변수 | 설명 | 기본값 |
 |---|---|---|
-| `USAGE_LOG_KEY` | 암호화 키(Base64 문자열 하나). `ingest`와 `decrypt`에만 필요합니다. | 없음, 봇에 필수 |
+| `USAGE_LOG_KEY` | 암호화 키(Base64 문자열 하나). `ingest`, `decrypt`, `key-id`에만 필요합니다. | 없음, 봇에 필수 |
 | `USAGE_LOG_DB` | SQLite 파일 위치 | `~/.usage_log/usage_log.sqlite3` |
 | `USAGE_LOG_APP` | 쌓을 묶음을 보낸 앱 패키지. 다른 앱이 보낸 묶음은 `ingest`가 거부합니다. 시험용 채널에서 개발 앱 기록을 받을 때만 `com.black.app.dev`로 바꿉니다. | `com.black.app` |
 | `USAGE_LOG_HOME_DEBOUNCE_MINUTES` | 집 Wi-Fi가 해제된 뒤 이 시간(분) 안에 다시 연결되면 떠난 것으로 보지 않는 기준 | `3` |
@@ -75,9 +75,10 @@ setx USAGE_LOG_DB "C:\Users\<사용자>\.usage_log\usage_log.sqlite3"
 메시지 본문(content)에는 JSON 한 줄뿐입니다.
 
 ```json
-{"kind":"justapp-usage-log","v":1,"seq":123}
+{"kind":"justapp-usage-log","v":1,"seq":123,"keyId":"1a2b3c4d"}
 ```
 
+- `keyId`는 첨부를 암호화한 키의 식별자입니다. 32바이트 원본 키의 SHA-256 다이제스트 앞 4바이트를 소문자 16진수 8글자로 쓴 값이라, 식별자로 키를 짐작할 수 없습니다. 예전 앱이 보낸 머리말에는 없습니다.
 - `seq`는 전송 순번입니다. 반복될 수 있으므로 중복 거르기에 쓰지 않습니다(아래 "순번과 중복 거르기").
 - 기록 내용은 첨부 파일 하나 `usage-log-<seq>.bin`에 있습니다. 첨부가 8MB를 넘으면 여러 메시지로 나뉘어 옵니다.
 - 첨부 구조는 앞 12바이트가 nonce이고 그 뒤가 AES-256-GCM 암호문입니다. 암호문 끝 16바이트가 인증 태그입니다.
@@ -149,9 +150,11 @@ setx USAGE_LOG_DB "C:\Users\<사용자>\.usage_log\usage_log.sqlite3"
 - [ ] 디스코드 개발자 포털의 봇 설정에서 Message Content Intent를 켜고, 코드에서도 같은 intent를 요청합니다(discord.js는 `GatewayIntentBits.MessageContent`). 없으면 웹후크 메시지의 본문과 첨부를 읽을 수 없습니다.
 - [ ] 봇에게 이 채널의 채널 보기, 메시지 기록 보기, 메시지 관리(삭제) 권한을 줍니다.
 - [ ] content가 JSON으로 읽히고 `kind`가 `justapp-usage-log`이며 첨부가 있는 메시지만 처리합니다. 나머지는 건드리지 않습니다.
-- [ ] 첨부를 임시 파일로 내려받아 `py <usage_log.py 절대 경로> ingest <파일>`을 실행합니다. 이벤트 처리를 막지 않도록 비동기로 실행합니다(Node.js는 `child_process.execFile`).
+- [ ] 첨부를 임시 파일로 내려받아 `py <usage_log.py 절대 경로> ingest <파일> --header <메시지 본문>`을 실행합니다. 이벤트 처리를 막지 않도록 비동기로 실행합니다(Node.js는 `child_process.execFile`).
+    - `--header`에는 메시지 본문(content) 문자열을 그대로 인자 하나로 넘깁니다. 셸을 거치지 않는 `execFile`이면 따옴표를 따로 이스케이프하지 않아도 됩니다.
+    - `--header`는 선택입니다. 넘기면 복호화가 실패했을 때 머리말의 `keyId`로 키가 다른지 첨부가 손상됐는지 나눠 알려 줍니다. 넘기지 않거나 머리말에 `keyId`가 없으면 둘을 구분하지 못합니다.
 - [ ] ingest의 종료 코드가 0일 때만 메시지를 삭제합니다. 실패하면 메시지를 남겨 다음 거슬러 읽기에서 다시 처리합니다.
-- [ ] ingest의 출력은 UTF-8입니다. 성공하면 `새 기록 N건, 중복 M건` 한 줄, 실패하면 표준 오류에 `오류: ...` 한 줄이며 키와 기록 내용은 들어 있지 않습니다.
+- [ ] ingest의 출력은 UTF-8입니다. 성공하면 `새 기록 N건, 중복 M건` 한 줄, 실패하면 표준 오류에 `오류: ...` 한 줄이며 키와 기록 내용은 들어 있지 않습니다. 키가 다를 때의 오류에는 키 대신 두 키 식별자가 들어 있습니다.
 - [ ] 봇이 처음 연결될 때와 다시 연결될 때마다 채널에 남은 메시지를 오래된 것부터 모두 읽어 처리합니다(5절).
     - Discord API는 메시지 목록을 한 번에 최대 100개 줍니다. `after`(처음은 0, 다음부터는 받은 메시지 중 가장 큰 ID)로 페이지를 넘기고, 받은 묶음은 메시지 ID 순으로 정렬해 오래된 것부터 처리합니다.
     - discord.js라면 새 세션이 준비될 때마다 오는 `shardReady` 이벤트에서 실행합니다. 끊긴 세션을 이어 붙이는 재연결은 놓친 이벤트를 디스코드가 다시 보내 줍니다.
@@ -214,14 +217,17 @@ async def alert(text):
 
 
 async def ingest(message):
-    """첨부를 임시 파일로 받아 ingest. 실패하면 예외"""
+    """첨부를 임시 파일로 받아 ingest. 실패하면 예외
+
+    --header로 메시지 본문을 넘겨 복호화 실패를 키 다름과 첨부 손상으로 나눠 받음
+    """
     attachment = message.attachments[0]
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "usage-log.bin")
         await attachment.save(path)
         # 이벤트 루프를 막지 않도록 별도 스레드에서 실행. 출력은 UTF-8
         await asyncio.to_thread(
-            subprocess.run, [PYTHON, SCRIPT, "ingest", path],
+            subprocess.run, [PYTHON, SCRIPT, "ingest", path, "--header", message.content],
             check=True, capture_output=True, encoding="utf-8",
         )
 
@@ -314,6 +320,7 @@ py <usage_log.py> sms 2026-11-13 --who 홍길동 --search 모임
 py <usage_log.py> home 2026-11-13
 py <usage_log.py> apps 2026-11-07~2026-11-13 --app 유튜브
 py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
+py <usage_log.py> key-id
 ```
 
 | 명령 | 돌려주는 내용 |
@@ -327,6 +334,7 @@ py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
 | `home <날짜 또는 기간> --json` | 같은 기준으로 고른 집·밖·알 수 없음 구간을 스크립트가 읽는 JSON 한 줄로 출력합니다. 형식은 `{"segments": [{"state": "home"\|"away"\|"unknown", "start", "end", "startMark", "endMark"}], "latest": <마지막 기록 시각>}`이고, 시각은 현지 시각 밀리초, 열린 끝은 `null`, mark는 `"wifi"`·`"inferred"`·`null`입니다. 집 Wi-Fi 기록이 없으면 `segments`가 `null`입니다. |
 | `apps <기간> [--app 앱 이름]` | 기간 동안 앱별 사용 시간 합계와 날짜별 추이. |
 | `sql "<SELECT 문>"` | 읽기 전용 조회 결과. 위 명령으로 답할 수 없을 때만 씁니다. |
+| `key-id` | `USAGE_LOG_KEY`의 키 식별자(머리말 `keyId`와 같은 규칙의 16진수 8글자). 키 자체는 출력하지 않습니다. 키가 필요하므로 봇 환경에서 씁니다. |
 
 `notifications --new`는 다음과 같이 동작합니다.
 
@@ -365,10 +373,14 @@ py <usage_log.py> sql "SELECT type, COUNT(*) FROM records GROUP BY type"
 첨부 하나가 제대로 풀리는지 확인할 때는 `decrypt`를 씁니다. 평문 JSON Lines를 그대로 출력하며 DB에는 저장하지 않습니다.
 
 ```text
-py <usage_log.py> decrypt usage-log-123.bin
+py <usage_log.py> decrypt usage-log-123.bin --header "<메시지 본문>"
+py <usage_log.py> key-id
 ```
 
 - 키가 맞지 않거나 첨부가 손상되었거나 키 없이 만든 가짜 첨부면 오류로 끝납니다.
-- 오류가 나면 먼저 `USAGE_LOG_KEY`가 앱의 현재 키와 같은지 확인합니다. 앱에서 키를 새로 만든 적이 있다면 그 전에 온 첨부는 옛 키로만 풀립니다.
+- `--header`로 메시지 본문을 넘기고 머리말에 `keyId`가 있으면 오류가 원인별로 나뉩니다.
+    - `키가 다릅니다(첨부 키 식별자 …, 이 PC 키 식별자 …)`: 첨부를 암호화한 키와 `USAGE_LOG_KEY`가 다릅니다. 앱에서 키를 새로 만들었으면 PC의 `USAGE_LOG_KEY`를 앱의 현재 키로 바꾸고, 그 전에 온 첨부는 옛 키로 풉니다.
+    - `키 식별자가 이 PC 키와 같으므로 첨부 파일이 손상되었습니다`: 키는 맞고 첨부 내용이 바뀌었습니다. 내려받기를 다시 하거나 그 메시지를 확인합니다.
+- `--header`가 없거나 머리말에 `keyId`가 없으면(예전 앱) `키가 다르거나 파일이 손상되었습니다`로 둘을 구분하지 않습니다. 이때는 `key-id` 출력과 메시지 본문의 `keyId`를 직접 비교하거나, `USAGE_LOG_KEY`가 앱의 현재 키와 같은지 확인합니다.
 - `decrypt`는 풀리는데 `ingest`가 거부하면 `meta`의 `v`와 `app`을 확인합니다. `v`가 `1`이 아니면 이 스크립트를 새 버전으로 받아야 하고, `app`이 `USAGE_LOG_APP`과 다르면 다른 앱(개발 앱 등)이 보낸 묶음입니다.
 - `decrypt` 출력에는 알림 본문 같은 실제 내용이 들어 있으므로 화면에 남기거나 다른 곳에 붙여 넣지 않습니다.

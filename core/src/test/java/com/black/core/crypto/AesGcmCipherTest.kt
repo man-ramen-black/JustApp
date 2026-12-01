@@ -146,4 +146,26 @@ class AesGcmCipherTest : BaseTest() {
         assertArrayEquals(expected, encrypted)
         assertArrayEquals(plain, decrypted)
     }
+
+    /**
+     * 키 식별자가 키 SHA-256 앞 4바이트의 16진수인지 검증
+     *
+     * Given: 0으로 채운 키와 0부터 31까지 채운 키
+     * When: keyId 호출
+     * Then: Python hashlib.sha256(key).hexdigest()[:8]과 같은 값
+     */
+    @Test
+    fun test_07_keyIdIsDigestPrefix() = runTest {
+        /** Given **/
+        val zeroKey = ByteArray(AesGcmCipher.KEY_SIZE_BYTES)
+        val sequenceKey = ByteArray(AesGcmCipher.KEY_SIZE_BYTES) { it.toByte() }
+
+        /** When **/
+        val zeroKeyId = AesGcmCipher.keyId(zeroKey)
+        val sequenceKeyId = AesGcmCipher.keyId(sequenceKey)
+
+        /** Then **/
+        assertEquals("66687aad", zeroKeyId)
+        assertEquals("630dcd29", sequenceKeyId)
+    }
 }

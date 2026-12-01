@@ -153,10 +153,21 @@ class DecryptTest(UsageLogTestCase):
         with open(os.path.join(sample_folder, "plain.jsonl"), encoding="utf-8") as file:
             expected = file.read()
 
+        header_path = os.path.join(sample_folder, "header.txt")
+        header = None
+        if os.path.exists(header_path):
+            with open(header_path, encoding="utf-8") as file:
+                header = file.read().strip()
+
         code, output, errors = self.run_command("decrypt", os.path.join(sample_folder, "sample.bin"))
 
         self.assertEqual((0, ""), (code, errors))
         self.assertEqual(expected, output)
+        if header is not None and "keyId" in json.loads(header):
+            # 폰이 머리말에 넣은 keyId와 이 스크립트가 계산한 키 식별자가 같은 규칙인지 확인
+            self.assertEqual(usage_log.key_id(base64.b64decode(os.environ["USAGE_LOG_KEY"])), json.loads(header)["keyId"])
+            self.assertEqual((0, expected, ""), self.run_command(
+                "decrypt", os.path.join(sample_folder, "sample.bin"), "--header", header))
         self.assertEqual("새 기록 20건, 중복 0건", self.ingest_sample(sample_folder))
         self.assertEqual([
             "2025-11-12 요약",
@@ -211,6 +222,136 @@ class DecryptTest(UsageLogTestCase):
             self.assertNotIn("Traceback", message)
             self.assertNotIn(base64.b64encode(TEST_KEY).decode(), message)
             self.assertEqual(1, len(message.strip().splitlines()))
+
+
+TEST_KEY_ID = "e3e16780"
+ZERO_KEY_ID = "66687aad"
+OLD_DECRYPT_ERROR = "오류: 복호화에 실패했습니다. 키가 다르거나 파일이 손상되었습니다.\n"
+
+
+def header_text(key_id=None):
+    """메시지 본문 머리말 (key_id가 None이면 keyId 없는 예전 형식)"""
+    header = {"kind": "justapp-usage-log", "v": 1, "seq": 1}
+    if key_id is not None:
+        header["keyId"] = key_id
+    return json.dumps(header)
+
+
+class KeyIdTest(UsageLogTestCase):
+
+    def write_with_zero_key(self):
+        """0으로 채운 키로 암호화해 이 PC 키(TEST_KEY)로는 풀리지 않는 첨부"""
+        return self.write_attachment([simple("a-1", "screen_on", local_ms(8, 0))], key=bytes(32))
+
+    def write_corrupted(self):
+        """이 PC 키로 암호화한 뒤 암호문 한 바이트를 바꾼 첨부"""
+        path = self.write_attachment([simple("a-1", "screen_on", local_ms(8, 0))])
+        with open(path, "rb") as file:
+            payload = bytearray(file.read())
+        payload[-1] ^= 0x01
+        with open(path, "wb") as file:
+            file.write(bytes(payload))
+        return path
+
+    def test_01_key_id_prints_identifier_only(self):
+        """
+        key-id 명령
+
+        Given USAGE_LOG_KEY에 테스트 키가 있을 때
+        When key-id를 실행하면
+        Then SHA-256 앞 4바이트의 소문자 16진수 8글자만 나오고 키는 나오지 않음
+        """
+        # Given
+        encoded_key = os.environ["USAGE_LOG_KEY"]
+
+        # When
+        code, output, errors = self.run_command("key-id")
+
+        # Then
+        self.assertEqual((0, TEST_KEY_ID + "\n", ""), (code, output, errors))
+        self.assertEqual(ZERO_KEY_ID, usage_log.key_id(bytes(32)))
+        self.assertNotIn(encoded_key, output)
+
+    def test_02_other_key_id_reports_key_mismatch(self):
+        """
+        머리말 keyId가 이 PC 키와 다를 때
+
+        Given 다른 키로 암호화한 첨부와 그 키의 keyId가 든 머리말이 있을 때
+        When ingest와 decrypt에 --header로 머리말을 넘기면
+        Then 두 식별자를 함께 보여 주는 키 다름 오류 한 줄이 나오고 키는 나오지 않음
+        """
+        # Given
+        path = self.write_with_zero_key()
+        expected = "오류: 복호화에 실패했습니다. 키가 다릅니다(첨부 키 식별자 %s, 이 PC 키 식별자 %s).\n" % (
+            ZERO_KEY_ID, TEST_KEY_ID)
+
+        # When
+        ingest = self.run_command("ingest", path, "--header", header_text(ZERO_KEY_ID))
+        decrypt = self.run_command("decrypt", path, "--header", header_text(ZERO_KEY_ID.upper()))
+
+        # Then
+        self.assertEqual((1, "", expected), ingest)
+        self.assertEqual((1, "", expected), decrypt)
+        self.assertNotIn(os.environ["USAGE_LOG_KEY"], expected)
+
+    def test_03_same_key_id_reports_corrupted_attachment(self):
+        """
+        머리말 keyId가 이 PC 키와 같을 때
+
+        Given 이 PC 키로 암호화한 뒤 손상된 첨부와 이 PC 키의 keyId가 든 머리말이 있을 때
+        When ingest에 --header로 머리말을 넘기면
+        Then 첨부 손상 오류가 나옴
+        """
+        # Given
+        path = self.write_corrupted()
+
+        # When
+        result = self.run_command("ingest", path, "--header", header_text(TEST_KEY_ID))
+
+        # Then
+        self.assertEqual(
+            (1, "", "오류: 복호화에 실패했습니다. 키 식별자가 이 PC 키와 같으므로 첨부 파일이 손상되었습니다.\n"), result)
+
+    def test_04_without_usable_key_id_keeps_old_error(self):
+        """
+        keyId로 원인을 나눌 수 없는 머리말
+
+        Given 다른 키로 암호화한 첨부가 있을 때
+        When --header 없이, keyId 없는 머리말, JSON이 아닌 머리말, 형식이 다른 keyId 머리말로 ingest하면
+        Then 모두 예전 오류 문구가 나옴
+        """
+        # Given
+        path = self.write_with_zero_key()
+        headers = [None, header_text(), "justapp-usage-log", "[1, 2]", header_text("not-hex!"), header_text(123)]
+
+        # When
+        results = [
+            self.run_command("ingest", path) if header is None else self.run_command("ingest", path, "--header", header)
+            for header in headers
+        ]
+
+        # Then
+        for result in results:
+            self.assertEqual((1, "", OLD_DECRYPT_ERROR), result)
+
+    def test_05_header_does_not_change_successful_ingest(self):
+        """
+        풀리는 첨부에 머리말을 넘길 때
+
+        Given 이 PC 키로 암호화한 첨부가 있을 때
+        When keyId가 든 머리말과 다른 keyId가 든 머리말을 --header로 넘겨 ingest하면
+        Then 머리말과 관계없이 복호화되어 쌓임
+        """
+        # Given
+        records = [simple("a-1", "screen_on", local_ms(8, 0))]
+
+        # When
+        first = self.run_command("ingest", self.write_attachment(records), "--header", header_text(TEST_KEY_ID))
+        second = self.run_command("ingest", self.write_attachment(records), "--header", header_text(ZERO_KEY_ID))
+
+        # Then
+        self.assertEqual((0, "새 기록 1건, 중복 0건\n", ""), first)
+        self.assertEqual((0, "새 기록 0건, 중복 1건\n", ""), second)
 
 
 class IngestTest(UsageLogTestCase):

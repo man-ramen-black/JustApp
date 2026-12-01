@@ -2,6 +2,7 @@ package com.black.core.crypto
 
 import android.util.Base64
 import java.security.GeneralSecurityException
+import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -17,6 +18,7 @@ object AesGcmCipher {
 
     const val KEY_SIZE_BYTES = 32
     const val NONCE_SIZE_BYTES = 12
+    private const val KEY_ID_BYTES = 4
     private const val TAG_SIZE_BITS = 128
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private val secureRandom = SecureRandom()
@@ -52,6 +54,15 @@ object AesGcmCipher {
 
     /** 키의 Base64 문자열 */
     fun encodeKey(key: ByteArray): String = Base64.encodeToString(key, Base64.NO_WRAP)
+
+    /**
+     * 키 식별자
+     *
+     * 키의 SHA-256 다이제스트 앞 4바이트를 소문자 16진수 8글자로 쓴 값.
+     * 받는 쪽이 자기 키와 같은 키인지 확인하는 용도이며, 다이제스트 일부라 이 값으로 키를 짐작할 수 없음.
+     */
+    fun keyId(key: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(key).take(KEY_ID_BYTES).joinToString("") { "%02x".format(it) }
 
     /** [encodeKey]한 문자열의 복원이며 Base64가 아니거나 32바이트가 아니면 null */
     fun decodeKey(text: String): ByteArray? {

@@ -92,17 +92,20 @@ class UsageLogBatchEncoderTest : BaseTest() {
     /**
      * 머리말과 파일 이름이 명세와 같은지 검증
      *
-     * Given: 순번 5
+     * Given: 순번 5, 0으로 채운 키
      * When: encode 호출
-     * Then: header와 fileName이 명세 값
+     * Then: header가 그 키의 식별자를 담은 명세 값, fileName이 명세 값
      */
     @Test
     fun test_04_headerAndFileNameMatchSpec() = runTest {
-        /** Given / When **/
-        val batch = UsageLogBatchEncoder.encode(records(1), 5, context, AesGcmCipher.generateKey()).single()
+        /** Given **/
+        val key = ByteArray(AesGcmCipher.KEY_SIZE_BYTES)
+
+        /** When **/
+        val batch = UsageLogBatchEncoder.encode(records(1), 5, context, key).single()
 
         /** Then **/
-        assertEquals("""{"kind":"justapp-usage-log","v":1,"seq":5}""", batch.header)
+        assertEquals("""{"kind":"justapp-usage-log","v":1,"seq":5,"keyId":"66687aad"}""", batch.header)
         assertEquals("usage-log-5.bin", batch.fileName)
     }
 

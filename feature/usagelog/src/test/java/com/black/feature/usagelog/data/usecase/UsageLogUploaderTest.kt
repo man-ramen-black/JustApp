@@ -188,7 +188,7 @@ class UsageLogUploaderTest : BaseTest() {
      *
      * Given: 기록 3건, 설정 완료
      * When: upload 호출
-     * Then: 요청 경로는 웹후크 경로, 머리말 seq 1, 파일 이름 usage-log-1.bin, 복호화 줄 수 4, 미전송 0, 순번 1, 마지막 결과 성공
+     * Then: 요청 경로는 웹후크 경로, 머리말 seq 1과 저장된 키의 식별자, 파일 이름 usage-log-1.bin, 복호화 줄 수 4, 미전송 0, 순번 1, 마지막 결과 성공
      */
     @Test
     fun test_02_sendsUnsentAndMarksSent() = runTest {
@@ -203,7 +203,8 @@ class UsageLogUploaderTest : BaseTest() {
         assertEquals(UploadResult.Sent(3), result)
         val webhook = takeReceivedWebhooks().single()
         assertEquals("/api/webhooks/123456/token_ABC-def", webhook.path)
-        assertEquals("""{"kind":"justapp-usage-log","v":1,"seq":1}""", webhook.content)
+        val keyId = AesGcmCipher.keyId(checkNotNull(AesGcmCipher.decodeKey(settings.getEncryptionKey())))
+        assertEquals("""{"kind":"justapp-usage-log","v":1,"seq":1,"keyId":"$keyId"}""", webhook.content)
         assertEquals("usage-log-1.bin", webhook.fileName)
         assertEquals(4, decryptToText(webhook.attachment).trimEnd('\n').lines().size)
         assertEquals(0, repository.getUnsentReplacingCorruptWithGap(10).size)

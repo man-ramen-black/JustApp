@@ -12,15 +12,18 @@
     이어지는 줄마다 기록 하나. 시각은 모두 epoch 밀리초.
 
 환경 변수
-    USAGE_LOG_KEY                     Base64로 인코딩한 32바이트 키 (ingest, decrypt에 필요)
+    USAGE_LOG_KEY                     Base64로 인코딩한 32바이트 키 (ingest, decrypt, key-id에 필요)
     USAGE_LOG_DB                      SQLite 파일 위치 (기본 ~/.usage_log/usage_log.sqlite3)
     USAGE_LOG_HOME_DEBOUNCE_MINUTES   집 Wi-Fi 해제 뒤 이 시간 안에 다시 연결되면 떠난 것으로 보지 않음 (기본 3)
     USAGE_LOG_APP                     쌓을 묶음을 보낸 앱 패키지 (기본 com.black.app). 다른 앱의 묶음은 거부
 
 명령
-    ingest <첨부 파일>                          복호화해 DB에 쌓기. 출력은 "새 기록 N건, 중복 M건"뿐.
-                                                형식 버전(meta v)이 1이 아니거나 보낸 앱이 USAGE_LOG_APP과 다르면 거부
-    decrypt <첨부 파일>                         복호화한 평문 출력 (문제 확인용)
+    ingest <첨부 파일> [--header <본문 JSON>]   복호화해 DB에 쌓기. 출력은 "새 기록 N건, 중복 M건"뿐.
+                                                형식 버전(meta v)이 1이 아니거나 보낸 앱이 USAGE_LOG_APP과 다르면 거부.
+                                                --header로 메시지 본문(content)을 넘기면 복호화 실패를 머리말의 keyId로
+                                                키 다름과 첨부 손상으로 나눠 알림
+    decrypt <첨부 파일> [--header <본문 JSON>]  복호화한 평문 출력 (문제 확인용, --header는 ingest와 같음)
+    key-id                                      USAGE_LOG_KEY의 키 식별자(SHA-256 앞 4바이트, 16진수 8글자) 출력
     summary <날짜>                              하루 합계와 마지막 기록 시각 (기간은 받지 않음)
     timeline <날짜> [시작 HH:MM] [끝 HH:MM]     시간대별 한 줄 (기간은 받지 않음, 시각은 00:00~24:00)
     notifications <날짜|날짜~날짜> [--app 이름] [--search 단어]
@@ -60,6 +63,7 @@ import base64
 import binascii
 import datetime
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -85,6 +89,8 @@ MAX_SQL_ROWS = 200
 SQL_TIME_LIMIT_SECONDS = 5.0
 NONCE_BYTES = 12
 KEY_BYTES = 32
+# 메시지 본문 머리말 keyId 형식 (키 SHA-256 다이제스트 앞 4바이트의 소문자 16진수)
+KEY_ID_PATTERN = re.compile(r"[0-9a-f]{8}")
 SUPPORTED_FORMAT_VERSION = 1
 DEFAULT_APP_PACKAGE = "com.black.app"
 DEFAULT_DB_PATH = "~/.usage_log/usage_log.sqlite3"
@@ -204,8 +210,51 @@ def load_key():
     return key
 
 
-def decrypt_attachment(path):
-    """첨부 파일을 복호화하고 gunzip한 평문(UTF-8 문자열) 반환"""
+def key_id(key):
+    """키 식별자 (SHA-256 다이제스트 앞 4바이트의 소문자 16진수 8글자)
+
+    폰이 메시지 본문 머리말의 keyId에 같은 값을 넣음. 다이제스트 일부라 식별자로 키를 짐작할 수 없음.
+    """
+    return hashlib.sha256(key).hexdigest()[:8]
+
+
+def header_key_id(header):
+    """메시지 본문 머리말의 keyId (머리말이 없거나 JSON 객체가 아니거나 keyId가 없거나 형식이 다르면 None)"""
+    if header is None:
+        return None
+    try:
+        parsed = json.loads(header)
+    except ValueError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    value = parsed.get("keyId")
+    if not isinstance(value, str) or not KEY_ID_PATTERN.fullmatch(value.lower()):
+        return None
+    return value.lower()
+
+
+def decryption_failure(header, key):
+    """인증 태그 검사에 실패했을 때의 오류
+
+    머리말 keyId가 있으면 이 PC 키의 식별자와 비교해 키 다름과 첨부 손상을 나눔.
+    식별자는 키를 짐작할 수 없는 값이라 오류에 함께 보여 줌.
+    """
+    sent_key_id = header_key_id(header)
+    if sent_key_id is None:
+        return UsageLogError("복호화에 실패했습니다. 키가 다르거나 파일이 손상되었습니다.")
+    local_key_id = key_id(key)
+    if sent_key_id != local_key_id:
+        return UsageLogError(
+            "복호화에 실패했습니다. 키가 다릅니다(첨부 키 식별자 %s, 이 PC 키 식별자 %s)." % (sent_key_id, local_key_id))
+    return UsageLogError("복호화에 실패했습니다. 키 식별자가 이 PC 키와 같으므로 첨부 파일이 손상되었습니다.")
+
+
+def decrypt_attachment(path, header=None):
+    """첨부 파일을 복호화하고 gunzip한 평문(UTF-8 문자열) 반환
+
+    header는 같은 메시지의 본문(content) 문자열이며, 복호화 실패의 원인을 나누는 데만 씀.
+    """
     if AESGCM is None:
         raise UsageLogError("cryptography 패키지가 필요합니다. pip install cryptography")
     key = load_key()
@@ -219,7 +268,7 @@ def decrypt_attachment(path):
     try:
         compressed = AESGCM(key).decrypt(payload[:NONCE_BYTES], payload[NONCE_BYTES:], None)
     except InvalidTag:
-        raise UsageLogError("복호화에 실패했습니다. 키가 다르거나 파일이 손상되었습니다.") from None
+        raise decryption_failure(header, key) from None
     try:
         return gzip.decompress(compressed).decode("utf-8")
     except (OSError, EOFError, zlib.error, UnicodeDecodeError):
@@ -361,7 +410,7 @@ def check_meta(meta):
 
 
 def command_ingest(arguments):
-    meta, records = parse_plain_text(decrypt_attachment(arguments.file))
+    meta, records = parse_plain_text(decrypt_attachment(arguments.file, arguments.header))
     check_meta(meta)
     rows = [build_row(record, meta) for record in records]
     connection = open_writable_database()
@@ -376,7 +425,11 @@ def command_ingest(arguments):
 
 
 def command_decrypt(arguments):
-    sys.stdout.write(decrypt_attachment(arguments.file))
+    sys.stdout.write(decrypt_attachment(arguments.file, arguments.header))
+
+
+def command_key_id(arguments):
+    print(key_id(load_key()))
 
 
 # ---------------------------------------------------------------- 날짜·시각 계산
@@ -1157,11 +1210,16 @@ def build_parser():
 
     ingest = commands.add_parser("ingest", help="첨부 파일을 복호화해 DB에 쌓기")
     ingest.add_argument("file")
+    ingest.add_argument("--header", help="같은 메시지의 본문(content) JSON. 복호화 실패를 키 다름과 첨부 손상으로 나눔")
     ingest.set_defaults(handler=command_ingest)
 
     decrypt = commands.add_parser("decrypt", help="첨부 파일의 평문 출력")
     decrypt.add_argument("file")
+    decrypt.add_argument("--header", help="같은 메시지의 본문(content) JSON. 복호화 실패를 키 다름과 첨부 손상으로 나눔")
     decrypt.set_defaults(handler=command_decrypt)
+
+    key_id_command = commands.add_parser("key-id", help="USAGE_LOG_KEY의 키 식별자 출력")
+    key_id_command.set_defaults(handler=command_key_id)
 
     summary = commands.add_parser("summary", help="하루 합계")
     summary.add_argument("date")

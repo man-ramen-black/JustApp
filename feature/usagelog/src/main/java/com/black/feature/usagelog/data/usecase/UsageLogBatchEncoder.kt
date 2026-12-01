@@ -52,12 +52,18 @@ private data class BatchMeta(
     val tzOffsetMinutes: Int,
 )
 
-/** 웹후크 메시지 본문에 실리는 머리말 */
+/**
+ * 웹후크 메시지 본문에 실리는 머리말
+ *
+ * 평문이라 PC 봇이 첨부를 풀기 전에 읽으며, 형식은 `tools/usage-log/README.md` 3절.
+ * [keyId]는 첨부를 암호화한 키의 식별자([AesGcmCipher.keyId])이며, 복호화가 실패했을 때 PC가 키 다름과 첨부 손상을 구분하는 데 씀.
+ */
 @Serializable
 private data class BatchHeader(
     val kind: String = "justapp-usage-log",
     val v: Int,
     val seq: Long,
+    val keyId: String,
 )
 
 /**
@@ -126,7 +132,7 @@ object UsageLogBatchEncoder {
         val compressed = gzip(plainText(sequence, context, records).toByteArray(Charsets.UTF_8))
         return EncodedBatch(
             sequence = sequence,
-            header = toJson(BatchHeader(v = FORMAT_VERSION, seq = sequence)),
+            header = toJson(BatchHeader(v = FORMAT_VERSION, seq = sequence, keyId = AesGcmCipher.keyId(key))),
             fileName = "usage-log-$sequence.bin",
             recordIds = records.map { it.id },
             attachment = AesGcmCipher.encrypt(compressed, key, nonceProvider()),
