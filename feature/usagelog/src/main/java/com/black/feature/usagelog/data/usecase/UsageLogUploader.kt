@@ -136,7 +136,7 @@ class UsageLogUploader(
     private suspend fun readKey(): ByteArray? = AesGcmCipher.decodeKey(settings.getEncryptionKey())
 
     /**
-     * 429이면 안내된 시간만큼 기다려 같은 묶음을 최대 [MAX_RATE_LIMIT_ATTEMPTS]번 다시 보냄
+     * 429이면 안내된 시간만큼 기다려 같은 묶음을 최대 [MAX_RATE_LIMIT_RETRIES]번 다시 보냄
      *
      * 안내된 시간이 [MAX_RATE_LIMIT_WAIT]를 넘으면 기다리지 않고 429 결과를 그대로 돌려줌.
      * 작업 실행 시간 제한 안에서 Mutex를 오래 붙잡아 즉시 전송까지 막지 않게 하고 WorkManager 재시도에 맡기기 위함.
@@ -144,7 +144,7 @@ class UsageLogUploader(
      */
     private suspend fun sendWithRateLimitRetry(webhookUrl: String, batch: EncodedBatch): NetworkResult<Unit> =
         RateLimitRetry.send(
-            maxRetries = MAX_RATE_LIMIT_ATTEMPTS,
+            maxRetries = MAX_RATE_LIMIT_RETRIES,
             maxWait = MAX_RATE_LIMIT_WAIT,
             defaultWait = DEFAULT_RATE_LIMIT_WAIT,
         ) {
@@ -182,7 +182,9 @@ class UsageLogUploader(
 
     companion object {
         const val MAX_RECORDS_PER_ROUND = 5000
-        const val MAX_RATE_LIMIT_ATTEMPTS = 3
+
+        /** 429 뒤 같은 묶음을 다시 보내는 최대 횟수이며, 첫 전송을 더해 한 묶음을 최대 이 값 + 1번 보냄 */
+        const val MAX_RATE_LIMIT_RETRIES = 3
 
         /** 429 뒤 기다릴 수 있는 최대 시간이며, 안내된 시간이 이보다 길면 기다리지 않고 실패 */
         val MAX_RATE_LIMIT_WAIT: Duration = 60.seconds
