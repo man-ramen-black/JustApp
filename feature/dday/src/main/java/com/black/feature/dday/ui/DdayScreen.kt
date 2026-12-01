@@ -259,7 +259,8 @@ private fun CalendarRow(
 /**
  * 위젯과 같은 배치·색·남은 날짜 칸 너비로 그리는 미리보기
  *
- * 실제 일정이 없거나 권한이 없으면 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
+ * 실제 일정이 없거나 권한이 없으면 스타일 조절 결과를 볼 수 있도록 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
+ * 조회에 실패하면 위젯도 실패 문구를 보이므로, 예시 일정으로 가리지 않고 실패 문구를 보임.
  * 위젯처럼 설정한 일정 개수([DdayStyle.itemCount])만 보임.
  * 위젯 본문은 Glance라 같은 Composable을 쓸 수 없어 일반 Compose로 따로 그리되, 글꼴([PREVIEW_TEXT_STYLE])과 남은 날짜 칸을 맞추는 방식은 위젯과 같음.
  * 위젯처럼 항목 묶음을 가로 가운데에 놓고, 가장 넓은 항목 너비(`IntrinsicSize.Max`)로 모든 항목 폭을 맞춰 남은 날짜 칸의 시작 위치를 맞춤.
@@ -280,6 +281,13 @@ private fun DdayPreview(style: DdayStyle, preview: DdayLoadResult) {
             .padding(style.padding.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (preview == DdayLoadResult.Failed) {
+            BasicText(
+                text = stringResource(R.string.dday_load_failed),
+                style = PREVIEW_TEXT_STYLE.copy(fontSize = style.titleTextSize.sp, textAlign = TextAlign.Center),
+            )
+            return@Column
+        }
         Column(
             modifier = Modifier.width(IntrinsicSize.Max),
             verticalArrangement = Arrangement.spacedBy(style.itemGap.dp),

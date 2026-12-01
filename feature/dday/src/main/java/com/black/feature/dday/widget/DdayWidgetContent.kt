@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
+import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.cornerRadius
@@ -100,10 +101,11 @@ fun DdayWidgetContent(style: DdayStyle, result: DdayLoadResult, widestText: Dday
                 modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(ddaySettingsIntent(context))),
             )
 
+            // 일시적인 조회 실패가 다음 자정·캘린더 변경까지 남지 않도록 누르면 다시 조회
             DdayLoadResult.Failed -> MessageText(
-                text = context.getString(R.string.dday_load_failed),
+                text = context.getString(R.string.dday_load_failed_retry),
                 style = style,
-                modifier = GlanceModifier.fillMaxSize(),
+                modifier = GlanceModifier.fillMaxSize().clickable(actionSendBroadcast(DdayWidgetReceiver.refreshIntent(context))),
             )
 
             is DdayLoadResult.Loaded -> if (result.items.isEmpty()) {

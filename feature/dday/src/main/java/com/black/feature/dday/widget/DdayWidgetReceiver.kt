@@ -67,7 +67,7 @@ class DdayWidgetReceiver : GlanceAppWidgetReceiver() {
     companion object {
         const val ACTION_MIDNIGHT_REFRESH = "com.black.feature.dday.action.MIDNIGHT_REFRESH"
 
-        /** 설정 화면을 떠날 때 보내는 갱신 요청 액션 */
+        /** 설정 화면을 떠날 때와 조회 실패 위젯을 누를 때 보내는 갱신 요청 액션 */
         const val ACTION_REFRESH = "com.black.feature.dday.action.REFRESH"
 
         /** [ACTION_REFRESH]를 이 수신기에 보내는 명시적 인텐트 */
