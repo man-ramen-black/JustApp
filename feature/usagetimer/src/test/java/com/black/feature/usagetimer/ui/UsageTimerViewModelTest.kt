@@ -891,4 +891,47 @@ class UsageTimerViewModelTest : BaseTest() {
         assertEquals(RecentUsageState.Loaded(sampleUsage), stateWhileQuerying)
         assertEquals(RecentUsageState.Loaded(reloadedUsage), viewModel.uiState.value.recentUsageState)
     }
+
+    /**
+     * 일시정지 해제에 성공하면 남은 시간을 갱신하고 해제 토스트를 보내는지 검증
+     *
+     * Given: cancelPause 성공, 해제 뒤 남은 시간 0
+     * When: onClickCancelPause 호출
+     * Then: 해제 토스트 수신, pauseRemainTimeMillis 0
+     */
+    @Test
+    fun test_35_cancelPauseShowsCanceledToast() = runTest {
+        /** Given **/
+        coEvery { repository.cancelPause() } returns Result.success(Unit)
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.onClickCancelPause()
+        val receivedEvents = viewModel.events.collectValues(count = 1)
+
+        /** Then **/
+        assertEquals(UsageTimerViewModel.EventShowToast(R.string.usage_timer_pause_canceled), receivedEvents[0])
+        assertEquals(0L, viewModel.uiState.value.pauseRemainTimeMillis)
+    }
+
+    /**
+     * 일시정지 해제 저장에 실패하면 저장 실패 토스트를 보내는지 검증
+     *
+     * Given: cancelPause 실패
+     * When: onClickCancelPause 호출
+     * Then: 저장 실패 토스트 수신
+     */
+    @Test
+    fun test_36_cancelPauseFailureShowsToast() = runTest {
+        /** Given **/
+        coEvery { repository.cancelPause() } returns Result.failure(IOException("disk full"))
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.onClickCancelPause()
+        val receivedEvents = viewModel.events.collectValues(count = 1)
+
+        /** Then **/
+        assertEquals(UsageTimerViewModel.EventShowToast(R.string.usage_timer_save_failed), receivedEvents[0])
+    }
 }

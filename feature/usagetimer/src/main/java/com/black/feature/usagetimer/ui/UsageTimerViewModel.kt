@@ -229,7 +229,11 @@ class UsageTimerViewModel @Inject constructor(
         launch {
             val result = repository.cancelPause()
             updatePauseRemainTime()
-            sendEvent(EventShowToast(saveResultMessage(result, R.string.usage_timer_pause_canceled)))
+            if (result.isFailure) {
+                sendEvent(EventShowToast(R.string.usage_timer_save_failed))
+                return@launch
+            }
+            sendEvent(EventShowToast(R.string.usage_timer_pause_canceled))
         }
     }
 
@@ -258,12 +262,6 @@ class UsageTimerViewModel @Inject constructor(
             }
             refreshRecentUsage()
         }
-    }
-
-    /** 저장 결과에 맞는 토스트 메시지(성공이면 [successMessageResId]) */
-    @StringRes
-    private fun saveResultMessage(result: Result<Unit>, @StringRes successMessageResId: Int): Int {
-        return if (result.isSuccess) successMessageResId else R.string.usage_timer_save_failed
     }
 
     /** 입력이 1분 이상의 정수면 그 값, 아니면 안내 토스트를 보내고 null */
