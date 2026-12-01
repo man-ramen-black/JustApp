@@ -220,7 +220,7 @@ class UsageLogRecordCodecTest : BaseTest() {
 
         /** Then **/
         assertEquals(
-            """{"id":"x","type":"sms","t":1000,"messageKey":"mms:5:1000","direction":"received","peers":[{"address":"01012345678","name":"홍길동"}],"subject":null,"text":"본문","mms":true,"attachments":1}""",
+            """{"id":"x","type":"sms","t":1000,"messageKey":"mms:5:1000","direction":"received","peers":[{"address":"01012345678","name":"홍길동"}],"subject":null,"text":"본문","mms":true,"attachments":1,"incomplete":false}""",
             line,
         )
     }

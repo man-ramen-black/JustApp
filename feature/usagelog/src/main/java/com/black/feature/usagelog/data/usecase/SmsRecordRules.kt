@@ -33,6 +33,7 @@ object SmsRecordRules {
             text = message.text,
             mms = message.mms,
             attachments = message.attachments,
+            incomplete = !message.complete,
         )
     }
 }

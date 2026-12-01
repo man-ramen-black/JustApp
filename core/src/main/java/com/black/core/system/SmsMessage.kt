@@ -10,6 +10,7 @@ package com.black.core.system
  * @property subject MMS 제목
  * @property text 본문. 없거나 공백뿐이면 null
  * @property attachments 본문과 배치 정보를 뺀 MMS 파트 수
+ * @property complete MMS 파트·주소를 모두 읽었으면 true. 읽다가 실패해 본문·상대·첨부 수가 빠졌을 수 있으면 false
  */
 data class SmsMessage(
     val id: Long,
@@ -20,6 +21,7 @@ data class SmsMessage(
     val subject: String? = null,
     val text: String?,
     val attachments: Int = 0,
+    val complete: Boolean = true,
 ) {
     /** 문자 방향 */
     enum class Direction { RECEIVED, SENT }

@@ -472,4 +472,58 @@ class SmsCollectorTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(GapRecord(now - day, now, GapCause.PROGRESS_LOST, listOf(GapTarget.SMS))), savedRecords())
     }
+
+    /**
+     * 파트·주소를 다 읽지 못한 문자를 다음 수집이 다시 읽을 수 있으면 기록하지 않고 문자 키에도 넣지 않는지 검증
+     *
+     * Given: 수집 켜짐, floor now-1일, cursor now-1시간, 덜 읽은 문자 a(now-30분)와 다 읽은 문자 b(now-20분)
+     * When: collect한 뒤 a를 다 읽은 문자로 바꿔 다시 collect
+     * Then: 첫 수집은 b만 저장하고 문자 키는 b뿐, 다음 수집에서 a 저장
+     */
+    @Test
+    fun test_18_incompleteMessageIsRereadLater() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        settings.setSmsProgress(SmsProgress(now - day, now - hour))
+        val complete = message(1, now - 30 * minute)
+        val incomplete = complete.copy(complete = false)
+        val other = message(2, now - 20 * minute)
+        messages = listOf(incomplete, other)
+
+        /** When **/
+        createCollector().collect()
+        val firstRecords = savedRecords()
+        val firstKeys = settings.getSmsProgress()?.seenKeys
+        messages = listOf(complete, other)
+        createCollector().collect()
+
+        /** Then **/
+        assertEquals(listOf(recordOf(other)), firstRecords)
+        assertEquals(setOf(keyOf(other)), firstKeys)
+        assertEquals(listOf(recordOf(other), recordOf(complete)), savedRecords())
+    }
+
+    /**
+     * 다음 수집이 다시 읽지 않는 덜 읽은 문자는 읽은 만큼을 덜 읽음 표시로 기록하는지 검증
+     *
+     * Given: 수집 켜짐, floor now-2일, cursor now-1시간(조회 시작 now-25시간), 덜 읽은 문자 a(now-24시간 30분)
+     * When: collect
+     * Then: a가 incomplete true로 저장되고 문자 키에 포함
+     */
+    @Test
+    fun test_19_incompleteMessageRecordedOnLastChance() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        settings.setSmsProgress(SmsProgress(now - 2 * day, now - hour))
+        val incomplete = message(1, now - day - 30 * minute).copy(complete = false)
+        messages = listOf(incomplete)
+
+        /** When **/
+        createCollector().collect()
+
+        /** Then **/
+        assertEquals(listOf(recordOf(incomplete)), savedRecords())
+        assertEquals(true, recordOf(incomplete).incomplete)
+        assertEquals(setOf(keyOf(incomplete)), settings.getSmsProgress()?.seenKeys)
+    }
 }

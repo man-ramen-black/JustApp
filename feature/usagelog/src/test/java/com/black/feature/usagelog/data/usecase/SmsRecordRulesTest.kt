@@ -29,7 +29,8 @@ class SmsRecordRulesTest : BaseTest() {
         subject: String? = null,
         text: String? = null,
         attachments: Int = 0,
-    ) = SmsMessage(id, mms, time, direction, peers, subject, text, attachments)
+        complete: Boolean = true,
+    ) = SmsMessage(id, mms, time, direction, peers, subject, text, attachments, complete)
 
     /**
      * SMS 문자 키가 id와 시각으로 만들어지는지 검증
@@ -152,5 +153,25 @@ class SmsRecordRulesTest : BaseTest() {
         assertEquals("mms:5:1000000", mmsRecord.messageKey)
         assertEquals("첫째", mmsRecord.text)
         assertEquals(1, mmsRecord.attachments)
+    }
+
+    /**
+     * 덜 읽은 문자가 덜 읽음 표시 기록으로 바뀌는지 검증
+     *
+     * Given: 다 읽은 MMS 문자와 파트·주소를 다 읽지 못한 MMS 문자
+     * When: 각각 toRecord 호출
+     * Then: incomplete가 각각 false, true
+     */
+    @Test
+    fun test_07_incompleteMessageIsMarked() = runTest {
+        /** Given **/
+        val complete = message(id = 1, mms = true, time = 1_000)
+        val incomplete = message(id = 2, mms = true, time = 1_000, complete = false)
+
+        /** When **/
+        val records = listOf(complete, incomplete).map(SmsRecordRules::toRecord)
+
+        /** Then **/
+        assertEquals(listOf(false, true), records.map { it.incomplete })
     }
 }

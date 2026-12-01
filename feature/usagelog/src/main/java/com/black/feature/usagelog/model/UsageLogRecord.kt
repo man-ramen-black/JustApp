@@ -174,6 +174,7 @@ data class SmsPeer(val address: String, val name: String? = null)
  * @property peers 받은 문자는 보낸 사람, 보낸 문자는 받는 사람 목록
  * @property subject MMS 제목
  * @property attachments 본문 외 첨부 수
+ * @property incomplete MMS 파트·주소를 끝내 다 읽지 못해 본문·상대·첨부 수가 빠졌을 수 있으면 true
  */
 @Serializable
 @SerialName("sms")
@@ -186,6 +187,7 @@ data class SmsRecord(
     val text: String? = null,
     val mms: Boolean,
     val attachments: Int = 0,
+    val incomplete: Boolean = false,
 ) : UsageLogRecord
 
 /** DB에 저장된 기록과 그 행 id */
