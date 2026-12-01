@@ -444,14 +444,14 @@ private fun TargetAppsSection(
         }
     }
     val resources = LocalContext.current.resources
-    val loadingText = stringResource(R.string.usage_timer_usage_loading)
+    val unknownUsageText = stringResource(R.string.usage_timer_usage_unknown)
     AppTileGrid(
         apps = uiState.selectedApps,
         viewingPackageName = uiState.usageSessionsApp?.packageName,
         // 사용 시간 줄은 권한이 있는 동안 늘 자리를 차지하고, 조회 중이거나 조회에 실패해 결과가 없는 앱은 "–" 표시
         usageTextOf = if (uiState.usageAccessGranted) {
             { packageName ->
-                displays?.get(packageName)?.let { formatUsageMinutes(resources, it.totalMinutes, it.hasSessions) } ?: loadingText
+                displays?.get(packageName)?.let { formatUsageMinutes(resources, it.totalMinutes, it.hasSessions) } ?: unknownUsageText
             }
         } else {
             null
