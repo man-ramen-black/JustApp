@@ -5,6 +5,7 @@ import com.black.core.crypto.AesGcmCipher
 import com.black.core.network.discord.DiscordWebhook
 import com.black.core.util.InstalledAppResolver
 import com.black.core.util.Log
+import com.black.core.util.UsageAccessStatus
 import com.black.core.util.runSuspendCatching
 import com.black.core.viewmodel.EventViewModel
 import com.black.core.viewmodel.ViewModelEvent
@@ -40,6 +41,7 @@ class UsageLogViewModel @Inject constructor(
     private val collector: UsageStatsCollector,
     private val smsCollector: SmsCollector,
     private val status: UsageLogSystemStatus,
+    private val usageAccessStatus: UsageAccessStatus,
     private val installedAppResolver: InstalledAppResolver,
     private val scheduler: UsageLogScheduler,
 ) : EventViewModel() {
@@ -128,7 +130,7 @@ class UsageLogViewModel @Inject constructor(
     private fun refreshSystemStatus() {
         mutableUiState.update {
             it.copy(
-                usageAccessGranted = status.isUsageAccessGranted(),
+                usageAccessGranted = usageAccessStatus.isUsageAccessGranted(),
                 notificationAccessGranted = status.isNotificationAccessGranted(),
                 fineLocationGranted = status.isFineLocationGranted(),
                 approximateLocationOnly = status.isApproximateLocationOnly(),

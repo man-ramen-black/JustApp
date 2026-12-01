@@ -2,6 +2,7 @@ package com.black.feature.usagelog.ui
 
 import com.black.core.crypto.AesGcmCipher
 import com.black.core.util.InstalledAppResolver
+import com.black.core.util.UsageAccessStatus
 import com.black.core.viewmodel.ViewModelEvent
 import com.black.feature.usagelog.R
 import com.black.feature.usagelog.data.UsageLogRepository
@@ -73,6 +74,9 @@ class UsageLogViewModelTest : BaseTest() {
     lateinit var status: UsageLogSystemStatus
 
     @MockK
+    lateinit var usageAccessStatus: UsageAccessStatus
+
+    @MockK
     lateinit var installedAppResolver: InstalledAppResolver
 
     @MockK
@@ -118,7 +122,7 @@ class UsageLogViewModelTest : BaseTest() {
         coEvery { controller.disable() } returns Result.success(Unit)
         coEvery { collector.collect() } returns Unit
         coEvery { smsCollector.collect() } returns Unit
-        every { status.isUsageAccessGranted() } returns false
+        every { usageAccessStatus.isUsageAccessGranted() } returns false
         every { status.isNotificationAccessGranted() } returns false
         every { status.isFineLocationGranted() } returns false
         every { status.isApproximateLocationOnly() } returns false
@@ -132,7 +136,7 @@ class UsageLogViewModelTest : BaseTest() {
     }
 
     /** ViewModel 생성 후 init의 Flow 수집 시작까지 대기 */
-    private fun createViewModel() = UsageLogViewModel(settings, repository, controller, collector, smsCollector, status, installedAppResolver, scheduler)
+    private fun createViewModel() = UsageLogViewModel(settings, repository, controller, collector, smsCollector, status, usageAccessStatus, installedAppResolver, scheduler)
         .also { waitCoroutine() }
 
     /**
@@ -172,7 +176,7 @@ class UsageLogViewModelTest : BaseTest() {
         /** Given **/
         collectionEnabled.value = true
         homeSsids.value = setOf("B", "A")
-        every { status.isUsageAccessGranted() } returns true
+        every { usageAccessStatus.isUsageAccessGranted() } returns true
         every { status.isFineLocationGranted() } returns true
         every { status.isBackgroundLocationGranted() } returns true
         every { status.isLocationEnabled() } returns true

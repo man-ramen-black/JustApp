@@ -10,15 +10,13 @@ import javax.inject.Inject
 /**
  * [UsageLogScreen]이 보여 주는 권한과 현재 Wi-Fi 이름 조회
  *
- * 사용 정보 접근·알림 접근·위치 권한·문자 권한·연락처 권한·위치 설정·배터리 최적화 확인은 [PermissionHelper]에,
+ * 알림 접근·위치 권한·문자 권한·연락처 권한·위치 설정·배터리 최적화 확인은 [PermissionHelper]에,
  * 현재 Wi-Fi 이름 조회는 [WifiSsid]에 위임함.
- * ViewModel에 주입하기 위한 얇은 래퍼.
+ * ViewModel에 주입하기 위한 얇은 래퍼이고, 사용 정보 접근은 core `UsageAccessStatus`를 씀.
  */
 class UsageLogSystemStatus @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    fun isUsageAccessGranted(): Boolean = PermissionHelper.isUsageAccessGranted(context)
-
     fun isNotificationAccessGranted(): Boolean = PermissionHelper.isNotificationListenerEnabled(context)
 
     fun isFineLocationGranted(): Boolean = PermissionHelper.isFineLocationGranted(context)
