@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runners.MethodSorters
 import org.robolectric.RuntimeEnvironment
 
-/** [InstalledAppResolver]의 설치 앱 조회, 미설치 처리, [ApplicationInfo] 조회, 라벨만 조회 검증 */
+/** [InstalledAppResolver]의 설치 앱 조회, 미설치 처리, [ApplicationInfo] 조회, 라벨만 조회, 라벨 기억 조회 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class InstalledAppResolverTest : BaseTest() {
 
@@ -132,6 +132,39 @@ class InstalledAppResolverTest : BaseTest() {
 
         /** Then **/
         assertEquals(LAUNCHER_PACKAGE, label)
+    }
+
+    /**
+     * 설치된 앱의 라벨은 한 번만 조회해 기억하고, 설치되지 않은 앱은 기억하지 않는지 검증
+     *
+     * Given: 라벨 "에이"로 설치된 com.a와 설치되지 않은 com.none을 돌려주는 PackageManager
+     * When: 같은 인스턴스로 두 패키지를 각각 두 번씩 cachedLabel 호출
+     * Then: com.a는 "에이"·조회 1회, com.none은 packageName·조회 2회
+     */
+    @Test
+    fun test_06_cachedLabelRemembersInstalledLabelsOnly() = runTest {
+        /** Given **/
+        val applicationInfo = ApplicationInfo()
+        val packageManager: PackageManager = mockk()
+        val mockContext: Context = mockk()
+        every { mockContext.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo("com.a", 0) } returns applicationInfo
+        every { packageManager.getApplicationLabel(applicationInfo) } returns "에이"
+        every { packageManager.getApplicationInfo("com.none", 0) } throws PackageManager.NameNotFoundException()
+        val resolver = InstalledAppResolver(mockContext)
+
+        /** When **/
+        val labels = listOf(
+            resolver.cachedLabel("com.a"),
+            resolver.cachedLabel("com.a"),
+            resolver.cachedLabel("com.none"),
+            resolver.cachedLabel("com.none"),
+        )
+
+        /** Then **/
+        assertEquals(listOf("에이", "에이", "com.none", "com.none"), labels)
+        verify(exactly = 1) { packageManager.getApplicationInfo("com.a", 0) }
+        verify(exactly = 2) { packageManager.getApplicationInfo("com.none", 0) }
     }
 
     private companion object {

@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
@@ -27,6 +28,9 @@ data class InstalledApp(
 class InstalledAppResolver @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    /** [cachedLabel]이 기억한 설치 앱 라벨 */
+    private val labelCache = ConcurrentHashMap<String, String>()
+
     /** 설치되지 않은 앱을 표시할 때 쓰는 기기 기본 앱 아이콘 */
     fun defaultIcon(): Drawable = context.packageManager.defaultActivityIcon
 
@@ -49,6 +53,25 @@ class InstalledAppResolver @Inject constructor(
         val packageManager = context.packageManager
         return try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+        } catch (notFound: PackageManager.NameNotFoundException) {
+            packageName
+        }
+    }
+
+    /**
+     * [resolveLabel]과 같되 설치된 앱의 라벨을 패키지별로 기억해 두는 조회
+     *
+     * 기록 수집·알림 기록·기록 목록처럼 같은 패키지를 되풀이해 조회하는 곳에서 사용.
+     * 이 인스턴스 수명 동안 기억하므로 앱 이름 변경은 인스턴스를 새로 만들어야 반영됨.
+     * 설치되지 않은 앱은 나중에 설치될 수 있어 기억하지 않고 매번 조회함.
+     * 여러 스레드에서 불러도 됨.
+     */
+    fun cachedLabel(packageName: String): String {
+        labelCache[packageName]?.let { return it }
+        val packageManager = context.packageManager
+        return try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+                .also { labelCache[packageName] = it }
         } catch (notFound: PackageManager.NameNotFoundException) {
             packageName
         }

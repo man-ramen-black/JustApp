@@ -25,7 +25,7 @@ class UsageStatsCollector(
     private val source: UsageEventSource,
     private val settings: UsageLogSettingsRepository,
     private val repository: UsageLogRepository,
-    appNameOf: (String) -> String,
+    private val appNameOf: (String) -> String,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     @Inject
@@ -34,13 +34,7 @@ class UsageStatsCollector(
         settings: UsageLogSettingsRepository,
         repository: UsageLogRepository,
         installedAppResolver: InstalledAppResolver,
-    ) : this(SystemUsageEventSource(context), settings, repository, installedAppResolver::resolveLabel)
-
-    // 라벨 캐시는 이 인스턴스 수명에 한정(앱 이름 변경은 인스턴스를 새로 만들어야 반영)
-    private val appNameCache = HashMap<String, String>()
-    private val cachedAppNameOf: (String) -> String = { packageName ->
-        appNameCache.getOrPut(packageName) { appNameOf(packageName) }
-    }
+    ) : this(SystemUsageEventSource(context), settings, repository, installedAppResolver::cachedLabel)
 
     /**
      * 커서 이후 확정된 이벤트를 기록으로 저장하고 커서를 옮김
@@ -78,7 +72,7 @@ class UsageStatsCollector(
         }
 
         // 이벤트를 기록으로 변환
-        val result = UsageSessionBuilder.build(events, openSession, cachedAppNameOf)
+        val result = UsageSessionBuilder.build(events, openSession, appNameOf)
         records.addAll(result.records)
 
         // 기록을 먼저 저장하고 그 뒤에 열린 구간과 커서를 한 번에 저장, 취소돼도 둘 다 끝까지 실행

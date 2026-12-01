@@ -39,7 +39,7 @@ class NotificationRecorder(
         ownPackageName = context.packageName,
         settings = UsageLogSettingsRepository(context.applicationContext),
         repository = UsageLogRepository(context.applicationContext),
-        appNameOf = InstalledAppResolver(context.applicationContext)::resolveLabel,
+        appNameOf = InstalledAppResolver(context.applicationContext)::cachedLabel,
         scope = scope,
     )
 

@@ -128,7 +128,7 @@ class UsageLogViewModelTest : BaseTest() {
         every { status.isLocationEnabled() } returns false
         every { status.isBatteryOptimizationIgnored() } returns false
         every { status.currentSsid() } returns null
-        every { installedAppResolver.resolveLabel(any()) } answers { "라벨_" + firstArg<String>() }
+        every { installedAppResolver.cachedLabel(any()) } answers { "라벨_" + firstArg<String>() }
     }
 
     /** ViewModel 생성 후 init의 Flow 수집 시작까지 대기 */
@@ -442,7 +442,7 @@ class UsageLogViewModelTest : BaseTest() {
      *
      * Given: 알림 제거 기록과 같은 key의 알림 게시 기록(appName "게시앱")
      * When: 저장소가 두 기록을 내보냄
-     * Then: 제거 기록 항목의 appLabel이 "게시앱", resolveLabel 미호출
+     * Then: 제거 기록 항목의 appLabel이 "게시앱", cachedLabel 미호출
      */
     @Test
     fun test_12_removedRecordReusesPostedAppName() = runTest {
@@ -461,18 +461,18 @@ class UsageLogViewModelTest : BaseTest() {
 
         /** Then **/
         assertEquals(expected, viewModel.uiState.value.recentRecords)
-        verify(exactly = 0) { installedAppResolver.resolveLabel(any()) }
+        verify(exactly = 0) { installedAppResolver.cachedLabel(any()) }
     }
 
     /**
-     * 게시 기록이 없는 알림 제거 기록은 패키지별로 한 번만 조회하는지 검증
+     * 게시 기록이 없는 알림 제거 기록은 패키지별로 기억해 두는 라벨 조회를 쓰는지 검증
      *
      * Given: 같은 패키지의 알림 제거 기록 두 건(key는 게시 기록 없음)
      * When: 저장소가 기록을 내보내고, 이어서 목록이 갱신됨
-     * Then: 갱신된 목록의 appLabel이 "라벨_com.fake", resolveLabel은 패키지당 1회
+     * Then: 갱신된 목록의 appLabel이 "라벨_com.fake", 기억하지 않는 resolveLabel은 미호출
      */
     @Test
-    fun test_13_removedRecordResolvesLabelOncePerPackage() = runTest {
+    fun test_13_removedRecordResolvesLabelThroughCache() = runTest {
         /** Given **/
         val viewModel = createViewModel()
         val first = NotificationRemovedRecord(key = "a", packageName = "com.fake", time = 1_000L, reason = RemovalReason.DISMISS)
@@ -491,7 +491,7 @@ class UsageLogViewModelTest : BaseTest() {
 
         /** Then **/
         assertEquals(updatedExpected, viewModel.uiState.value.recentRecords)
-        verify(exactly = 1) { installedAppResolver.resolveLabel("com.fake") }
+        verify(exactly = 0) { installedAppResolver.resolveLabel(any()) }
     }
 
     /**

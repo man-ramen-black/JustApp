@@ -73,13 +73,6 @@ class UsageLogViewModel @Inject constructor(
 
     private var collectionToggleJob: Job? = null
 
-    /**
-     * 패키지별 앱 이름 캐시
-     *
-     * 변환이 IO 디스패처에서 차례로 실행돼 한 번에 하나만 접근함.
-     */
-    private val appLabelCache = HashMap<String, String>()
-
     private val mutableUiState = MutableStateFlow(UsageLogUiState())
     val uiState: StateFlow<UsageLogUiState> = mutableUiState.asStateFlow()
 
@@ -303,7 +296,7 @@ class UsageLogViewModel @Inject constructor(
     /**
      * 저장된 기록을 화면용 항목으로 변환
      *
-     * 알림 제거 기록의 앱 이름은 같은 목록의 같은 key 알림 게시 기록에서 가져오고, 없을 때만 패키지별 캐시를 거쳐 조회함.
+     * 알림 제거 기록의 앱 이름은 같은 목록의 같은 key 알림 게시 기록에서 가져오고, 없을 때만 패키지별로 기억해 두는 조회([InstalledAppResolver.cachedLabel])를 씀.
      */
     private fun toRecordItems(records: List<StoredUsageLogRecord>): List<UsageLogRecordItem> {
         val postedAppNames = records.mapNotNull { it.record as? NotificationPostedRecord }
@@ -312,7 +305,7 @@ class UsageLogViewModel @Inject constructor(
             val record = stored.record
             val appLabel = (record as? NotificationRemovedRecord)?.let { removed ->
                 postedAppNames[removed.key]
-                    ?: appLabelCache.getOrPut(removed.packageName) { installedAppResolver.resolveLabel(removed.packageName) }
+                    ?: installedAppResolver.cachedLabel(removed.packageName)
             }
             UsageLogRecordItem(stored.id, record, appLabel)
         }
