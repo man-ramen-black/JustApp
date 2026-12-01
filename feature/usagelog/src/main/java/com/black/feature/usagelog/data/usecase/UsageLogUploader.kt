@@ -56,7 +56,9 @@ class UsageLogUploader(
     /**
      * 미전송 기록을 모두 보냄
      *
-     * 수집이 켜져 있으면 먼저 앱 사용 수집과 문자 수집을 하고 보관 기간 정리를 하며, 무엇이 실패해도 이미 저장된 기록은 보냄.
+     * 즉시 전송(집 도착·출발, 수동)은 수집이 켜져 있으면 먼저 앱 사용 수집과 문자 수집을 하고 보관 기간 정리를 하며, 무엇이 실패해도 이미 저장된 기록은 보냄.
+     * 정기 전송([SendReason.PERIODIC])은 주기 수집 작업(`UsageLogCollectWorker`)이 정리·수집을 마친 뒤 예약하므로 다시 하지 않음.
+     * 문자 수집은 24시간을 다시 읽어 MMS 파트·주소·연락처 조회가 무겁기 때문.
      * 한 번에 [MAX_RECORDS_PER_ROUND]건씩 읽어 미전송 기록이 없어질 때까지 반복하고,
      * 묶음마다 전송 성공 직후 전송됨 표시와 순번 저장을 함.
      * 암호화 키는 라운드마다 다시 읽어 화면에서 새로 만든 키를 다음 라운드부터 씀.
@@ -65,18 +67,9 @@ class UsageLogUploader(
     suspend fun upload(reason: SendReason): UploadResult = mutex.withLock { uploadLocked(reason) }
 
     private suspend fun uploadLocked(reason: SendReason): UploadResult {
-        // 수집이 켜져 있으면 수집하되 실패해도 저장된 기록 전송은 계속
-        if (settings.isCollectionEnabled()) {
-            runSuspendCatching { collector.collect() }.onFailure {
-                Log.w("[UsageLogUploader] 수집 실패, 저장된 기록만 전송: ${it::class.java.simpleName}")
-            }
-            runSuspendCatching { smsCollector.collect() }.onFailure {
-                Log.w("[UsageLogUploader] 문자 수집 실패, 저장된 기록만 전송: ${it::class.java.simpleName}")
-            }
-        }
-        // 보관 기간 정리가 실패해도 전송은 계속
-        runSuspendCatching { repository.purgeExpired(clock()) }.onFailure {
-            Log.w("[UsageLogUploader] 보관 기간 정리 실패, 전송 계속: ${it::class.java.simpleName}")
+        // 정기 전송은 주기 수집 작업이 이미 정리·수집함
+        if (reason != SendReason.PERIODIC) {
+            collectThenPurge()
         }
 
         // 전송 설정 확인
@@ -115,6 +108,25 @@ class UsageLogUploader(
         }
         settings.setLastSendResult(LastSendResult(clock(), true))
         return UploadResult.Sent(sentCount)
+    }
+
+    /**
+     * 수집이 켜져 있으면 앱 사용·문자를 수집하고 보관 기간 정리
+     *
+     * 각자 실패를 잡아 클래스 이름만 로그로 남기고, 무엇이 실패해도 저장된 기록 전송은 계속함.
+     */
+    private suspend fun collectThenPurge() {
+        if (settings.isCollectionEnabled()) {
+            runSuspendCatching { collector.collect() }.onFailure {
+                Log.w("[UsageLogUploader] 수집 실패, 저장된 기록만 전송: ${it::class.java.simpleName}")
+            }
+            runSuspendCatching { smsCollector.collect() }.onFailure {
+                Log.w("[UsageLogUploader] 문자 수집 실패, 저장된 기록만 전송: ${it::class.java.simpleName}")
+            }
+        }
+        runSuspendCatching { repository.purgeExpired(clock()) }.onFailure {
+            Log.w("[UsageLogUploader] 보관 기간 정리 실패, 전송 계속: ${it::class.java.simpleName}")
+        }
     }
 
     /** 저장된 암호화 키이며 없거나 유효하지 않으면 null */
@@ -180,6 +192,13 @@ class UsageLogUploader(
         /** 이 값 이상이면 서버 오류로 보고 재시도 */
         private const val SERVER_ERROR_STATUS = 500
 
+        /**
+         * 정기 전송과 즉시 전송이 동시에 보내지 않게 막는 잠금
+         *
+         * 두 전송은 작업 이름이 달라 WorkManager가 함께 실행할 수 있고 업로더는 작업마다 새로 만들어지므로, 프로세스에 하나인 companion에 둠.
+         * 잠금이 없으면 둘이 전송됨 표시 전의 같은 미전송 기록을 읽어 같은 묶음을 두 번 보내고 순번도 겹침.
+         * 전송 예약(`UsageLogScheduler.enqueueSend`)이 두 작업을 따로 두는 것도 이 잠금에 기댐.
+         */
         private val mutex = Mutex()
     }
 }

@@ -24,11 +24,17 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.spyk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -48,6 +54,7 @@ import org.junit.runners.MethodSorters
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPInputStream
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -303,7 +310,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 수집이 켜져 있으면 보내기 전에 수집하는지 검증
      *
      * Given: 수집 켜짐, 설정 완료
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: collector.collect 호출
      */
     @Test
@@ -313,7 +320,7 @@ class UsageLogUploaderTest : BaseTest() {
         settings.setCollectionEnabled(true)
 
         /** When **/
-        createUploader().upload(SendReason.PERIODIC)
+        createUploader().upload(SendReason.MANUAL)
 
         /** Then **/
         coVerify { collector.collect() }
@@ -344,7 +351,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 수집이 실패해도 저장된 기록을 보내는지 검증
      *
      * Given: 수집 켜짐, collector가 예외, 기록 3건
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: Sent(3)
      */
     @Test
@@ -356,7 +363,7 @@ class UsageLogUploaderTest : BaseTest() {
         addRecords(3)
 
         /** When / Then **/
-        assertEquals(UploadResult.Sent(3), createUploader().upload(SendReason.PERIODIC))
+        assertEquals(UploadResult.Sent(3), createUploader().upload(SendReason.MANUAL))
     }
 
     /**
@@ -409,7 +416,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 보관 기간 정리가 실패해도 저장된 기록을 보내는지 검증
      *
      * Given: 기록 3건, 설정 완료, purgeExpired가 예외
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: Sent(3), 서버가 받은 요청 1회
      */
     @Test
@@ -422,7 +429,7 @@ class UsageLogUploaderTest : BaseTest() {
 
         /** When **/
         val result = UsageLogUploader(failingRepository, settings, collector, smsCollector, webhookService, deviceInfo) { now }
-            .upload(SendReason.PERIODIC)
+            .upload(SendReason.MANUAL)
 
         /** Then **/
         assertEquals(UploadResult.Sent(3), result)
@@ -546,7 +553,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 수집이 켜져 있으면 전송 전에 문자를 수집해 같은 묶음에 담는지 검증
      *
      * Given: 수집 켜짐, 설정 완료, 문자 진행 상태, 구간 안 문자 1건을 돌려주는 문자 수집기
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: Sent(1), 복호화한 묶음에 sms 기록
      */
     @Test
@@ -560,7 +567,7 @@ class UsageLogUploaderTest : BaseTest() {
         val realSmsCollector = SmsCollector({ _, _ -> listOf(message) }, settings, repository) { now }
 
         /** When **/
-        val result = createUploader(smsCollectorToUse = realSmsCollector).upload(SendReason.PERIODIC)
+        val result = createUploader(smsCollectorToUse = realSmsCollector).upload(SendReason.MANUAL)
 
         /** Then **/
         assertEquals(UploadResult.Sent(1), result)
@@ -571,7 +578,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 문자 수집이 실패해도 저장된 기록을 보내는지 검증
      *
      * Given: 수집 켜짐, 문자 collect가 예외, 기록 3건
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: Sent(3)
      */
     @Test
@@ -583,14 +590,14 @@ class UsageLogUploaderTest : BaseTest() {
         addRecords(3)
 
         /** When / Then **/
-        assertEquals(UploadResult.Sent(3), createUploader().upload(SendReason.PERIODIC))
+        assertEquals(UploadResult.Sent(3), createUploader().upload(SendReason.MANUAL))
     }
 
     /**
      * 앱 사용 수집이 실패해도 문자 수집은 도는지 검증
      *
      * Given: 수집 켜짐, 앱 사용 collect가 예외
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: smsCollector.collect 호출
      */
     @Test
@@ -601,7 +608,7 @@ class UsageLogUploaderTest : BaseTest() {
         coEvery { collector.collect() } throws IOException("collect failed")
 
         /** When **/
-        createUploader().upload(SendReason.PERIODIC)
+        createUploader().upload(SendReason.MANUAL)
 
         /** Then **/
         coVerify { smsCollector.collect() }
@@ -611,7 +618,7 @@ class UsageLogUploaderTest : BaseTest() {
      * 수집이 꺼져 있으면 문자 수집을 하지 않는지 검증
      *
      * Given: 수집 꺼짐, 설정 완료
-     * When: upload 호출
+     * When: 수동 전송 upload 호출
      * Then: smsCollector.collect 호출 없음
      */
     @Test
@@ -620,7 +627,7 @@ class UsageLogUploaderTest : BaseTest() {
         configure()
 
         /** When **/
-        createUploader().upload(SendReason.PERIODIC)
+        createUploader().upload(SendReason.MANUAL)
 
         /** Then **/
         coVerify(exactly = 0) { smsCollector.collect() }
@@ -672,6 +679,141 @@ class UsageLogUploaderTest : BaseTest() {
 
         /** Then **/
         assertEquals(UploadResult.Failed(true), result)
+        assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
+        assertEquals(LastSendResult(now, false), settings.lastSendResult.first())
+    }
+
+    /**
+     * 정기 전송은 수집과 보관 기간 정리를 다시 하지 않고 저장된 기록만 보내는지 검증
+     *
+     * Given: 수집 켜짐, 설정 완료, 기록 3건, 정리 호출을 기록하는 저장소
+     * When: 정기 전송 upload 호출
+     * Then: Sent(3), 앱 사용·문자 collect와 purgeExpired 호출 없음
+     */
+    @Test
+    fun test_23_periodicSendSkipsCollectAndPurge() = runTest {
+        /** Given **/
+        configure()
+        settings.setCollectionEnabled(true)
+        addRecords(3)
+        val recordingRepository = spyk(repository)
+
+        /** When **/
+        val result = UsageLogUploader(recordingRepository, settings, collector, smsCollector, webhookService, deviceInfo) { now }
+            .upload(SendReason.PERIODIC)
+
+        /** Then **/
+        assertEquals(UploadResult.Sent(3), result)
+        coVerify(exactly = 0) {
+            collector.collect()
+            smsCollector.collect()
+            recordingRepository.purgeExpired(any())
+        }
+    }
+
+    /**
+     * 업로더 인스턴스가 달라도 동시에 시작한 두 전송이 같은 기록을 한 번만 보내는지 검증
+     *
+     * Given: 기록 3건, 요청을 받으면 풀어 줄 때까지 응답하지 않는 서버
+     * When: 첫 전송이 서버에 붙잡힌 동안 다른 업로더로 둘째 전송 시작, 둘째 요청이 오거나 1초가 지난 뒤 서버를 풂
+     * Then: 첫 전송 Sent(3), 둘째 전송 NothingToSend, 서버가 받은 요청 1회
+     */
+    @Test
+    fun test_24_concurrentUploadsSendRecordsOnce() = runTest {
+        /** Given **/
+        configure()
+        addRecords(3)
+        val firstArrived = CompletableDeferred<Unit>()
+        val secondArrived = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val arrivedCount = AtomicInteger(0)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                // 서버 스레드에서 도착을 알리고 풀어 줄 때까지 응답 보류
+                if (arrivedCount.incrementAndGet() == 1) {
+                    firstArrived.complete(Unit)
+                } else {
+                    secondArrived.complete(Unit)
+                }
+                runBlocking { release.await() }
+                return response(204)
+            }
+        }
+
+        /** When **/
+        val first = async { createUploader().upload(SendReason.PERIODIC) }
+        // 요청은 OkHttp 스레드에서 오가므로 실제 시간으로 대기
+        withContext(Dispatchers.Default) { withTimeout(5.seconds) { firstArrived.await() } }
+        val second = async { createUploader().upload(SendReason.MANUAL) }
+        // 잠금이 없으면 둘째 전송이 같은 기록을 담은 요청을 보내므로 그 요청을 잠시 기다려 봄
+        withContext(Dispatchers.Default) { withTimeoutOrNull(1.seconds) { secondArrived.await() } }
+        release.complete(Unit)
+
+        /** Then **/
+        assertEquals(UploadResult.Sent(3), first.await())
+        assertEquals(UploadResult.NothingToSend, second.await())
+        assertEquals(1, server.requestCount)
+    }
+
+    /**
+     * 여러 묶음 중 뒤 묶음이 실패하면 앞 묶음만 전송됨으로 남고, 다음 전송이 남은 기록만 보내는지 검증
+     *
+     * Given: 한 라운드 분량보다 1건 많은 기록, 서버가 첫 요청에 204, 둘째 요청에 500 응답
+     * When: upload를 호출하고 이어서 한 번 더 호출
+     * Then: 첫 결과 Failed(true)이고 순번 1, 미전송 1건, 둘째 결과 Sent(1)이고 마지막 요청은 seq 2에 기록 줄 1개
+     */
+    @Test
+    fun test_25_partialBatchFailureKeepsOnlyUnsentRemainder() = runTest {
+        /** Given **/
+        configure()
+        val roundSize = UsageLogUploader.MAX_RECORDS_PER_ROUND
+        addRecords(roundSize + 1)
+        server.enqueue(response(204))
+        server.enqueue(response(500))
+
+        /** When **/
+        val firstResult = createUploader().upload(SendReason.PERIODIC)
+        val sequenceAfterFailure = settings.getSendSequence()
+        val unsentAfterFailure = repository.getUnsentReplacingCorruptWithGap(10).size
+        val secondResult = createUploader().upload(SendReason.PERIODIC)
+
+        /** Then **/
+        assertEquals(UploadResult.Failed(true), firstResult)
+        assertEquals(1L, sequenceAfterFailure)
+        assertEquals(1, unsentAfterFailure)
+        assertEquals(UploadResult.Sent(1), secondResult)
+        val webhooks = takeReceivedWebhooks()
+        assertEquals(3, webhooks.size)
+        assertTrue(webhooks[2].content.contains("\"seq\":2"))
+        // 줄 수는 meta 줄 포함
+        assertEquals(2, decryptToText(webhooks[2].attachment).trimEnd('\n').lines().size)
+    }
+
+    /**
+     * 전송 성공 뒤 전송됨 표시가 실패하면 순번을 저장하지 않고 기록을 미전송으로 남기는지 검증
+     *
+     * 디스코드가 받은 묶음이 다음 전송에서 다시 가지만 PC가 기록 id로 걸러냄.
+     *
+     * Given: 기록 3건, markSent가 예외인 저장소
+     * When: upload 호출
+     * Then: Failed(true), 서버가 받은 요청 1회, 순번 0, 미전송 3, 마지막 결과 실패
+     */
+    @Test
+    fun test_26_markSentFailureKeepsRecordsUnsent() = runTest {
+        /** Given **/
+        configure()
+        addRecords(3)
+        val failingRepository = spyk(repository)
+        coEvery { failingRepository.markSent(any()) } throws IOException("mark sent failed")
+
+        /** When **/
+        val result = UsageLogUploader(failingRepository, settings, collector, smsCollector, webhookService, deviceInfo) { now }
+            .upload(SendReason.PERIODIC)
+
+        /** Then **/
+        assertEquals(UploadResult.Failed(true), result)
+        assertEquals(1, server.requestCount)
+        assertEquals(0L, settings.getSendSequence())
         assertEquals(3, repository.getUnsentReplacingCorruptWithGap(10).size)
         assertEquals(LastSendResult(now, false), settings.lastSendResult.first())
     }
