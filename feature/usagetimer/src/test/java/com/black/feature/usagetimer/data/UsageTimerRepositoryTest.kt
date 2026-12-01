@@ -95,19 +95,18 @@ class UsageTimerRepositoryTest : BaseTest() {
      *
      * Given: 40,000분(Int 밀리초 곱셈이면 넘치는 값)
      * When: pause 호출
-     * Then: 종료 시각이 현재 시각 + 40,000분 이상
+     * Then: 남은 시간이 39,999분 초과(넘쳐 과거 시각이 저장되면 0)
      */
     @Test
     fun test_04_longPauseDurationDoesNotOverflow() = runTest {
         /** Given **/
         val minutes = 40_000
-        val before = System.currentTimeMillis()
 
         /** When **/
         repository.pause(minutes)
 
         /** Then **/
-        assertTrue(repository.getPauseEndTime() >= before + minutes * 60_000L)
+        assertTrue(repository.getPauseRemainTimeMillis() > (minutes - 1) * 60_000L)
     }
 
     /**

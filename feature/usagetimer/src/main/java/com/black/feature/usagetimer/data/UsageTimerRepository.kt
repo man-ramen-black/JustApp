@@ -30,10 +30,6 @@ class UsageTimerRepository @Inject constructor(@ApplicationContext context: Cont
         return dataStore.getPauseDuration()
     }
 
-    suspend fun getPauseEndTime() : Long {
-        return dataStore.getPauseEndTime()
-    }
-
     /**
      * 일시정지 종료 시각까지 남은 시간(ms), 일시정지 중이 아니면 0
      *
