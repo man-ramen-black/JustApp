@@ -255,6 +255,9 @@ class UsageLogDataStore(context: Context) : BaseDataStore(context) {
         return JsonUtil.from<SmsProgress>(json, true, logInput = false)
     }
 
+    /** 문자 수집 진행 상태 저장값이 있는지 여부(복원할 수 없는 값도 있음으로 봄) */
+    suspend fun hasSmsProgress(): Boolean = get(KEY_SMS_PROGRESS, "").isNotEmpty()
+
     /**
      * 문자 수집 진행 상태 JSON 문자열을 그대로 저장
      *

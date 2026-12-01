@@ -38,6 +38,7 @@
     <string name="usage_log_gap_collection_off">수집 꺼짐</string>
     <string name="usage_log_gap_usage_events_expired">시스템 기록 만료</string>
     <string name="usage_log_gap_unsent_deleted">보내지 못하고 삭제</string>
+    <string name="usage_log_gap_progress_lost">수집 위치 손상</string>
     <string name="usage_log_webhook_url_label">웹후크 주소</string>
     <string name="usage_log_encryption_key_label">암호화 키</string>
     <string name="usage_log_key_none">없음</string>

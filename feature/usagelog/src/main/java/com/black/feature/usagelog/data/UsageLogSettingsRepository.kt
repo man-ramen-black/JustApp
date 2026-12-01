@@ -111,4 +111,11 @@ class UsageLogSettingsRepository @Inject constructor(@ApplicationContext context
     suspend fun getSmsProgress(): SmsProgress? = dataStore.getSmsProgress()
 
     suspend fun setSmsProgress(progress: SmsProgress): Result<Unit> = dataStore.updateSmsProgress(progress)
+
+    /**
+     * 문자 수집 진행 상태 저장값이 있는지 여부
+     *
+     * [getSmsProgress]가 null인데 true면 저장값이 손상돼 복원하지 못한 것.
+     */
+    suspend fun hasSmsProgress(): Boolean = dataStore.hasSmsProgress()
 }

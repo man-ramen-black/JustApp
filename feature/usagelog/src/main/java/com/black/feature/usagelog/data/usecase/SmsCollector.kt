@@ -6,6 +6,9 @@ import com.black.core.system.SystemSmsSource
 import com.black.core.util.Log
 import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
+import com.black.feature.usagelog.model.GapCause
+import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.SmsProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,7 @@ class SmsCollector(
      * 진행 상태 이후의 문자를 기록으로 저장하고 진행 상태를 옮김
      *
      * 문자를 처음 읽으면 지금부터 모으도록 진행 상태만 저장함.
+     * 진행 상태가 손상돼 읽지 못하면 처음 읽는 것으로 넘기지 않고 잃은 구간을 공백 기록으로 남긴 뒤 지금부터 모음([recordLostProgress]).
      * 권한이 없어 조회하지 못하면 진행 상태를 그대로 둠.
      * 기록 추가와 진행 상태 저장은 취소돼도 끝까지 실행하며, 진행 상태 저장이 실패하면 다음 수집이 같은 구간을 다시 읽음.
      * 문자 저장소 조회가 블로킹 호출이라 IO 디스패처에서 실행함.
@@ -59,6 +63,10 @@ class SmsCollector(
         }
         val now = clock()
         val progress = settings.getSmsProgress()
+        if (progress == null && settings.hasSmsProgress()) {
+            recordLostProgress(now)
+            return
+        }
         // 처음 읽는 설치는 지금부터 모음
         if (progress == null) {
             settings.setSmsProgress(SmsProgress(now, now)).onFailure {
@@ -94,6 +102,28 @@ class SmsCollector(
             return
         }
         Log.i("[SmsCollector] 문자 ${messages.size}건 중 새 기록 ${records.size}건 저장")
+    }
+
+    /**
+     * 손상된 진행 상태 대신 잃은 구간을 공백 기록으로 남기고 [now]부터 다시 모음
+     *
+     * 마지막으로 읽은 곳을 알 수 없어, 같은 주기 작업이 문자 수집과 함께 옮기는 앱 사용 커서를 공백 시작으로 씀.
+     * 앱 사용 커서가 없거나 [now] 이후면 다시 읽기 범위([LOOKBACK_MILLIS])만큼 앞에서 시작함.
+     * 공백 추가와 진행 상태 저장은 취소돼도 끝까지 실행하며, 진행 상태 저장이 실패하면 다음 수집에서 같은 공백이 한 번 더 남을 수 있음.
+     */
+    private suspend fun recordLostProgress(now: Long) {
+        val usageCursor = settings.getUsageCursor()
+        val gapStart = if (usageCursor in 1 until now) usageCursor else now - LOOKBACK_MILLIS
+        val gap = GapRecord(gapStart, now, GapCause.PROGRESS_LOST, listOf(GapTarget.SMS))
+        val progressSaved = withContext(NonCancellable) {
+            repository.add(listOf(gap))
+            settings.setSmsProgress(SmsProgress(now, now))
+        }
+        progressSaved.onFailure {
+            Log.w("[SmsCollector] 손상된 진행 상태 대체 저장 실패: ${it.javaClass.simpleName}")
+            return
+        }
+        Log.w("[SmsCollector] 문자 진행 상태 손상, 공백 기록을 남기고 지금부터 수집")
     }
 
     companion object {

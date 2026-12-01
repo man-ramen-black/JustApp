@@ -121,6 +121,9 @@ enum class GapCause {
     @SerialName("collection_off") COLLECTION_OFF,
     @SerialName("usage_events_expired") USAGE_EVENTS_EXPIRED,
     @SerialName("unsent_deleted") UNSENT_DELETED,
+
+    /** 수집 진행 상태가 손상돼 마지막으로 읽은 곳을 잃은 기간 */
+    @SerialName("progress_lost") PROGRESS_LOST,
 }
 
 /** 공백 기록이 가리키는 기록 종류 */

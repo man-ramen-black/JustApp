@@ -8,6 +8,9 @@ import com.black.feature.usagelog.data.UsageLogRepository
 import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.data.database.UsageLogDatabase
 import com.black.feature.usagelog.data.datastore.UsageLogDataStore
+import com.black.feature.usagelog.model.GapCause
+import com.black.feature.usagelog.model.GapRecord
+import com.black.feature.usagelog.model.GapTarget
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.test.BaseTest
 import io.mockk.coEvery
@@ -425,5 +428,48 @@ class SmsCollectorTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(recordOf(fresh)), savedRecords())
         assertEquals(SmsProgress(now - day, now + hour, setOf(keyOf(seen), keyOf(fresh))), settings.getSmsProgress())
+    }
+
+    /**
+     * 진행 상태가 손상되면 처음 수집으로 넘기지 않고 앱 사용 커서부터 문자 공백을 남긴 뒤 지금부터 모으는지 검증
+     *
+     * Given: 수집 켜짐, 앱 사용 커서 now-1시간, 문자 진행 상태 키에 깨진 JSON
+     * When: collect
+     * Then: 조회 없음, GapRecord(now-1시간, now, PROGRESS_LOST, [SMS]) 저장, 진행 상태 SmsProgress(now, now)
+     */
+    @Test
+    fun test_16_corruptProgressRecordsGap() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        settings.setUsageProgress(null, now - hour)
+        UsageLogDataStore(context).updateRawSmsProgress("{broken")
+
+        /** When **/
+        createCollector().collect()
+
+        /** Then **/
+        assertEquals(emptyList<Pair<Long, Long>>(), queries)
+        assertEquals(listOf(GapRecord(now - hour, now, GapCause.PROGRESS_LOST, listOf(GapTarget.SMS))), savedRecords())
+        assertEquals(SmsProgress(now, now), settings.getSmsProgress())
+    }
+
+    /**
+     * 진행 상태가 손상됐는데 앱 사용 커서도 없으면 다시 읽기 범위만큼 앞에서 공백을 시작하는지 검증
+     *
+     * Given: 수집 켜짐, 앱 사용 커서 없음, 문자 진행 상태 키에 깨진 JSON
+     * When: collect
+     * Then: GapRecord(now-24시간, now, PROGRESS_LOST, [SMS]) 저장
+     */
+    @Test
+    fun test_17_corruptProgressWithoutUsageCursorUsesLookback() = runTest {
+        /** Given **/
+        settings.setCollectionEnabled(true)
+        UsageLogDataStore(context).updateRawSmsProgress("{broken")
+
+        /** When **/
+        createCollector().collect()
+
+        /** Then **/
+        assertEquals(listOf(GapRecord(now - day, now, GapCause.PROGRESS_LOST, listOf(GapTarget.SMS))), savedRecords())
     }
 }
