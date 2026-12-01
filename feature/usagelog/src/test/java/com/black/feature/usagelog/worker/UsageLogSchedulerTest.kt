@@ -440,4 +440,27 @@ class UsageLogSchedulerTest : BaseTest() {
         assertTrue(nothingToSend)
         assertFalse(sent)
     }
+
+    /**
+     * 앱 업데이트 직후 재예약이 대기 중인 옛 Worker 클래스 작업을 지우고 새 Worker 클래스 작업을 예약하는지 검증
+     *
+     * Given: 주기 수집 작업 이름으로 실행되지 않고 대기 중인 옛 Worker 클래스의 주기 작업
+     * When: reenqueuePeriodicCollect 호출
+     * Then: 끝나지 않은 작업은 옛 작업과 다른 id의 하나뿐이고 태그가 UsageLogCollectWorker
+     */
+    @Test
+    fun test_14_reenqueueReplacesPendingLegacyWork() = runTest {
+        /** Given **/
+        enqueueLegacyPeriodicCollect(initialDelayHours = 1)
+        val legacy = workInfos().single()
+
+        /** When **/
+        scheduler.reenqueuePeriodicCollect()
+
+        /** Then **/
+        val infos = workInfos()
+        val unfinished = infos.single { !it.state.isFinished }
+        assertNotEquals(legacy.id, unfinished.id)
+        assertTrue(UsageLogCollectWorker::class.java.name in unfinished.tags)
+    }
 }

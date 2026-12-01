@@ -40,7 +40,8 @@ class UsageLogScheduler @Inject constructor(@ApplicationContext private val cont
      * 옛 작업이 실행에 들어간 뒤의 UPDATE는 다음 실행부터 적용(`APPLIED_FOR_NEXT_RUN`)되지만, 옛 작업은 Worker를 만들지 못해 RUNNING을 거치지 않고 ENQUEUED에서 FAILED로 끝나 다음 실행이 없음.
      * 이때 옛 작업의 실행은 UPDATE가 끝나기 전에 WorkManager의 직렬 실행기에 올라가 있고, 다시 조회도 WorkManager가 DB 쿼리 실행기로 지정한 같은 직렬 실행기에서 돌아
      * 실패 처리가 다시 조회보다 먼저 끝남. 그래서 다시 조회에서 FAILED가 보여 KEEP으로 새로 예약됨.
-     * WorkManager 2.10.1 기준 동작이라 버전을 올리면 다시 확인.
+     * WorkManager 2.10.1 기준 동작이라 버전을 올리면 다시 확인(`libs.versions.toml`의 work 버전 옆에도 적음).
+     * 이 조회·2회 예약은 기존 주기를 지키려는 것이라, 주기를 새로 시작해도 되는 앱 업데이트 직후에는 [reenqueuePeriodicCollect]를 씀.
      *
      * 예약이 실패하면 [Operation.await]가 그 원인을 예외로 던짐.
      * 수집 켜기는 켜짐을 저장한 뒤 이 함수를 부르므로, 이때 켜기가 실패를 돌려줘도 켜짐은 저장된 상태로 남고 다음 예약 호출에서 예약을 복구함.
@@ -54,6 +55,17 @@ class UsageLogScheduler @Inject constructor(@ApplicationContext private val cont
         if (!hasUnfinishedPeriodicCollect(workManager)) {
             enqueuePeriodicCollect(workManager, ExistingPeriodicWorkPolicy.KEEP)
         }
+    }
+
+    /**
+     * 앱 업데이트 직후 주기 수집 작업을 새로 예약
+     *
+     * [ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE]로 옛 Worker 클래스 이름으로 저장된 작업을 상태와 관계없이 지우고 새 Worker 클래스 작업을 예약함.
+     * 조회 없이 한 번에 바꾸므로 [schedulePeriodicCollect]의 조회와 예약 사이 경합이 없고, 새 주기는 예약 시점부터 시작돼 수집이 바로 한 번 돎.
+     * 예약이 실패하면 [Operation.await]가 그 원인을 예외로 던짐.
+     */
+    suspend fun reenqueuePeriodicCollect() {
+        enqueuePeriodicCollect(WorkManager.getInstance(context), ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
     }
 
     private suspend fun hasUnfinishedPeriodicCollect(workManager: WorkManager): Boolean =

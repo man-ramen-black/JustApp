@@ -32,6 +32,7 @@ firebaseCrashlyticsPlugin = "3.0.7"
 composeBom = "2025.04.01"
 composeActivity = "1.10.1"
 fragment = "1.8.8"
+# 올리면 UsageLogScheduler.schedulePeriodicCollect의 재예약을 다시 확인(옛 작업 실패 처리와 다시 조회가 같은 직렬 실행기에서 도는 2.10.1 내부 동작에 기댐, UsageLogSchedulerTest test_12)
 work = "2.10.1"
 glance = "1.2.0"
 hiltNavigationCompose = "1.2.0"

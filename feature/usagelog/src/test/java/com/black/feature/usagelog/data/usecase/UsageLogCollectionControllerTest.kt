@@ -71,6 +71,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         repository = UsageLogRepository(database.dao())
         now = 0L
         coEvery { scheduler.schedulePeriodicCollect() } just Runs
+        coEvery { scheduler.reenqueuePeriodicCollect() } just Runs
         every { scheduler.cancelPeriodicCollect() } just Runs
     }
 
@@ -665,5 +666,32 @@ class UsageLogCollectionControllerTest : BaseTest() {
             scheduler.schedulePeriodicCollect()
             scheduler.cancelPeriodicCollect()
         }
+    }
+
+    /**
+     * 앱 업데이트 직후 재예약은 켜져 있을 때만 조회 없이 새로 예약하고 보관 기간 정리는 늘 하는지 검증
+     *
+     * Given: 꺼진 상태, 보관 기간이 지난 미전송 기록 1건
+     * When: reenqueueAfterAppUpdate 호출 후 켜고 다시 호출
+     * Then: 꺼짐에서는 예약 없이 정리만 해 지난 기록이 공백 기록으로 바뀜, 켜짐에서는 reenqueuePeriodicCollect 한 번, schedulePeriodicCollect 호출 없음
+     */
+    @Test
+    fun test_21_reenqueueAfterAppUpdateOnlyWhenEnabled() = runTest {
+        /** Given **/
+        repository.add(listOf(ScreenOnRecord(1)), now = 0)
+        now = UsageLogRepository.RETENTION_MILLIS + 1
+        val controller = createController()
+
+        /** When **/
+        controller.reenqueueAfterAppUpdate()
+        val disabledUnsent = repository.getUnsentReplacingCorruptWithGap(10).map { it.record }
+        coVerify(exactly = 0) { scheduler.reenqueuePeriodicCollect() }
+        settings.setCollectionEnabled(true)
+        controller.reenqueueAfterAppUpdate()
+
+        /** Then **/
+        assertEquals(listOf(GapRecord(1, 1, GapCause.UNSENT_DELETED)), disabledUnsent)
+        coVerify(exactly = 1) { scheduler.reenqueuePeriodicCollect() }
+        coVerify(exactly = 0) { scheduler.schedulePeriodicCollect() }
     }
 }

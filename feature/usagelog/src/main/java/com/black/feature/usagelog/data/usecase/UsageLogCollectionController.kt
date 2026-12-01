@@ -113,27 +113,35 @@ class UsageLogCollectionController(
     /**
      * 보관 기간 정리와 주기 작업 예약 복구
      *
-     * 기기 사용 기록 화면에 들어올 때와 앱 업데이트 직후 [UsageLogPackageReplacedReceiver]에서 호출됨.
-     * 예약은 Worker 클래스 경로가 바뀐 옛 주기 작업도 새 클래스로 갱신함([UsageLogScheduler.schedulePeriodicCollect]).
+     * 기기 사용 기록 화면에 들어올 때 호출되며, 기존 주기를 유지한 채 Worker 클래스 경로가 바뀐 옛 주기 작업도 새 클래스로 갱신함([UsageLogScheduler.schedulePeriodicCollect]).
      * 수집을 끈 동안에는 주기 수집 작업이 없어 정리가 돌지 않으므로 수집 여부와 관계없이 정리하며, 실패는 로그만 남기고 진행함.
      * 켜져 있으면 암호화 키를 보장하고 사라진 주기 작업 예약을 복구함.
      * 키가 생기기 전에 수집을 켠 설치도 전송이 설정 미비로 끝나지 않도록 키를 만들며, 실패해도 예약은 진행함.
      * 켜짐 확인부터 예약까지는 켜기·끄기와 같은 수집 잠금 안에서 실행해, 켜짐을 확인한 뒤 끄기가 취소한 주기 작업을 다시 예약하지 않음.
      */
-    suspend fun ensureScheduled() {
+    suspend fun ensureScheduled() = purgeThenSchedule { scheduler.schedulePeriodicCollect() }
+
+    /**
+     * 앱 업데이트 직후의 보관 기간 정리와 주기 작업 재예약
+     *
+     * [UsageLogPackageReplacedReceiver]에서 호출되며, [ensureScheduled]와 같되 주기 작업을 조회 없이 새로 예약함([UsageLogScheduler.reenqueuePeriodicCollect]).
+     */
+    suspend fun reenqueueAfterAppUpdate() = purgeThenSchedule { scheduler.reenqueuePeriodicCollect() }
+
+    private suspend fun purgeThenSchedule(schedule: suspend () -> Unit) {
         runSuspendCatching { repository.purgeExpired(clock()) }.onFailure {
             Log.w("[UsageLogCollectionController] 보관 기간 정리 실패: ${it.javaClass.simpleName}")
         }
-        UsageLogCollectionLock.withLock { ensureScheduledLocked() }
+        UsageLogCollectionLock.withLock { scheduleLocked(schedule) }
     }
 
-    private suspend fun ensureScheduledLocked() {
+    private suspend fun scheduleLocked(schedule: suspend () -> Unit) {
         if (!settings.isCollectionEnabled()) {
             return
         }
         settings.ensureEncryptionKey().onFailure {
             Log.w("[UsageLogCollectionController] 암호화 키 생성 실패: ${it.javaClass.simpleName}")
         }
-        scheduler.schedulePeriodicCollect()
+        schedule()
     }
 }

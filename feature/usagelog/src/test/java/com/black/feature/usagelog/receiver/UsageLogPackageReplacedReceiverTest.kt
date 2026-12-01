@@ -38,7 +38,7 @@ class UsageLogPackageReplacedReceiverTest : BaseTest() {
     /** 실제 저장소를 만들지 않도록 컨트롤러 생성을 호출 기록과 목업으로 대체 */
     @Before
     fun replaceController() {
-        coEvery { controller.ensureScheduled() } coAnswers {
+        coEvery { controller.reenqueueAfterAppUpdate() } coAnswers {
             scheduled.complete(Unit)
         }
         UsageLogPackageReplacedReceiver.createController = {
@@ -63,7 +63,7 @@ class UsageLogPackageReplacedReceiverTest : BaseTest() {
      *
      * Given: 컨트롤러 생성 호출 기록
      * When: action 확인을 거치도록 다른 action 인텐트로 onReceive 직접 호출
-     * Then: 컨트롤러 생성 0회, ensureScheduled 호출 없음
+     * Then: 컨트롤러 생성 0회, reenqueueAfterAppUpdate 호출 없음
      */
     @Test
     fun test_01_otherActionDoesNotCreateController() = runTest {
@@ -75,15 +75,15 @@ class UsageLogPackageReplacedReceiverTest : BaseTest() {
 
         /** Then **/
         assertEquals(0, createdCount.get())
-        coVerify(exactly = 0) { controller.ensureScheduled() }
+        coVerify(exactly = 0) { controller.reenqueueAfterAppUpdate() }
     }
 
     /**
      * 앱 업데이트 action을 받으면 주기 수집 예약을 갱신하는지 검증
      *
-     * Given: 컨트롤러 생성 호출 기록, 불리면 완료를 알리는 ensureScheduled
+     * Given: 컨트롤러 생성 호출 기록, 불리면 완료를 알리는 reenqueueAfterAppUpdate
      * When: MY_PACKAGE_REPLACED action으로 리시버를 지정한 브로드캐스트 전송
-     * Then: 컨트롤러 생성 1회, ensureScheduled 1회 호출
+     * Then: 컨트롤러 생성 1회, reenqueueAfterAppUpdate 1회 호출
      */
     @Test
     fun test_02_packageReplacedEnsuresSchedule() = runTest {
@@ -97,20 +97,20 @@ class UsageLogPackageReplacedReceiverTest : BaseTest() {
         // 예약 갱신은 goAsync로 이어 가는 Dispatchers.Default 범위에서 불리므로 실제 시간으로 대기
         withContext(Dispatchers.Default) { withTimeout(5.seconds) { scheduled.await() } }
         assertEquals(1, createdCount.get())
-        coVerify(exactly = 1) { controller.ensureScheduled() }
+        coVerify(exactly = 1) { controller.reenqueueAfterAppUpdate() }
     }
 
     /**
      * 예약 갱신이 실패하면 로그에 예외 클래스 이름만 남기는지 검증
      *
-     * Given: ensureScheduled가 메시지를 담은 IOException을 던짐
+     * Given: reenqueueAfterAppUpdate가 메시지를 담은 IOException을 던짐
      * When: MY_PACKAGE_REPLACED action으로 리시버를 지정한 브로드캐스트 전송
      * Then: 경고 로그에 IOException은 있고 예외 메시지는 없음
      */
     @Test
     fun test_03_scheduleFailureLogsClassNameOnly() = runTest {
         /** Given **/
-        coEvery { controller.ensureScheduled() } throws IOException("schedule-detail")
+        coEvery { controller.reenqueueAfterAppUpdate() } throws IOException("schedule-detail")
 
         /** When **/
         sendPackageReplaced()
