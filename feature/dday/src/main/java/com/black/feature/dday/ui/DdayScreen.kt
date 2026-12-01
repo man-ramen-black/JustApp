@@ -68,11 +68,11 @@ import com.black.feature.dday.model.DdayItem
 import com.black.feature.dday.model.DdayStyle
 import com.black.feature.dday.model.DdayStyleField
 import com.black.feature.dday.model.ddayLabel
+import com.black.feature.dday.model.eventZone
 import com.black.feature.dday.model.formatEventDate
 import com.black.feature.dday.widget.measureLabelWidth
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 
 /**
  * [DdayScreen] 요소의 testTag
@@ -336,14 +336,16 @@ private fun rememberSampleItems(): List<DdayItem> {
     // 자정을 넘기면 오늘이 달라지므로 그릴 때마다 구하고, 날짜가 같으면 예시 목록을 재사용
     val today = LocalDate.now()
     return remember(titles, today) {
+        val zone = ZoneId.systemDefault()
         SAMPLE_DAY_OFFSETS.mapIndexed { index, offset ->
             val date = today.plusDays(offset)
-            val begin = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            // 예시는 종일 일정이라 캘린더가 저장하는 방식대로 종일 일정 시간대의 자정을 시작 시각으로 씀
+            val begin = date.atStartOfDay(eventZone(allDay = true, zone)).toInstant().toEpochMilli()
             DdayItem(
                 eventId = -(index + 1L),
                 title = titles[index],
                 label = ddayLabel(date, today),
-                dateText = formatEventDate(begin, true, ZoneId.systemDefault()),
+                dateText = formatEventDate(begin, true, zone),
                 begin = begin,
                 end = begin,
             )

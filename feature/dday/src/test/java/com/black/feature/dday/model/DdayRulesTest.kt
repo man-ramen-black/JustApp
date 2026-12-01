@@ -2,6 +2,7 @@ package com.black.feature.dday.model
 
 import com.black.core.system.CalendarEventInstance
 import com.black.test.BaseTest
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -13,7 +14,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-/** [ddayLabel], [eventStartDate], [formatEventDate], [selectUpcoming], [queryRange], [DdayStyle]의 남은 날짜 규칙 검증 */
+/** [ddayLabel], [eventZone], [eventStartDate], [formatEventDate], [selectUpcoming], [queryRange], [DdayStyle]의 남은 날짜 규칙 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DdayRulesTest : BaseTest() {
 
@@ -364,5 +365,22 @@ class DdayRulesTest : BaseTest() {
         assertEquals(3, style.itemCount)
         assertEquals(1, low.itemCount)
         assertEquals(DDAY_MAX_ITEMS, high.itemCount)
+    }
+
+    /**
+     * 종일 일정은 UTC, 시각 일정은 기기 시간대로 날짜를 정하는지 검증
+     *
+     * Given: 뉴욕 시간대
+     * When: 종일·시각 일정으로 eventZone 호출
+     * Then: 종일은 UTC, 시각은 뉴욕
+     */
+    @Test
+    fun test_18_eventZoneUsesUtcForAllDay() = runTest {
+        /** Given **/
+        val newYork = ZoneId.of("America/New_York")
+
+        /** When / Then **/
+        assertEquals(ZoneOffset.UTC, eventZone(allDay = true, zone = newYork))
+        assertEquals(newYork, eventZone(allDay = false, zone = newYork))
     }
 }
