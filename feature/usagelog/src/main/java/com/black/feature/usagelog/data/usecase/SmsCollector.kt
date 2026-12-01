@@ -44,14 +44,14 @@ class SmsCollector(
      * 기록 추가와 진행 상태 저장은 취소돼도 끝까지 실행하며, 진행 상태 저장이 실패하면 다음 수집이 같은 구간을 다시 읽음.
      * 문자 저장소 조회가 블로킹 호출이라 IO 디스패처에서 실행함.
      */
-    suspend fun collect() = UsageStatsCollector.withCollectionLock { collectWithinLock() }
+    suspend fun collect() = UsageLogCollectionLock.withLock { held -> collectWithinLock(held) }
 
     /**
      * 수집 잠금을 이미 잡은 호출자가 쓰는 [collect]
      *
-     * 잠금이 재진입되지 않으므로 [UsageStatsCollector.withCollectionLock] 안에서는 [collect] 대신 이 함수를 부름.
+     * 잠금이 재진입되지 않으므로 [UsageLogCollectionLock.withLock] 안에서는 [collect] 대신 그 잠금이 넘긴 [held]로 이 함수를 부름.
      */
-    suspend fun collectWithinLock() = withContext(Dispatchers.IO) { collectLocked() }
+    suspend fun collectWithinLock(held: UsageLogCollectionLock.Held) = withContext(Dispatchers.IO) { collectLocked() }
 
     private suspend fun collectLocked() {
         if (!settings.isCollectionEnabled()) {

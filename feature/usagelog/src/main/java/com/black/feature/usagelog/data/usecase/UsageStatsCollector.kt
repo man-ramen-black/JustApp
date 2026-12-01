@@ -13,8 +13,6 @@ import com.black.feature.usagelog.model.UsageLogRecord
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -51,10 +49,11 @@ class UsageStatsCollector(
      * 기록 추가와 진행 상태(열린 구간·커서) 저장은 취소돼도 끝까지 실행해, 취소로 기록만 남고 커서가 그대로인 일은 없음.
      * 두 저장은 저장소가 달라 원자적이지 않으므로 진행 상태 저장이 실패하면 다음 수집에서 같은 기록이 중복될 수 있음.
      * 시스템 사용 기록 조회와 앱 라벨 조회가 블로킹 호출이라 호출 스레드와 무관하게 IO 디스패처에서 실행함.
+     * [UsageLogCollectionLock]을 잡으므로 그 잠금 안에서 부르면 교착됨.
      */
     suspend fun collect() {
         // 잠금을 IO 디스패처 안에서 잡아, 수집이 끝나면 호출자 디스패처로 돌아가기를 기다리지 않고 바로 풂
-        withContext(Dispatchers.IO) { mutex.withLock { collectLocked() } }
+        withContext(Dispatchers.IO) { UsageLogCollectionLock.withLock { collectLocked() } }
     }
 
     private suspend fun collectLocked() {
@@ -98,18 +97,5 @@ class UsageStatsCollector(
         const val SETTLE_DELAY_MILLIS = 10 * 60 * 1000L
         const val EXPIRY_CHECK_AGE_MILLIS = 3L * 24 * 60 * 60 * 1000
         const val EXPIRY_GAP_MIN_MILLIS = 60 * 60 * 1000L
-
-        // 수집기 인스턴스가 작업·화면마다 따로 만들어져 잠금은 프로세스에 하나
-        private val mutex = Mutex()
-
-        /**
-         * 수집과 겹치지 않게 [block] 실행
-         *
-         * 커서·열린 구간을 바꾸는 쪽(수집 켜기·끄기)이 진행 중인 수집의 저장에 덮이지 않도록 수집과 같은 잠금을 씀.
-         * 주기 수집 작업의 예약(켜기, 예약 복구)과 취소(끄기)도 이 잠금 안에서 해 켜짐 상태와 예약 순서를 맞춤.
-         * 예약 복구가 잠금 밖에서 예약하면 켜짐을 확인한 뒤 끼어든 끄기가 취소한 작업을 다시 예약함.
-         * 잠금은 재진입되지 않으므로 [block] 안에서 [collect]를 부르면 교착됨.
-         */
-        suspend fun <T> withCollectionLock(block: suspend () -> T): T = mutex.withLock { block() }
     }
 }

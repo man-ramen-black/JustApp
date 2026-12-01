@@ -76,8 +76,12 @@ class UsageLogCollectionControllerTest : BaseTest() {
         database.close()
     }
 
-    private fun createController(smsGranted: Boolean = true) =
-        UsageLogCollectionController(settings, repository, scheduler, { smsGranted }) { now }
+    private fun createController(
+        smsGranted: Boolean = true,
+        settingsToUse: UsageLogSettingsRepository = settings,
+        repositoryToUse: UsageLogRepository = repository,
+        collectSmsWithinLock: suspend (UsageLogCollectionLock.Held) -> Unit = {},
+    ) = UsageLogCollectionController(settingsToUse, repositoryToUse, scheduler, { smsGranted }, collectSmsWithinLock) { now }
 
     /**
      * 처음 켜면 공백 기록 없이 켜지고 주기 작업이 예약되는지 검증
@@ -210,7 +214,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         coEvery { failingRepository.add(any(), any()) } throws failure
         settings.setCollectionOffSince(1000L)
         now = 5000L
-        val controller = UsageLogCollectionController(settings, failingRepository, scheduler) { now }
+        val controller = createController(repositoryToUse = failingRepository)
 
         /** When **/
         val result = controller.enable()
@@ -303,7 +307,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         settings.setCollectionOffSince(1000L)
         val failingSettings = spyk(settings)
         coEvery { failingSettings.setCollectionEnabled(true) } returns Result.failure(IOException("save failed"))
-        val controller = UsageLogCollectionController(failingSettings, repository, scheduler) { now }
+        val controller = createController(settingsToUse = failingSettings)
         now = 5000L
 
         /** When **/
@@ -329,7 +333,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         createController().enable()
         val failingSettings = spyk(settings)
         coEvery { failingSettings.setCollectionOffSince(any()) } returns Result.failure(IOException("save failed"))
-        val controller = UsageLogCollectionController(failingSettings, repository, scheduler) { now }
+        val controller = createController(settingsToUse = failingSettings)
         now = 7000L
 
         /** When **/
@@ -432,7 +436,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         settings.setCollectionEnabled(true)
         val failingRepository = mockk<UsageLogRepository>()
         coEvery { failingRepository.purgeExpired(any()) } throws IOException("purge-detail")
-        val controller = UsageLogCollectionController(settings, failingRepository, scheduler) { now }
+        val controller = createController(repositoryToUse = failingRepository)
 
         /** When **/
         controller.ensureScheduled()
@@ -527,13 +531,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
     fun test_18_disableCollectsSmsBeforeGapStart() = runTest {
         /** Given **/
         val smsCollector = SmsCollector({ _, _ -> emptyList() }, settings, repository) { now }
-        val controller = UsageLogCollectionController(
-            settings,
-            repository,
-            scheduler,
-            { true },
-            { smsCollector.collectWithinLock() },
-        ) { now }
+        val controller = createController(collectSmsWithinLock = { held -> smsCollector.collectWithinLock(held) })
         controller.enable()
         settings.setUsageProgress(null, 1_000_000L)
         settings.setSmsProgress(SmsProgress(0L, 300_000L))
@@ -561,13 +559,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
     @Test
     fun test_19_disableContinuesWhenSmsCollectFails() = runTest {
         /** Given **/
-        val controller = UsageLogCollectionController(
-            settings,
-            repository,
-            scheduler,
-            { true },
-            { throw IOException("sms") },
-        ) { now }
+        val controller = createController(collectSmsWithinLock = { throw IOException("sms") })
         controller.enable()
         settings.setUsageProgress(null, 5000L)
         settings.setSmsProgress(SmsProgress(0L, 3000L))
@@ -604,7 +596,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
             resumeEnsure.await()
             settings.ensureEncryptionKey()
         }
-        val pausingController = UsageLogCollectionController(pausingSettings, repository, scheduler) { now }
+        val pausingController = createController(settingsToUse = pausingSettings)
         val controller = createController()
 
         /** When **/

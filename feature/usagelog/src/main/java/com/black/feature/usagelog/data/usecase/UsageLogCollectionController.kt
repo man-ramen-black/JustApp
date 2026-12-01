@@ -20,15 +20,16 @@ import javax.inject.Inject
  * 기기 사용 기록 수집의 켜기·끄기 상태 전환과 주기 작업 예약
  *
  * [isSmsGranted]는 문자 읽기 권한 허용 여부이며, 끄기의 공백 시작에 문자 커서를 반영할지 가름.
- * [collectSmsWithinLock]은 수집 잠금 안에서 문자를 수집하는 함수이며, 끄기에서 꺼진 시각을 정하기 전에 부름.
+ * [collectSmsWithinLock]은 수집 잠금([UsageLogCollectionLock]) 안에서 문자를 수집하는 함수이며, 끄기에서 꺼진 시각을 정하기 전에 부름.
+ * 주 생성자는 테스트용이고 모든 값을 넘겨야 하며, 운영 코드는 [Inject] 보조 생성자를 씀.
  */
 class UsageLogCollectionController(
     private val settings: UsageLogSettingsRepository,
     private val repository: UsageLogRepository,
     private val scheduler: UsageLogScheduler,
-    private val isSmsGranted: () -> Boolean = { true },
-    private val collectSmsWithinLock: suspend () -> Unit = {},
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val isSmsGranted: () -> Boolean,
+    private val collectSmsWithinLock: suspend (UsageLogCollectionLock.Held) -> Unit,
+    private val clock: () -> Long,
 ) {
     @Inject
     constructor(
@@ -42,7 +43,7 @@ class UsageLogCollectionController(
         repository,
         scheduler,
         { PermissionHelper.isGranted(context, Manifest.permission.READ_SMS) },
-        { smsCollector.collectWithinLock() },
+        { held -> smsCollector.collectWithinLock(held) },
         System::currentTimeMillis,
     )
 
@@ -57,7 +58,7 @@ class UsageLogCollectionController(
      * 저장이 실패하면 남은 단계를 멈추고 그 결과를 돌려줌.
      * 공백 기록을 넣은 뒤 이어지는 저장이 실패하면 재시도 때 같은 구간의 공백이 중복될 수 있으며, PC는 같은 구간으로 다룸.
      */
-    suspend fun enable(): Result<Unit> = UsageStatsCollector.withCollectionLock { enableLocked() }
+    suspend fun enable(): Result<Unit> = UsageLogCollectionLock.withLock { enableLocked() }
 
     private suspend fun enableLocked(): Result<Unit> {
         // 전송 암호화 키 보장, 실패하면 아무것도 바꾸지 않음
@@ -92,11 +93,11 @@ class UsageLogCollectionController(
      * 진행 중인 수집이 끝난 뒤 실행해 그 수집의 저장과 겹치지 않음.
      * 저장이 실패하면 남은 단계를 멈추고 그 결과를 돌려줌.
      */
-    suspend fun disable(): Result<Unit> = UsageStatsCollector.withCollectionLock { disableLocked() }
+    suspend fun disable(): Result<Unit> = UsageLogCollectionLock.withLock { held -> disableLocked(held) }
 
-    private suspend fun disableLocked(): Result<Unit> {
+    private suspend fun disableLocked(held: UsageLogCollectionLock.Held): Result<Unit> {
         // 문자 커서를 지금 근처로 옮겨 둠, 실패해도 끄기는 계속
-        runSuspendCatching { collectSmsWithinLock() }.onFailure {
+        runSuspendCatching { collectSmsWithinLock(held) }.onFailure {
             Log.w("[UsageLogCollectionController] 끄기 전 문자 수집 실패: ${it.javaClass.simpleName}")
         }
         // 아직 읽지 않은 범위의 시작, 커서 0은 한 번도 켠 적 없음
@@ -123,7 +124,7 @@ class UsageLogCollectionController(
         runSuspendCatching { repository.purgeExpired(clock()) }.onFailure {
             Log.w("[UsageLogCollectionController] 보관 기간 정리 실패: ${it.javaClass.simpleName}")
         }
-        UsageStatsCollector.withCollectionLock { ensureScheduledLocked() }
+        UsageLogCollectionLock.withLock { ensureScheduledLocked() }
     }
 
     private suspend fun ensureScheduledLocked() {
