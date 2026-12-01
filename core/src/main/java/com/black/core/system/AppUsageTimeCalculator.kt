@@ -24,7 +24,8 @@ object AppUsageTimeCalculator {
      * [includeVisible]이면 포그라운드 구간에 [AppVisibleIntervalTracker]의 보이는 구간을 더해, 작은 창·분할 화면처럼
      * 앞에 있지 않아도 화면에 떠 있던 시간도 셈. 두 구간을 합집합으로 합치는 이유는 같은 클래스 화면을 하나 더 열면
      * 앞 화면의 정지로 보이는 구간에 틈이 생기고, 그 틈은 포그라운드 구간이 덮기 때문.
-     * 겹치거나 맞닿은 구간은 화면 꺼짐과 상관없이 하나로 합침.
+     * 겹치거나 맞닿은 구간은 화면 꺼짐과 상관없이 하나로 합침. 조회 직전에 떠나 정지가 아직 없는 앱의 보이는 구간은
+     * [AppVisibleIntervalTracker.closeAtQueryEnd]가 일시 정지 시각에 닫아 진행 중으로 표시하지 않음.
      */
     fun usageSessions(
         events: List<RawUsageEvent>,
@@ -55,7 +56,7 @@ object AppUsageTimeCalculator {
         }
         screenOffStart?.let { start -> screenOffPeriods.add(start..Long.MAX_VALUE) }
         tracker.closeOpenSession(end)?.let { intervals.add(it) }
-        visibleTracker?.let { intervals.addAll(it.closeAll(end)) }
+        visibleTracker?.let { intervals.addAll(it.closeAtQueryEnd(end)) }
 
         // 요청한 앱마다 겹친 구간과 짧은 이탈을 합치고 기간으로 잘라 구간으로 변환
         val result = LinkedHashMap<String, List<AppUsageSession>>()

@@ -177,4 +177,65 @@ class AppVisibleIntervalTrackerTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(AppUsageInterval("a", 1000, 2000)), closed)
     }
+
+    /**
+     * 조회 직전에 떠나 정지가 아직 오지 않은 앱은 조회 시각이 아닌 일시 정지 시각에 닫는지 검증
+     *
+     * Given: a 재개 1000, a 일시 정지 5000, 이 앱 재개 5000, a 정지 없음
+     * When: closeAtQueryEnd(5500)
+     * Then: a 1000~5000, 이 앱 5000~5500
+     */
+    @Test
+    fun test_08_recentlyPausedClosesAtPause() = runTest {
+        /** Given **/
+        val tracker = AppVisibleIntervalTracker()
+        tracker.acceptAll(listOf(resumed("a", "A", 1000), paused("a", "A", 5000), resumed("self", "S", 5000)))
+
+        /** When **/
+        val closed = tracker.closeAtQueryEnd(5500)
+
+        /** Then **/
+        assertEquals(listOf(AppUsageInterval("a", 1000, 5000), AppUsageInterval("self", 5000, 5500)), closed)
+    }
+
+    /**
+     * 일시 정지 뒤 정지 대기 시간보다 오래 정지가 없으면 작은 창으로 보고 조회 시각에 닫는지 검증
+     *
+     * Given: a 재개 1000, a 일시 정지 2000, 홈 재개 2000, a 정지 없음
+     * When: closeAtQueryEnd(2000 + LEAVING_STOP_DELAY_MILLIS + 1)
+     * Then: a 1000~조회 시각
+     */
+    @Test
+    fun test_09_pausedLongerThanStopDelayClosesAtEnd() = runTest {
+        /** Given **/
+        val tracker = AppVisibleIntervalTracker()
+        tracker.acceptAll(listOf(resumed("a", "A", 1000), paused("a", "A", 2000), resumed("home", "H", 2000)))
+        val end = 2000 + AppVisibleIntervalTracker.LEAVING_STOP_DELAY_MILLIS + 1
+
+        /** When **/
+        val closed = tracker.closeAtQueryEnd(end)
+
+        /** Then **/
+        assertEquals(AppUsageInterval("a", 1000, end), closed.first())
+    }
+
+    /**
+     * 액티비티 하나라도 재개 상태면 다른 액티비티의 최근 일시 정지와 상관없이 조회 시각에 닫는지 검증
+     *
+     * Given: a/A1 재개 1000, a/A1 일시 정지 4000, a/A2 재개 4000
+     * When: closeAtQueryEnd(4500)
+     * Then: a 1000~4500
+     */
+    @Test
+    fun test_10_resumedActivityClosesAtEnd() = runTest {
+        /** Given **/
+        val tracker = AppVisibleIntervalTracker()
+        tracker.acceptAll(listOf(resumed("a", "A1", 1000), paused("a", "A1", 4000), resumed("a", "A2", 4000)))
+
+        /** When **/
+        val closed = tracker.closeAtQueryEnd(4500)
+
+        /** Then **/
+        assertEquals(listOf(AppUsageInterval("a", 1000, 4500)), closed)
+    }
 }

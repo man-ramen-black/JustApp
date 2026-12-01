@@ -19,8 +19,22 @@ package com.black.core.system
  */
 class AppVisibleIntervalTracker {
 
-    /** 보이는 중인 패키지의 보이기 시작한 시각과 보이는 액티비티 클래스 이름 */
-    private class VisiblePackage(val start: Long, val classNames: MutableSet<String?>)
+    /**
+     * 보이는 중인 패키지의 보이기 시작한 시각과 보이는 액티비티
+     *
+     * @property pausedAtByClassName 보이는 액티비티 클래스 이름별 일시 정지 시각, 재개 상태면 null.
+     */
+    private class VisiblePackage(val start: Long, val pausedAtByClassName: MutableMap<String?, Long?>) {
+
+        /** 보이는 액티비티가 모두 일시 정지 상태면 마지막 일시 정지 시각, 재개 상태가 하나라도 있으면 null */
+        fun lastPausedAtIfAllPaused(): Long? {
+            val pausedTimes = pausedAtByClassName.values
+            if (pausedTimes.any { it == null }) {
+                return null
+            }
+            return pausedTimes.filterNotNull().maxOrNull()
+        }
+    }
 
     /** 보이는 중인 패키지, 보이기 시작한 순서 유지 */
     private val visiblePackages = LinkedHashMap<String, VisiblePackage>()
@@ -41,15 +55,16 @@ class AppVisibleIntervalTracker {
                 if (event.kind == RawUsageEventKind.PAUSED && screenOff) {
                     return emptyList()
                 }
-                val visible = visiblePackages.getOrPut(packageName) { VisiblePackage(event.time, HashSet()) }
-                visible.classNames.add(event.className)
+                val visible = visiblePackages.getOrPut(packageName) { VisiblePackage(event.time, HashMap()) }
+                visible.pausedAtByClassName[event.className] =
+                    if (event.kind == RawUsageEventKind.PAUSED) event.time else null
             }
             RawUsageEventKind.STOPPED -> {
                 // 마지막으로 보이던 액티비티가 정지하면 패키지 구간을 닫음
                 val packageName = event.packageName ?: return emptyList()
                 val visible = visiblePackages[packageName] ?: return emptyList()
-                visible.classNames.remove(event.className)
-                if (visible.classNames.isEmpty()) {
+                visible.pausedAtByClassName.remove(event.className)
+                if (visible.pausedAtByClassName.isEmpty()) {
                     visiblePackages.remove(packageName)
                     return listOf(AppUsageInterval(packageName, visible.start, event.time))
                 }
@@ -72,5 +87,34 @@ class AppVisibleIntervalTracker {
         val closed = visiblePackages.map { (packageName, visible) -> AppUsageInterval(packageName, visible.start, end) }
         visiblePackages.clear()
         return closed
+    }
+
+    /**
+     * 조회 끝까지 보이는 패키지를 닫고 비움
+     *
+     * 보이는 액티비티가 모두 일시 정지 상태이고 마지막 일시 정지가 [end]보다 [LEAVING_STOP_DELAY_MILLIS] 이내면, 작은 창이 아니라
+     * 조회 직전에 떠나 정지가 아직 기록되지 않은 앱으로 보고 그 일시 정지 시각에 닫음. 그 밖에는 [end]에 닫음.
+     *
+     * @return 닫힌 구간, 보이는 순서대로.
+     */
+    fun closeAtQueryEnd(end: Long): List<AppUsageInterval> {
+        val closed = visiblePackages.map { (packageName, visible) ->
+            val lastPausedAt = visible.lastPausedAtIfAllPaused()
+            val closeTime = if (lastPausedAt != null && end - lastPausedAt <= LEAVING_STOP_DELAY_MILLIS) lastPausedAt else end
+            AppUsageInterval(packageName, visible.start, closeTime)
+        }
+        visiblePackages.clear()
+        return closed
+    }
+
+    companion object {
+        /**
+         * 떠난 앱의 일시 정지 뒤 정지가 기록되기까지 기다리는 최대 시간
+         *
+         * S24 실측(설계 문서 7.1)에서 앱을 떠나면 일시 정지 뒤 1초 안에 정지가 오고, 작은 창은 정지 없이 일시 정지로 남음.
+         * 앱을 떠나 바로 이 조회를 하는 경우 사이에 이 앱의 실행 시간이 끼므로 실측보다 넉넉하게 잡고, 대신 작은 창으로 줄인 지
+         * 이 시간이 안 된 앱은 조회 시점에 진행 중으로 표시되지 않음.
+         */
+        const val LEAVING_STOP_DELAY_MILLIS = 5000L
     }
 }

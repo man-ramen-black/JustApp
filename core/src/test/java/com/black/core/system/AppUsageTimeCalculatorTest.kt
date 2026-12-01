@@ -571,4 +571,42 @@ class AppUsageTimeCalculatorTest : BaseTest() {
         /** Then **/
         assertEquals(mapOf("a" to 1000L), result)
     }
+
+    /**
+     * 조회 직전에 떠나 정지가 아직 없는 앱을 진행 중으로 표시하지 않는지 검증
+     *
+     * Given: a 재개 1000, a 일시 정지 3000, 이 앱 재개 3000, a 정지 없음
+     * When: includeVisible true, end 3500으로 구간 계산
+     * Then: [1000~3000] 진행 중 아님
+     */
+    @Test
+    fun test_27_justLeftAppIsNotInProgress() = runTest {
+        /** Given **/
+        val events = listOf(resumed("a", 1000), paused("a", 3000), resumed("self", 3000))
+
+        /** When **/
+        val result = AppUsageTimeCalculator.usageSessions(events, 0, 3500, listOf("a"), 10_000, includeVisible = true)
+
+        /** Then **/
+        assertEquals(mapOf("a" to listOf(AppUsageSession(1000, 3000))), result)
+    }
+
+    /**
+     * 작은 창으로 계속 보이는 앱은 조회 시각까지 진행 중으로 표시하는지 검증
+     *
+     * Given: a 재개 1000, a 일시 정지 2000, 홈 재개 2000, a 정지 없음
+     * When: includeVisible true, end 10000으로 구간 계산
+     * Then: [1000~10000(진행 중)]
+     */
+    @Test
+    fun test_28_pipAppIsInProgress() = runTest {
+        /** Given **/
+        val events = listOf(resumed("a", 1000), paused("a", 2000), resumed("home", 2000))
+
+        /** When **/
+        val result = AppUsageTimeCalculator.usageSessions(events, 0, 10_000, listOf("a"), 10_000, includeVisible = true)
+
+        /** Then **/
+        assertEquals(mapOf("a" to listOf(AppUsageSession(1000, 10_000, inProgress = true))), result)
+    }
 }

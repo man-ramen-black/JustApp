@@ -69,9 +69,9 @@ class AppUsageTimeRepositoryTest : BaseTest() {
     /**
      * 보이는 구간을 포함하지 않으면 작은 창 시간을 빼고 포그라운드만 세는지 검증
      *
-     * Given: a 재개 now-3000, a 일시 정지 now-2000, 홈 재개 now-2000, a 정지 없음, includeVisible false
+     * Given: a 재개 now-20000, a 일시 정지 now-10000, 홈 재개 now-10000, a 정지 없음, includeVisible false
      * When: 24시간 조회
-     * Then: a 1000
+     * Then: a 10000
      */
     @Test
     fun test_03_includeVisibleFalseCountsForegroundOnly() = runTest {
@@ -83,7 +83,7 @@ class AppUsageTimeRepositoryTest : BaseTest() {
         val result = repository.getRecentUsageSessions(listOf("a"), 24.hours, 0)
 
         /** Then **/
-        assertEquals(mapOf("a" to listOf(AppUsageSession(now - 3000, now - 2000))), result?.sessions)
+        assertEquals(mapOf("a" to listOf(AppUsageSession(now - 20_000, now - 10_000))), result?.sessions)
     }
 
     /**
@@ -103,15 +103,19 @@ class AppUsageTimeRepositoryTest : BaseTest() {
         val result = repository.getRecentUsageSessions(listOf("a"), 24.hours, 0)
 
         /** Then **/
-        assertEquals(mapOf("a" to listOf(AppUsageSession(now - 3000, now, inProgress = true))), result?.sessions)
+        assertEquals(mapOf("a" to listOf(AppUsageSession(now - 20_000, now, inProgress = true))), result?.sessions)
     }
 
-    /** a를 작은 창으로 줄이고 정지 없이 홈으로 간 이벤트를 주는 소스 */
+    /**
+     * a를 작은 창으로 줄이고 정지 없이 홈으로 간 이벤트를 주는 소스
+     *
+     * 일시 정지가 정지 대기 시간([AppVisibleIntervalTracker.LEAVING_STOP_DELAY_MILLIS])보다 앞이라 작은 창으로 보임.
+     */
     private fun pipSource(now: Long) = UsageEventSource { _, _ ->
         listOf(
-            RawUsageEvent(RawUsageEventKind.RESUMED, "a", now - 3000),
-            RawUsageEvent(RawUsageEventKind.PAUSED, "a", now - 2000),
-            RawUsageEvent(RawUsageEventKind.RESUMED, "home", now - 2000),
+            RawUsageEvent(RawUsageEventKind.RESUMED, "a", now - 20_000),
+            RawUsageEvent(RawUsageEventKind.PAUSED, "a", now - 10_000),
+            RawUsageEvent(RawUsageEventKind.RESUMED, "home", now - 10_000),
         )
     }
 }
