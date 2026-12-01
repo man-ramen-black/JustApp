@@ -502,4 +502,73 @@ class AppUsageTimeCalculatorTest : BaseTest() {
             result,
         )
     }
+
+    /**
+     * 화면 꺼짐 뒤에 온 일시 정지가 화면이 꺼진 시간을 보이는 구간으로 세지 않는지 검증
+     *
+     * Given: a 1000~2000(화면 꺼짐 2000, 일시 정지 2050), 화면 켜짐 3000, a 4000~5000(정지 5500)
+     * When: includeVisible true, gap 10000으로 합산
+     * Then: 화면이 꺼진 2000~3000을 빼고 a 1000~2000, 4000~5500으로 2500
+     */
+    @Test
+    fun test_24_pausedAfterScreenOffNotCounted() = runTest {
+        /** Given **/
+        val events = listOf(
+            resumed("a", 1000), screen(RawUsageEventKind.SCREEN_OFF, 2000), paused("a", 2050),
+            screen(RawUsageEventKind.SCREEN_ON, 3000), resumed("a", 4000), paused("a", 5000),
+            resumed("home", 5000), stopped("a", 5500),
+        )
+
+        /** When **/
+        val result = sumUsageMillis(events, 0, 10_000, listOf("a"), 10_000, includeVisible = true)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 2500L), result)
+    }
+
+    /**
+     * 화면 꺼짐 뒤 일시 정지와 정지가 모두 와도 화면이 꺼진 시간을 합치지 않는지 검증
+     *
+     * Given: a 1000~2000(화면 꺼짐 2000, 일시 정지 2050, 정지 2100), 화면 켜짐 3000, a 4000~5000(정지 5500)
+     * When: includeVisible true, gap 10000으로 합산
+     * Then: a 1000~2000, 4000~5500으로 2500
+     */
+    @Test
+    fun test_25_pausedAndStoppedAfterScreenOffNotMerged() = runTest {
+        /** Given **/
+        val events = listOf(
+            resumed("a", 1000), screen(RawUsageEventKind.SCREEN_OFF, 2000), paused("a", 2050), stopped("a", 2100),
+            screen(RawUsageEventKind.SCREEN_ON, 3000), resumed("a", 4000), paused("a", 5000),
+            resumed("home", 5000), stopped("a", 5500),
+        )
+
+        /** When **/
+        val result = sumUsageMillis(events, 0, 10_000, listOf("a"), 10_000, includeVisible = true)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 2500L), result)
+    }
+
+    /**
+     * 화면이 꺼진 동안 끝난 구간을 화면을 켠 뒤 구간과 합치지 않는지 검증
+     *
+     * Given: 화면 꺼짐 2000, 꺼진 동안 a 2100~2200(잠금 화면 위 재개), 화면 켜짐 3000, a 4000~5000
+     * When: gap 10000으로 합산
+     * Then: 틈 2200~4000이 화면이 꺼진 2000~3000과 겹쳐 합치지 않으므로 a 100 + 1000 중 1초 미만을 뺀 1000
+     */
+    @Test
+    fun test_26_intervalEndedWhileScreenOffNotMerged() = runTest {
+        /** Given **/
+        val events = listOf(
+            screen(RawUsageEventKind.SCREEN_OFF, 2000), resumed("a", 2100), paused("a", 2200),
+            resumed("home", 2200), screen(RawUsageEventKind.SCREEN_ON, 3000),
+            resumed("a", 4000), paused("a", 5000), resumed("home", 5000),
+        )
+
+        /** When **/
+        val result = sumUsageMillis(events, 0, 10_000, listOf("a"), 10_000)
+
+        /** Then **/
+        assertEquals(mapOf("a" to 1000L), result)
+    }
 }

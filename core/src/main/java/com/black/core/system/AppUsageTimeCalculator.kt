@@ -14,8 +14,9 @@ object AppUsageTimeCalculator {
     /**
      * [begin]~[end] 안 [packageNames] 앱별 사용 구간(시작 오름차순)
      *
-     * 앞 구간 끝과 다음 구간 시작의 차이가 [mergeGapMillis] 이하이고 그 사이(양 끝 포함)에 화면 꺼짐이 없으면
+     * 앞 구간 끝과 다음 구간 시작의 차이가 [mergeGapMillis] 이하이고 그 사이(양 끝 포함)에 화면이 꺼져 있던 때가 없으면
      * 같은 앱의 두 구간을 이탈 시간까지 포함해 하나로 합침. [mergeGapMillis]가 0이면 합치지 않음.
+     * 화면이 꺼져 있던 때는 SCREEN_OFF부터 다음 SCREEN_ON·UNLOCK까지라, 앞 구간이 화면이 꺼진 동안 끝났어도 합치지 않음.
      * [events]는 [begin]보다 앞서 시작한 구간을 경계부터 세도록 기간보다 앞에서 조회한 이벤트여도 됨.
      * 합친 구간을 기간으로 자른 뒤 [MIN_SESSION_MILLIS]보다 짧은 구간은 뺌.
      * 요청한 앱은 사용 기록이 없어도 빈 목록으로 결과에 포함.
@@ -23,7 +24,7 @@ object AppUsageTimeCalculator {
      * [includeVisible]이면 포그라운드 구간에 [AppVisibleIntervalTracker]의 보이는 구간을 더해, 작은 창·분할 화면처럼
      * 앞에 있지 않아도 화면에 떠 있던 시간도 셈. 두 구간을 합집합으로 합치는 이유는 같은 클래스 화면을 하나 더 열면
      * 앞 화면의 정지로 보이는 구간에 틈이 생기고, 그 틈은 포그라운드 구간이 덮기 때문.
-     * 겹치거나 맞닿은 구간을 먼저 하나로 합친 뒤 짧은 이탈 합치기와 기간 자르기를 적용함.
+     * 겹치거나 맞닿은 구간은 화면 꺼짐과 상관없이 하나로 합침.
      */
     fun usageSessions(
         events: List<RawUsageEvent>,
@@ -33,18 +34,26 @@ object AppUsageTimeCalculator {
         mergeGapMillis: Long,
         includeVisible: Boolean = false,
     ): Map<String, List<AppUsageSession>> {
-        // 이벤트로 포그라운드 구간, 보이는 구간, 화면 꺼짐 시각 수집
+        // 이벤트로 포그라운드 구간, 보이는 구간, 화면이 꺼져 있던 때 수집
         val tracker = AppUsageIntervalTracker()
         val visibleTracker = if (includeVisible) AppVisibleIntervalTracker() else null
         val intervals = ArrayList<AppUsageInterval>()
-        val screenOffTimes = ArrayList<Long>()
+        val screenOffPeriods = ArrayList<LongRange>()
+        var screenOffStart: Long? = null
         for (event in events) {
-            if (event.kind == RawUsageEventKind.SCREEN_OFF) {
-                screenOffTimes.add(event.time)
+            when (event.kind) {
+                // 연달아 온 화면 꺼짐은 처음 꺼진 시각부터 셈
+                RawUsageEventKind.SCREEN_OFF -> screenOffStart = screenOffStart ?: event.time
+                RawUsageEventKind.SCREEN_ON, RawUsageEventKind.UNLOCK -> screenOffStart?.let { start ->
+                    screenOffPeriods.add(start..event.time)
+                    screenOffStart = null
+                }
+                RawUsageEventKind.RESUMED, RawUsageEventKind.PAUSED, RawUsageEventKind.STOPPED -> Unit
             }
             tracker.accept(event)?.let { intervals.add(it) }
             visibleTracker?.let { intervals.addAll(it.accept(event)) }
         }
+        screenOffStart?.let { start -> screenOffPeriods.add(start..Long.MAX_VALUE) }
         tracker.closeOpenSession(end)?.let { intervals.add(it) }
         visibleTracker?.let { intervals.addAll(it.closeAll(end)) }
 
@@ -52,8 +61,8 @@ object AppUsageTimeCalculator {
         val result = LinkedHashMap<String, List<AppUsageSession>>()
         for (packageName in packageNames) {
             val merged = mergeIntervals(
-                unionIntervals(intervals.filter { it.packageName == packageName }.sortedBy { it.start }),
-                screenOffTimes,
+                intervals.filter { it.packageName == packageName }.sortedBy { it.start },
+                screenOffPeriods,
                 mergeGapMillis,
             )
             result[packageName] = merged.mapNotNull { it.toSession(begin, end) }
@@ -81,36 +90,20 @@ object AppUsageTimeCalculator {
     }
 
     /**
-     * 시작 순으로 정렬된 같은 앱 구간 중 겹치거나 맞닿은 구간을 하나로 합침
+     * 시작 순으로 정렬된 같은 앱 구간을 겹침과 짧은 이탈 기준으로 합침
      *
-     * 포그라운드 구간끼리는 겹치지 않아 보이는 구간을 넣지 않으면 결과가 바뀌지 않음.
+     * 겹치거나 맞닿은 구간은 늘 합침. 포그라운드 구간끼리는 겹치지 않아 보이는 구간을 넣었을 때만 생김.
      */
-    private fun unionIntervals(sorted: List<AppUsageInterval>): List<AppUsageInterval> {
-        val union = ArrayList<AppUsageInterval>()
-        for (interval in sorted) {
-            val previous = union.lastOrNull()
-            if (previous != null && interval.start <= previous.end) {
-                union[union.lastIndex] = previous.copy(end = maxOf(previous.end, interval.end))
-            } else {
-                union.add(interval)
-            }
-        }
-        return union
-    }
-
-    /** 시작 순으로 정렬된 같은 앱 구간을 짧은 이탈 기준으로 합침 */
     private fun mergeIntervals(
         sorted: List<AppUsageInterval>,
-        screenOffTimes: List<Long>,
+        screenOffPeriods: List<LongRange>,
         mergeGapMillis: Long,
     ): List<AppUsageInterval> {
         val merged = ArrayList<AppUsageInterval>()
         for (interval in sorted) {
             val previous = merged.lastOrNull()
             if (previous != null &&
-                mergeGapMillis > 0 &&
-                interval.start - previous.end <= mergeGapMillis &&
-                screenOffTimes.none { it >= previous.end && it <= interval.start }
+                (interval.start <= previous.end || bridgesGap(previous.end, interval.start, screenOffPeriods, mergeGapMillis))
             ) {
                 merged[merged.lastIndex] = previous.copy(end = maxOf(previous.end, interval.end))
             } else {
@@ -118,5 +111,13 @@ object AppUsageTimeCalculator {
             }
         }
         return merged
+    }
+
+    /** [gapStart]~[gapEnd] 틈이 [mergeGapMillis] 이하이고 화면이 꺼져 있던 때와 겹치지 않아 이어 붙일 수 있는지 */
+    private fun bridgesGap(gapStart: Long, gapEnd: Long, screenOffPeriods: List<LongRange>, mergeGapMillis: Long): Boolean {
+        if (mergeGapMillis <= 0 || gapEnd - gapStart > mergeGapMillis) {
+            return false
+        }
+        return screenOffPeriods.none { it.first <= gapEnd && it.last >= gapStart }
     }
 }

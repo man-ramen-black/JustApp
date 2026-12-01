@@ -155,4 +155,26 @@ class AppVisibleIntervalTrackerTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(AppUsageInterval("a", 1000, 2000), AppUsageInterval("a", 3500, 6000)), closed)
     }
+
+    /**
+     * 화면이 꺼진 뒤 화면 켜짐·잠금 해제 전에 온 일시 정지는 보이는 구간을 다시 열지 않는지 검증
+     *
+     * Given: a 재개 1000, 화면 꺼짐 2000, a 일시 정지 2050, a 정지 없음
+     * When: 이벤트 반영 후 closeAll(10000)
+     * Then: a 1000~2000 하나
+     */
+    @Test
+    fun test_07_pausedWhileScreenOffDoesNotReopen() = runTest {
+        /** Given **/
+        val tracker = AppVisibleIntervalTracker()
+        val events = listOf(
+            resumed("a", "A", 1000), screen(RawUsageEventKind.SCREEN_OFF, 2000), paused("a", "A", 2050),
+        )
+
+        /** When **/
+        val closed = tracker.acceptAll(events) + tracker.closeAll(10_000)
+
+        /** Then **/
+        assertEquals(listOf(AppUsageInterval("a", 1000, 2000)), closed)
+    }
 }
