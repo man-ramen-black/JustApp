@@ -88,6 +88,7 @@ class UsageLogCollectionController(
      * 권한을 막 허용해 문자 커서가 켠 시각에 머물러 있으면 공백이 앱 사용 기록이 있는 기간까지 늘어나므로, 후보를 정하기 전에 문자를 한 번 수집함.
      * 그 수집이 실패하면 로그만 남기고 끄기를 계속하며, 이때는 문자 커서부터 공백이 시작됨.
      * 꺼진 시각을 꺼짐보다 먼저 저장해, 꺼진 시각 저장이 실패하면 켜진 채로 남아 공백 기록 없이 꺼지는 일이 없음.
+     * 열린 구간은 꺼진 동안 읽는 곳이 없고 다시 켤 때 비우므로 지우지 않음.
      * 진행 중인 수집이 끝난 뒤 실행해 그 수집의 저장과 겹치지 않음.
      * 저장이 실패하면 남은 단계를 멈추고 그 결과를 돌려줌.
      */
@@ -105,7 +106,6 @@ class UsageLogCollectionController(
         val smsCursor = if (isSmsGranted()) settings.getSmsProgress()?.cursor ?: now else now
         settings.setCollectionOffSince(minOf(now, cursor, openSessionStart, smsCursor)).onFailure { return Result.failure(it) }
         settings.setCollectionEnabled(false).onFailure { return Result.failure(it) }
-        settings.setOpenSession(null).onFailure { return Result.failure(it) }
         return runSuspendCatching { scheduler.cancelPeriodicCollect() }
     }
 

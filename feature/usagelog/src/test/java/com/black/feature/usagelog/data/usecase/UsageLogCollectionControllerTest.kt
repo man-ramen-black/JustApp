@@ -34,7 +34,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -128,18 +127,18 @@ class UsageLogCollectionControllerTest : BaseTest() {
     }
 
     /**
-     * 끄면 열린 구간이 지워지고 꺼진 시각이 저장되며 주기 작업이 취소되는지 검증
+     * 끄면 열린 구간 시작이 꺼진 시각에 반영되고 주기 작업이 취소되는지 검증
      *
      * Given: 켜진 상태, 저장된 열린 구간(시작 100), 문자 커서 5000
      * When: 시각 7000에 disable
-     * Then: 열린 구간 null, 꺼진 시각은 열린 구간 시작 100, 꺼짐, 주기 작업 취소
+     * Then: 꺼진 시각은 열린 구간 시작 100, 꺼짐, 주기 작업 취소
      */
     @Test
-    fun test_03_disableClearsOpenSessionAndCancels() = runTest {
+    fun test_03_disableSavesOpenSessionStartAndCancels() = runTest {
         /** Given **/
         val controller = createController()
         controller.enable()
-        settings.setOpenSession(OpenUsageSession("com.example.app", 100L))
+        settings.setUsageProgress(OpenUsageSession("com.example.app", 100L), settings.getUsageCursor())
         settings.setSmsProgress(SmsProgress(0L, 5000L))
         now = 7000L
 
@@ -148,7 +147,6 @@ class UsageLogCollectionControllerTest : BaseTest() {
 
         /** Then **/
         assertTrue(result.isSuccess)
-        assertNull(settings.getOpenSession())
         assertEquals(100L, settings.getCollectionOffSince())
         assertEquals(false, settings.isCollectionEnabled())
         verify { scheduler.cancelPeriodicCollect() }
@@ -166,7 +164,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Given **/
         val controller = createController()
         settings.setLastWifiState(WifiState(true, "MyHome_5G"))
-        settings.setUsageCursor(10L)
+        settings.setUsageProgress(null, 10L)
         now = 9000L
 
         /** When **/
@@ -278,9 +276,8 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Given **/
         val controller = createController()
         controller.enable()
-        settings.setUsageCursor(5000L)
+        settings.setUsageProgress(OpenUsageSession("com.example.app", 4000L), 5000L)
         settings.setSmsProgress(SmsProgress(0L, 6000L))
-        settings.setOpenSession(OpenUsageSession("com.example.app", 4000L))
 
         /** When **/
         now = 7000L
@@ -356,7 +353,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
     fun test_12_toggleDuringCollectKeepsEnableCursor() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(1000L)
+        settings.setUsageProgress(null, 1000L)
         val collectPaused = CompletableDeferred<Unit>()
         val resumeCollect = CompletableDeferred<Unit>()
         val pausingSettings = spyk(settings)
@@ -479,7 +476,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Given **/
         val controller = createController()
         controller.enable()
-        settings.setUsageCursor(5000L)
+        settings.setUsageProgress(null, 5000L)
         settings.setSmsProgress(SmsProgress(0L, 3000L))
 
         /** When **/
@@ -505,7 +502,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
         /** Given **/
         val controller = createController(smsGranted = false)
         controller.enable()
-        settings.setUsageCursor(5000L)
+        settings.setUsageProgress(null, 5000L)
         settings.setSmsProgress(SmsProgress(0L, 3000L))
 
         /** When **/
@@ -538,7 +535,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
             { smsCollector.collectWithinLock() },
         ) { now }
         controller.enable()
-        settings.setUsageCursor(1_000_000L)
+        settings.setUsageProgress(null, 1_000_000L)
         settings.setSmsProgress(SmsProgress(0L, 300_000L))
 
         /** When **/
@@ -572,7 +569,7 @@ class UsageLogCollectionControllerTest : BaseTest() {
             { throw IOException("sms") },
         ) { now }
         controller.enable()
-        settings.setUsageCursor(5000L)
+        settings.setUsageProgress(null, 5000L)
         settings.setSmsProgress(SmsProgress(0L, 3000L))
 
         /** When **/

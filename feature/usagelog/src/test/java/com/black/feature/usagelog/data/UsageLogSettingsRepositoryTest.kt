@@ -97,26 +97,6 @@ class UsageLogSettingsRepositoryTest : BaseTest() {
     }
 
     /**
-     * 열린 구간이 저장·삭제되는지 검증
-     *
-     * Given: 저장값 없음
-     * When: 구간 저장 후 조회, null 저장 후 조회
-     * Then: 저장한 구간 그대로, 이후 null
-     */
-    @Test
-    fun test_04_openSessionRoundTrip() = runTest {
-        /** Given / When **/
-        val session = OpenUsageSession("com.a", 1000, 2000)
-        repository.setOpenSession(session)
-        val saved = repository.getOpenSession()
-        repository.setOpenSession(null)
-
-        /** Then **/
-        assertEquals(session, saved)
-        assertNull(repository.getOpenSession())
-    }
-
-    /**
      * 마지막 Wi-Fi 상태가 SSID 유무와 관계없이 그대로 돌아오는지 검증
      *
      * Given: 저장값 없음
@@ -180,7 +160,7 @@ class UsageLogSettingsRepositoryTest : BaseTest() {
         repository.getHomeSsids()
         repository.setLastWifiState(WifiState(true, "MyHome_5G"))
         repository.getLastWifiState()
-        repository.setOpenSession(OpenUsageSession("com.a", 1000, null))
+        repository.setUsageProgress(OpenUsageSession("com.a", 1000, null), 2000L)
         repository.getOpenSession()
         repository.setSmsProgress(SmsProgress(10L, 20L, setOf("sms:99:10")))
         repository.getSmsProgress()

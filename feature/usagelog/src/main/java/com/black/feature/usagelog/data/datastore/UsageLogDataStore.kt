@@ -17,11 +17,9 @@ import com.black.core.util.JsonUtil
 import com.black.feature.usagelog.model.LastSendResult
 import com.black.feature.usagelog.model.SmsProgress
 import com.black.feature.usagelog.model.WifiState
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
-import javax.inject.Inject
 
 /**
  * 기기 사용 기록의 수집 설정과 진행 상태 저장소
@@ -32,9 +30,7 @@ import javax.inject.Inject
  * 보장 범위는 이 저장소의 로그뿐임.
  * 집 출발·도착 직후 예약되는 전송 작업은 WorkManager 자체 로그와 수집기·업로더의 건수 로그를 남겨, logcat 시각으로 전환 시각을 수 초 오차로 짐작할 수 있음.
  */
-class UsageLogDataStore @Inject constructor(
-    @ApplicationContext private val context: Context
-) : BaseDataStore(context) {
+class UsageLogDataStore(context: Context) : BaseDataStore(context) {
 
     companion object {
         private val Context.usageLogDataStore: DataStore<Preferences> by blackDataStore(name = "usage_log")
@@ -89,8 +85,6 @@ class UsageLogDataStore @Inject constructor(
 
     suspend fun getUsageCursor(): Long = get(KEY_USAGE_CURSOR, 0L)
 
-    suspend fun updateUsageCursor(time: Long): Result<Unit> = update(KEY_USAGE_CURSOR, time)
-
     /**
      * 열린 구간과 커서를 DataStore `edit` 한 번에 저장
      *
@@ -118,16 +112,6 @@ class UsageLogDataStore @Inject constructor(
             return null
         }
         return JsonUtil.from<OpenUsageSession>(json, true, logInput = false)
-    }
-
-    /**
-     * 열린 구간 저장
-     *
-     * null이면 저장값을 삭제.
-     */
-    suspend fun updateOpenSession(session: OpenUsageSession?): Result<Unit> {
-        val json = session?.let { JsonUtil.to(it, true) } ?: return remove(KEY_OPEN_SESSION)
-        return update(KEY_OPEN_SESSION, json)
     }
 
     /**

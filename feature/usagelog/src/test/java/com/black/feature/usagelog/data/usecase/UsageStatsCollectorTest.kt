@@ -95,7 +95,7 @@ class UsageStatsCollectorTest : BaseTest() {
     @Test
     fun test_01_disabledCollectsNothing() = runTest {
         /** Given **/
-        settings.setUsageCursor(now - hour)
+        settings.setUsageProgress(null, now - hour)
 
         /** When **/
         collector.collect()
@@ -116,7 +116,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_02_readsUntilTenMinutesAgoAndMovesCursor() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - hour)
+        settings.setUsageProgress(null, now - hour)
 
         /** When **/
         collector.collect()
@@ -137,7 +137,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_03_recentTenMinutesDeferred() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 5 * minute)
+        settings.setUsageProgress(null, now - 5 * minute)
 
         /** When **/
         collector.collect()
@@ -158,8 +158,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_04_expiredGapWhenCursorIsOld() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 5 * day)
-        settings.setOpenSession(OpenUsageSession("old", now - 6 * day, null))
+        settings.setUsageProgress(OpenUsageSession("old", now - 6 * day, null), now - 5 * day)
         events = listOf(RawUsageEvent(RawUsageEventKind.SCREEN_ON, null, now - 2 * day))
 
         /** When **/
@@ -182,7 +181,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_05_noGapWhenEventsStartNearCursor() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 5 * day)
+        settings.setUsageProgress(null, now - 5 * day)
         events = listOf(RawUsageEvent(RawUsageEventKind.SCREEN_ON, null, now - 5 * day + 10 * minute))
 
         /** When **/
@@ -203,7 +202,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_06_openSessionPersisted() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - hour)
+        settings.setUsageProgress(null, now - hour)
         events = listOf(RawUsageEvent(RawUsageEventKind.RESUMED, "a", now - 30 * minute))
 
         /** When **/
@@ -225,7 +224,7 @@ class UsageStatsCollectorTest : BaseTest() {
         /** Given **/
         val cursor = now - 10 * minute - 3 * day
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(cursor)
+        settings.setUsageProgress(null, cursor)
         events = listOf(RawUsageEvent(RawUsageEventKind.SCREEN_ON, null, cursor + 2 * hour))
 
         /** When **/
@@ -246,7 +245,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_08_gapUntilEndWhenNoEventsAndOld() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 5 * day)
+        settings.setUsageProgress(null, now - 5 * day)
 
         /** When **/
         collector.collect()
@@ -267,7 +266,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_09_cursorEqualsEndSkipsQuery() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 10 * minute)
+        settings.setUsageProgress(null, now - 10 * minute)
 
         /** When **/
         collector.collect()
@@ -287,8 +286,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_10_storedOpenSessionContinuesAndCloses() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - 3 * hour)
-        settings.setOpenSession(OpenUsageSession("a", now - 2 * hour, null))
+        settings.setUsageProgress(OpenUsageSession("a", now - 2 * hour, null), now - 3 * hour)
         events = listOf(
             RawUsageEvent(RawUsageEventKind.PAUSED, "a", now - 90 * minute),
             RawUsageEvent(RawUsageEventKind.SCREEN_OFF, null, now - 80 * minute),
@@ -314,8 +312,7 @@ class UsageStatsCollectorTest : BaseTest() {
         /** Given **/
         val open = OpenUsageSession("a", now - 2 * hour, null)
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - hour)
-        settings.setOpenSession(open)
+        settings.setUsageProgress(open, now - hour)
         events = listOf(
             RawUsageEvent(RawUsageEventKind.PAUSED, "a", now - 50 * minute),
             RawUsageEvent(RawUsageEventKind.RESUMED, "b", now - 40 * minute),
@@ -343,8 +340,7 @@ class UsageStatsCollectorTest : BaseTest() {
         /** Given **/
         val open = OpenUsageSession("a", now - 2 * hour, null)
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - hour)
-        settings.setOpenSession(open)
+        settings.setUsageProgress(open, now - hour)
         events = null
 
         /** When **/
@@ -367,7 +363,7 @@ class UsageStatsCollectorTest : BaseTest() {
     fun test_13_cancelDuringSaveDoesNotDuplicate() = runTest {
         /** Given **/
         settings.setCollectionEnabled(true)
-        settings.setUsageCursor(now - hour)
+        settings.setUsageProgress(null, now - hour)
         events = listOf(RawUsageEvent(RawUsageEventKind.SCREEN_ON, null, now - 30 * minute))
         lateinit var collectJob: Job
         // callOriginal은 실제로 중단되는 함수에서 호출부를 두 번 재개하므로 실제 저장소를 직접 호출

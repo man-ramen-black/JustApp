@@ -39,11 +39,7 @@ class UsageLogSettingsRepository @Inject constructor(@ApplicationContext context
 
     suspend fun getUsageCursor(): Long = dataStore.getUsageCursor()
 
-    suspend fun setUsageCursor(time: Long): Result<Unit> = dataStore.updateUsageCursor(time)
-
     suspend fun getOpenSession(): OpenUsageSession? = dataStore.getOpenSession()
-
-    suspend fun setOpenSession(session: OpenUsageSession?): Result<Unit> = dataStore.updateOpenSession(session)
 
     /**
      * 열린 구간과 커서를 한 번에 저장
