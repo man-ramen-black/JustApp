@@ -23,14 +23,17 @@ private val dateFormatter = DateTimeFormatter.ofPattern("M/d EEE", Locale.US)
 private val timeFormatter = DateTimeFormatter.ofPattern("a h:mm", Locale.US)
 
 /**
- * 일정이 시작하는 날짜
+ * 일정 시각을 날짜로 바꿀 때 쓰는 시간대
  *
- * 종일 일정은 UTC 자정으로 저장되므로 [zone]과 무관하게 UTC 날짜를 쓰고,
- * 시각 일정은 [zone] 기준 날짜를 씀. 종일 일정에 [zone]을 쓰면 음의 오프셋 시간대에서 하루 앞당겨짐.
+ * 종일 일정은 UTC 자정으로 저장되므로 [zone]과 무관하게 UTC를 쓰고, 시각 일정은 [zone]을 씀.
+ * 종일 일정에 [zone]을 쓰면 음의 오프셋 시간대에서 하루 앞당겨짐.
+ * 남은 날짜([eventStartDate])와 날짜 문구([formatEventDate])가 다른 날을 가리키지 않도록 둘 다 이 함수를 씀.
  */
+fun eventZone(allDay: Boolean, zone: ZoneId): ZoneId = if (allDay) ZoneOffset.UTC else zone
+
+/** 일정이 시작하는 날짜, 시간대는 [eventZone]으로 정함 */
 fun eventStartDate(begin: Long, allDay: Boolean, zone: ZoneId): LocalDate {
-    val eventZone = if (allDay) ZoneOffset.UTC else zone
-    return Instant.ofEpochMilli(begin).atZone(eventZone).toLocalDate()
+    return Instant.ofEpochMilli(begin).atZone(eventZone(allDay, zone)).toLocalDate()
 }
 
 /** [startDate]까지 남은 날짜 문구, 당일은 `D-Day`, 이후는 `D-N` */
@@ -42,10 +45,10 @@ fun ddayLabel(startDate: LocalDate, today: LocalDate): String {
 /**
  * 위젯에 표시할 날짜·시각 문구
  *
- * 종일 일정은 `9/4 Sun`, 시각 일정은 `9/9 Fri PM 3:00`. 종일 일정의 날짜는 [eventStartDate]와 같은 이유로 UTC 기준.
+ * 종일 일정은 `9/4 Sun`, 시각 일정은 `9/9 Fri PM 3:00`. 시간대는 [eventZone]으로 정함.
  */
 fun formatEventDate(begin: Long, allDay: Boolean, zone: ZoneId): String {
-    val dateTime = Instant.ofEpochMilli(begin).atZone(if (allDay) ZoneOffset.UTC else zone)
+    val dateTime = Instant.ofEpochMilli(begin).atZone(eventZone(allDay, zone))
     val date = dateTime.format(dateFormatter)
     if (allDay) {
         return date

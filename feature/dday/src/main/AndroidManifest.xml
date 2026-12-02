@@ -4,7 +4,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application>
-        <!-- D-Day 위젯, 시간·시간대 변경과 자정 알람은 남은 날짜를 다시 계산하기 위해 받음 -->
+        <!-- D-Day 위젯, 시간·시간대 변경은 남은 날짜를 다시 계산하기 위해 받음 -->
+        <!-- 자정 알람과 갱신 요청은 수신기를 지정한 명시적 인텐트라 다른 앱이 보내지 못하도록 필터에 두지 않음 -->
         <receiver
             android:name=".widget.DdayWidgetReceiver"
             android:exported="true"
@@ -13,7 +14,6 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="com.black.feature.dday.action.MIDNIGHT_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

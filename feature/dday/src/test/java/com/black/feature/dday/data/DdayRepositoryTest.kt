@@ -8,15 +8,15 @@ import com.black.feature.dday.data.datastore.DdayDataStore
 import com.black.feature.dday.data.datastore.ddayDataStore
 import com.black.feature.dday.model.DdayStyle
 import com.black.test.BaseTest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [DdayRepository]의 스타일 저장·조회와 제외 캘린더 토글 검증 */
+/** [DdayRepository]의 스타일 저장·조회와 제외 캘린더 토글·정리 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DdayRepositoryTest : BaseTest() {
 
@@ -47,7 +47,7 @@ class DdayRepositoryTest : BaseTest() {
      *
      * Given: 7개 값을 모두 기본값과 다르게 바꾼 스타일
      * When: 저장
-     * Then: getStyle과 style Flow가 같은 값
+     * Then: getStyle이 같은 값
      */
     @Test
     fun test_02_saveStyleRoundTrips() = runTest {
@@ -68,7 +68,6 @@ class DdayRepositoryTest : BaseTest() {
         /** Then **/
         assertEquals(true, result.isSuccess)
         assertEquals(style, repository.getStyle())
-        assertEquals(style, repository.style.first())
     }
 
     /**
@@ -85,7 +84,6 @@ class DdayRepositoryTest : BaseTest() {
 
         /** When / Then **/
         assertEquals(48, repository.getStyle().titleTextSize)
-        assertEquals(48, repository.style.first().titleTextSize)
     }
 
     /**
@@ -93,18 +91,39 @@ class DdayRepositoryTest : BaseTest() {
      *
      * Given: 빈 저장소
      * When: 3 제외, 5 제외, 3 다시 포함
-     * Then: 결과와 조회가 모두 `setOf(5L)`
+     * Then: 모두 성공하고 조회가 `setOf(5L)`
      */
     @Test
     fun test_04_setCalendarExcludedTogglesSet() = runTest {
         /** Given / When **/
-        repository.setCalendarExcluded(3L, true)
-        repository.setCalendarExcluded(5L, true)
-        val result = repository.setCalendarExcluded(3L, false)
+        val results = listOf(
+            repository.setCalendarExcluded(3L, true),
+            repository.setCalendarExcluded(5L, true),
+            repository.setCalendarExcluded(3L, false),
+        )
 
         /** Then **/
-        assertEquals(setOf(5L), result.getOrThrow())
+        assertTrue(results.all { it.isSuccess })
         assertEquals(setOf(5L), repository.getExcludedCalendarIds())
-        assertEquals(setOf(5L), repository.excludedCalendarIds.first())
+    }
+
+    /**
+     * 기기에 없는 캘린더 id만 제외 목록에서 지워지는지 검증
+     *
+     * Given: 3·5·9 제외
+     * When: 기기 캘린더 1·3·5로 retainExcludedCalendarIds 호출
+     * Then: 성공하고 조회가 `setOf(3L, 5L)`
+     */
+    @Test
+    fun test_05_retainExcludedCalendarIdsRemovesMissing() = runTest {
+        /** Given **/
+        listOf(3L, 5L, 9L).forEach { repository.setCalendarExcluded(it, true) }
+
+        /** When **/
+        val result = repository.retainExcludedCalendarIds(setOf(1L, 3L, 5L))
+
+        /** Then **/
+        assertTrue(result.isSuccess)
+        assertEquals(setOf(3L, 5L), repository.getExcludedCalendarIds())
     }
 }

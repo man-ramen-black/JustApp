@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,11 +38,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
@@ -68,11 +68,12 @@ import com.black.feature.dday.model.DdayItem
 import com.black.feature.dday.model.DdayStyle
 import com.black.feature.dday.model.DdayStyleField
 import com.black.feature.dday.model.ddayLabel
+import com.black.feature.dday.model.displayTitle
+import com.black.feature.dday.model.eventZone
 import com.black.feature.dday.model.formatEventDate
-import com.black.feature.dday.widget.measureLabelWidth
+import com.black.feature.dday.widget.findWidestText
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 
 /**
  * [DdayScreen] 요소의 testTag
@@ -137,6 +138,11 @@ fun DdayScreen(
     // 첫 진입과 설정 앱에서 돌아왔을 때 권한과 캘린더 목록을 다시 읽음
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh()
+    }
+
+    // 화면이 보이는 동안 홈 화면 위젯은 보이지 않으므로 바뀐 설정과 권한은 떠날 때 한 번 반영
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.refreshWidget()
     }
 
     // 일회성 이벤트 처리
@@ -252,9 +258,10 @@ private fun CalendarRow(
 /**
  * 위젯과 같은 배치·색·남은 날짜 칸 너비로 그리는 미리보기
  *
- * 실제 일정이 없거나 권한이 없으면 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
+ * 실제 일정이 없거나 권한이 없으면 스타일 조절 결과를 볼 수 있도록 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
+ * 조회에 실패하면 위젯도 실패 문구를 보이므로, 예시 일정으로 가리지 않고 실패 문구를 보임.
  * 위젯처럼 설정한 일정 개수([DdayStyle.itemCount])만 보임.
- * 라벨은 위젯처럼 굵게 그려 [measureLabelWidth]로 잰 칸에 맞음. 위젯 본문은 Glance라 같은 Composable을 쓸 수 없어 일반 Compose로 따로 그림.
+ * 위젯 본문은 Glance라 같은 Composable을 쓸 수 없어 일반 Compose로 따로 그리되, 글꼴([PREVIEW_TEXT_STYLE])과 남은 날짜 칸을 맞추는 방식은 위젯과 같음.
  * 위젯처럼 항목 묶음을 가로 가운데에 놓고, 가장 넓은 항목 너비(`IntrinsicSize.Max`)로 모든 항목 폭을 맞춰 남은 날짜 칸의 시작 위치를 맞춤.
  */
 @Composable
@@ -263,10 +270,7 @@ private fun DdayPreview(style: DdayStyle, preview: DdayLoadResult) {
     val sampleItems = rememberSampleItems()
     val items = (preview.limitTo(style.itemCount) as? DdayLoadResult.Loaded)?.items?.takeIf { it.isNotEmpty() }
         ?: sampleItems.take(style.itemCount)
-    val untitled = stringResource(R.string.dday_untitled)
-    val labelWidth = remember(items, style.labelTextSize) {
-        measureLabelWidth(context, items.map { it.label }, style.labelTextSize)
-    }
+    val widestLabel = remember(items, style) { findWidestText(context, items, style).label }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -276,43 +280,68 @@ private fun DdayPreview(style: DdayStyle, preview: DdayLoadResult) {
             .padding(style.padding.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (preview == DdayLoadResult.Failed) {
+            BasicText(
+                text = stringResource(R.string.dday_load_failed),
+                style = PREVIEW_TEXT_STYLE.copy(fontSize = style.titleTextSize.sp, textAlign = TextAlign.Center),
+            )
+            return@Column
+        }
         Column(
             modifier = Modifier.width(IntrinsicSize.Max),
             verticalArrangement = Arrangement.spacedBy(style.itemGap.dp),
         ) {
             items.forEach { item ->
-                PreviewItemRow(style = style, item = item, labelWidth = labelWidth, untitled = untitled)
+                PreviewItemRow(style = style, item = item, widestLabel = widestLabel)
             }
         }
     }
 }
 
+/**
+ * 미리보기 글자 기본 스타일, 위젯과 같은 sans-serif
+ *
+ * 위젯은 런처 테마 글꼴 대신 sans-serif로 고정해 그리므로, 기본 글꼴로 그리면 사용자 글꼴 기기에서 위젯과 다르게 보임.
+ */
+private val PREVIEW_TEXT_STYLE = TextStyle(color = AppColors.Title, fontFamily = FontFamily.SansSerif)
+
+/**
+ * 미리보기 일정 한 줄
+ *
+ * 남은 날짜 칸은 위젯처럼 가장 넓은 라벨([widestLabel])을 보이지 않게 겹쳐 너비를 맞추며, 겹친 라벨은 접근성 서비스가 읽지 않도록 의미 정보를 지움.
+ */
 @Composable
-private fun PreviewItemRow(style: DdayStyle, item: DdayItem, labelWidth: Dp, untitled: String) {
+private fun PreviewItemRow(style: DdayStyle, item: DdayItem, widestLabel: String) {
+    val context = LocalContext.current
+    val labelStyle = PREVIEW_TEXT_STYLE.copy(
+        fontSize = style.labelTextSize.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(
-            text = item.label,
-            modifier = Modifier.width(labelWidth),
-            style = TextStyle(
-                color = AppColors.Title,
-                fontSize = style.labelTextSize.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            ),
-            maxLines = 1,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            BasicText(
+                text = widestLabel,
+                modifier = Modifier
+                    .alpha(0f)
+                    .clearAndSetSemantics {},
+                style = labelStyle,
+                maxLines = 1,
+            )
+            BasicText(text = item.label, style = labelStyle, maxLines = 1)
+        }
         Spacer(modifier = Modifier.width(style.labelGap.dp))
         Column(modifier = Modifier.weight(1f)) {
             BasicText(
-                text = item.title ?: untitled,
-                style = TextStyle(color = AppColors.Title, fontSize = style.titleTextSize.sp),
+                text = item.displayTitle(context),
+                style = PREVIEW_TEXT_STYLE.copy(fontSize = style.titleTextSize.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(style.titleDateGap.dp))
             BasicText(
                 text = item.dateText,
-                style = TextStyle(color = AppColors.SubText, fontSize = style.dateTextSize.sp),
+                style = PREVIEW_TEXT_STYLE.copy(color = AppColors.SubText, fontSize = style.dateTextSize.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -331,14 +360,16 @@ private fun rememberSampleItems(): List<DdayItem> {
     // 자정을 넘기면 오늘이 달라지므로 그릴 때마다 구하고, 날짜가 같으면 예시 목록을 재사용
     val today = LocalDate.now()
     return remember(titles, today) {
+        val zone = ZoneId.systemDefault()
         SAMPLE_DAY_OFFSETS.mapIndexed { index, offset ->
             val date = today.plusDays(offset)
-            val begin = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            // 예시는 종일 일정이라 캘린더가 저장하는 방식대로 종일 일정 시간대의 자정을 시작 시각으로 씀
+            val begin = date.atStartOfDay(eventZone(allDay = true, zone)).toInstant().toEpochMilli()
             DdayItem(
                 eventId = -(index + 1L),
                 title = titles[index],
                 label = ddayLabel(date, today),
-                dateText = formatEventDate(begin, true, ZoneId.systemDefault()),
+                dateText = formatEventDate(begin, true, zone),
                 begin = begin,
                 end = begin,
             )
@@ -352,9 +383,8 @@ private fun StyleAdjustRow(
     style: DdayStyle,
     onAdjustStyle: (DdayStyleField, Int) -> Unit,
 ) {
-    val name = stringResource(field.nameResId())
+    val name = stringResource(field.nameResId)
     val value = style[field]
-    val unitResId = field.unitResId()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -374,7 +404,7 @@ private fun StyleAdjustRow(
             modifier = Modifier.testTag(DdayTestTags.styleDecrease(field)),
         )
         Text(
-            text = stringResource(unitResId, value),
+            text = stringResource(field.unitResId, value),
             modifier = Modifier
                 .width(56.dp)
                 .testTag(DdayTestTags.styleValue(field)),
@@ -409,32 +439,4 @@ private fun StepButton(
             tint = AppColors.Title,
         )
     }
-}
-
-@StringRes
-private fun DdayStyleField.unitResId(): Int = when (this) {
-    DdayStyleField.LABEL_TEXT_SIZE,
-    DdayStyleField.TITLE_TEXT_SIZE,
-    DdayStyleField.DATE_TEXT_SIZE,
-    -> R.string.dday_unit_sp
-
-    DdayStyleField.LABEL_GAP,
-    DdayStyleField.TITLE_DATE_GAP,
-    DdayStyleField.ITEM_GAP,
-    DdayStyleField.PADDING,
-    -> R.string.dday_unit_dp
-
-    DdayStyleField.ITEM_COUNT -> R.string.dday_unit_count
-}
-
-@StringRes
-private fun DdayStyleField.nameResId(): Int = when (this) {
-    DdayStyleField.LABEL_TEXT_SIZE -> R.string.dday_style_label_text_size
-    DdayStyleField.TITLE_TEXT_SIZE -> R.string.dday_style_title_text_size
-    DdayStyleField.DATE_TEXT_SIZE -> R.string.dday_style_date_text_size
-    DdayStyleField.LABEL_GAP -> R.string.dday_style_label_gap
-    DdayStyleField.TITLE_DATE_GAP -> R.string.dday_style_title_date_gap
-    DdayStyleField.ITEM_GAP -> R.string.dday_style_item_gap
-    DdayStyleField.PADDING -> R.string.dday_style_padding
-    DdayStyleField.ITEM_COUNT -> R.string.dday_style_item_count
 }

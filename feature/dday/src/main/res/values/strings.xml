@@ -6,6 +6,7 @@
     <string name="dday_permission_required">캘린더 권한이 필요합니다.</string>
     <string name="dday_empty">다가오는 일정이 없습니다.</string>
     <string name="dday_load_failed">일정을 불러오지 못했습니다.</string>
+    <string name="dday_load_failed_retry">일정을 불러오지 못했습니다.\n눌러서 다시 불러오세요.</string>
     <string name="fragment_name_dday">디데이 위젯</string>
     <string name="dday_permission_label">캘린더</string>
     <string name="dday_section_calendars">캘린더 선택</string>

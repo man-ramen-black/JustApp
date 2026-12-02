@@ -2,6 +2,7 @@ package com.black.feature.dday.data.usecase
 
 import com.black.core.system.CalendarEventInstance
 import com.black.core.system.CalendarSource
+import com.black.core.system.DeviceCalendar
 import com.black.feature.dday.data.DdayRepository
 import com.black.feature.dday.model.queryRange
 import com.black.test.BaseTest
@@ -20,7 +21,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** [LoadDdayItemsUseCase]의 권한·조회 실패 분기와 항목 변환, 제외 캘린더 적용 검증 */
+/** [LoadDdayItemsUseCase]의 권한·조회 실패 분기와 항목 변환, 제외 캘린더 적용, 설정 화면용 캘린더 목록 조회 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class LoadDdayItemsUseCaseTest : BaseTest() {
 
@@ -175,5 +176,52 @@ class LoadDdayItemsUseCaseTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(1L, 2L), limited.items.map { it.eventId })
         assertEquals(DdayLoadResult.NoPermission, noPermission)
+    }
+
+    /**
+     * 권한이 없으면 캘린더 목록 없이 권한 없음을 돌려주는지 검증
+     *
+     * Given: canRead false
+     * When: loadWithCalendars
+     * Then: calendars null, preview NoPermission, 두 조회 호출 없음
+     */
+    @Test
+    fun test_07_loadWithCalendarsWithoutPermission() = runTest {
+        /** Given **/
+        every { source.canRead() } returns false
+
+        /** When **/
+        val settings = useCase.loadWithCalendars()
+
+        /** Then **/
+        assertEquals(DdaySettingsData(calendars = null, preview = DdayLoadResult.NoPermission), settings)
+        verify(exactly = 0) {
+            source.queryCalendars()
+            source.queryInstances(any(), any())
+        }
+    }
+
+    /**
+     * 권한을 한 번만 확인하고 캘린더 목록과 미리보기를 함께 돌려주는지 검증
+     *
+     * Given: canRead true, 캘린더 하나, 오늘 종일 일정 하나
+     * When: loadWithCalendars
+     * Then: calendars는 그 캘린더, preview는 D-Day 항목 하나, canRead 1번 호출
+     */
+    @Test
+    fun test_08_loadWithCalendarsChecksPermissionOnce() = runTest {
+        /** Given **/
+        val calendar = DeviceCalendar(id = 1L, displayName = "개인", accountName = "me@example.com", color = 0)
+        every { source.queryCalendars() } returns listOf(calendar)
+        val begin = allDayBegin(today)
+        every { source.queryInstances(any(), any()) } returns listOf(CalendarEventInstance(1L, 1L, "오늘", begin, begin, true))
+
+        /** When **/
+        val settings = useCase.loadWithCalendars()
+
+        /** Then **/
+        assertEquals(listOf(calendar), settings.calendars)
+        assertEquals(listOf("D-Day"), (settings.preview as DdayLoadResult.Loaded).items.map { it.label })
+        verify(exactly = 1) { source.canRead() }
     }
 }

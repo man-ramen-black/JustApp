@@ -155,6 +155,24 @@ class SystemCalendarSourceTest : BaseTest() {
         assertNull(source.queryInstances(0L, 1L))
     }
 
+    /**
+     * 제공자가 null 커서를 돌려주면 빈 목록이 아닌 null인지 검증
+     *
+     * Given: 제공자가 커서 대신 null 반환
+     * When: queryCalendars, queryInstances 호출
+     * Then: 둘 다 null
+     */
+    @Test
+    fun test_06_queryReturnsNullWhenCursorIsNull() = runTest {
+        /** Given **/
+        provider.returnsNullCursor = true
+        val source = SystemCalendarSource(context)
+
+        /** When / Then **/
+        assertNull(source.queryCalendars())
+        assertNull(source.queryInstances(0L, 1L))
+    }
+
     private fun instanceRow(eventId: Long, calendarId: Long, title: String?, begin: Long, end: Long, allDay: Int) = mapOf(
         CalendarContract.Instances.EVENT_ID to eventId,
         CalendarContract.Instances.CALENDAR_ID to calendarId,
@@ -164,17 +182,21 @@ class SystemCalendarSourceTest : BaseTest() {
         CalendarContract.Instances.ALL_DAY to allDay,
     )
 
-    /** 받은 URI·selection을 기록하고 요청한 열 이름대로 [rows]를 돌려주는 가짜 캘린더 제공자 */
+    /** 받은 URI·selection을 기록하고 요청한 열 이름대로 [rows]를 돌려주는 가짜 캘린더 제공자, [returnsNullCursor]면 null 커서 */
     private class FakeCalendarProvider : ContentProvider() {
         var rows: List<Map<String, Any?>> = emptyList()
         var failure: RuntimeException? = null
+        var returnsNullCursor = false
         var lastUri: Uri? = null
         var lastSelection: String? = null
 
         override fun onCreate() = true
 
-        override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor {
+        override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor? {
             failure?.let { throw it }
+            if (returnsNullCursor) {
+                return null
+            }
             lastUri = uri
             lastSelection = selection
             val columns = projection ?: emptyArray()

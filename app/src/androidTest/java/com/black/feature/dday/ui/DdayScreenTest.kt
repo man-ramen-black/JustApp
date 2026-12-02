@@ -57,7 +57,7 @@ class DdayScreenTest : BaseUiTest() {
      * 권한이 없으면 권한 행만 보이고 캘린더 목록은 없는지 검증
      *
      * Given:
-     * - permissionGranted false
+     * - preview NoPermission(권한 없음)
      * When:
      * - DdayContent 호스팅
      * Then:
@@ -66,7 +66,7 @@ class DdayScreenTest : BaseUiTest() {
     @Test
     fun test_01_noPermissionShowsPermissionRowOnly() {
         /** Given **/
-        contentUiState.value = DdayUiState(loaded = true, permissionGranted = false)
+        contentUiState.value = DdayUiState(loaded = true, preview = DdayLoadResult.NoPermission)
 
         /** When **/
         hostDdayContent()
@@ -92,7 +92,6 @@ class DdayScreenTest : BaseUiTest() {
         val changes = mutableListOf<Pair<Long, Boolean>>()
         contentUiState.value = DdayUiState(
             loaded = true,
-            permissionGranted = true,
             calendars = listOf(
                 DdayCalendarOption(personalCalendar, included = true),
                 DdayCalendarOption(workCalendar, included = false),
@@ -240,5 +239,29 @@ class DdayScreenTest : BaseUiTest() {
         assertTextNotExists("D-14")
         assertTagText(DdayTestTags.styleValue(DdayStyleField.ITEM_COUNT), "1개")
         assertTagMatches(DdayTestTags.styleDecrease(DdayStyleField.ITEM_COUNT), isNotEnabled())
+    }
+
+    /**
+     * 조회에 실패하면 미리보기가 예시 일정 대신 실패 문구를 보이는지 검증
+     *
+     * Given:
+     * - preview Failed
+     * When:
+     * - DdayContent 호스팅
+     * Then:
+     * - 미리보기에 실패 문구 표시, 예시 일정의 D-Day·D-9는 없음
+     */
+    @Test
+    fun test_08_previewShowsFailureInsteadOfSample() {
+        /** Given **/
+        contentUiState.value = DdayUiState(loaded = true, preview = DdayLoadResult.Failed)
+
+        /** When **/
+        hostDdayContent()
+
+        /** Then **/
+        assertTextDisplayed("일정을 불러오지 못했습니다.", scrollTo = true)
+        assertTextNotExists("D-Day")
+        assertTextNotExists("D-9")
     }
 }
