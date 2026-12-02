@@ -160,6 +160,8 @@ class BaseDataStoreTest : BaseTest() {
         suspend fun removeText(): Result<Unit> = remove(KEY_TEXT)
 
         fun getTextFlow(): Flow<String> = flow(KEY_TEXT, "default")
+
+        suspend fun getTextOrNull(): String? = getOrNull(KEY_TEXT)
     }
 
     /** 읽기가 항상 [error]로 실패하는 DataStore를 쓰는 저장소 */
@@ -457,6 +459,8 @@ class BaseDataStoreTest : BaseTest() {
 
         suspend fun getText(): String = get(KEY_SILENT_TEXT, "")
 
+        suspend fun getTextOrNull(): String? = getOrNull(KEY_SILENT_TEXT)
+
         suspend fun addToSet(value: String): Result<Set<String>> = updateWith(KEY_SILENT_SET, emptySet()) { it + value }
 
         suspend fun updateBoth(text: String, number: Long): Result<Unit> =
@@ -469,7 +473,7 @@ class BaseDataStoreTest : BaseTest() {
      * 저장소의 로그 기록을 끄면 키마다 로그 설정을 넘기지 않아도 읽기·저장·삭제 로그를 남기지 않는지 검증
      *
      * Given: logAccess가 false인 DataStore, 저장값 없음
-     * When: 저장, 조회, 읽고 고쳐 쓰기, 여러 키 함께 저장, 삭제
+     * When: 저장, 조회, 없을 수 있는 값 조회, 읽고 고쳐 쓰기, 여러 키 함께 저장, 삭제
      * Then: 값은 저장·삭제대로 반영되고, Log.v에 세 키 이름이 한 번도 없음
      */
     @Test
@@ -480,16 +484,41 @@ class BaseDataStoreTest : BaseTest() {
         /** When **/
         dataStore.updateText("first")
         val saved = dataStore.getText()
+        val savedOrNull = dataStore.getTextOrNull()
         dataStore.addToSet("element")
         dataStore.updateBoth("second", 7L)
         val removed = dataStore.removeText()
 
         /** Then **/
         assertEquals("first", saved)
+        assertEquals("first", savedOrNull)
         assertTrue(removed.isSuccess)
         assertEquals("", dataStore.getText())
         verify(exactly = 0) {
             AndroidLog.v(any(), match { it.contains("silentText") || it.contains("silentNumber") || it.contains("silentSet") })
         }
+    }
+
+    /**
+     * 저장값이 없으면 null, 있으면 저장값을 돌려주는지 검증
+     *
+     * Given: 값을 지운 DataStore
+     * When: 저장 전 조회, "saved" 저장 후 조회
+     * Then: 저장 전 null, 저장 후 "saved"
+     */
+    @Test
+    fun test_14_getOrNullDistinguishesAbsentValue() = runTest {
+        /** Given **/
+        val dataStore = FlowTestDataStore(context)
+        dataStore.removeText()
+
+        /** When **/
+        val before = dataStore.getTextOrNull()
+        dataStore.updateText("saved")
+        val after = dataStore.getTextOrNull()
+
+        /** Then **/
+        assertEquals(null, before)
+        assertEquals("saved", after)
     }
 }

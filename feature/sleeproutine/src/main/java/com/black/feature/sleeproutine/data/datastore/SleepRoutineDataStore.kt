@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.black.core.data.BaseDataStore
 import com.black.core.data.PreferenceUpdate
 import com.black.core.data.blackDataStore
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.feature.sleeproutine.model.SleepRoutineSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,9 @@ class SleepRoutineDataStore @Inject constructor(
 
         /** 진행 중 세션 종료 시각(epoch ms), 없으면 키 없음 */
         private val KEY_SESSION_END_TIME = longPreferencesKey("sessionEndTime")
+
+        /** 진행 중 세션의 마무리 때 방해 금지 끄기 여부, 이 키를 저장하기 전 버전이 시작한 세션은 키 없음 */
+        private val KEY_SESSION_DISABLE_DO_NOT_DISTURB = booleanPreferencesKey("sessionDisableDoNotDisturb")
     }
 
     override fun getDataStore(context: Context): DataStore<Preferences> = context.sleepRoutineDataStore
@@ -59,13 +63,26 @@ class SleepRoutineDataStore @Inject constructor(
         logValue = false,
     )
 
-    /** 진행 중 세션 종료 시각, 없으면 0 */
-    suspend fun getSessionEndTime(): Long = get(KEY_SESSION_END_TIME, 0L)
+    /** 진행 중 세션, 없으면 null */
+    suspend fun getSession(): SleepRoutineSession? {
+        val endTimeMillis = getOrNull(KEY_SESSION_END_TIME) ?: return null
+        // 방해 금지 끄기 여부를 저장하기 전 버전이 시작한 세션은 그 버전처럼 끔
+        val disableDoNotDisturb = getOrNull(KEY_SESSION_DISABLE_DO_NOT_DISTURB) ?: true
+        return SleepRoutineSession(endTimeMillis, disableDoNotDisturb)
+    }
 
-    /** 진행 중 세션 종료 시각 Flow, 없으면 0 */
-    fun sessionEndTimeFlow(): Flow<Long> = flow(KEY_SESSION_END_TIME, 0L)
+    /** 진행 중 세션 종료 시각 Flow, 없으면 null */
+    fun sessionEndTimeFlow(): Flow<Long?> = flow(KEY_SESSION_END_TIME)
 
-    suspend fun updateSessionEndTime(timestamp: Long): Result<Unit> = update(KEY_SESSION_END_TIME, timestamp)
+    /** 세션 항목을 한 번에 저장 */
+    suspend fun updateSession(session: SleepRoutineSession): Result<Unit> = updateAll(
+        PreferenceUpdate(KEY_SESSION_END_TIME, session.endTimeMillis),
+        PreferenceUpdate(KEY_SESSION_DISABLE_DO_NOT_DISTURB, session.disableDoNotDisturbOnFinish),
+    )
 
-    suspend fun removeSessionEndTime(): Result<Unit> = remove(KEY_SESSION_END_TIME)
+    /** 세션 항목을 한 번에 삭제 */
+    suspend fun removeSession(): Result<Unit> = updateAll(
+        PreferenceUpdate(KEY_SESSION_END_TIME, null),
+        PreferenceUpdate(KEY_SESSION_DISABLE_DO_NOT_DISTURB, null),
+    )
 }

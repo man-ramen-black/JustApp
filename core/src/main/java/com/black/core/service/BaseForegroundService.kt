@@ -72,12 +72,24 @@ abstract class BaseForegroundService: Service() {
 
         if (intent?.getBooleanExtra(EXTRA_STOP, false) == true) {
             this.isStopping = true
-            stopSelf()
+            onStopRequested(startId)
         }
 
         // onStartCommand default return : START_STICKY
         // https://developer.android.com/reference/android/app/Service#onStartCommand(android.content.Intent,%20int,%20int)
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    /**
+     * [EXTRA_STOP] 중지 인텐트 처리, 기본은 바로 stopSelf
+     *
+     * 멈추기 전에 비동기 정리를 마쳐야 하는 서비스가 재정의해 정리 뒤 직접 멈춤.
+     * 바로 멈추면 정리가 서비스 없는 프로세스에서 돌아 시스템이 프로세스를 정리·동결할 수 있기 때문.
+     *
+     * @param startId 중지 인텐트의 시작 ID, 정리 중 새 시작 요청이 오면 멈추지 않도록 `stopSelf(startId)`에 사용
+     */
+    protected open fun onStopRequested(startId: Int) {
+        stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? {

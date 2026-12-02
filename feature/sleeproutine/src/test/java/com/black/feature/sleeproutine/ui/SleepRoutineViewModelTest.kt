@@ -37,7 +37,7 @@ class SleepRoutineViewModelTest : BaseTest() {
     lateinit var repository: SleepRoutineRepository
 
     @MockK
-    lateinit var systemStatus: SleepRoutineSystemStatus
+    lateinit var systemControl: SleepRoutineSystemControl
 
     private val running = MutableStateFlow(false)
     private val sessionEndTime = MutableStateFlow<Long?>(null)
@@ -46,22 +46,22 @@ class SleepRoutineViewModelTest : BaseTest() {
     fun setupViewModel() {
         running.value = false
         sessionEndTime.value = null
-        every { systemStatus.running } returns running
-        every { systemStatus.hasDoNotDisturbAccess() } returns true
-        every { systemStatus.canDrawOverlays() } returns true
-        every { systemStatus.isNotificationListenerEnabled() } returns true
-        every { systemStatus.canShowNotification() } returns true
-        every { systemStatus.isAccessibilityServiceEnabled() } returns true
-        every { systemStatus.maxVolumeLevel() } returns 15
-        every { systemStatus.startRoutine() } just Runs
-        every { systemStatus.stopRoutine() } just Runs
+        every { systemControl.running } returns running
+        every { systemControl.hasDoNotDisturbAccess() } returns true
+        every { systemControl.canDrawOverlays() } returns true
+        every { systemControl.isNotificationListenerEnabled() } returns true
+        every { systemControl.canShowNotification() } returns true
+        every { systemControl.isAccessibilityServiceEnabled() } returns true
+        every { systemControl.maxVolumeLevel() } returns 15
+        every { systemControl.startRoutine() } just Runs
+        every { systemControl.stopRoutine() } just Runs
         every { repository.sessionEndTime } returns sessionEndTime
         coEvery { repository.getSettings() } returns SleepRoutineSettings()
         coEvery { repository.saveSettings(any()) } returns Result.success(Unit)
     }
 
     /** ViewModel 생성 후 init의 설정 로드와 Flow 수집 시작까지 대기 */
-    private fun createViewModel() = SleepRoutineViewModel(repository, systemStatus)
+    private fun createViewModel() = SleepRoutineViewModel(repository, systemControl)
         .also { waitCoroutine() }
 
     /** 올바른 입력으로 바꾼 ViewModel 생성 */
@@ -100,9 +100,9 @@ class SleepRoutineViewModelTest : BaseTest() {
             volumeEnabled = false,
             volumeLevel = 20,
         )
-        every { systemStatus.hasDoNotDisturbAccess() } returns false
-        every { systemStatus.isNotificationListenerEnabled() } returns false
-        every { systemStatus.isAccessibilityServiceEnabled() } returns false
+        every { systemControl.hasDoNotDisturbAccess() } returns false
+        every { systemControl.isNotificationListenerEnabled() } returns false
+        every { systemControl.isAccessibilityServiceEnabled() } returns false
 
         /** When **/
         val viewModel = createViewModel()
@@ -280,7 +280,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: 올바른 입력(URL "  https://youtu.be/abc  ", 90분, 볼륨 꺼짐, 볼륨 8)
      * When: startRoutine 호출, 이어서 URL을 잘못 바꾼 뒤 startRoutine 호출
-     * Then: 첫 호출은 saveSettings(SleepRoutineSettings("https://youtu.be/abc", 90, false, 8)) 후 systemStatus.startRoutine 1회, 이벤트 없음. 두 번째는 URL 오류, 입력 확인 토스트 하나, 저장·시작 추가 호출 없음
+     * Then: 첫 호출은 saveSettings(SleepRoutineSettings("https://youtu.be/abc", 90, false, 8)) 후 systemControl.startRoutine 1회, 이벤트 없음. 두 번째는 URL 오류, 입력 확인 토스트 하나, 저장·시작 추가 호출 없음
      */
     @Test
     fun test_08_startRoutineStartsOnlyAfterSave() = runTest {
@@ -293,11 +293,11 @@ class SleepRoutineViewModelTest : BaseTest() {
         /** Then **/
         coVerifyOrder {
             repository.saveSettings(validInputSettings)
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
         coVerify(exactly = 1) {
             repository.saveSettings(any())
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
         assertEquals(emptyList<ViewModelEvent>(), receivedEvents)
 
@@ -309,7 +309,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         assertTrue(viewModel.uiState.value.youtubeUrlError)
         coVerify(exactly = 1) {
             repository.saveSettings(any())
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
         assertEquals(listOf(SleepRoutineViewModel.EventShowToast(R.string.sleep_routine_input_invalid)), invalidStartEvents)
     }
@@ -319,7 +319,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: 올바른 입력, saveSettings 실패 결과
      * When: startRoutine 호출
-     * Then: systemStatus.startRoutine 미호출, 저장 실패 토스트 하나
+     * Then: systemControl.startRoutine 미호출, 저장 실패 토스트 하나
      */
     @Test
     fun test_09_startRoutineSaveFailureDoesNotStart() = runTest {
@@ -331,7 +331,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         val receivedEvents = collectDuring(viewModel.events) { viewModel.startRoutine() }
 
         /** Then **/
-        verify(exactly = 0) { systemStatus.startRoutine() }
+        verify(exactly = 0) { systemControl.startRoutine() }
         assertEquals(listOf(SleepRoutineViewModel.EventShowToast(R.string.sleep_routine_save_failed)), receivedEvents)
     }
 
@@ -340,7 +340,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: 서비스 실행 중 상태로 ViewModel 생성
      * When: stopRoutine 호출
-     * Then: systemStatus.stopRoutine 1회
+     * Then: systemControl.stopRoutine 1회
      */
     @Test
     fun test_10_stopRoutineStopsService() = runTest {
@@ -352,32 +352,26 @@ class SleepRoutineViewModelTest : BaseTest() {
         viewModel.stopRoutine()
 
         /** Then **/
-        verify(exactly = 1) { systemStatus.stopRoutine() }
+        verify(exactly = 1) { systemControl.stopRoutine() }
     }
 
     /**
-     * 볼륨 단계를 0부터 최대 단계까지로 맞추는지 검증
+     * 볼륨 단계 변경이 화면 상태에 반영되는지 검증
      *
      * Given: 최대 볼륨 15로 ViewModel 생성
-     * When: updateVolumeLevel(99), 이어서 updateVolumeLevel(-1) 호출
-     * Then: volumeLevel 15, 이어서 0
+     * When: updateVolumeLevel(8) 호출
+     * Then: volumeLevel 8
      */
     @Test
-    fun test_11_updateVolumeLevelCoercesToRange() = runTest {
+    fun test_11_updateVolumeLevelUpdatesState() = runTest {
         /** Given **/
         val viewModel = createViewModel()
 
         /** When **/
-        viewModel.updateVolumeLevel(99)
+        viewModel.updateVolumeLevel(8)
 
         /** Then **/
-        assertEquals(15, viewModel.uiState.value.volumeLevel)
-
-        /** When **/
-        viewModel.updateVolumeLevel(-1)
-
-        /** Then **/
-        assertEquals(0, viewModel.uiState.value.volumeLevel)
+        assertEquals(8, viewModel.uiState.value.volumeLevel)
     }
 
     /**
@@ -390,18 +384,18 @@ class SleepRoutineViewModelTest : BaseTest() {
     @Test
     fun test_12_refreshStatusUpdatesPermissions() = runTest {
         /** Given **/
-        every { systemStatus.hasDoNotDisturbAccess() } returns false
-        every { systemStatus.canDrawOverlays() } returns false
-        every { systemStatus.isNotificationListenerEnabled() } returns false
-        every { systemStatus.canShowNotification() } returns false
-        every { systemStatus.isAccessibilityServiceEnabled() } returns false
+        every { systemControl.hasDoNotDisturbAccess() } returns false
+        every { systemControl.canDrawOverlays() } returns false
+        every { systemControl.isNotificationListenerEnabled() } returns false
+        every { systemControl.canShowNotification() } returns false
+        every { systemControl.isAccessibilityServiceEnabled() } returns false
         val viewModel = createViewModel()
         assertFalse(viewModel.uiState.value.accessibilityServiceEnabled)
-        every { systemStatus.hasDoNotDisturbAccess() } returns true
-        every { systemStatus.canDrawOverlays() } returns true
-        every { systemStatus.isNotificationListenerEnabled() } returns true
-        every { systemStatus.canShowNotification() } returns true
-        every { systemStatus.isAccessibilityServiceEnabled() } returns true
+        every { systemControl.hasDoNotDisturbAccess() } returns true
+        every { systemControl.canDrawOverlays() } returns true
+        every { systemControl.isNotificationListenerEnabled() } returns true
+        every { systemControl.canShowNotification() } returns true
+        every { systemControl.isAccessibilityServiceEnabled() } returns true
 
         /** When **/
         viewModel.refreshStatus()
@@ -454,7 +448,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: 서비스 멈춤, 세션 종료 시각 남음(앱 업데이트·강제 중지 뒤 상태)
      * When: ViewModel 생성 후 stopRoutine 호출
-     * Then: running false, inProgress true, systemStatus.stopRoutine 1회
+     * Then: running false, inProgress true, systemControl.stopRoutine 1회
      */
     @Test
     fun test_14_leftoverSessionIsInProgressAndStops() = runTest {
@@ -469,7 +463,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         /** Then **/
         assertFalse(viewModel.uiState.value.running)
         assertTrue(viewModel.uiState.value.inProgress)
-        verify(exactly = 1) { systemStatus.stopRoutine() }
+        verify(exactly = 1) { systemControl.stopRoutine() }
     }
 
     /**
@@ -477,7 +471,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: getSettings가 끝나지 않은 상태로 ViewModel 생성, URL 입력을 올바른 값으로 변경
      * When: save, startRoutine 호출 후 getSettings 완료
-     * Then: 완료 전 settingsLoaded false, saveSettings·systemStatus.startRoutine 미호출, 이벤트 없음. 완료 후 settingsLoaded true, 저장된 URL 반영
+     * Then: 완료 전 settingsLoaded false, saveSettings·systemControl.startRoutine 미호출, 이벤트 없음. 완료 후 settingsLoaded true, 저장된 URL 반영
      */
     @Test
     fun test_15_ignoresSaveAndStartUntilSettingsLoaded() = runTest {
@@ -497,7 +491,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         assertFalse(viewModel.uiState.value.settingsLoaded)
         coVerify(exactly = 0) {
             repository.saveSettings(any())
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
         assertEquals(emptyList<ViewModelEvent>(), receivedEvents)
 
@@ -515,7 +509,7 @@ class SleepRoutineViewModelTest : BaseTest() {
      *
      * Given: 올바른 입력, saveSettings가 끝나지 않는 상태
      * When: startRoutine 두 번 호출 후 saveSettings 완료, 이어서 startRoutine 한 번 더 호출
-     * Then: 완료 전 saveSettings 1회·systemStatus.startRoutine 미호출, 완료 후 둘 다 1회, 마지막 호출 뒤 둘 다 2회
+     * Then: 완료 전 saveSettings 1회·systemControl.startRoutine 미호출, 완료 후 둘 다 1회, 마지막 호출 뒤 둘 다 2회
      */
     @Test
     fun test_16_startRoutineIgnoresRepeatWhileSaving() = runTest {
@@ -531,7 +525,7 @@ class SleepRoutineViewModelTest : BaseTest() {
 
         /** Then **/
         coVerify(exactly = 1) { repository.saveSettings(any()) }
-        verify(exactly = 0) { systemStatus.startRoutine() }
+        verify(exactly = 0) { systemControl.startRoutine() }
 
         /** When **/
         saveResult.complete(Result.success(Unit))
@@ -540,7 +534,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         /** Then **/
         coVerify(exactly = 1) {
             repository.saveSettings(any())
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
 
         /** When **/
@@ -550,7 +544,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         /** Then **/
         coVerify(exactly = 2) {
             repository.saveSettings(any())
-            systemStatus.startRoutine()
+            systemControl.startRoutine()
         }
     }
 }

@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- 종료 시각까지 CPU를 깨워 두는 부분 wake lock -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 종료 시각 알람을 정확한 시각에 예약, API 31 이상은 사용자가 설정에서 허용해야 동작하고 없으면 부정확한 알람으로 예약 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application>
         <service android:name=".service.SleepRoutineService"
@@ -18,5 +20,8 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="@string/sleep_routine_special_use_description" />
         </service>
+
+        <!-- 수면 루틴 종료 시각 알람 수신, 앱이 보낸 알람 인텐트만 받음 -->
+        <receiver android:name=".receiver.SleepRoutineFinishReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -7,7 +7,7 @@ import androidx.annotation.VisibleForTesting
 import com.black.app.service.ForegroundServiceController
 import com.black.core.util.ComponentExtensions.launchAsync
 import com.black.core.util.Log
-import com.black.feature.sleeproutine.service.SleepRoutineSessionRestorer
+import com.black.feature.sleeproutine.service.SleepRoutineService
 import com.black.feature.todo.notification.TodoReminderRescheduler
 import com.black.feature.todo.notification.TodoReminderScheduler
 
@@ -38,13 +38,12 @@ abstract class ForegroundServiceStartReceiver(
         onExpectedActionReceived(context)
 
         // 백그라운드 수신이라 설정 화면 이동 없이 시작만 시도
-        val sessionRestorer = SleepRoutineSessionRestorer(context)
         val controller = ForegroundServiceController(context)
         val alarms = createAlarmRescheduler(context.applicationContext)
         launchAsync {
             // 저장본으로 Todo 시각 알림 다시 예약(뒤 단계의 예외와 무관하게 복원되도록 먼저)
             alarms.reschedule()
-            sessionRestorer.restore()
+            SleepRoutineService.restoreSession(context)
             controller.startIfActivated()
         }
     }

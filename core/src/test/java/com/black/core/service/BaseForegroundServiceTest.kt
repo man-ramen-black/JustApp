@@ -42,6 +42,24 @@ class BaseForegroundServiceTest : BaseTest() {
         }
     }
 
+    /** 중지 훅을 재정의해 받은 시작 ID만 기록하고 멈추지 않는 서비스 */
+    class DeferredStopService : BaseForegroundService() {
+        var stopRequestedStartIds = listOf<Int>()
+            private set
+
+        override val type: Int = 0
+        override val notificationId: Int = 3
+        override fun onCreateNotification(): Notification = Notification()
+
+        /** 중지 인텐트를 받았는지 여부 */
+        val stopping: Boolean
+            get() = isStopping
+
+        override fun onStopRequested(startId: Int) {
+            stopRequestedStartIds = stopRequestedStartIds + startId
+        }
+    }
+
     /**
      * 중지 인텐트 없이 종료되면 같은 서비스를 다시 시작하는지 검증
      *
@@ -155,5 +173,33 @@ class BaseForegroundServiceTest : BaseTest() {
         val startedService = shadowOf(application).nextStartedService
         assertEquals(DefaultRestartService::class.java.name, startedService.component?.className)
         assertFalse(startedService.hasExtra(BaseForegroundService.EXTRA_STOP))
+    }
+
+    /**
+     * 중지 인텐트를 받으면 기본 서비스는 바로 멈추고, 중지 훅을 재정의한 서비스는 훅에 시작 ID만 넘기고 멈추지 않는지 검증
+     *
+     * Given: 기본 서비스와 중지 훅 재정의 서비스
+     * When: 각각 EXTRA_STOP을 담은 시작 명령(시작 ID 7) 전달
+     * Then: 기본 서비스는 stopSelf, 재정의 서비스는 훅에 7 전달·stopSelf 없음·isStopping true
+     */
+    @Test
+    fun test_06_stopIntentCallsStopHook() = runTest {
+        /** Given **/
+        val defaultStopIntent = BaseForegroundService.createStopIntent(application, DefaultRestartService::class.java)
+        val deferredStopIntent = BaseForegroundService.createStopIntent(application, DeferredStopService::class.java)
+
+        /** When **/
+        val defaultController = Robolectric.buildService(DefaultRestartService::class.java, defaultStopIntent)
+            .create()
+            .startCommand(0, 7)
+        val deferredController = Robolectric.buildService(DeferredStopService::class.java, deferredStopIntent)
+            .create()
+            .startCommand(0, 7)
+
+        /** Then **/
+        assertTrue(shadowOf(defaultController.get()).isStoppedBySelf)
+        assertEquals(listOf(7), deferredController.get().stopRequestedStartIds)
+        assertFalse(shadowOf(deferredController.get()).isStoppedBySelf)
+        assertTrue(deferredController.get().stopping)
     }
 }

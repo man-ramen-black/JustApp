@@ -62,6 +62,18 @@ data class SleepRoutineSettings(
 }
 
 /**
+ * 진행 중인 수면 루틴 세션
+ *
+ * @property endTimeMillis 종료 시각(epoch ms)
+ * @property disableDoNotDisturbOnFinish 마무리 때 방해 금지를 끌지 여부.
+ * 시작 전 방해 금지가 꺼져(모두 허용) 있었을 때만 true라, 취침 모드·일정 기반 방해 금지처럼 이미 켜져 있던 방해 금지는 그대로 둠
+ */
+data class SleepRoutineSession(
+    val endTimeMillis: Long,
+    val disableDoNotDisturbOnFinish: Boolean,
+)
+
+/**
  * 수면 루틴에서 실패해 건너뛴 단계
  *
  * 서비스가 단계별 토스트로 안내

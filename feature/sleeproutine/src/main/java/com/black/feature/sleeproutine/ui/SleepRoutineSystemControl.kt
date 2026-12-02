@@ -12,11 +12,11 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
 /**
- * [SleepRoutineScreen]이 보여 주는 권한·볼륨 범위 조회와 수면 루틴 시작·종료
+ * [SleepRoutineScreen]이 쓰는 기기 기능: 권한·볼륨 범위·서비스 실행 상태 조회와 수면 루틴 서비스 시작·종료
  *
  * ViewModel에 주입하기 위한 얇은 래퍼
  */
-class SleepRoutineSystemStatus @Inject constructor(
+class SleepRoutineSystemControl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val overlayPermissionStatus: OverlayPermissionStatus,
     private val accessibilityServiceStatus: AccessibilityServiceStatus,

@@ -21,9 +21,9 @@ import org.junit.runners.MethodSorters
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** [SleepRoutineLauncher]의 Intent 생성과 수면 기록 실행 검증 */
+/** [SleepRoutineSystemActions]의 Intent 생성과 수면 기록·YouTube 실행 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class SleepRoutineLauncherTest : BaseTest() {
+class SleepRoutineSystemActionsTest : BaseTest() {
 
     private val sleepComponent = ComponentName(
         "com.urbandroid.sleep",
@@ -40,7 +40,7 @@ class SleepRoutineLauncherTest : BaseTest() {
     @Test
     fun test_01_sleepTrackingIntentComponent() = runTest {
         /** Given / When **/
-        val intent = SleepRoutineLauncher.createSleepTrackingIntent()
+        val intent = SleepRoutineSystemActions.createSleepTrackingIntent()
 
         /** Then **/
         assertEquals(sleepComponent, intent.component)
@@ -56,23 +56,23 @@ class SleepRoutineLauncherTest : BaseTest() {
     @Test
     fun test_02_youtubeIntent() = runTest {
         /** Given / When **/
-        val withPackage = SleepRoutineLauncher.createYoutubeIntent(
+        val withPackage = SleepRoutineSystemActions.createYoutubeIntent(
             " https://youtu.be/abc ",
-            SleepRoutineLauncher.YOUTUBE_PACKAGE,
+            SleepRoutineSystemActions.YOUTUBE_PACKAGE,
         )
-        val withoutPackage = SleepRoutineLauncher.createYoutubeIntent(" https://youtu.be/abc ", null)
+        val withoutPackage = SleepRoutineSystemActions.createYoutubeIntent(" https://youtu.be/abc ", null)
 
         /** Then **/
         assertEquals(Intent.ACTION_VIEW, withPackage.action)
         assertEquals("https://youtu.be/abc", withPackage.dataString)
-        assertEquals(SleepRoutineLauncher.YOUTUBE_PACKAGE, withPackage.`package`)
+        assertEquals(SleepRoutineSystemActions.YOUTUBE_PACKAGE, withPackage.`package`)
         assertNull(withoutPackage.`package`)
     }
 
     /**
      * startSleepTracking이 수면 기록 Activity를 새 태스크로 실행하는지 검증
      *
-     * Given: Activity 존재 확인을 켜고 수면 기록 Activity를 등록한 Application Context의 Launcher
+     * Given: Activity 존재 확인을 켜고 수면 기록 Activity를 등록한 Application Context의 SleepRoutineSystemActions
      * When: startSleepTracking 호출
      * Then: true, 시작된 Intent가 수면 기록 컴포넌트이며 NEW_TASK 포함
      */
@@ -82,10 +82,10 @@ class SleepRoutineLauncherTest : BaseTest() {
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
         shadowOf(application.packageManager).addActivityIfNotPresent(sleepComponent)
-        val launcher = SleepRoutineLauncher(application)
+        val actions = SleepRoutineSystemActions(application)
 
         /** When **/
-        val result = launcher.startSleepTracking()
+        val result = actions.startSleepTracking()
 
         /** Then **/
         val started = shadowOf(application).nextStartedActivity
@@ -106,10 +106,10 @@ class SleepRoutineLauncherTest : BaseTest() {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
-        val launcher = SleepRoutineLauncher(application)
+        val actions = SleepRoutineSystemActions(application)
 
         /** When **/
-        val result = launcher.startSleepTracking()
+        val result = actions.startSleepTracking()
 
         /** Then **/
         assertFalse(result)
@@ -121,22 +121,22 @@ class SleepRoutineLauncherTest : BaseTest() {
      *
      * Given: YouTube 패키지 지정 인텐트가 해석되는 환경
      * When: openYoutube 호출
-     * Then: true, 시작된 Intent의 패키지가 YouTube
+     * Then: YOUTUBE_APP, 시작된 Intent의 패키지가 YouTube
      */
     @Test
     fun test_05_openYoutubeUsesYoutubeAppWhenAvailable() = runTest {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
-        registerResolvable(application, SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE))
-        val launcher = SleepRoutineLauncher(application)
+        registerResolvable(application, SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE))
+        val actions = SleepRoutineSystemActions(application)
 
         /** When **/
-        val result = launcher.openYoutube(YOUTUBE_URL)
+        val result = actions.openYoutube(YOUTUBE_URL)
 
         /** Then **/
-        assertTrue(result)
-        assertEquals(SleepRoutineLauncher.YOUTUBE_PACKAGE, shadowOf(application).nextStartedActivity.`package`)
+        assertEquals(YoutubeOpenResult.YOUTUBE_APP, result)
+        assertEquals(SleepRoutineSystemActions.YOUTUBE_PACKAGE, shadowOf(application).nextStartedActivity.`package`)
     }
 
     /**
@@ -144,46 +144,46 @@ class SleepRoutineLauncherTest : BaseTest() {
      *
      * Given: 패키지 없는 인텐트만 해석되고 YouTube 패키지 지정 인텐트는 해석되지 않는 환경
      * When: openYoutube 호출
-     * Then: true, 시작된 Intent는 패키지 없는 ACTION_VIEW이며 한 번만 시작됨
+     * Then: OTHER_APP, 시작된 Intent는 패키지 없는 ACTION_VIEW이며 한 번만 시작됨
      */
     @Test
     fun test_06_openYoutubeFallsBackToDefaultApp() = runTest {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
-        registerResolvable(application, SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, null))
-        val launcher = SleepRoutineLauncher(application)
+        registerResolvable(application, SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, null))
+        val actions = SleepRoutineSystemActions(application)
 
         /** When **/
-        val result = launcher.openYoutube(YOUTUBE_URL)
+        val result = actions.openYoutube(YOUTUBE_URL)
 
         /** Then **/
         val started = shadowOf(application).nextStartedActivity
-        assertTrue(result)
+        assertEquals(YoutubeOpenResult.OTHER_APP, result)
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertNull(started.`package`)
         assertNull(shadowOf(application).nextStartedActivity)
     }
 
     /**
-     * 열 수 있는 앱이 전혀 없으면 openYoutube가 false인지 검증
+     * 열 수 있는 앱이 전혀 없으면 openYoutube가 NOT_OPENED인지 검증
      *
      * Given: 어떤 인텐트도 해석되지 않는 환경
      * When: openYoutube 호출
-     * Then: false, 시작된 Activity 없음
+     * Then: NOT_OPENED, 시작된 Activity 없음
      */
     @Test
-    fun test_07_openYoutubeFalseWhenNothingResolves() = runTest {
+    fun test_07_openYoutubeNotOpenedWhenNothingResolves() = runTest {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
-        val launcher = SleepRoutineLauncher(application)
+        val actions = SleepRoutineSystemActions(application)
 
         /** When **/
-        val result = launcher.openYoutube(YOUTUBE_URL)
+        val result = actions.openYoutube(YOUTUBE_URL)
 
         /** Then **/
-        assertFalse(result)
+        assertEquals(YoutubeOpenResult.NOT_OPENED, result)
         assertNull(shadowOf(application).nextStartedActivity)
     }
 
@@ -199,8 +199,8 @@ class SleepRoutineLauncherTest : BaseTest() {
     @Test
     fun test_08_youtubeIntentDiffersEachTime() = runTest {
         /** Given / When **/
-        val first = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
-        val second = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
+        val first = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
+        val second = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
 
         /** Then **/
         assertFalse(first.filterEquals(second))
@@ -208,20 +208,38 @@ class SleepRoutineLauncherTest : BaseTest() {
     }
 
     /**
-     * Android 10 미만에서 YouTube Intent가 기존 태스크를 비우고 여는지 검증
+     * Android 10 미만에서 YouTube Intent가 새 태스크로 기존 태스크를 비우고 여는지 검증
      *
      * Given: Android 9(API 28)
-     * When: createYoutubeIntent 호출
-     * Then: FLAG_ACTIVITY_CLEAR_TASK 포함
+     * When: YouTube 패키지 지정으로 createYoutubeIntent 호출
+     * Then: FLAG_ACTIVITY_NEW_TASK, FLAG_ACTIVITY_CLEAR_TASK 모두 포함
      */
     @Test
     @Config(sdk = [Build.VERSION_CODES.P])
     fun test_09_youtubeIntentClearsTaskBelowQ() = runTest {
         /** Given / When **/
-        val intent = SleepRoutineLauncher.createYoutubeIntent(YOUTUBE_URL, SleepRoutineLauncher.YOUTUBE_PACKAGE)
+        val intent = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
 
         /** Then **/
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
+    }
+
+    /**
+     * Android 10 미만에서 기본 앱으로 여는 Intent는 기존 태스크를 비우지 않는지 검증
+     *
+     * Given: Android 9(API 28)
+     * When: 패키지 없이 createYoutubeIntent 호출
+     * Then: FLAG_ACTIVITY_CLEAR_TASK 없음
+     */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.P])
+    fun test_10_defaultAppIntentKeepsTaskBelowQ() = runTest {
+        /** Given / When **/
+        val intent = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, null)
+
+        /** Then **/
+        assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
     /** [intent]를 해석 가능한 Activity가 있는 것으로 등록 */
