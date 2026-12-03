@@ -1,0 +1,165 @@
+{
+  "repos": {
+    "netmarble-app": {
+      "path": "~/AndroidStudioProjects/NetmarbleApp",
+      "ref": "highest-release"
+    },
+    "netmarble-merge": {
+      "path": "~/AndroidStudioProjects/NetmarbleApp/.claude/skills/merge",
+      "ref": "HEAD"
+    }
+  },
+  "sources": [
+    {
+      "id": "nm-claude-md",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        "CLAUDE.md"
+      ],
+      "target": "CLAUDE.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-commit",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/commit/SKILL.md"
+      ],
+      "target": ".claude/skills/commit/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-squash",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/squash/SKILL.md"
+      ],
+      "target": ".claude/skills/squash/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-merge",
+      "kind": "git",
+      "repo": "netmarble-merge",
+      "path": [
+        "SKILL.md"
+      ],
+      "target": ".claude/skills/merge/SKILL.md",
+      "reviewed": "1369c96037dc"
+    },
+    {
+      "id": "nm-compose",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/compose/SKILL.md"
+      ],
+      "target": ".claude/skills/compose/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-unittest",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/unittest/SKILL.md"
+      ],
+      "target": ".claude/skills/unit-test/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-reflexion",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/reflexion/SKILL.md"
+      ],
+      "target": ".claude/skills/reflexion/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-rule-edit",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/skills/rule-edit/SKILL.md"
+      ],
+      "target": ".claude/skills/rule-edit/SKILL.md",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-rule-ablation",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/scripts/rule_ablation.py",
+        ".claude/scripts/test_rule_ablation.py"
+      ],
+      "target": ".claude/skills/rule-edit/scripts",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-skill-context",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/hooks/skill_context.sh"
+      ],
+      "target": ".claude/hooks/skill-context.mjs",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "nm-auto-git-add",
+      "kind": "git",
+      "repo": "netmarble-app",
+      "path": [
+        ".claude/hooks/auto_git_add.sh"
+      ],
+      "target": ".claude/hooks/auto-git-add.mjs",
+      "reviewed": "64a872bc272d"
+    },
+    {
+      "id": "user-claude-md",
+      "kind": "file",
+      "path": "~/.claude/CLAUDE.md",
+      "target": "CLAUDE.md"
+    },
+    {
+      "id": "user-outside-review",
+      "kind": "file",
+      "path": "~/.claude/skills/outside-review",
+      "target": ".claude/skills/outside-review"
+    },
+    {
+      "id": "user-guard-korean-reply",
+      "kind": "file",
+      "path": "~/.claude/hooks/guard-korean-reply.py",
+      "target": ".claude/hooks/guard-korean-reply.py"
+    },
+    {
+      "id": "user-review-branch",
+      "kind": "mirror",
+      "path": "~/.claude/commands/review-branch.md",
+      "target": ".claude/commands/review-branch.md"
+    },
+    {
+      "id": "user-local-mods",
+      "kind": "mirror",
+      "path": "~/.claude/local-mods",
+      "target": ".claude/local-mods",
+      "exclude": [
+        "README.md",
+        "install.mjs"
+      ]
+    },
+    {
+      "id": "user-statusline",
+      "kind": "mirror",
+      "path": "~/.claude/statusline/clawd-quadrant.mjs",
+      "target": ".claude/statusline/clawd-quadrant.mjs"
+    }
+  ]
+}
