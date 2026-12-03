@@ -1,7 +1,5 @@
 # JustApp 버그로 보고됐지만 원인이 외부인 증상
 
-같은 증상이 다시 보고되면 코드를 고치기 전에 여기서 먼저 확인한다.
-
 ## 치지직 PIP 화면이 검게 나옴
 
 - **증상**: 갤럭시 S24(Android 16)에서 치지직 시청 중 제스처로 홈 이동 시 PIP 화면만 검고 소리는 계속 나온다.
@@ -15,4 +13,4 @@
 
 - **증상**: Smart Launcher의 위젯 목록과 `아이콘 추가 > 빠른 실행` 목록 어디에도 JustApp 바로가기(메모·수면 루틴·플로팅 On/Off)가 보이지 않는다.
 - **원인**: Smart Launcher 위젯 목록은 AppWidget만 보여 준다. 빠른 실행 목록은 ShortcutManager 바로가기(정적·동적)가 있는 앱만 보여 주고, `CREATE_SHORTCUT` 바로가기는 그런 앱의 것만 함께 나온다(Tasker의 `Task 바로가기`). `CREATE_SHORTCUT`만 있는 앱(정적 바로가기 추가 전 JustApp, Unified Remote)은 목록에 아예 없다.
-- **대응**: 바로가기는 `CREATE_SHORTCUT` 액티비티 대신 `res/xml/shortcuts.xml` 정적 바로가기로만 제공한다(개발 앱은 debug 소스셋 파일). 바로가기를 추가·수정하면 두 파일을 함께 고치고 `StaticShortcutsTest`로 확인한다.
+- **대응**: 바로가기는 `res/xml/shortcuts.xml` 정적 바로가기로 제공한다. 세부 사항은 그 파일 주석과 `StaticShortcutsTest`에 있다.

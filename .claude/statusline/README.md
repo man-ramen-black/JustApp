@@ -57,4 +57,4 @@ echo '{}' | CLAWD_NO_HUD=1 CLAWD_FORCE_STATE=done node ~/.claude/statusline/claw
 | `CLAWD_FORCE_TRICK=jump` | 트릭을 상태와 무관하게 반복 재생(`CLAWD_NOW`의 초 단위가 프레임 번호) |
 
 - 계정 배지는 `~/.claude.json`의 `oauthAccount.emailAddress`를 읽는다. Vertex로 실행 중이면(`CLAUDE_CODE_USE_VERTEX`) 계정 대신 Vertex 배지를 그린다.
-- 블록 문자 그림이 행 사이 틈으로 쪼개져 보이면 터미널 렌더러 문제다(Orca는 GPU acceleration을 `auto`로, `.claude/references/orca-environment.md` 참고).
+- 블록 문자 그림이 행 사이 틈으로 쪼개져 보이면 터미널 렌더러 문제다(Orca는 GPU acceleration을 `auto`로 되돌린다).

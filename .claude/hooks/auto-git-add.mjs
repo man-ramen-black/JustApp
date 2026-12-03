@@ -1,5 +1,5 @@
 // Claude Code PostToolUse(Write|Edit) hook (Mac/Windows 공통)
-// CLAUDE.md "변경한 파일 git add 스테이징" 규칙의 자동화. 저장소 안에서 쓰거나 고친 파일을 바로 스테이징
+// CLAUDE.md git 절 스테이징 규칙 중 Write·Edit한 파일 몫의 자동화. 저장소 안에서 쓰거나 고친 파일을 바로 스테이징
 // 제외: docs/ 하위(스펙·플랜 등 커밋하지 않는 작업 산출물), 개인 설정(.claude/settings.local.json), 저장소 밖 파일
 // gitignore 대상은 git add가 거부하므로 별도 처리 없음
 
