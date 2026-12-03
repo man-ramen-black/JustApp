@@ -1,87 +1,8 @@
 # 호스팅 템플릿
 
-Fragment를 `HiltTestActivity`에 띄우는 헬퍼 두 패턴. 생명주기 중 `findNavController()`에 도달하면 **패턴 A**, 아니면 **패턴 B**. 애매하면 A(NavController가 붙어 있어도 무해하지만, 없는데 호출되면 크래시).
+Fragment를 `HiltTestActivity`에 띄우는 헬퍼. 기본은 **패턴 B**이고, 화면 이동 결과를 검증하는 테스트만 아래 "화면 이동 검증"처럼 NavHost에 호스팅한다.
 
-## 패턴 A — NavController 사용
-
-```kotlin
-import android.view.View
-import android.widget.FrameLayout
-import androidx.lifecycle.ViewModelStore
-import androidx.navigation.Navigation
-import androidx.navigation.testing.TestNavHostController
-import com.black.app.R
-import com.black.app.testutil.BaseUiTest
-import com.black.app.testutil.assertDisplayed
-import com.black.app.testutil.assertEffectiveGone
-import com.black.app.testutil.assertEffectiveVisible
-import com.black.app.testutil.assertText
-import com.black.app.testutil.clickView
-import dagger.hilt.android.testing.HiltAndroidTest
-import org.junit.Assert.assertEquals
-import org.junit.FixMethodOrder
-import org.junit.Test
-import org.junit.runners.MethodSorters
-
-@HiltAndroidTest
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class XxxFragmentTest : BaseUiTest() {
-
-    private lateinit var navController: TestNavHostController
-
-    // ... @Test 함수들 ...
-
-    /**
-     * XxxFragment를 HiltTestActivity에 호스팅하고 [navController] 부착
-     *
-     * Fragment가 onViewCreated에서 findNavController()를 사용하므로, View 생성 전에 컨테이너에 NavController 부착 필요
-     */
-    private fun hostXxxFragment() {
-        onHostActivity { activity ->
-            navController = TestNavHostController(activity).apply {
-                // savedStateHandle(popBackStack 결과 observe) 접근에 ViewModelStore 필요
-                setViewModelStore(ViewModelStore())
-                setGraph(R.navigation.root_navigation)
-                setCurrentDestination(R.id.xxx_fragment)
-            }
-            val container = FrameLayout(activity).apply { id = View.generateViewId() }
-            activity.setContentView(container)
-            Navigation.setViewNavController(container, navController)
-
-            activity.supportFragmentManager.beginTransaction()
-                .add(container.id, XxxFragment(), "xxx")
-                .commitNow()
-        }
-    }
-}
-```
-
-채울 값: `R.id.xxx_fragment`(그래프상 이 Fragment destination id), `setGraph(...)`(그 destination이 속한 그래프). `setViewModelStore(...)` 줄은 popBackStack 결과를 observe하는 화면에만 필요하고 아니면 제거.
-
-네비게이션 검증:
-
-```kotlin
-@Test
-fun test_03_clickXxxNavigatesToYyy() {
-    /** Given **/
-    hostXxxFragment()
-
-    /** When **/
-    // 하단에 있을 수 있어 보이도록 스크롤 후 클릭
-    clickView(R.id.xxx_button, scrollTo = true)
-
-    /** Then **/
-    assertEquals(
-        "xxx_button 클릭 후 yyy로 네비게이션되지 않았습니다",
-        R.id.yyy_destination,
-        navController.currentDestination?.id,
-    )
-}
-```
-
-## 패턴 B — NavController 미사용
-
-`navController` 필드와 부착을 생략. 네비게이션 검증이 없으면 import에서 `androidx.navigation.*`·`ViewModelStore`·`assertEquals`도 빠진다.
+## 패턴 B: 컨테이너에 Fragment 추가
 
 ```kotlin
 import android.view.View
@@ -114,6 +35,10 @@ class XxxFragmentTest : BaseUiTest() {
     }
 }
 ```
+
+## 화면 이동 검증
+
+앱의 `AppNavHost`와 같이 `setContent` 안의 `NavHost`에 `AndroidFragment<XxxFragment>`를 등록해 호스팅하고, `rememberNavController()`로 받은 `navController`의 `currentDestination?.route`를 JUnit `assertEquals`로 확인한다. 실물은 `PokeRogueFragmentTest`의 `hostPokeRogueInNavHost`·`navigateToPokeRogue`다.
 
 ## 헬퍼 확장 (EspressoExtensions)
 

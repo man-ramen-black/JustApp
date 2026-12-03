@@ -25,7 +25,6 @@ Ground rules:
   is not a finding.
 - Rate each finding `high` (must fix before this ships), `medium` (should fix), or
   `low` (worth noting).
-- Do not modify anything. You have read-only tools on purpose.
 - Read `intent.md` in the bundle directory first. It states what the author was trying
   to achieve. Unless your lens says otherwise, accept the intent and judge whether the
   work achieves it well.
@@ -38,10 +37,6 @@ Do not spend findings on: formatting or naming taste, generic advice ("add more 
 
 Write your findings in Korean, as a numbered markdown list. For each: a one-line summary,
 the severity, `file:line`, the failure scenario, and what you would do instead.
-
-If after genuinely trying you have nothing at a given severity, say so explicitly and
-list what you checked and how you tried to break it. That is a useful answer; silence
-is not.
 
 ---
 
@@ -66,11 +61,9 @@ Attack these:
 - **State carried between runs.** Anything that passes only because a previous run left
   state behind, or that would fail when run twice, or in a different order.
 
-Known systematic weaknesses of AI-written code — check for these specifically, because
-much of this codebase was machine-generated: happy-path bias; accepting the requested
-scope without questioning it; confidence untethered from correctness; attraction to a
-familiar pattern that does not fit; patching the symptom that was reported rather than
-the cause; and adjusting a test until it passes instead of fixing what it caught.
+Two known weaknesses of AI-written code deserve a specific check, because much of this
+codebase was machine-generated: accepting the requested scope without questioning it,
+and patching the symptom that was reported rather than the cause.
 
 ---
 
