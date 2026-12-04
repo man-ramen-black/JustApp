@@ -36,7 +36,7 @@ const contextBySkill = {
   ],
   "superpowers:using-git-worktrees": [
     "워크트리 규칙(아래 규칙이 스킬 기본 지침보다 우선, 출처 CLAUDE.md git 절):",
-    "- 워크트리는 release에서 분기해 .claude/worktrees/<주제>에 생성: git worktree add -b <브랜치> .claude/worktrees/<주제> release 후 EnterWorktree(path)",
+    "- 워크트리는 release에서 분기해 .claude/worktrees/<주제>에 생성: 기본 체크아웃이 release면 git pull --ff-only origin release로 원격과 맞춘 뒤(실패하면 로컬 release에서 분기하고 알림) git worktree add -b <브랜치> .claude/worktrees/<주제> release 후 EnterWorktree(path)",
     "- EnterWorktree(name)은 origin 기본 브랜치(master)에서 분기하므로 쓰지 않음. orca worktree create(최상위 워크트리)도 쓰지 않음",
   ],
 };
