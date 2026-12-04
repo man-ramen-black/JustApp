@@ -8,6 +8,7 @@ import com.black.core.viewmodel.ViewModelEvent
 import com.black.feature.todo.R
 import com.black.feature.todo.data.TodoRepository
 import com.black.feature.todo.data.TodoSettingsRepository
+import com.black.feature.todo.data.network.NotionService
 import com.black.feature.todo.data.usecase.SyncTodoUseCase
 import com.black.feature.todo.data.usecase.TodoStoreClearException
 import com.black.feature.todo.model.Todo
@@ -208,6 +209,22 @@ class TodoViewModel @Inject constructor(
 
     fun updateDataSourceIdInput(text: String) {
         mutableUiState.update { it.copy(dataSourceIdInput = text) }
+    }
+
+    /** 통합 토큰과 데이터 소스 ID 확인 방법 다이얼로그 표시 */
+    fun showConnectionGuide() {
+        mutableUiState.update { it.copy(showConnectionGuide = true) }
+    }
+
+    /** 통합 토큰과 데이터 소스 ID 확인 방법 다이얼로그 닫기 */
+    fun dismissConnectionGuide() {
+        mutableUiState.update { it.copy(showConnectionGuide = false) }
+    }
+
+    /** 확인 방법 다이얼로그를 닫고 통합 토큰을 만드는 노션 개발자 포털 열기 */
+    fun openDeveloperPortal() {
+        mutableUiState.update { it.copy(showConnectionGuide = false) }
+        sendEvent(EventOpenUrl(NotionService.DEVELOPER_PORTAL_URL))
     }
 
     /**

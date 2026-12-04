@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +59,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.black.core.ui.component.ActionButton
 import com.black.core.ui.component.AppTextFieldDefaults
 import com.black.core.ui.component.CollapsibleSectionHeader
+import com.black.core.ui.component.ConfirmDialog
 import com.black.core.ui.component.PermissionStatusRow
 import com.black.core.ui.component.SectionHeader
+import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.ToolTopBar
 import com.black.core.ui.component.TopBarIconButton
 import com.black.core.ui.theme.AppColors
@@ -88,6 +93,9 @@ object TodoTestTags {
     const val TOKEN_FIELD = "todo_token_field"
     const val DATA_SOURCE_ID_FIELD = "todo_data_source_id_field"
     const val SAVE_CONNECTION_BUTTON = "todo_save_connection_button"
+    const val CONNECTION_GUIDE_ROW = "todo_connection_guide_row"
+    const val CONNECTION_GUIDE_DIALOG = "todo_connection_guide_dialog"
+    const val OPEN_DEVELOPER_PORTAL_BUTTON = "todo_open_developer_portal_button"
     const val SYNC_STATUS = "todo_sync_status"
     const val EMPTY_MESSAGE = "todo_empty_message"
     const val ADD_BUTTON = "todo_add_button"
@@ -171,6 +179,9 @@ fun TodoScreen(
         onTokenChange = viewModel::updateTokenInput,
         onDataSourceIdChange = viewModel::updateDataSourceIdInput,
         onClickSaveConnection = viewModel::saveConnection,
+        onClickConnectionGuide = viewModel::showConnectionGuide,
+        onDismissConnectionGuide = viewModel::dismissConnectionGuide,
+        onClickOpenDeveloperPortal = viewModel::openDeveloperPortal,
         onRefresh = viewModel::refresh,
         onClickTask = viewModel::openTask,
         onToggleAddSection = viewModel::toggleAddSection,
@@ -185,7 +196,7 @@ fun TodoScreen(
     )
 }
 
-/** 노션 페이지를 외부 앱으로 열고, 열 앱이 없으면 토스트 표시 */
+/** 노션 페이지와 개발자 포털을 외부 앱으로 열고, 열 앱이 없으면 토스트 표시 */
 private fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -214,6 +225,9 @@ fun TodoContent(
     onTokenChange: (String) -> Unit,
     onDataSourceIdChange: (String) -> Unit,
     onClickSaveConnection: () -> Unit,
+    onClickConnectionGuide: () -> Unit,
+    onDismissConnectionGuide: () -> Unit,
+    onClickOpenDeveloperPortal: () -> Unit,
     onRefresh: () -> Unit,
     onClickTask: (Todo) -> Unit,
     onToggleAddSection: () -> Unit,
@@ -294,6 +308,7 @@ fun TodoContent(
                             onTokenChange = onTokenChange,
                             onDataSourceIdChange = onDataSourceIdChange,
                             onClickSaveConnection = onClickSaveConnection,
+                            onClickConnectionGuide = onClickConnectionGuide,
                             onClickTodoNotifications = onClickTodoNotifications,
                             onClickExactAlarmPermission = onClickExactAlarmPermission,
                         )
@@ -355,6 +370,12 @@ fun TodoContent(
                 }
             }
         }
+        if (uiState.showConnectionGuide) {
+            ConnectionGuideDialog(
+                onClickOpenDeveloperPortal = onClickOpenDeveloperPortal,
+                onDismiss = onDismissConnectionGuide,
+            )
+        }
     }
 }
 
@@ -387,7 +408,7 @@ private object EmptyMessageArrangement : Arrangement.Vertical {
 /**
  * 연결 설정 구획
  *
- * 구획 머리 아래에 토큰·데이터 소스 ID 입력 칸과 연결 확인 버튼, 그 아래 알림 구획에 Todo 알림 행과 정확한 알람 행.
+ * 구획 머리 아래에 토큰·데이터 소스 ID 입력 칸, 두 값의 확인 방법 행, 연결 확인 버튼, 그 아래 알림 구획에 Todo 알림 행과 정확한 알람 행.
  */
 @Composable
 private fun SettingsSection(
@@ -395,6 +416,7 @@ private fun SettingsSection(
     onTokenChange: (String) -> Unit,
     onDataSourceIdChange: (String) -> Unit,
     onClickSaveConnection: () -> Unit,
+    onClickConnectionGuide: () -> Unit,
     onClickTodoNotifications: () -> Unit,
     onClickExactAlarmPermission: () -> Unit,
 ) {
@@ -425,6 +447,12 @@ private fun SettingsSection(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             colors = AppTextFieldDefaults.colors(),
         )
+        StatusRow(
+            label = stringResource(R.string.todo_connection_guide),
+            value = stringResource(R.string.todo_connection_guide_value),
+            onClick = onClickConnectionGuide,
+            modifier = Modifier.testTag(TodoTestTags.CONNECTION_GUIDE_ROW),
+        )
         ActionButton(
             text = stringResource(R.string.todo_save_connection),
             onClick = onClickSaveConnection,
@@ -444,6 +472,48 @@ private fun SettingsSection(
             granted = uiState.exactAlarmPermissionGranted,
             onClick = onClickExactAlarmPermission,
             modifier = Modifier.testTag(TodoTestTags.EXACT_ALARM_PERMISSION_ROW),
+        )
+    }
+}
+
+/**
+ * 통합 토큰과 데이터 소스 ID 확인 방법 다이얼로그
+ *
+ * 노션 화면의 메뉴 이름은 노션 개발자 문서의 영문 표기를 그대로 씀.
+ * 본문이 작은 화면이나 큰 글꼴에서 다이얼로그 높이를 넘을 수 있어 스크롤함.
+ */
+@Composable
+private fun ConnectionGuideDialog(onClickOpenDeveloperPortal: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        confirmText = stringResource(R.string.todo_connection_guide_open_portal),
+        onConfirm = onClickOpenDeveloperPortal,
+        onDismiss = onDismiss,
+        modifier = Modifier.testTag(TodoTestTags.CONNECTION_GUIDE_DIALOG),
+        confirmButtonModifier = Modifier.testTag(TodoTestTags.OPEN_DEVELOPER_PORTAL_BUTTON),
+        title = stringResource(R.string.todo_connection_guide_title),
+    ) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ConnectionGuideStep(R.string.todo_token_label, R.string.todo_connection_guide_token)
+            ConnectionGuideStep(R.string.todo_connection_guide_access_title, R.string.todo_connection_guide_access)
+            ConnectionGuideStep(R.string.todo_data_source_id_label, R.string.todo_connection_guide_data_source)
+        }
+    }
+}
+
+/** 확인 방법 다이얼로그의 단계 하나(제목과 설명) */
+@Composable
+private fun ConnectionGuideStep(@StringRes titleResId: Int, @StringRes bodyResId: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(titleResId),
+            style = AppTypography.BrightBody.copy(fontWeight = FontWeight.Bold),
+        )
+        Text(
+            text = stringResource(bodyResId),
+            style = AppTypography.Body,
         )
     }
 }

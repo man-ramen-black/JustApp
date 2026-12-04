@@ -47,6 +47,13 @@ interface NotionService {
     companion object {
         const val BASE_URL = "https://api.notion.com/"
 
+        /**
+         * 통합 토큰을 만들고 복사하는 노션 개발자 포털의 연결 목록 주소
+         *
+         * 노션 문서는 통합(integration)을 연결(connection)로 부름.
+         */
+        const val DEVELOPER_PORTAL_URL = "https://app.notion.com/developers/connections"
+
         /** 요청 본문과 응답 형식을 정하는 노션 API 버전 */
         const val NOTION_VERSION = "2025-09-03"
 

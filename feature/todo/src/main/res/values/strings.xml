@@ -22,6 +22,14 @@
     <string name="todo_token_label">통합 토큰</string>
     <string name="todo_data_source_id_label">데이터 소스 ID</string>
     <string name="todo_save_connection">연결 확인</string>
+    <string name="todo_connection_guide">토큰과 데이터 소스 ID 확인 방법</string>
+    <string name="todo_connection_guide_value">보기</string>
+    <string name="todo_connection_guide_title">노션 연결 방법</string>
+    <string name="todo_connection_guide_token">노션 개발자 포털의 Developer connections 탭에서 New connection을 누르고, Authentication method를 API token으로 정해 연결을 만듭니다.\n만든 연결의 Configuration 탭에서 API token을 복사합니다.\n연결은 워크스페이스 소유자만 만들 수 있습니다.</string>
+    <string name="todo_connection_guide_access_title">데이터베이스 공유</string>
+    <string name="todo_connection_guide_access">Todo 데이터베이스 오른쪽 위 ••• 메뉴의 Connections에서 만든 연결을 추가합니다.\n노션 개발자 포털에서 만든 연결의 Content access 탭으로 데이터베이스를 골라도 됩니다.\n공유하지 않으면 토큰이 맞아도 동기화가 실패합니다.</string>
+    <string name="todo_connection_guide_data_source">데이터베이스 설정 메뉴의 Manage data sources에서 데이터 소스 옆 •••를 누르고 Copy data source ID로 복사합니다.\n데이터베이스 주소에 있는 ID와는 다른 값입니다.</string>
+    <string name="todo_connection_guide_open_portal">개발자 포털 열기</string>
     <string name="todo_section_alerts">알림</string>
     <string name="todo_notifications">Todo 알림</string>
     <string name="todo_permission_exact_alarm">정확한 알람</string>

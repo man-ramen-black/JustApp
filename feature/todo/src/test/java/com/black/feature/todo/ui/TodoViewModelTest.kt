@@ -1565,4 +1565,51 @@ class TodoViewModelTest : BaseTest() {
             TimeZone.setDefault(defaultZone)
         }
     }
+
+    /**
+     * 확인 방법 다이얼로그를 열고 닫으면 표시 여부가 따라 바뀌고 이벤트는 나오지 않는지 검증
+     *
+     * Given: ViewModel
+     * When: showConnectionGuide 호출, 이어서 dismissConnectionGuide 호출
+     * Then: 표시 여부가 true에서 false로 바뀜, 이벤트 없음
+     */
+    @Test
+    fun test_52_connectionGuideShowsAndDismisses() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.showConnectionGuide()
+        val shownAfterShow = viewModel.uiState.value.showConnectionGuide
+        viewModel.dismissConnectionGuide()
+
+        /** Then **/
+        assertTrue(shownAfterShow)
+        assertFalse(viewModel.uiState.value.showConnectionGuide)
+        assertTrue(collectDuring(viewModel.events).isEmpty())
+    }
+
+    /**
+     * 확인 방법 다이얼로그에서 개발자 포털을 열면 다이얼로그를 닫고 포털 주소 이벤트를 보내는지 검증
+     *
+     * Given: 확인 방법 다이얼로그 표시
+     * When: openDeveloperPortal 호출
+     * Then: 다이얼로그 닫힘, EventOpenUrl("https://app.notion.com/developers/connections") 수신
+     */
+    @Test
+    fun test_53_openDeveloperPortalClosesGuideAndSendsUrl() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+        viewModel.showConnectionGuide()
+
+        /** When **/
+        viewModel.openDeveloperPortal()
+
+        /** Then **/
+        assertFalse(viewModel.uiState.value.showConnectionGuide)
+        assertEquals(
+            TodoViewModel.EventOpenUrl("https://app.notion.com/developers/connections"),
+            viewModel.events.collectValues(1).single(),
+        )
+    }
 }

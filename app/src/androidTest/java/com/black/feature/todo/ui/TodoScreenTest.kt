@@ -50,6 +50,9 @@ class TodoScreenTest : BaseUiTest() {
         onToggleDone: (Todo) -> Unit = {},
         onClickTodoNotifications: () -> Unit = {},
         onClickExactAlarmPermission: () -> Unit = {},
+        onClickConnectionGuide: () -> Unit = {},
+        onDismissConnectionGuide: () -> Unit = {},
+        onClickOpenDeveloperPortal: () -> Unit = {},
     ) {
         onHostActivity { activity ->
             activity.setContent {
@@ -62,6 +65,9 @@ class TodoScreenTest : BaseUiTest() {
                         onTokenChange = {},
                         onDataSourceIdChange = {},
                         onClickSaveConnection = {},
+                        onClickConnectionGuide = onClickConnectionGuide,
+                        onDismissConnectionGuide = onDismissConnectionGuide,
+                        onClickOpenDeveloperPortal = onClickOpenDeveloperPortal,
                         onRefresh = {},
                         onClickTask = onClickTask,
                         onToggleAddSection = onToggleAddSection,
@@ -720,6 +726,59 @@ class TodoScreenTest : BaseUiTest() {
         /** Then **/
         assertTextDisplayed(context.getString(R.string.todo_add))
         assertTagDisplayed(TodoTestTags.NEW_TITLE_FIELD)
+    }
+
+    /**
+     * 연결 설정 구획의 확인 방법 행이 보이고 누르면 다이얼로그를 여는 콜백을 부르는지 검증
+     *
+     * Given:
+     * - connectionLoaded=true, configured=false, settingsExpanded=true 상태 주입
+     * When:
+     * - 화면 호스팅, connection_guide_row 클릭
+     * Then:
+     * - "토큰과 데이터 소스 ID 확인 방법" 행 표시, onClickConnectionGuide 1회 호출
+     */
+    @Test
+    fun test_21_connectionGuideRowOpensGuide() {
+        /** Given **/
+        var clickCount = 0
+        contentUiState.value = TodoUiState(connectionLoaded = true, configured = false, settingsExpanded = true)
+        hostTodoContent(onClickConnectionGuide = { clickCount++ })
+        assertTextDisplayed("토큰과 데이터 소스 ID 확인 방법")
+
+        /** When **/
+        clickTag(TodoTestTags.CONNECTION_GUIDE_ROW)
+
+        /** Then **/
+        assertEquals(1, clickCount)
+    }
+
+    /**
+     * 확인 방법 다이얼로그가 세 단계 제목을 보이고 개발자 포털 열기 버튼이 콜백을 부르는지 검증
+     *
+     * Given:
+     * - connectionLoaded=true, settingsExpanded=true, showConnectionGuide=true 상태 주입
+     * When:
+     * - 화면 호스팅, open_developer_portal_button 클릭
+     * Then:
+     * - connection_guide_dialog와 "노션 연결 방법" 표시, "데이터베이스 공유" 존재(작은 화면에서는 스크롤해야 보임)
+     * - onClickOpenDeveloperPortal 1회 호출
+     */
+    @Test
+    fun test_22_connectionGuideDialogOpensDeveloperPortal() {
+        /** Given **/
+        var openCount = 0
+        contentUiState.value = TodoUiState(connectionLoaded = true, settingsExpanded = true, showConnectionGuide = true)
+        hostTodoContent(onClickOpenDeveloperPortal = { openCount++ })
+        assertTagDisplayed(TodoTestTags.CONNECTION_GUIDE_DIALOG)
+        assertTextDisplayed("노션 연결 방법")
+        assertTextExists("데이터베이스 공유")
+
+        /** When **/
+        clickTag(TodoTestTags.OPEN_DEVELOPER_PORTAL_BUTTON)
+
+        /** Then **/
+        assertEquals(1, openCount)
     }
 
     private companion object {

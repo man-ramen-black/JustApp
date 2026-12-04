@@ -50,6 +50,8 @@ data class TodoUiState(
     val tokenInput: String = "",
     /** data source ID 입력 칸 값 */
     val dataSourceIdInput: String = "",
+    /** 통합 토큰과 데이터 소스 ID 확인 방법 다이얼로그 표시 여부 */
+    val showConnectionGuide: Boolean = false,
     /** 빠른 추가 구획 펼침 여부 */
     val addExpanded: Boolean = false,
     /** 새 Todo 이름 입력 칸 값 */
