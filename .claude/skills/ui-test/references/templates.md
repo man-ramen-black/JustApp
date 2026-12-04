@@ -38,7 +38,7 @@ class XxxFragmentTest : BaseUiTest() {
 
 ## 화면 이동 검증
 
-앱의 `AppNavHost`와 같이 `setContent` 안의 `NavHost`에 `AndroidFragment<XxxFragment>`를 등록해 호스팅하고, `rememberNavController()`로 받은 `navController`의 `currentDestination?.route`를 JUnit `assertEquals`로 확인한다. 실물은 `PokeRogueFragmentTest`의 `hostPokeRogueInNavHost`·`navigateToPokeRogue`다.
+앱의 `AppNavHost`와 같이 `setContent` 안의 `NavHost`에 `AndroidFragment<XxxFragment>`를 등록해 호스팅하고, `rememberNavController()`로 받은 `navController`의 `currentDestination?.route`를 JUnit `assertEquals`로 확인한다.
 
 ## 헬퍼 확장 (EspressoExtensions)
 
