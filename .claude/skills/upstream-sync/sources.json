@@ -182,7 +182,7 @@
       "path": "~/.claude/hooks",
       "ignore": {
         "followup-home-tc-scenario.sh": "NetmarbleApp 홈 TC 시나리오 1회성 런처",
-        "guard-doc-reread.py": "규칙 문서 재독 차단. 2026-12-08 결정 문서 1.4에서 판정(이 Mac은 사용자 레벨로 이미 실행)",
+        "guard-doc-reread.py": "규칙 문서 재독 차단. NetmarbleApp 긴 구현 세션 실측으로 만든 훅이고 JustApp 근거 없음(2026-12-08 결정 문서 1.4 A)",
         "guard-pta-main-write.py": "NetmarbleApp pta 플로우 전용",
         "test_guard_pta_main_write.py": "guard-pta-main-write.py의 테스트",
         "log-request.sh": "이 Mac의 요청 로그 기록(회사 업무 판별). 규칙은 로그 없는 PC를 건너뛰도록 씀",

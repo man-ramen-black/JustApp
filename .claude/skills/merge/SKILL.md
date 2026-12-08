@@ -62,6 +62,8 @@ release는 기본 체크아웃(`git worktree list` 첫 줄)에 있다. 워크트
     - 허용: 막는 파일 목록을 보고하고 멈춤
 - `--no-ff`면 `git diff --cached --name-only`도 본다. staged 파일은 머지 커밋에 함께 실리므로 있으면 내리지 말고 멈춰 보고한다. `--ff-only`는 커밋을 만들지 않으므로 보지 않는다.
 
+머지 전에 `git symbolic-ref --short HEAD | grep -qx release && git pull --ff-only origin release`로 release를 원격과 맞춘다. 다른 PC가 push한 커밋이 빠진 release에 머지하면 사용자의 push가 거부된다. release가 앞당겨져 `--ff-only`가 거부되면 아래 거부 처리를 따르고, 오프라인이거나 push하지 않은 로컬 커밋과 갈라져 받기가 실패하면 로컬 release에 그대로 머지하고 보고에 적는다.
+
 머지 직전에 `git rev-parse release`를 적어 둔다. 6단계 "이번에 올라간 커밋"과 충돌 해소 뒤 확인의 기준이다. 브랜치 확인과 머지는 한 체인으로 낸다. 따로 확인하면 그 사이 다른 세션이 바꾼 브랜치에 머지가 올라간다(체인이 출력 없이 1로 끝나면 release가 아닌 것이다).
 
 ```
