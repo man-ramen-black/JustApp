@@ -1,17 +1,18 @@
 ---
 name: upstream-sync
-description: JustApp이 NetmarbleApp·사용자 레벨(`~/.claude`)에서 가져온 스킬·규칙·훅의 원본이 바뀌었는지 확인하고, JustApp에 쓸모 있는 변경을 골라 결정 문서로 올린 뒤 반영한다. 세션 시작 알림("가져온 스킬·규칙의 원본이 바뀌었습니다")을 받았거나 "상류 규칙 반영해줘", "넷마블앱 스킬 업데이트된 거 가져와", "로컬 규칙 바뀐 거 반영", "가져온 규칙이 최신인지 확인"처럼 가져온 규칙의 갱신을 확인·반영하려는 요청이면 스킬명을 부르지 않아도 사용한다. 새 규칙을 처음 가져오거나 JustApp 규칙을 고치는 일 자체는 `rule-edit`가 맡는다.
+description: JustApp이 NetmarbleApp·사용자 레벨(`~/.claude`)에서 가져온 스킬·규칙·훅의 원본이 바뀌었는지와 원본 훅 폴더에 아직 가져오지 않은 새 훅이 생겼는지 확인하고, JustApp에 쓸모 있는 변경을 골라 결정 문서로 올린 뒤 반영한다. 세션 시작 알림("가져온 스킬·규칙의 원본이 바뀌었거나 가져오지 않은 새 훅이 있습니다")을 받았거나 "상류 규칙 반영해줘", "넷마블앱 스킬 업데이트된 거 가져와", "로컬 규칙 바뀐 거 반영", "가져온 규칙이 최신인지 확인"처럼 가져온 규칙의 갱신을 확인·반영하려는 요청이면 스킬명을 부르지 않아도 사용한다. 새 규칙을 처음 가져오거나 JustApp 규칙을 고치는 일 자체는 `rule-edit`가 맡는다.
 ---
 
 # 상류 규칙 반영
 
-원본 목록과 검토 기준은 `sources.json`, 판정은 `scripts/upstream.mjs`가 맡는다. 세션 시작 훅(`status --hook`)이 새 변경이면 바로, 미뤄 둔 같은 변경이면 7일마다 사용자에게 알린다.
+원본 목록·감시할 훅 폴더와 검토 기준은 `sources.json`, 판정은 `scripts/upstream.mjs`가 맡는다. 세션 시작 훅(`status --hook`)이 새 변경이면 바로, 미뤄 둔 같은 변경이면 7일마다 사용자에게 알린다.
 
 | 종류 | 검토 기준 |
 |:---|:---|
 | `git` | `sources.json`의 `reviewed` 커밋 |
 | `file` | 이 PC의 `~/.claude/state/justapp-upstream/`(해시와 사본). PC마다 내용이 달라 저장소에 두지 않음 |
 | `mirror` | 없음. 원본과 다르면 변경 |
+| `watch`(원본 훅 폴더) | 없음. 등록한 원본도 `ignore`(가져오지 않기로 판정한 파일과 사유)도 아닌 파일이 새 훅 |
 
 ## 1. 변경 확인
 
@@ -20,7 +21,7 @@ node .claude/skills/upstream-sync/scripts/upstream.mjs status
 node .claude/skills/upstream-sync/scripts/upstream.mjs diff <id>
 ```
 
-`[변경]`·`[기준 없음]`·`[오류]` 항목만 본다. 원본이 없는 PC(NetmarbleApp이 없는 집 PC)에서는 `[원본 없음]`으로 건너뛴다. `docs/superpowers/upstream-sync/`에 답을 받지 못한 이전 결정 문서가 있으면 그 항목도 이번 판정에 넣는다.
+`[변경]`·`[기준 없음]`·`[오류]`·`[새 훅]` 항목만 본다. 새 훅은 `diff` 대신 원본 파일을 직접 읽어 2절대로 판정한다. 원본이 없는 PC(NetmarbleApp이 없는 집 PC)에서는 `[원본 없음]`으로 건너뛴다. `docs/superpowers/upstream-sync/`에 답을 받지 못한 이전 결정 문서가 있으면 그 항목도 이번 판정에 넣는다.
 
 여러 원본이 바뀌었으면 원본 묶음(규칙 편집·커밋 절차·화면과 테스트 스킬 등)마다 서브에이전트에 읽기 전용 조사를 맡긴다. 프롬프트에는 대상 쌍, `diff <id>` 명령, 아래 2절 판정 기준, 보고 형식(변경 내용·근거 커밋·JustApp에 이미 있는지·판단과 이유·옮길 때 고칠 점)을 적는다. 조사 서브에이전트가 끝나기 전에는 세션을 워크트리로 옮기지 않는다(이유는 `.claude/references/orca-environment.md` 워크트리 절).
 
@@ -52,7 +53,7 @@ node .claude/skills/upstream-sync/scripts/upstream.mjs diff <id>
 node .claude/skills/upstream-sync/scripts/upstream.mjs mark <id...>   # 전부면 --all
 ```
 
-`git` 원본은 `sources.json`이 바뀌므로 반영 커밋과 함께 커밋하고, `file` 원본은 이 PC에만 기록된다. `mirror`는 기록할 기준이 없고 사본을 맞춰야 해소된다.
+`git` 원본은 `sources.json`이 바뀌므로 반영 커밋과 함께 커밋하고, `file` 원본은 이 PC에만 기록된다. `mirror`는 기록할 기준이 없고 사본을 맞춰야 해소된다. 새 훅은 `mark` 대상이 아니다. 가져오면 5절대로 원본에 등록하고, 가져오지 않거나 미결이면 그 `watch`의 `ignore`에 사유(미결이면 결정 문서 날짜·항목)를 적는다.
 
 ## 4. 반영
 
@@ -62,4 +63,4 @@ node .claude/skills/upstream-sync/scripts/upstream.mjs mark <id...>   # 전부�
 
 ## 5. 원본 추가
 
-JustApp에 새로 가져온 문서·훅·스크립트는 `sources.json`에 등록하고 `mark <id>`로 기준을 기록한다. 같은 저장소의 원본은 `repos`의 이름을 쓰고, 경로가 여러 개인 원본은 `path` 배열에 함께 적는다.
+JustApp에 새로 가져온 문서·훅·스크립트는 `sources.json`에 등록하고 `mark <id>`로 기준을 기록한다. 같은 저장소의 원본은 `repos`의 이름을 쓰고, 경로가 여러 개인 원본은 `path` 배열에 함께 적는다. 훅을 가져오는 원본 폴더가 새로 생기면 `watch`에 그 폴더를 더한다.

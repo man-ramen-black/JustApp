@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { changedPaths, hashTree, highestReleaseBranch, shouldNotify, treeDigest } from "./upstream.mjs";
+import { changedPaths, hashTree, highestReleaseBranch, shouldNotify, treeDigest, untrackedNames } from "./upstream.mjs";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -76,4 +76,16 @@ test("test_07_바뀐_경로를_추가_삭제_수정으로_구분", () => {
     { path: "d", change: "추가" },
   ]);
   assert.equal(treeDigest({ x: "1", y: "2" }), treeDigest({ y: "2", x: "1" }));
+});
+
+test("test_08_감시_폴더에서_등록도_제외도_아닌_파일만_새_훅", () => {
+  // Given: 등록한 원본 하나, 제외 판정한 파일 하나, 새 파일 둘
+  const names = ["skill_context.sh", "guard_device_commands.py", "zeta.py", "compact_focus.py"];
+
+  // When
+  const found = untrackedNames(names, ["skill_context.sh"], ["guard_device_commands.py"]);
+
+  // Then: 이름순 정렬
+  assert.deepEqual(found, ["compact_focus.py", "zeta.py"]);
+  assert.deepEqual(untrackedNames([], ["a"], ["b"]), []);
 });

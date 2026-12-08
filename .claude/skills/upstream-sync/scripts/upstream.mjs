@@ -4,6 +4,7 @@
 //   file   git 밖 사용자 레벨 파일. 내용 해시와 사본을 이 PC의 ~/.claude/state/justapp-upstream/에 기록
 //          (사용자 레벨 파일은 PC마다 달라 저장소에 기준을 두면 다른 PC에서 늘 변경으로 잡힘)
 //   mirror 내용이 같아야 하는 사본. 기준 없이 원본과 JustApp 사본이 다르면 변경
+// sources.json `watch`는 원본 훅 폴더. 등록한 원본(sources)도 제외 목록(ignore)도 아닌 파일을 새 훅으로 알림
 // 원본이 없는 PC(NetmarbleApp이 없는 집 PC 등)에서는 그 항목을 건너뜀
 //
 // 사용법
@@ -33,7 +34,7 @@ const dayInMilliseconds = 24 * 60 * 60 * 1000;
 // 디렉터리 원본에서 늘 빼는 이름(운영체제·도구 부산물)
 const alwaysExcluded = new Set([".DS_Store", ".git", "node_modules", "__pycache__"]);
 // 사용자에게 알릴 상태
-const pendingStatuses = new Set(["changed", "unreviewed", "error"]);
+const pendingStatuses = new Set(["changed", "unreviewed", "error", "new"]);
 
 /** `~`로 시작하는 경로를 홈 디렉터리 기준 절대 경로로 변환 */
 export function expandHome(value) {
@@ -110,6 +111,15 @@ export function changedPaths(before, after) {
     }
   }
   return changes;
+}
+
+/**
+ * 감시 폴더의 파일 중 등록한 원본도 제외 목록도 아닌 이름(정렬)
+ *
+ * [covered]는 sources.json 원본이 가리키는 파일 이름, [ignored]는 watch `ignore`의 키(가져오지 않기로 판정한 파일).
+ */
+export function untrackedNames(names, covered, ignored) {
+  return names.filter((name) => !covered.includes(name) && !ignored.includes(name)).sort();
 }
 
 /** 경로별 해시 묶음 전체를 대표하는 해시 */
@@ -268,6 +278,61 @@ function inspectMirror(source) {
   };
 }
 
+/** 감시 폴더의 파일 이름 목록(폴더나 저장소가 없으면 null) */
+function listWatched(watch, repositories) {
+  if (watch.repo) {
+    const repository = repositories[watch.repo] ?? null;
+    if (repository === null) {
+      return null;
+    }
+    const output = runGit(repository.path, ["ls-tree", "--name-only", repository.commit, `${watch.path}/`]);
+    if (output === null) {
+      return null;
+    }
+    return output === "" ? [] : output.split("\n").map((entry) => path.posix.basename(entry));
+  }
+  const directory = expandHome(watch.path);
+  if (!fs.existsSync(directory)) {
+    return null;
+  }
+  return fs
+    .readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !alwaysExcluded.has(entry.name))
+    .map((entry) => entry.name);
+}
+
+/** 감시 폴더 안에서 sources.json 원본이 이미 가리키는 파일 이름 */
+function coveredNames(watch, sources) {
+  const names = [];
+  for (const source of sources) {
+    if (watch.repo) {
+      if (source.kind !== "git" || source.repo !== watch.repo) {
+        continue;
+      }
+      for (const sourcePath of source.path) {
+        if (path.posix.dirname(sourcePath) === watch.path) {
+          names.push(path.posix.basename(sourcePath));
+        }
+      }
+    } else if (source.kind !== "git" && path.dirname(expandHome(source.path)) === expandHome(watch.path)) {
+      names.push(path.basename(expandHome(source.path)));
+    }
+  }
+  return names;
+}
+
+function inspectWatch(watch, repositories, sources) {
+  const names = listWatched(watch, repositories);
+  if (names === null) {
+    return { status: "missing" };
+  }
+  const found = untrackedNames(names, coveredNames(watch, sources), Object.keys(watch.ignore ?? {}));
+  if (found.length === 0) {
+    return { status: "clean" };
+  }
+  return { status: "new", fingerprint: `${watch.id}:${found.join(",")}`, detail: found };
+}
+
 /** 원본 전체의 검토 상태(파일 원본의 첫 기준 기록 때문에 상태 파일을 함께 저장) */
 function inspectAll(config) {
   const repositories = {};
@@ -286,6 +351,10 @@ function inspectAll(config) {
     }
     return { source, ...result };
   });
+  // 감시 폴더는 원본(source)과 같은 모양으로 묶어 출력·알림을 함께 처리
+  for (const watch of config.watch ?? []) {
+    results.push({ source: { ...watch, kind: "watch" }, ...inspectWatch(watch, repositories, config.sources) });
+  }
   writeJson(stateFile, state);
   return { repositories, results };
 }
@@ -294,6 +363,10 @@ function describeSource(source, config) {
   if (source.kind === "git") {
     const repositoryPath = config.repos[source.repo]?.path ?? source.repo;
     return `${repositoryPath} ${source.path.join(" ")} → ${source.target}`;
+  }
+  if (source.kind === "watch") {
+    const base = source.repo ? `${config.repos[source.repo]?.path ?? source.repo} ` : "";
+    return `${base}${source.path}/ (등록하지 않은 훅 감시)`;
   }
   return `${source.path} → ${source.target}`;
 }
@@ -304,7 +377,7 @@ function runStatus() {
   for (const [name, repository] of Object.entries(repositories)) {
     console.log(repository === null ? `저장소 ${name}: 없음(건너뜀)` : `저장소 ${name}: ${repository.ref} ${repository.commit.slice(0, 12)}`);
   }
-  const labels = { changed: "변경", unreviewed: "기준 없음", error: "오류", clean: "변경 없음", missing: "원본 없음" };
+  const labels = { changed: "변경", unreviewed: "기준 없음", error: "오류", clean: "변경 없음", missing: "원본 없음", new: "새 훅" };
   for (const result of results) {
     console.log(`\n[${labels[result.status]}] ${result.source.id} (${result.source.kind})`);
     console.log(`    ${describeSource(result.source, config)}`);
@@ -342,7 +415,7 @@ function runHook() {
   writeJson(stateFile, state);
   const names = pending.map((result) => result.source.id).join(", ");
   const message =
-    `JustApp이 가져온 스킬·규칙의 원본이 바뀌었습니다(${pending.length}건: ${names}).\n` +
+    `JustApp이 가져온 스킬·규칙의 원본이 바뀌었거나 가져오지 않은 새 훅이 있습니다(${pending.length}건: ${names}).\n` +
     `"상류 규칙 반영해줘"로 검토를 시작할 수 있습니다.`;
   console.log(JSON.stringify({ systemMessage: message }));
 }

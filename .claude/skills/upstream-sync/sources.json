@@ -18,7 +18,7 @@
         "CLAUDE.md"
       ],
       "target": "CLAUDE.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "231684307c76"
     },
     {
       "id": "nm-commit",
@@ -38,7 +38,7 @@
         ".claude/skills/squash/SKILL.md"
       ],
       "target": ".claude/skills/squash/SKILL.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "231684307c76"
     },
     {
       "id": "nm-merge",
@@ -58,7 +58,7 @@
         ".claude/skills/compose/SKILL.md"
       ],
       "target": ".claude/skills/compose/SKILL.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "231684307c76"
     },
     {
       "id": "nm-unittest",
@@ -68,7 +68,7 @@
         ".claude/skills/unittest/SKILL.md"
       ],
       "target": ".claude/skills/unit-test/SKILL.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "231684307c76"
     },
     {
       "id": "nm-reflexion",
@@ -140,6 +140,12 @@
       "target": ".claude/hooks/guard-korean-reply.py"
     },
     {
+      "id": "user-compact-focus",
+      "kind": "file",
+      "path": "~/.claude/hooks/compact-focus.py",
+      "target": ".claude/hooks/compact-focus.mjs"
+    },
+    {
       "id": "user-review-branch",
       "kind": "mirror",
       "path": "~/.claude/commands/review-branch.md",
@@ -160,6 +166,32 @@
       "kind": "mirror",
       "path": "~/.claude/statusline/clawd-quadrant.mjs",
       "target": ".claude/statusline/clawd-quadrant.mjs"
+    }
+  ],
+  "watch": [
+    {
+      "id": "nm-hooks",
+      "repo": "netmarble-app",
+      "path": ".claude/hooks",
+      "ignore": {
+        "guard_device_commands.py": "기기 데이터 삭제 차단. JustApp의 승인된 실사용 앱 백업·삭제·복원 절차를 막음(2026-12-03 결정 문서 4.2)"
+      }
+    },
+    {
+      "id": "user-hooks",
+      "path": "~/.claude/hooks",
+      "ignore": {
+        "followup-home-tc-scenario.sh": "NetmarbleApp 홈 TC 시나리오 1회성 런처",
+        "guard-doc-reread.py": "규칙 문서 재독 차단. 2026-12-08 결정 문서 1.4에서 판정(이 Mac은 사용자 레벨로 이미 실행)",
+        "guard-pta-main-write.py": "NetmarbleApp pta 플로우 전용",
+        "test_guard_pta_main_write.py": "guard-pta-main-write.py의 테스트",
+        "log-request.sh": "이 Mac의 요청 로그 기록(회사 업무 판별). 규칙은 로그 없는 PC를 건너뛰도록 씀",
+        "remind-misc-followups.py": "NetmarbleApp 커밋에서만 메모리 후속을 알림",
+        "test_remind_misc_followups.py": "remind-misc-followups.py의 테스트",
+        "remind-misc-followups.py.bak-20261120": "백업 사본",
+        "test_remind_misc_followups.py.bak-20261120": "백업 사본",
+        "session-follow.sh": "이 Mac의 Hammerspoon 연동 CLI"
+      }
     }
   ]
 }
