@@ -62,6 +62,10 @@ class MainFragment : BaseFragment<FragmentMainBinding>() {
                 R.drawable.ic_bedtime,
             ) { navigateByActivity(AppRoute.SleepRoutine) },
             MainItem(
+                getString(R.string.fragment_name_chiikawa_player),
+                R.drawable.ic_play_circle,
+            ) { navigateByActivity(AppRoute.ChiikawaPlayer) },
+            MainItem(
                 getString(R.string.fragment_name_study_popup),
                 R.drawable.ic_quiz,
             ) { navigateByActivity(AppRoute.StudyPopup) },

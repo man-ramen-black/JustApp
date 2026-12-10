@@ -15,6 +15,7 @@ sealed interface AppRoute {
     @Serializable data object AppInstallNotification : AppRoute
     @Serializable data object UsageLog : AppRoute
     @Serializable data object SleepRoutine : AppRoute
+    @Serializable data object ChiikawaPlayer : AppRoute
     @Serializable data object Todo : AppRoute
     @Serializable data object Dday : AppRoute
 }

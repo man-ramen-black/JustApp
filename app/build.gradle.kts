@@ -88,6 +88,7 @@ dependencies {
     implementation(project(":feature:floatingbutton"))
     implementation(project(":feature:calculator"))
     implementation(project(":feature:sleeproutine"))
+    implementation(project(":feature:chiikawaplayer"))
     implementation(project(":feature:appinstallnotification"))
     implementation(project(":feature:studypopup"))
     implementation(project(":feature:usagetimer"))

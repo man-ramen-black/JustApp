@@ -9,6 +9,7 @@ import com.black.core.util.Log
 import com.black.core.util.PermissionHelper
 import com.black.core.util.SerialEventQueue
 import com.black.core.wifi.WifiConnectionMonitor
+import com.black.feature.chiikawaplayer.data.usecase.ChiikawaAutoSkipper
 import com.black.feature.todo.data.usecase.TodoHomeArrivalUseCase
 import com.black.feature.usagelog.data.usecase.HomeTransitionListener
 import com.black.feature.usagelog.data.usecase.NotificationRecorder
@@ -27,10 +28,11 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * JustApp의 유일한 알림 리스너(앱 공용 알림 리스너)
  *
- * 세 기능이 함께 쓰므로 기능 모듈에 두지 않고 앱에 하나로 둠.
+ * 네 기능이 함께 쓰므로 기능 모듈에 두지 않고 앱에 하나로 둠.
  * - 기기 사용 기록: 알림 게시·제거와 알림 접근 연결·해제를 [NotificationRecorder]에, Wi-Fi 연결·해제 감시([WifiConnectionMonitor])의 보고를 [WifiRecorder]에 넘김
  * - Todo 집 도착 알림: [WifiRecorder]가 알린 집 전환을 [homeTransitions]로 받은 순서대로 [TodoHomeArrivalUseCase]에 넘김
  * - 수면 루틴: 활성 미디어 세션 조회에 알림 접근이 허용된 리스너 컴포넌트로 씀(이 서비스가 따로 하는 일은 없음)
+ * - 치이카와 자동재생: 알림 접근이 연결된 동안 [ChiikawaAutoSkipper]로 YouTube 먼작귀 영상의 엔딩을 넘김
  *
  * 기능 모듈은 이 클래스를 참조하지 않고 [PermissionHelper.findNotificationListenerService]로 매니페스트 선언에서 찾으므로, 매니페스트에 다른 알림 리스너를 추가하지 않음.
  * 클래스 경로(매니페스트의 `android:name`)가 바뀌면 시스템에 저장된 알림 접근 허용과 맞지 않아 허용이 풀리고, 업데이트 뒤 다시 허용해야 함.
@@ -46,6 +48,9 @@ class AppNotificationListenerService : NotificationListenerService() {
     @Inject
     lateinit var wifiRecorderFactory: WifiRecorder.Factory
 
+    @Inject
+    lateinit var chiikawaAutoSkipperFactory: ChiikawaAutoSkipper.Factory
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val homeArrivalUseCase by lazy { TodoHomeArrivalUseCase(applicationContext) }
 
@@ -55,6 +60,13 @@ class AppNotificationListenerService : NotificationListenerService() {
      * 필드 초기화 시점에는 주입 전이라 [onCreate]에서 만듦.
      */
     private lateinit var notificationRecorder: NotificationRecorder
+
+    /**
+     * YouTube 먼작귀 영상 엔딩 자동 넘김 감시기
+     *
+     * 필드 초기화 시점에는 주입 전이라 [onCreate]에서 만듦.
+     */
+    private lateinit var chiikawaAutoSkipper: ChiikawaAutoSkipper
 
     /**
      * Wi-Fi 연결·해제 감시
@@ -89,6 +101,7 @@ class AppNotificationListenerService : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         notificationRecorder = notificationRecorderFactory.create(scope)
+        chiikawaAutoSkipper = chiikawaAutoSkipperFactory.create(scope)
         // 단일 소비자라 앞 전환의 출발 시각 저장이 끝난 뒤 다음 도착을 판정함
         homeTransitionsJob = scope.launch {
             homeTransitions.consume(
@@ -108,6 +121,7 @@ class AppNotificationListenerService : NotificationListenerService() {
         val monitor = wifiMonitor ?: WifiConnectionMonitor(applicationContext).also { wifiMonitor = it }
         val recorder = wifiRecorder ?: createWifiRecorder().also { wifiRecorder = it }
         monitor.start(recorder::openSession)
+        chiikawaAutoSkipper.start()
     }
 
     /**
@@ -117,6 +131,7 @@ class AppNotificationListenerService : NotificationListenerService() {
      * 사용자가 알림 접근을 해제했으면 시스템이 요청을 거절하거나 예외를 던지며, 예외는 클래스 이름만 남김.
      */
     override fun onListenerDisconnected() {
+        chiikawaAutoSkipper.stop()
         wifiMonitor?.stop()
         notificationRecorder.onListenerDisconnected()
         try {
@@ -134,6 +149,7 @@ class AppNotificationListenerService : NotificationListenerService() {
      * 남은 처리가 [DRAIN_TIMEOUT] 안에 끝나지 않으면 그대로 취소하며, 프로세스가 먼저 끝나면 그 처리도 끝나지 않음.
      */
     override fun onDestroy() {
+        chiikawaAutoSkipper.stop()
         wifiMonitor?.stop()
         notificationRecorder.onListenerDisconnected()
         notificationRecorder.close()

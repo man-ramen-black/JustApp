@@ -14,6 +14,7 @@ import com.black.app.ui.main.etc.BlackFragment
 import com.black.app.ui.main.texteditor.TextEditorScreen
 import com.black.feature.appinstallnotification.ui.AppInstallNotificationScreen
 import com.black.feature.calculator.ui.CalculatorScreen
+import com.black.feature.chiikawaplayer.ui.ChiikawaPlayerScreen
 import com.black.feature.dday.ui.DdayScreen
 import com.black.feature.floatingbutton.ui.FloatingSettingScreen
 import com.black.feature.pokerogue.ui.PokeRogueScreen
@@ -76,6 +77,9 @@ fun AppNavHost(
         }
         composable<AppRoute.SleepRoutine> {
             SleepRoutineScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
+        }
+        composable<AppRoute.ChiikawaPlayer> {
+            ChiikawaPlayerScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
         }
         composable<AppRoute.Todo> {
             TodoScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
