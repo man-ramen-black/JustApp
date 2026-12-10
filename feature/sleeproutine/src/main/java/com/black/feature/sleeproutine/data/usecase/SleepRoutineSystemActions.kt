@@ -23,9 +23,6 @@ class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActi
     companion object {
         const val SLEEP_PACKAGE = "com.urbandroid.sleep"
 
-        /** 수면 루틴이 영상을 열고 미디어 세션으로 재생·일시정지하는 YouTube 앱 */
-        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
-
         /** Tasker SleepTracking Task가 수면 기록 시작에 쓰던 Sleep as Android Activity */
         const val SLEEP_TRACK_START_ACTIVITY = "com.urbandroid.sleep.SleepTrackStartHelperActivity"
 
@@ -56,7 +53,7 @@ class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActi
 
     private val doNotDisturbController = DoNotDisturbController(context)
     private val mediaVolumeController = MediaVolumeController(context)
-    private val youtubePlaybackController = MediaSessionPlaybackController(context, YOUTUBE_PACKAGE)
+    private val youtubePlaybackController = MediaSessionPlaybackController(context, MediaSessionPlaybackController.YOUTUBE_PACKAGE)
 
     override fun enableDoNotDisturb(): Boolean = doNotDisturbController.enable()
 
@@ -78,7 +75,7 @@ class SleepRoutineSystemActions(private val context: Context) : SleepRoutineActi
      * 백그라운드 실행 제한으로 막힌 실행은 알 수 없어 연 것으로 반환
      */
     override fun openYoutube(url: String): YoutubeOpenResult = when {
-        Util.startActivitySafely(context, createYoutubeIntent(url, YOUTUBE_PACKAGE)) -> YoutubeOpenResult.YOUTUBE_APP
+        Util.startActivitySafely(context, createYoutubeIntent(url, MediaSessionPlaybackController.YOUTUBE_PACKAGE)) -> YoutubeOpenResult.YOUTUBE_APP
         Util.startActivitySafely(context, createYoutubeIntent(url, null)) -> YoutubeOpenResult.OTHER_APP
         else -> YoutubeOpenResult.NOT_OPENED
     }

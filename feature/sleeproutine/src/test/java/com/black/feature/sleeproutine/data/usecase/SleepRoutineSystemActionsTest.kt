@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
+import com.black.core.system.MediaSessionPlaybackController
 import com.black.test.BaseTest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -58,14 +59,14 @@ class SleepRoutineSystemActionsTest : BaseTest() {
         /** Given / When **/
         val withPackage = SleepRoutineSystemActions.createYoutubeIntent(
             " https://youtu.be/abc ",
-            SleepRoutineSystemActions.YOUTUBE_PACKAGE,
+            MediaSessionPlaybackController.YOUTUBE_PACKAGE,
         )
         val withoutPackage = SleepRoutineSystemActions.createYoutubeIntent(" https://youtu.be/abc ", null)
 
         /** Then **/
         assertEquals(Intent.ACTION_VIEW, withPackage.action)
         assertEquals("https://youtu.be/abc", withPackage.dataString)
-        assertEquals(SleepRoutineSystemActions.YOUTUBE_PACKAGE, withPackage.`package`)
+        assertEquals(MediaSessionPlaybackController.YOUTUBE_PACKAGE, withPackage.`package`)
         assertNull(withoutPackage.`package`)
     }
 
@@ -128,7 +129,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
         /** Given **/
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
         shadowOf(application).checkActivities(true)
-        registerResolvable(application, SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE))
+        registerResolvable(application, SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, MediaSessionPlaybackController.YOUTUBE_PACKAGE))
         val actions = SleepRoutineSystemActions(application)
 
         /** When **/
@@ -136,7 +137,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
 
         /** Then **/
         assertEquals(YoutubeOpenResult.YOUTUBE_APP, result)
-        assertEquals(SleepRoutineSystemActions.YOUTUBE_PACKAGE, shadowOf(application).nextStartedActivity.`package`)
+        assertEquals(MediaSessionPlaybackController.YOUTUBE_PACKAGE, shadowOf(application).nextStartedActivity.`package`)
     }
 
     /**
@@ -199,8 +200,8 @@ class SleepRoutineSystemActionsTest : BaseTest() {
     @Test
     fun test_08_youtubeIntentDiffersEachTime() = runTest {
         /** Given / When **/
-        val first = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
-        val second = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
+        val first = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, MediaSessionPlaybackController.YOUTUBE_PACKAGE)
+        val second = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, MediaSessionPlaybackController.YOUTUBE_PACKAGE)
 
         /** Then **/
         assertFalse(first.filterEquals(second))
@@ -218,7 +219,7 @@ class SleepRoutineSystemActionsTest : BaseTest() {
     @Config(sdk = [Build.VERSION_CODES.P])
     fun test_09_youtubeIntentClearsTaskBelowQ() = runTest {
         /** Given / When **/
-        val intent = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, SleepRoutineSystemActions.YOUTUBE_PACKAGE)
+        val intent = SleepRoutineSystemActions.createYoutubeIntent(YOUTUBE_URL, MediaSessionPlaybackController.YOUTUBE_PACKAGE)
 
         /** Then **/
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
