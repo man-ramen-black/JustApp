@@ -9,13 +9,20 @@ import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
 import com.black.test.BaseTest
 import io.mockk.every
+import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +50,9 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
     private lateinit var context: Context
     private lateinit var controller: MediaSessionPlaybackController
 
+    /** snapshot의 현재 위치 계산에 쓰는 가짜 시계 */
+    private var clockMillis = 0L
+
     /** 앱 모듈이 선언하는 알림 리스너를 core 테스트에서 대신 등록한 컴포넌트 */
     private lateinit var listenerService: ComponentName
 
@@ -65,8 +75,12 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
             every { getSystemService(Context.AUDIO_SERVICE) } returns audioManager
             every { getSystemService(Context.MEDIA_SESSION_SERVICE) } returns sessionManager
         }
-        controller = MediaSessionPlaybackController(context, TARGET_PACKAGE)
+        controller = createController()
     }
+
+    /** 시계를 [clockMillis]로 고정한 컨트롤러 */
+    private fun createController() =
+        MediaSessionPlaybackController(context, TARGET_PACKAGE, elapsedRealtime = { clockMillis })
 
     private fun setNotificationAccess(granted: Boolean) {
         val value = if (granted) {
@@ -346,6 +360,218 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
         verify(exactly = 2) { context.contentResolver }
         assertEquals(listOf("play", "pause"), callsOf(target))
     }
+
+    /**
+     * 알림 접근·세션·메타데이터가 없으면 snapshot이 null인지 검증
+     *
+     * Given: 알림 접근 없음, 이어서 접근 허용에 세션 없음, 이어서 메타데이터 없는 세션
+     * When: 단계마다 snapshot 호출
+     * Then: 모두 null
+     */
+    @Test
+    fun test_10_snapshotNullWithoutAccessSessionOrMetadata() = runTest {
+        /** Given **/
+        setNotificationAccess(false)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(session(PlaybackState.STATE_PLAYING))
+
+        /** When **/
+        val withoutAccess = controller.snapshot()
+        setNotificationAccess(true)
+        every { sessionManager.getActiveSessions(any()) } returns emptyList()
+        val withoutSession = controller.snapshot()
+        every { sessionManager.getActiveSessions(any()) } returns listOf(session(PlaybackState.STATE_PLAYING))
+        val withoutMetadata = controller.snapshot()
+
+        /** Then **/
+        assertNull(withoutAccess)
+        assertNull(withoutSession)
+        assertNull(withoutMetadata)
+    }
+
+    /**
+     * 재생 중이면 지난 시간과 재생 속도를 더한 위치를 돌려주는지 검증
+     *
+     * Given: 위치 10_000, 갱신 시각 1_000, 시계 3_000, 속도 1.0·2.0의 재생 중 세션과 일시정지 세션
+     * When: 각각 snapshot 호출
+     * Then: 12_000, 14_000, 일시정지는 10_000 그대로
+     */
+    @Test
+    fun test_11_snapshotPositionAddsElapsedTimeOnlyWhilePlaying() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        clockMillis = 3_000L
+        val target = session(PlaybackState.STATE_PLAYING)
+        shadowOf(target).setMetadata(metadata("A"))
+        every { sessionManager.getActiveSessions(any()) } returns listOf(target)
+
+        /** When **/
+        shadowOf(target).setPlaybackState(playbackState(PlaybackState.STATE_PLAYING, speed = 1f))
+        val normal = controller.snapshot()
+        shadowOf(target).setPlaybackState(playbackState(PlaybackState.STATE_PLAYING, speed = 2f))
+        val doubled = controller.snapshot()
+        shadowOf(target).setPlaybackState(playbackState(PlaybackState.STATE_PAUSED, speed = 1f))
+        val paused = controller.snapshot()
+
+        /** Then **/
+        assertEquals(12_000L, normal?.positionMillis)
+        assertEquals(14_000L, doubled?.positionMillis)
+        assertEquals(10_000L, paused?.positionMillis)
+    }
+
+    /**
+     * snapshot이 제목·길이·식별 값·재생 상태를 담는지 검증
+     *
+     * Given: 알림 접근 허용, 제목 A·길이 60_000의 재생 중 대상 앱 세션
+     * When: snapshot과 mediaKey 호출
+     * Then: 제목·길이·상태가 맞고 mediaKey는 mediaKey() 값과 같음
+     */
+    @Test
+    fun test_12_snapshotCarriesMetadataAndState() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val target = session(PlaybackState.STATE_PLAYING)
+        shadowOf(target).setMetadata(metadata("A"))
+        every { sessionManager.getActiveSessions(any()) } returns listOf(target)
+
+        /** When **/
+        val snapshot = controller.snapshot()
+        val key = controller.mediaKey()
+
+        /** Then **/
+        assertEquals("A", snapshot?.title)
+        assertEquals(60_000L, snapshot?.durationMillis)
+        assertEquals(MediaPlaybackState.PLAYING, snapshot?.state)
+        assertEquals(key, snapshot?.mediaKey)
+    }
+
+    /**
+     * 알림 접근이 없으면 skipToNext가 다음 미디어 키를 보내는지 검증
+     *
+     * Given: 알림 접근 없음
+     * When: skipToNext 호출
+     * Then: MEDIA_NEXT의 DOWN·UP 전송, 세션 조회 없음
+     */
+    @Test
+    fun test_13_skipToNextDispatchesMediaKeyWithoutAccess() = runTest {
+        /** Given **/
+        setNotificationAccess(false)
+        val events = mutableListOf<Pair<Int, Int>>()
+        every { audioManager.dispatchMediaKeyEvent(any()) } answers {
+            val event = firstArg<KeyEvent>()
+            events.add(event.action to event.keyCode)
+        }
+
+        /** When **/
+        controller.skipToNext()
+
+        /** Then **/
+        assertEquals(
+            listOf(
+                KeyEvent.ACTION_DOWN to KeyEvent.KEYCODE_MEDIA_NEXT,
+                KeyEvent.ACTION_UP to KeyEvent.KEYCODE_MEDIA_NEXT,
+            ),
+            events,
+        )
+        verify(exactly = 0) { sessionManager.getActiveSessions(any()) }
+    }
+
+    /**
+     * 알림 접근이 있으면 대상 앱 세션의 next를 호출하고 세션이 없으면 아무것도 하지 않는지 검증
+     *
+     * Given: 알림 접근 허용, 대상 앱 세션과 다른 앱 세션, 이어서 세션 없음
+     * When: skipToNext 호출
+     * Then: 대상 앱 세션 바인더에 next 호출, 다른 앱 세션·미디어 키는 호출 없음
+     */
+    @Test
+    fun test_14_skipToNextControlsTargetSessionOnly() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val other = session(PlaybackState.STATE_PLAYING, packageName = "com.other.music")
+        val target = session(PlaybackState.STATE_PLAYING)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(other, target)
+
+        /** When **/
+        controller.skipToNext()
+        every { sessionManager.getActiveSessions(any()) } returns emptyList()
+        controller.skipToNext()
+
+        /** Then **/
+        assertEquals(listOf("next"), callsOf(target))
+        assertEquals(emptyList<String>(), callsOf(other))
+        verify(exactly = 0) { audioManager.dispatchMediaKeyEvent(any()) }
+    }
+
+    /**
+     * sessionChanges가 시작 값을 내보내고 세션 목록 콜백마다 값을 더 내보내며 취소하면 해제하는지 검증
+     *
+     * Given: 알림 접근 허용, 대상 앱 세션
+     * When: 수집 시작, 등록된 세션 목록 리스너 호출, 수집 취소
+     * Then: 시작 값 1개 뒤 리스너 호출로 값이 늘고, 취소하면 리스너 해제
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun test_15_sessionChangesEmitsOnCallbackAndUnregistersOnCancel() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val target = session(PlaybackState.STATE_PLAYING)
+        every { sessionManager.getActiveSessions(any()) } returns listOf(target)
+        var registeredListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
+        every { sessionManager.addOnActiveSessionsChangedListener(any(), any(), any()) } answers {
+            registeredListener = firstArg()
+        }
+        justRun { sessionManager.removeOnActiveSessionsChangedListener(any()) }
+        val values = mutableListOf<Unit>()
+
+        /** When **/
+        val job: Job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            controller.sessionChanges().toList(values)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        val afterStart = values.size
+        registeredListener?.onActiveSessionsChanged(listOf(target))
+        shadowOf(Looper.getMainLooper()).idle()
+        val afterCallback = values.size
+        job.cancel()
+        job.join()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        /** Then **/
+        assertTrue(afterStart >= 1)
+        assertTrue(afterCallback > afterStart)
+        verify(exactly = 1) { sessionManager.addOnActiveSessionsChangedListener(any(), any(), any()) }
+        verify(exactly = 1) { sessionManager.removeOnActiveSessionsChangedListener(any()) }
+    }
+
+    /**
+     * 알림 접근이 없으면 sessionChanges가 시작 값만 내보내고 콜백을 등록하지 않는지 검증
+     *
+     * Given: 알림 접근 없음
+     * When: 수집 시작
+     * Then: 값 1개, 세션 목록 리스너 등록 없음
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun test_16_sessionChangesDoesNotRegisterWithoutAccess() = runTest {
+        /** Given **/
+        setNotificationAccess(false)
+        val values = mutableListOf<Unit>()
+
+        /** When **/
+        val job: Job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            controller.sessionChanges().toList(values)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        job.cancel()
+
+        /** Then **/
+        assertEquals(1, values.size)
+        verify(exactly = 0) { sessionManager.addOnActiveSessionsChangedListener(any(), any(), any()) }
+    }
+
+    /** 위치 10_000, 갱신 시각 1_000인 [state] 재생 상태 */
+    private fun playbackState(state: Int, speed: Float): PlaybackState = PlaybackState.Builder()
+        .setState(state, 10_000L, speed, 1_000L)
+        .build()
 
     /** 제목이 [title]인 영상 메타데이터 */
     private fun metadata(title: String): MediaMetadata = MediaMetadata.Builder()
