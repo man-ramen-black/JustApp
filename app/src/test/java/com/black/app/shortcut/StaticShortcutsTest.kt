@@ -47,6 +47,7 @@ class StaticShortcutsTest : BaseTest() {
         const val SLEEP_ROUTINE_ID = "shortcut_sleep_routine"
         const val FLOATING_ON_ID = "floating_on"
         const val FLOATING_OFF_ID = "floating_off"
+        const val TV_REMOTE_ID = "shortcut_tv_remote"
     }
 
     /** shortcuts.xml에서 읽은 바로가기 한 개 */
@@ -74,11 +75,11 @@ class StaticShortcutsTest : BaseTest() {
     }
 
     /**
-     * 정적 바로가기 ID와 이름이 기존 바로가기 네 개와 같은 순서로 선언됐는지 검증
+     * 정적 바로가기 ID와 이름이 선언 순서대로 맞는지 검증
      *
      * Given: shortcuts.xml
      * When: 바로가기 목록 파싱
-     * Then: 메모, 수면 루틴, 플로팅 On, 플로팅 Off 순서의 ID·이름
+     * Then: 메모, 수면 루틴, 플로팅 On, 플로팅 Off, TV 리모컨 순서의 ID·이름
      */
     @Test
     fun test_02_declaresIdsAndLabelsInOrder() = runTest {
@@ -86,12 +87,13 @@ class StaticShortcutsTest : BaseTest() {
         val shortcuts = parseStaticShortcuts()
 
         /** Then **/
-        assertEquals(listOf(MEMO_ID, SLEEP_ROUTINE_ID, FLOATING_ON_ID, FLOATING_OFF_ID), shortcuts.map { it.id })
+        assertEquals(listOf(MEMO_ID, SLEEP_ROUTINE_ID, FLOATING_ON_ID, FLOATING_OFF_ID, TV_REMOTE_ID), shortcuts.map { it.id })
         val expectedLabels = listOf(
             R.string.shortcut_memo_label,
             R.string.shortcut_sleep_routine_label,
             FloatingR.string.shortcut_floating_on_label,
             FloatingR.string.shortcut_floating_off_label,
+            R.string.shortcut_tv_remote_label,
         ).map { application.getString(it) }
         assertEquals(expectedLabels, shortcuts.map { application.getString(it.shortLabelRes) })
     }
@@ -202,6 +204,27 @@ class StaticShortcutsTest : BaseTest() {
         /** Then **/
         assertEquals(debugXmlForStable, mainXml)
         assertFalse(mainXml.contains(DEV_PACKAGE))
+    }
+
+    /**
+     * TV 리모컨 바로가기가 이 앱의 MainActivity를 TV 리모컨 화면 딥링크로 여는지 검증
+     *
+     * Given: shortcuts.xml의 TV 리모컨 바로가기
+     * When: 인텐트의 딥링크 파싱
+     * Then: MainActivity 대상, ACTION_VIEW, TvRemote로 백스택 정리 후 이동
+     */
+    @Test
+    fun test_08_tvRemoteOpensTvRemote() = runTest {
+        /** Given **/
+        val intent = findStaticShortcut(TV_REMOTE_ID).intent
+
+        /** When **/
+        val deeplink = Deeplink.parse(intent.data)
+
+        /** Then **/
+        assertEquals(ComponentName(application, MainActivity::class.java), intent.component)
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(Deeplink.Navigate(AppRoute.TvRemote, clearBackStack = true), deeplink)
     }
 
     /** 모듈 디렉터리(유닛 테스트 작업 디렉터리) 기준 [sourceSet] 소스셋 shortcuts.xml 원문에서 주석을 빼고 공백을 정리한 내용 */

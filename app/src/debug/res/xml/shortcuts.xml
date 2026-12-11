@@ -56,4 +56,15 @@
                 android:value="true" />
         </intent>
     </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_tv_remote"
+        android:icon="@drawable/ic_shortcut_tv_remote"
+        android:shortcutShortLabel="@string/shortcut_tv_remote_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="black://navigate/tvremote"
+            android:targetPackage="com.black.app.dev"
+            android:targetClass="com.black.app.ui.MainActivity" />
+    </shortcut>
 </shortcuts>
