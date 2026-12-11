@@ -134,6 +134,18 @@ class BluetoothHidRemote(
         runSuspendCatching { ensureRegistered() }.map { }
     }
 
+    /**
+     * [address] 기기에 연결(키는 보내지 않음), 등록이 안 돼 있으면 먼저 함
+     *
+     * 페어링만으로는 받는 기기(미박스 실측)가 HID 연결을 먼저 맺지 않으므로, 입력 전에 이 기기 쪽에서 연결을 맺음.
+     */
+    suspend fun connect(address: String): Result<Unit> = mutex.withLock {
+        runSuspendCatching {
+            val hid = ensureRegistered()
+            connect(hid, requireNotNull(adapter).getRemoteDevice(address))
+        }
+    }
+
     /** [address] 기기에 [key] 눌림·뗌 보고 전송, 등록·연결이 안 돼 있으면 먼저 함 */
     suspend fun send(address: String, key: HidRemoteKey): Result<Unit> = mutex.withLock {
         runSuspendCatching {

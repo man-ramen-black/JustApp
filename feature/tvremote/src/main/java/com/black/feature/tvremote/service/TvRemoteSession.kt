@@ -33,8 +33,11 @@ class TvRemoteSession(
     }
 
     private sealed interface Request {
-        /** HID 앱 등록만(이 기기를 HID 기기로 검색되게 함) */
+        /** HID 앱 등록만(TV 기기가 페어링 직후 이 기기를 HID 기기로 알아보게 함) */
         data object Prepare : Request
+
+        /** 대상 기기 연결만(키를 보내지 않음) */
+        data object Connect : Request
 
         data class Press(val button: TvRemoteButton) : Request
     }
@@ -58,6 +61,10 @@ class TvRemoteSession(
         queue.offer(Request.Prepare)
     }
 
+    fun connect() {
+        queue.offer(Request.Connect)
+    }
+
     fun press(button: TvRemoteButton) {
         queue.offer(Request.Press(button))
     }
@@ -66,10 +73,17 @@ class TvRemoteSession(
         idleJob?.cancel()
         val messageResId = when (request) {
             Request.Prepare -> remote.register().exceptionOrNull()?.let(::failureMessageResId)
+            Request.Connect -> connectTarget()
             is Request.Press -> send(request.button)
         }
         messageResId?.let(onFailure)
         restartIdleTimer()
+    }
+
+    /** 실패 문구 리소스 ID, 성공하면 null */
+    private suspend fun connectTarget(): Int? {
+        val address = targetAddress() ?: return R.string.tv_remote_no_target
+        return remote.connect(address).exceptionOrNull()?.let(::failureMessageResId)
     }
 
     /** 실패 문구 리소스 ID, 성공하면 null */

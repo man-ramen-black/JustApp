@@ -75,10 +75,10 @@ class TvRemoteService : BaseForegroundService() {
         lastStartId = startId
         if (!isStopping) {
             val name = intent?.getStringExtra(TvRemoteButton.EXTRA_BUTTON)
-            if (name == null) {
-                session.prepare()
-            } else {
-                TvRemoteButton.fromBroadcastName(name)?.let(session::press)
+            when {
+                name != null -> TvRemoteButton.fromBroadcastName(name)?.let(session::press)
+                intent?.getBooleanExtra(TvRemoteController.EXTRA_CONNECT, false) == true -> session.connect()
+                else -> session.prepare()
             }
         }
         // 시스템이 멈춘 뒤 빈 인텐트로 다시 시작하지 않음

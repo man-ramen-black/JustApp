@@ -38,6 +38,7 @@ class TvRemoteSessionTest : BaseTest() {
     fun setupMocks() {
         coEvery { remote.send(any(), any()) } returns Result.success(Unit)
         coEvery { remote.register() } returns Result.success(Unit)
+        coEvery { remote.connect(any()) } returns Result.success(Unit)
     }
 
     private fun TestScope.createSession() = TvRemoteSession(
@@ -165,5 +166,54 @@ class TvRemoteSessionTest : BaseTest() {
         /** Then **/
         coVerify { remote.register() }
         coVerify(exactly = 0) { remote.send(any(), any()) }
+    }
+
+    /**
+     * 연결 요청은 대상 기기에 연결만 하고 키를 보내지 않는지 검증
+     *
+     * Given: 대상 기기 주소 저장됨
+     * When: connect
+     * Then: connect(ADDRESS) 호출, send 호출 없음, 실패 없음
+     */
+    @Test
+    fun test_06_connectConnectsTargetOnly() = runTest {
+        /** Given **/
+        val session = createSession()
+
+        /** When **/
+        session.connect()
+        runCurrent()
+
+        /** Then **/
+        coVerify { remote.connect(ADDRESS) }
+        coVerify(exactly = 0) { remote.send(any(), any()) }
+        assertEquals(emptyList<Int>(), failures)
+    }
+
+    /**
+     * 대상 기기를 고르지 않았으면 연결하지 않고 안내 문구를, 연결 시간이 지나면 연결 실패 문구를 알리는지 검증
+     *
+     * Given: 대상 기기 주소 없음, 이어서 대상 기기 주소 저장·connect가 CONNECT_TIMEOUT 실패
+     * When: connect 두 번
+     * Then: connect 한 번 호출, 실패 [tv_remote_no_target, tv_remote_failed_connect]
+     */
+    @Test
+    fun test_07_connectFailuresShowMessages() = runTest {
+        /** Given **/
+        targetAddress = null
+        coEvery { remote.connect(any()) } returns
+            Result.failure(HidRemoteException(HidRemoteException.Reason.CONNECT_TIMEOUT))
+        val session = createSession()
+
+        /** When **/
+        session.connect()
+        runCurrent()
+        targetAddress = ADDRESS
+        session.connect()
+        runCurrent()
+
+        /** Then **/
+        coVerify(exactly = 1) { remote.connect(ADDRESS) }
+        assertEquals(listOf(R.string.tv_remote_no_target, R.string.tv_remote_failed_connect), failures)
     }
 }

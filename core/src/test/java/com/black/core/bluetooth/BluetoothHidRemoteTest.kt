@@ -204,4 +204,36 @@ class BluetoothHidRemoteTest : BaseTest() {
         assertEquals(HidRemoteState.UNREGISTERED, stateAfterClose)
         verify(exactly = 2) { hidDevice.registerApp(any(), any(), any(), any(), any()) }
     }
+
+    /**
+     * connect가 키 없이 등록·연결만 하고, 이어진 전송은 연결 대기 없이 바로 보내는지 검증
+     *
+     * Given: 등록 안 됨, 대상 기기 연결 안 됨
+     * When: connect(ADDRESS), 연결 상태가 된 뒤 send(ADDRESS, HOME)
+     * Then: connect 결과 성공·상태 CONNECTED·보고 전송 없음, send는 connect 완료 시각(1초)에 바로 전송
+     */
+    @Test
+    fun test_07_connectWithoutReportThenSendImmediately() = runTest {
+        /** Given **/
+        val remote = createRemote()
+        val sentAt = mutableListOf<Long>()
+        every { hidDevice.sendReport(device, any(), any()) } answers {
+            sentAt += testScheduler.currentTime
+            true
+        }
+
+        /** When **/
+        val connectResult = remote.connect(ADDRESS)
+        val stateAfterConnect = remote.state.value
+        val sentAfterConnect = sentAt.toList()
+        every { hidDevice.getConnectionState(device) } returns BluetoothProfile.STATE_CONNECTED
+        remote.send(ADDRESS, HidRemoteKey.HOME)
+
+        /** Then **/
+        assertTrue(connectResult.isSuccess)
+        assertEquals(HidRemoteState.CONNECTED, stateAfterConnect)
+        assertEquals(emptyList<Long>(), sentAfterConnect)
+        verify(exactly = 1) { hidDevice.connect(device) }
+        assertEquals(listOf(1_000L, 1_000L), sentAt)
+    }
 }

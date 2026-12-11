@@ -21,18 +21,25 @@ import kotlinx.coroutines.flow.asStateFlow
  * Android 14 이상은 BLUETOOTH_CONNECT 없이 connectedDevice 포그라운드 서비스를 시작하면 서비스 안에서 SecurityException이 나므로 미리 확인함.
  */
 object TvRemoteController {
+    /** 서비스 시작 인텐트의 대상 기기 연결 요청 표시 */
+    internal const val EXTRA_CONNECT = "com.black.feature.tvremote.extra.CONNECT"
+
     internal val mutableConnectionState = MutableStateFlow(HidRemoteState.UNREGISTERED)
 
     /** 서비스가 쥔 HID 연결 상태(서비스가 없으면 UNREGISTERED), 앱 프로세스 안에서 유효 */
     val connectionState: StateFlow<HidRemoteState> = mutableConnectionState.asStateFlow()
 
     /** [button] 전송 요청, 서비스를 시작하지 못하면 false */
-    fun send(context: Context, button: TvRemoteButton): Boolean = start(context, button.broadcastName)
+    fun send(context: Context, button: TvRemoteButton): Boolean =
+        start(context) { putExtra(TvRemoteButton.EXTRA_BUTTON, button.broadcastName) }
 
-    /** HID 앱 등록만 요청(검색 허용 전), 서비스를 시작하지 못하면 false */
-    fun prepare(context: Context): Boolean = start(context, null)
+    /** HID 앱 등록만 요청(이 기기에서 TV 기기와 페어링하기 전), 서비스를 시작하지 못하면 false */
+    fun prepare(context: Context): Boolean = start(context) {}
 
-    private fun start(context: Context, buttonName: String?): Boolean {
+    /** 저장된 대상 기기 연결 요청, 서비스를 시작하지 못하면 false */
+    fun connect(context: Context): Boolean = start(context) { putExtra(EXTRA_CONNECT, true) }
+
+    private fun start(context: Context, request: Intent.() -> Unit): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
             return false
         }
@@ -43,8 +50,7 @@ object TvRemoteController {
             Log.w("[TvRemoteController] BLUETOOTH_CONNECT 없음")
             return false
         }
-        val intent = Intent(appContext, TvRemoteService::class.java)
-        buttonName?.let { intent.putExtra(TvRemoteButton.EXTRA_BUTTON, it) }
+        val intent = Intent(appContext, TvRemoteService::class.java).apply(request)
 
         // Android 12 이상은 배터리 최적화 예외가 아니면 백그라운드 시작을 거부할 수 있음
         return try {
