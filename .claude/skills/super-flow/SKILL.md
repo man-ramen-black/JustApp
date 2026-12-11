@@ -1,11 +1,11 @@
 ---
 name: super-flow
-description: 새 기능 개발을 시작할 때, 아래 팀 규칙을 컨텍스트로 삼아 superpowers:brainstorming 스킬을 호출하는 래퍼. 설계(brainstorming) → 계획(writing-plans) → 서브에이전트 구현 → 테스트 코드 검증 → 커밋 스쿼시로 이어지며, 권장안은 질문 없이 채택하고 설계·계획 문서는 .md로 만들되 커밋하지 않는다. 사용자가 "새 기능 만들자", "○○ 화면/기능 개발 시작", "기능을 처음부터 진행해줘"처럼 새 기능·화면 개발을 통째로 맡길 때 사용한다. 단순 버그 수정이나 단일 파일 변경에는 쓰지 않는다.
+description: 새 기능 개발이나 여러 화면·파일의 동작·디자인 변경을 시작할 때, 아래 팀 규칙을 컨텍스트로 삼아 superpowers:brainstorming 스킬을 호출하는 래퍼. 설계(brainstorming) → 계획(writing-plans) → 서브에이전트 구현 → 테스트 코드 검증 → 커밋 스쿼시로 이어지며, 권장안은 질문 없이 채택하고 설계·계획 문서는 .md로 만들되 커밋하지 않는다. 사용자가 "새 기능 만들자", "○○ 화면/기능 개발 시작", "기능을 처음부터 진행해줘"처럼 새 기능·화면 개발을 통째로 맡기거나, "누를 수 있어 보이게 앱 전체 수정해줘"처럼 기존 화면 여러 곳의 동작·디자인 변경을 맡길 때 사용한다. 단순 버그 수정이나 단일 파일 변경에는 쓰지 않는다.
 ---
 
 # super-flow
 
-새 기능 개발의 출발점이다. 사용자의 기능 요청을 그대로 입력으로 삼아, 아래 적용 규칙을 함께 전달하며 `superpowers:brainstorming` 스킬을 호출한다. brainstorming은 설계 → 계획(`superpowers:writing-plans`) → 구현(`superpowers:subagent-driven-development`) → 완료로 이어진다.
+새 기능 개발과 여러 화면·파일에 걸친 동작·디자인 변경의 출발점이다. 사용자의 요청을 그대로 입력으로 삼아, 아래 적용 규칙을 함께 전달하며 `superpowers:brainstorming` 스킬을 호출한다. brainstorming은 설계 → 계획(`superpowers:writing-plans`) → 구현(`superpowers:subagent-driven-development`) → 완료로 이어진다.
 
 단계마다 지킬 규칙은 `.claude/hooks/skill-context.mjs`가 그 단계 스킬(brainstorming·writing-plans·subagent-driven-development)을 부를 때 주입하고, 작업 전반에는 `CLAUDE.md`가 적용된다. 여기에는 그 두 자리에 없는 규칙만 둔다.
 
