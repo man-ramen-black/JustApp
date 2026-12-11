@@ -1,6 +1,5 @@
 package com.black.feature.tvremote.ui
 
-import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -47,9 +46,6 @@ import com.black.feature.tvremote.model.PairedDevice
 import com.black.feature.tvremote.model.TvRemoteButton
 import com.black.feature.tvremote.model.TvRemoteSupport
 
-/** 검색 가능 모드 유지 시간(초) */
-private const val DISCOVERABLE_SECONDS = 120
-
 /**
  * [TvRemoteScreen] 요소의 testTag
  *
@@ -64,7 +60,7 @@ object TvRemoteTestTags {
     const val CONNECTION_ROW = "tv_remote_connection_row"
     const val BATTERY_ROW = "tv_remote_battery_row"
     const val UNSUPPORTED_MESSAGE = "tv_remote_unsupported_message"
-    const val DISCOVERY_BUTTON = "tv_remote_discovery_button"
+    const val PAIR_BUTTON = "tv_remote_pair_button"
     const val NO_PAIRED_DEVICES = "tv_remote_no_paired_devices"
 
     /** 뒤에 기기 주소를 붙인 페어링 기기 행 */
@@ -102,9 +98,6 @@ fun TvRemoteScreen(
         }
         viewModel.refreshStatus()
     }
-    val discoverableLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        viewModel.refreshStatus()
-    }
 
     // 설정 화면에서 돌아오면 권한·블루투스·페어링 목록 다시 조회
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -117,11 +110,8 @@ fun TvRemoteScreen(
             is TvRemoteViewModel.EventShowToast -> {
                 Toast.makeText(context, event.messageResId, Toast.LENGTH_SHORT).show()
             }
-            TvRemoteViewModel.EventRequestDiscoverable -> {
-                discoverableLauncher.launch(
-                    Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                        .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, DISCOVERABLE_SECONDS),
-                )
+            TvRemoteViewModel.EventOpenBluetoothSettings -> {
+                context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             }
             else -> Unit
         }
@@ -134,8 +124,9 @@ fun TvRemoteScreen(
         onClickPermission = { permissionLauncher.launch(TvRemoteSystemControl.requiredPermissions) },
         onClickBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
         onClickBatteryOptimization = { PermissionHelper.showIgnoreBatteryOptimizationSettings(context) },
+        onConnect = viewModel::connect,
         onSelectDevice = viewModel::selectTarget,
-        onAllowDiscovery = viewModel::allowDiscovery,
+        onPair = viewModel::pair,
         onPress = viewModel::press,
         onLongPress = viewModel::pinShortcut,
     )
@@ -155,8 +146,9 @@ fun TvRemoteContent(
     onClickPermission: () -> Unit,
     onClickBluetooth: () -> Unit,
     onClickBatteryOptimization: () -> Unit,
+    onConnect: () -> Unit,
     onSelectDevice: (PairedDevice) -> Unit,
-    onAllowDiscovery: () -> Unit,
+    onPair: () -> Unit,
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
 ) {
@@ -194,7 +186,7 @@ fun TvRemoteContent(
         StatusRow(
             label = stringResource(R.string.tv_remote_connection),
             value = stringResource(connectionLabelResId(uiState.connectionState)),
-            onClick = null,
+            onClick = if (uiState.connectable) onConnect else null,
             modifier = Modifier.testTag(TvRemoteTestTags.CONNECTION_ROW),
         )
         PermissionStatusRow(
@@ -215,14 +207,7 @@ fun TvRemoteContent(
         }
 
         // 대상 기기 섹션
-        SectionHeader(title = stringResource(R.string.tv_remote_section_device)) {
-            ActionButton(
-                text = stringResource(R.string.tv_remote_allow_discovery),
-                onClick = onAllowDiscovery,
-                modifier = Modifier.testTag(TvRemoteTestTags.DISCOVERY_BUTTON),
-                enabled = uiState.permissionGranted,
-            )
-        }
+        SectionHeader(title = stringResource(R.string.tv_remote_section_device))
         if (uiState.pairedDevices.isEmpty()) {
             Text(
                 text = stringResource(R.string.tv_remote_no_paired_devices),
@@ -238,6 +223,15 @@ fun TvRemoteContent(
                 modifier = Modifier.testTag(TvRemoteTestTags.DEVICE_ROW_PREFIX + device.address),
             )
         }
+        ActionButton(
+            text = stringResource(R.string.tv_remote_pair),
+            onClick = onPair,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .testTag(TvRemoteTestTags.PAIR_BUTTON),
+            enabled = uiState.permissionGranted && uiState.bluetoothEnabled,
+        )
 
         // 리모컨 섹션
         SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
@@ -319,8 +313,7 @@ private fun supportLabelResId(support: TvRemoteSupport): Int = when (support) {
 }
 
 private fun connectionLabelResId(state: HidRemoteState): Int = when (state) {
-    HidRemoteState.UNREGISTERED -> R.string.tv_remote_connection_unregistered
-    HidRemoteState.REGISTERED -> R.string.tv_remote_connection_registered
+    HidRemoteState.UNREGISTERED, HidRemoteState.REGISTERED -> R.string.tv_remote_connection_disconnected
     HidRemoteState.CONNECTING -> R.string.tv_remote_connection_connecting
     HidRemoteState.CONNECTED -> R.string.tv_remote_connection_connected
 }

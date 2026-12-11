@@ -3,8 +3,6 @@
     <!-- 블루투스 HID 리모컨(Android 11 이하는 설치 시 허용, Android 12 이상은 화면에서 근처 기기 권한 요청) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- 검색 허용(ACTION_REQUEST_DISCOVERABLE), Android 12 이상 -->
-    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <!-- HID 연결을 쥐는 포그라운드 서비스와 그 알림 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />

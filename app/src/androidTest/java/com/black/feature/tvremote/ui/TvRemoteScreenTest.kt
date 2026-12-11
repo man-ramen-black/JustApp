@@ -50,6 +50,8 @@ class TvRemoteScreenTest : BaseUiTest() {
     private val pressed = mutableListOf<TvRemoteButton>()
     private val longPressed = mutableListOf<TvRemoteButton>()
     private val selected = mutableListOf<PairedDevice>()
+    private var connectCount = 0
+    private var pairCount = 0
 
     /** TvRemoteScreen을 HiltTestActivity에 setContent로 호스팅 */
     private fun hostTvRemoteScreen() {
@@ -73,8 +75,9 @@ class TvRemoteScreenTest : BaseUiTest() {
                         onClickPermission = {},
                         onClickBluetooth = {},
                         onClickBatteryOptimization = {},
+                        onConnect = { connectCount++ },
                         onSelectDevice = { selected += it },
-                        onAllowDiscovery = {},
+                        onPair = { pairCount++ },
                         onPress = { pressed += it },
                         onLongPress = { longPressed += it },
                     )
@@ -187,7 +190,7 @@ class TvRemoteScreenTest : BaseUiTest() {
      * When:
      * - 콘텐츠 표시
      * Then:
-     * - 안내 문구 표시, 검색 허용 버튼과 터치 패드 없음
+     * - 안내 문구 표시, 페어링 버튼과 터치 패드 없음
      */
     @Test
     fun test_05_unsupportedShowsMessageOnly() {
@@ -199,7 +202,7 @@ class TvRemoteScreenTest : BaseUiTest() {
 
         /** Then **/
         assertTagDisplayed(TvRemoteTestTags.UNSUPPORTED_MESSAGE, scrollTo = true)
-        assertTagNotExists(TvRemoteTestTags.DISCOVERY_BUTTON)
+        assertTagNotExists(TvRemoteTestTags.PAIR_BUTTON)
         assertTagNotExists(TvRemoteTestTags.TOUCH_PAD)
     }
 
@@ -224,5 +227,53 @@ class TvRemoteScreenTest : BaseUiTest() {
         /** Then **/
         assertTagExists(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.WAKE_UP.broadcastName)
             .assertIsNotEnabled()
+    }
+
+    /**
+     * 연결 안 된 상태에서 연결 행을 누르면 연결을 요청하고, 연결된 상태에서는 요청하지 않는지 검증
+     *
+     * Given:
+     * - connectionState REGISTERED
+     * When:
+     * - 연결 행 클릭, connectionState를 CONNECTED로 바꾼 뒤 다시 클릭
+     * Then:
+     * - onConnect 한 번
+     */
+    @Test
+    fun test_07_connectionRowConnectsWhenDisconnected() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(connectionState = HidRemoteState.REGISTERED)
+        hostTvRemoteContent()
+
+        /** When **/
+        clickTag(TvRemoteTestTags.CONNECTION_ROW, scrollTo = true)
+        contentUiState.value = READY_STATE
+        composeRule.waitForIdle()
+        clickTag(TvRemoteTestTags.CONNECTION_ROW, scrollTo = true)
+
+        /** Then **/
+        assertEquals(1, connectCount)
+    }
+
+    /**
+     * 페어링 버튼을 누르면 페어링을 요청하는지 검증
+     *
+     * Given:
+     * - 리모컨을 쓸 수 있는 상태
+     * When:
+     * - 페어링 버튼 클릭
+     * Then:
+     * - onPair 한 번
+     */
+    @Test
+    fun test_08_pairButtonRequestsPairing() {
+        /** Given **/
+        hostTvRemoteContent()
+
+        /** When **/
+        clickTag(TvRemoteTestTags.PAIR_BUTTON, scrollTo = true)
+
+        /** Then **/
+        assertEquals(1, pairCount)
     }
 }

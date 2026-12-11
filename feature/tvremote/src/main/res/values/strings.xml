@@ -13,15 +13,14 @@
     <string name="tv_remote_support_supported">지원</string>
     <string name="tv_remote_support_unsupported">지원 안 함</string>
     <string name="tv_remote_connection">연결</string>
-    <string name="tv_remote_connection_unregistered">대기</string>
-    <string name="tv_remote_connection_registered">연결 안 됨</string>
+    <string name="tv_remote_connection_disconnected">연결 안 됨</string>
     <string name="tv_remote_connection_connecting">연결 중</string>
     <string name="tv_remote_connection_connected">연결됨</string>
     <string name="tv_remote_battery">배터리 최적화 예외</string>
     <string name="tv_remote_unsupported_message">이 기기는 블루투스 HID 기기 프로필을 지원하지 않아 리모컨으로 쓸 수 없습니다.</string>
 
     <string name="tv_remote_section_device">대상 기기</string>
-    <string name="tv_remote_allow_discovery">검색 허용</string>
+    <string name="tv_remote_pair">이 기기에서 TV 기기와 페어링</string>
     <string name="tv_remote_device_selected">사용 중</string>
     <string name="tv_remote_no_paired_devices">페어링된 기기가 없습니다.</string>
 

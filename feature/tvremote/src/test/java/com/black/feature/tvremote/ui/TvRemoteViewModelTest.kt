@@ -11,6 +11,7 @@ import com.black.test.BaseTest
 import com.black.test.collectDuring
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.verify
@@ -55,6 +56,7 @@ class TvRemoteViewModelTest : BaseTest() {
         every { systemControl.isIgnoringBatteryOptimizations() } returns true
         every { systemControl.send(any()) } returns true
         every { systemControl.prepare() } returns true
+        every { systemControl.connect() } returns true
         every { systemControl.requestPinShortcut(any()) } returns true
     }
 
@@ -153,11 +155,11 @@ class TvRemoteViewModelTest : BaseTest() {
     }
 
     /**
-     * 기기를 고르면 저장하고, 저장에 실패하면 토스트 이벤트를 보내는지 검증
+     * 기기를 고르면 저장하고, 저장에 실패하면 연결하지 않고 토스트 이벤트를 보내는지 검증
      *
      * Given: saveTarget 실패
      * When: selectTarget(MIBOX)
-     * Then: saveTarget(MIBOX) 호출, EventShowToast(tv_remote_save_failed)
+     * Then: saveTarget(MIBOX) 호출, connect 호출 없음, EventShowToast(tv_remote_save_failed)
      */
     @Test
     fun test_05_selectTargetSavesAndReportsFailure() = runTest {
@@ -170,6 +172,7 @@ class TvRemoteViewModelTest : BaseTest() {
 
         /** Then **/
         coVerify { repository.saveTarget(MIBOX) }
+        verify(exactly = 0) { systemControl.connect() }
         assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_save_failed)), events)
     }
 
@@ -195,23 +198,23 @@ class TvRemoteViewModelTest : BaseTest() {
     }
 
     /**
-     * 검색 허용이 HID 앱 등록을 요청한 뒤 검색 가능 모드 요청 이벤트를 보내는지 검증
+     * 페어링이 HID 앱 등록을 요청한 뒤 블루투스 설정 화면 표시 이벤트를 보내는지 검증
      *
      * Given: prepare true
-     * When: allowDiscovery
-     * Then: prepare 호출, EventRequestDiscoverable
+     * When: pair
+     * Then: prepare 호출, EventOpenBluetoothSettings
      */
     @Test
-    fun test_07_allowDiscoveryPreparesAndRequests() = runTest {
+    fun test_07_pairPreparesAndOpensBluetoothSettings() = runTest {
         /** Given **/
         val viewModel = createViewModel()
 
         /** When **/
-        val events = collectDuring(viewModel.events) { viewModel.allowDiscovery() }
+        val events = collectDuring(viewModel.events) { viewModel.pair() }
 
         /** Then **/
         verify { systemControl.prepare() }
-        assertEquals(listOf(TvRemoteViewModel.EventRequestDiscoverable), events)
+        assertEquals(listOf(TvRemoteViewModel.EventOpenBluetoothSettings), events)
     }
 
     /**
@@ -232,5 +235,48 @@ class TvRemoteViewModelTest : BaseTest() {
 
         /** Then **/
         assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_pin_unsupported)), events)
+    }
+
+    /**
+     * 기기를 고르면 저장한 뒤 그 기기에 연결을 요청하는지 검증
+     *
+     * Given: saveTarget 성공
+     * When: selectTarget(MIBOX)
+     * Then: saveTarget(MIBOX) 뒤 connect 호출, 이벤트 없음
+     */
+    @Test
+    fun test_09_selectTargetConnects() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.selectTarget(MIBOX) }
+
+        /** Then **/
+        coVerifyOrder {
+            repository.saveTarget(MIBOX)
+            systemControl.connect()
+        }
+        assertEquals(emptyList<TvRemoteViewModel.TvRemoteEvent>(), events)
+    }
+
+    /**
+     * 서비스를 시작하지 못하면 연결 요청이 토스트 이벤트를 보내는지 검증
+     *
+     * Given: connect false
+     * When: connect
+     * Then: EventShowToast(tv_remote_start_denied)
+     */
+    @Test
+    fun test_10_connectStartDeniedShowsToast() = runTest {
+        /** Given **/
+        every { systemControl.connect() } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.connect() }
+
+        /** Then **/
+        assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_start_denied)), events)
     }
 }

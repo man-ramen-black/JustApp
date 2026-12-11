@@ -27,7 +27,7 @@ class TvRemoteSystemControl @Inject constructor(
     companion object {
         /** 화면이 요청하는 런타임 권한(Android 12 이상 근처 기기 권한, 그 미만은 설치 시 허용) */
         val requiredPermissions: Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+            arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
         } else {
             emptyArray()
         }
@@ -61,6 +61,8 @@ class TvRemoteSystemControl @Inject constructor(
     fun send(button: TvRemoteButton): Boolean = TvRemoteController.send(context, button)
 
     fun prepare(): Boolean = TvRemoteController.prepare(context)
+
+    fun connect(): Boolean = TvRemoteController.connect(context)
 
     fun requestPinShortcut(button: TvRemoteButton): Boolean = TvRemoteShortcutActivity.requestPinShortcut(context, button)
 }

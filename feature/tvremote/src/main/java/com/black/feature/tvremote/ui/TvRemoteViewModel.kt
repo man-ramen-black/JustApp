@@ -29,8 +29,8 @@ class TvRemoteViewModel @Inject constructor(
     /** 문자열 리소스 토스트 표시 */
     data class EventShowToast(@StringRes val messageResId: Int) : TvRemoteEvent()
 
-    /** 블루투스 검색 가능 모드 요청 화면 표시 */
-    data object EventRequestDiscoverable : TvRemoteEvent()
+    /** 이 기기의 블루투스 설정 화면 표시(TV 기기와 페어링) */
+    data object EventOpenBluetoothSettings : TvRemoteEvent()
 
     private val mutableUiState = MutableStateFlow(TvRemoteUiState())
     val uiState: StateFlow<TvRemoteUiState> = mutableUiState.asStateFlow()
@@ -72,10 +72,19 @@ class TvRemoteViewModel @Inject constructor(
         }
     }
 
-    /** 대상 기기 저장, 실패하면 토스트 */
+    /** 대상 기기 저장 뒤 연결 요청, 저장에 실패하면 토스트 */
     fun selectTarget(device: PairedDevice) {
         launch {
-            repository.saveTarget(device).onFailure { sendEvent(EventShowToast(R.string.tv_remote_save_failed)) }
+            repository.saveTarget(device)
+                .onSuccess { connect() }
+                .onFailure { sendEvent(EventShowToast(R.string.tv_remote_save_failed)) }
+        }
+    }
+
+    /** 저장된 대상 기기 연결 요청, 서비스를 시작하지 못하면 토스트 */
+    fun connect() {
+        if (!systemControl.connect()) {
+            sendEvent(EventShowToast(R.string.tv_remote_start_denied))
         }
     }
 
@@ -93,12 +102,17 @@ class TvRemoteViewModel @Inject constructor(
         }
     }
 
-    /** HID 앱 등록 뒤 검색 가능 모드 요청(미박스가 이 기기를 HID 기기로 찾도록) */
-    fun allowDiscovery() {
+    /**
+     * HID 앱 등록 뒤 블루투스 설정 화면 요청
+     *
+     * 페어링은 이 기기에서 TV 기기로 검(미박스 실측: 이렇게 페어링하면 미박스가 이 기기를 입력 장치로 기억함).
+     * TV 기기는 페어링 직후 이 기기의 SDP 기록에서 HID 서비스를 읽으므로 등록을 먼저 함.
+     */
+    fun pair() {
         if (!systemControl.prepare()) {
             sendEvent(EventShowToast(R.string.tv_remote_start_denied))
             return
         }
-        sendEvent(EventRequestDiscoverable)
+        sendEvent(EventOpenBluetoothSettings)
     }
 }

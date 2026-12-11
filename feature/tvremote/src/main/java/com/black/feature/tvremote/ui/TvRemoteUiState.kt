@@ -20,4 +20,9 @@ data class TvRemoteUiState(
     val remoteEnabled: Boolean
         get() = settingsLoaded && permissionGranted && bluetoothEnabled &&
             support == TvRemoteSupport.SUPPORTED && targetAddress != null
+
+    /** 연결 상태 행을 눌러 대상 기기에 연결할 수 있는지(연결 중·연결됨이 아닐 때) */
+    val connectable: Boolean
+        get() = remoteEnabled &&
+            (connectionState == HidRemoteState.UNREGISTERED || connectionState == HidRemoteState.REGISTERED)
 }
