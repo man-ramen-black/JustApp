@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * 앱 공용 알림 리스너 안에서 YouTube 먼작귀 영상의 엔딩을 넘기는 감시기
+ * 앱 공용 알림 리스너 안에서 YouTube(휴대폰·TV용 앱) 먼작귀 영상의 엔딩을 넘기는 감시기
  *
  * 알림 접근이 연결돼 있는 동안 리스너가 [start]하고, 세션 변화 신호가 올 때마다 재생 중인 먼작귀 영상이 있는지 보고
  * 그 동안만 [CHECK_INTERVAL]마다 상태를 읽어 [ChiikawaSkipPolicy]로 판단함.
@@ -44,7 +44,10 @@ class ChiikawaAutoSkipper internal constructor(
         @Assisted scope: CoroutineScope,
     ) : this(
         settings = repository.settings,
-        playbackController = MediaSessionPlaybackController(context, MediaSessionPlaybackController.YOUTUBE_PACKAGE),
+        playbackController = MediaSessionPlaybackController(
+            context,
+            setOf(MediaSessionPlaybackController.YOUTUBE_PACKAGE, MediaSessionPlaybackController.YOUTUBE_TV_PACKAGE),
+        ),
         scope = scope,
         clock = SystemClock::elapsedRealtime,
     )

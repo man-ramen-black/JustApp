@@ -568,6 +568,41 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
         verify(exactly = 0) { sessionManager.addOnActiveSessionsChangedListener(any(), any(), any()) }
     }
 
+    /**
+     * 대상 패키지가 여럿이면 활성 세션 목록에서 앞선 대상 세션을 쓰는지 검증
+     *
+     * Given: 알림 접근 허용, 대상 패키지 두 개(TARGET_PACKAGE·SECOND_TARGET_PACKAGE)의 컨트롤러,
+     *   활성 세션이 다른 앱·두 번째 대상·첫 번째 대상 순
+     * When: snapshot, skipToNext 호출
+     * Then: 두 번째 대상 세션의 제목을 읽고 그 세션에만 next 호출
+     */
+    @Test
+    fun test_17_multipleTargetPackagesUseFirstActiveTarget() = runTest {
+        /** Given **/
+        setNotificationAccess(true)
+        val multiController = MediaSessionPlaybackController(
+            context,
+            setOf(TARGET_PACKAGE, SECOND_TARGET_PACKAGE),
+            elapsedRealtime = { clockMillis },
+        )
+        val other = session(PlaybackState.STATE_PLAYING, packageName = "com.other.music")
+        val second = session(PlaybackState.STATE_PLAYING, packageName = SECOND_TARGET_PACKAGE)
+        shadowOf(second).setMetadata(metadata("TV"))
+        val first = session(PlaybackState.STATE_PLAYING)
+        shadowOf(first).setMetadata(metadata("Phone"))
+        every { sessionManager.getActiveSessions(any()) } returns listOf(other, second, first)
+
+        /** When **/
+        val snapshot = multiController.snapshot()
+        multiController.skipToNext()
+
+        /** Then **/
+        assertEquals("TV", snapshot?.title)
+        assertEquals(listOf("next"), callsOf(second).filter { it == "next" })
+        assertEquals(emptyList<String>(), callsOf(first).filter { it == "next" })
+        assertEquals(emptyList<String>(), callsOf(other))
+    }
+
     /** 위치 10_000, 갱신 시각 1_000인 [state] 재생 상태 */
     private fun playbackState(state: Int, speed: Float): PlaybackState = PlaybackState.Builder()
         .setState(state, 10_000L, speed, 1_000L)
@@ -582,5 +617,8 @@ class MediaSessionPlaybackControllerTest : BaseTest() {
     private companion object {
         /** 제어 대상으로 넘기는 미디어 앱 패키지명 */
         const val TARGET_PACKAGE = "com.example.player"
+
+        /** 대상 패키지가 여럿인 컨트롤러에 함께 넘기는 두 번째 미디어 앱 패키지명 */
+        const val SECOND_TARGET_PACKAGE = "com.example.player.tv"
     }
 }

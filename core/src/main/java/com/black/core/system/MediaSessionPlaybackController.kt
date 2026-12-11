@@ -19,20 +19,27 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 
 /**
- * [targetPackage] 앱 미디어 세션의 재생 상태·미디어 식별 값 조회와 재생·일시정지
+ * [targetPackages] 앱 미디어 세션의 재생 상태·미디어 식별 값 조회와 재생·일시정지
  *
  * 활성 미디어 세션 목록은 알림 접근이 허용된 리스너 컴포넌트로만 받을 수 있어 앱의 알림 리스너([PermissionHelper.findNotificationListenerService])를 씀.
  * 알림 접근이 없으면 상태는 [MediaPlaybackState.OTHER], 재생·일시정지는 시스템 미디어 키(마지막으로 재생한 앱이 받음)로 대신함.
  * 알림 접근이 있는데 대상 앱 세션이 없으면 다른 음악 앱이 재생되지 않도록 재생·일시정지는 아무것도 하지 않음
  *
- * @param targetPackage 제어할 미디어 세션의 앱 패키지명
+ * @param targetPackages 제어할 미디어 세션의 앱 패키지명들, 여럿이 활성이면 활성 세션 목록에서 앞선(우선순위가 높은) 세션을 씀
  * @param elapsedRealtime 재생 위치 보정에 쓰는 부팅 이후 경과 시간 시계(테스트에서 대체)
  */
 class MediaSessionPlaybackController(
     private val context: Context,
-    private val targetPackage: String,
+    private val targetPackages: Set<String>,
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
+    /** 앱 하나의 세션만 제어하는 컨트롤러 */
+    constructor(
+        context: Context,
+        targetPackage: String,
+        elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
+    ) : this(context, setOf(targetPackage), elapsedRealtime)
+
     private val audioManager: AudioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val listenerComponent: ComponentName? = PermissionHelper.findNotificationListenerService(context)
 
@@ -136,7 +143,7 @@ class MediaSessionPlaybackController(
         }
         // 대상 앱 세션이 바뀌었을 때만 콜백을 옮겨 등록, 모든 호출이 메인 Looper에서 일어나 registered 경쟁 없음
         val attach = { controllers: List<MediaController>? ->
-            val target = controllers?.firstOrNull { it.packageName == targetPackage }
+            val target = controllers?.firstOrNull { it.packageName in targetPackages }
             if (target?.sessionToken != registered?.sessionToken) {
                 registered?.unregisterCallback(controllerCallback)
                 target?.registerCallback(controllerCallback, handler)
@@ -176,7 +183,7 @@ class MediaSessionPlaybackController(
         val listener = listenerComponent ?: return null
         val sessionManager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
             ?: return null
-        return findActiveSessions(sessionManager, listener)?.firstOrNull { it.packageName == targetPackage }
+        return findActiveSessions(sessionManager, listener)?.firstOrNull { it.packageName in targetPackages }
     }
 
     /** 활성 세션 목록, 알림 접근이 확인 직후 해제됐으면 null */
@@ -217,6 +224,9 @@ class MediaSessionPlaybackController(
     companion object {
         /** YouTube 앱 패키지, 수면 루틴과 치이카와 자동재생이 함께 씀 */
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+
+        /** Android TV용 YouTube 앱 패키지(미박스 등 TV 기기에 설치됨) */
+        const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
 
         private const val MEDIA_KEY_SEPARATOR = "|"
     }
