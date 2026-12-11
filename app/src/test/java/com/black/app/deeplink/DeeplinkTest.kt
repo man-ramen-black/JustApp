@@ -108,4 +108,21 @@ class DeeplinkTest : BaseTest() {
         assertEquals(deeplink, widgetDeeplink)
         assertEquals(Deeplink.navigateUri(Deeplink.PathNavigate.DDAY), DDAY_SETTINGS_DEEPLINK_URI)
     }
+
+    /**
+     * black://navigate/chiikawa가 치이카와 자동재생 화면 이동으로 해석되는지 검증
+     *
+     * Given: black://navigate/chiikawa
+     * When: parse
+     * Then: Navigate(AppRoute.ChiikawaPlayer, clearBackStack = true), navigateUri(PathNavigate.CHIIKAWA_PLAYER)와 같은 주소
+     */
+    @Test
+    fun test_06_chiikawaPathNavigatesToChiikawaPlayer() = runTest {
+        /** Given / When **/
+        val deeplink = Deeplink.parse(Uri.parse("black://navigate/chiikawa"))
+
+        /** Then **/
+        assertEquals(Deeplink.Navigate(AppRoute.ChiikawaPlayer, clearBackStack = true), deeplink)
+        assertEquals(Uri.parse("black://navigate/chiikawa"), Deeplink.navigateUri(Deeplink.PathNavigate.CHIIKAWA_PLAYER))
+    }
 }

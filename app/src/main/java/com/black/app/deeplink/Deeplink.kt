@@ -20,6 +20,7 @@ sealed interface Deeplink {
         const val MEMO = "memo"
         const val TODO = "todo"
         const val DDAY = "dday"
+        const val CHIIKAWA_PLAYER = "chiikawa"
     }
 
     /** @param clearBackStack true면 Main까지 백스택 정리 후 이동 */
@@ -55,6 +56,7 @@ sealed interface Deeplink {
                 PathNavigate.MEMO -> Navigate(AppRoute.TextEditor, clearBackStack = true)
                 PathNavigate.TODO -> Navigate(AppRoute.Todo, clearBackStack = true)
                 PathNavigate.DDAY -> Navigate(AppRoute.Dday, clearBackStack = true)
+                PathNavigate.CHIIKAWA_PLAYER -> Navigate(AppRoute.ChiikawaPlayer, clearBackStack = true)
                 else -> null
             }
         }
