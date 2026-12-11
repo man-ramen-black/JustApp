@@ -125,4 +125,21 @@ class DeeplinkTest : BaseTest() {
         assertEquals(Deeplink.Navigate(AppRoute.ChiikawaPlayer, clearBackStack = true), deeplink)
         assertEquals(Uri.parse("black://navigate/chiikawa"), Deeplink.navigateUri(Deeplink.PathNavigate.CHIIKAWA_PLAYER))
     }
+
+    /**
+     * black://navigate/tvremote가 TV 리모컨 화면 이동으로 해석되는지 검증
+     *
+     * Given: black://navigate/tvremote
+     * When: parse
+     * Then: Navigate(AppRoute.TvRemote, clearBackStack = true), navigateUri(PathNavigate.TV_REMOTE)와 같은 주소
+     */
+    @Test
+    fun test_07_tvRemotePathNavigatesToTvRemote() = runTest {
+        /** Given / When **/
+        val deeplink = Deeplink.parse(Uri.parse("black://navigate/tvremote"))
+
+        /** Then **/
+        assertEquals(Deeplink.Navigate(AppRoute.TvRemote, clearBackStack = true), deeplink)
+        assertEquals(Uri.parse("black://navigate/tvremote"), Deeplink.navigateUri(Deeplink.PathNavigate.TV_REMOTE))
+    }
 }

@@ -1,0 +1,236 @@
+package com.black.feature.tvremote.ui
+
+import com.black.core.bluetooth.HidRemoteState
+import com.black.feature.tvremote.R
+import com.black.feature.tvremote.data.TvRemoteRepository
+import com.black.feature.tvremote.model.PairedDevice
+import com.black.feature.tvremote.model.TvRemoteButton
+import com.black.feature.tvremote.model.TvRemoteSettings
+import com.black.feature.tvremote.model.TvRemoteSupport
+import com.black.test.BaseTest
+import com.black.test.collectDuring
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.impl.annotations.MockK
+import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runners.MethodSorters
+import java.io.IOException
+
+/** [TvRemoteViewModel]의 상태 조회, 대상 기기 저장, 버튼 요청과 이벤트 발송 검증 */
+@OptIn(ExperimentalCoroutinesApi::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class TvRemoteViewModelTest : BaseTest() {
+    companion object {
+        private val MIBOX = PairedDevice("EC:FA:5C:83:AF:C5", "MIBOX4")
+    }
+
+    @MockK
+    lateinit var repository: TvRemoteRepository
+
+    @MockK
+    lateinit var systemControl: TvRemoteSystemControl
+
+    private val connectionState = MutableStateFlow(HidRemoteState.UNREGISTERED)
+
+    @Before
+    fun setupMocks() {
+        every { repository.settings } returns flowOf(TvRemoteSettings(MIBOX.address, MIBOX.name))
+        coEvery { repository.saveTarget(any()) } returns Result.success(Unit)
+        every { systemControl.connectionState } returns connectionState
+        every { systemControl.hasBluetoothPermission() } returns true
+        every { systemControl.isBluetoothEnabled() } returns true
+        every { systemControl.pairedDevices() } returns listOf(MIBOX)
+        coEvery { systemControl.isHidDeviceSupported() } returns true
+        every { systemControl.isIgnoringBatteryOptimizations() } returns true
+        every { systemControl.send(any()) } returns true
+        every { systemControl.prepare() } returns true
+        every { systemControl.requestPinShortcut(any()) } returns true
+    }
+
+    private fun createViewModel() = TvRemoteViewModel(repository, systemControl)
+        .also { waitCoroutine() }
+
+    /**
+     * 상태 조회가 권한·블루투스·페어링 목록·지원 여부를 반영하고 리모컨을 쓸 수 있게 하는지 검증
+     *
+     * Given: 권한 허용, 블루투스 켜짐, 페어링 기기 MIBOX, HID 지원, 저장된 대상 MIBOX
+     * When: refreshStatus
+     * Then: pairedDevices [MIBOX], support SUPPORTED, targetAddress MIBOX, remoteEnabled true
+     */
+    @Test
+    fun test_01_refreshStatusEnablesRemote() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.refreshStatus()
+        waitCoroutine()
+
+        /** Then **/
+        val uiState = viewModel.uiState.value
+        assertEquals(listOf(MIBOX), uiState.pairedDevices)
+        assertEquals(TvRemoteSupport.SUPPORTED, uiState.support)
+        assertEquals(MIBOX.address, uiState.targetAddress)
+        assertTrue(uiState.remoteEnabled)
+    }
+
+    /**
+     * 권한이 없으면 페어링 목록을 조회하지 않고 리모컨을 막는지 검증
+     *
+     * Given: 권한 없음
+     * When: refreshStatus
+     * Then: pairedDevices 호출 없음, 목록 비어 있음, remoteEnabled false
+     */
+    @Test
+    fun test_02_noPermissionSkipsPairedDevices() = runTest {
+        /** Given **/
+        every { systemControl.hasBluetoothPermission() } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.refreshStatus()
+        waitCoroutine()
+
+        /** Then **/
+        verify(exactly = 0) { systemControl.pairedDevices() }
+        assertEquals(emptyList<PairedDevice>(), viewModel.uiState.value.pairedDevices)
+        assertFalse(viewModel.uiState.value.remoteEnabled)
+    }
+
+    /**
+     * HID 기기 프로필을 지원하지 않으면 지원 안 함 상태로 리모컨을 막는지 검증
+     *
+     * Given: isHidDeviceSupported false
+     * When: refreshStatus
+     * Then: support UNSUPPORTED, remoteEnabled false
+     */
+    @Test
+    fun test_03_unsupportedDeviceDisablesRemote() = runTest {
+        /** Given **/
+        coEvery { systemControl.isHidDeviceSupported() } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.refreshStatus()
+        waitCoroutine()
+
+        /** Then **/
+        assertEquals(TvRemoteSupport.UNSUPPORTED, viewModel.uiState.value.support)
+        assertFalse(viewModel.uiState.value.remoteEnabled)
+    }
+
+    /**
+     * 블루투스가 꺼져 있으면 지원 여부를 확인하지 않고 확인 중으로 두는지 검증
+     *
+     * Given: 블루투스 꺼짐
+     * When: refreshStatus
+     * Then: isHidDeviceSupported 호출 없음, support CHECKING
+     */
+    @Test
+    fun test_04_bluetoothOffKeepsSupportChecking() = runTest {
+        /** Given **/
+        every { systemControl.isBluetoothEnabled() } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        viewModel.refreshStatus()
+        waitCoroutine()
+
+        /** Then **/
+        coVerify(exactly = 0) { systemControl.isHidDeviceSupported() }
+        assertEquals(TvRemoteSupport.CHECKING, viewModel.uiState.value.support)
+    }
+
+    /**
+     * 기기를 고르면 저장하고, 저장에 실패하면 토스트 이벤트를 보내는지 검증
+     *
+     * Given: saveTarget 실패
+     * When: selectTarget(MIBOX)
+     * Then: saveTarget(MIBOX) 호출, EventShowToast(tv_remote_save_failed)
+     */
+    @Test
+    fun test_05_selectTargetSavesAndReportsFailure() = runTest {
+        /** Given **/
+        coEvery { repository.saveTarget(any()) } returns Result.failure(IOException())
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.selectTarget(MIBOX) }
+
+        /** Then **/
+        coVerify { repository.saveTarget(MIBOX) }
+        assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_save_failed)), events)
+    }
+
+    /**
+     * 서비스를 시작하지 못하면 버튼 요청이 토스트 이벤트를 보내는지 검증
+     *
+     * Given: send false
+     * When: press(HOME)
+     * Then: send(HOME) 호출, EventShowToast(tv_remote_start_denied)
+     */
+    @Test
+    fun test_06_pressStartDeniedShowsToast() = runTest {
+        /** Given **/
+        every { systemControl.send(any()) } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.press(TvRemoteButton.HOME) }
+
+        /** Then **/
+        verify { systemControl.send(TvRemoteButton.HOME) }
+        assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_start_denied)), events)
+    }
+
+    /**
+     * 검색 허용이 HID 앱 등록을 요청한 뒤 검색 가능 모드 요청 이벤트를 보내는지 검증
+     *
+     * Given: prepare true
+     * When: allowDiscovery
+     * Then: prepare 호출, EventRequestDiscoverable
+     */
+    @Test
+    fun test_07_allowDiscoveryPreparesAndRequests() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.allowDiscovery() }
+
+        /** Then **/
+        verify { systemControl.prepare() }
+        assertEquals(listOf(TvRemoteViewModel.EventRequestDiscoverable), events)
+    }
+
+    /**
+     * 런처가 고정을 지원하지 않으면 토스트 이벤트를 보내는지 검증
+     *
+     * Given: requestPinShortcut false
+     * When: pinShortcut(WAKE_UP)
+     * Then: EventShowToast(tv_remote_pin_unsupported)
+     */
+    @Test
+    fun test_08_pinShortcutUnsupportedShowsToast() = runTest {
+        /** Given **/
+        every { systemControl.requestPinShortcut(any()) } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) { viewModel.pinShortcut(TvRemoteButton.WAKE_UP) }
+
+        /** Then **/
+        assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_pin_unsupported)), events)
+    }
+}
