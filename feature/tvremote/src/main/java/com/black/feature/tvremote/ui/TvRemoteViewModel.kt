@@ -38,7 +38,14 @@ class TvRemoteViewModel @Inject constructor(
     init {
         launch {
             repository.settings.collect { settings ->
-                mutableUiState.update { it.copy(settingsLoaded = true, targetAddress = settings.targetAddress) }
+                mutableUiState.update {
+                    it.copy(
+                        settingsLoaded = true,
+                        targetAddress = settings.targetAddress,
+                        // 처음 불러올 때만 대상 기기가 없으면 연결 설정을 펼침, 이후에는 사용자가 고른 펼침 상태 유지
+                        settingsExpanded = if (it.settingsLoaded) it.settingsExpanded else settings.targetAddress == null,
+                    )
+                }
             }
         }
         launch {
@@ -70,6 +77,11 @@ class TvRemoteViewModel @Inject constructor(
             val support = if (systemControl.isHidDeviceSupported()) TvRemoteSupport.SUPPORTED else TvRemoteSupport.UNSUPPORTED
             mutableUiState.update { it.copy(support = support) }
         }
+    }
+
+    /** 연결 설정 구획 펼침·접힘 전환 */
+    fun toggleSettings() {
+        mutableUiState.update { it.copy(settingsExpanded = !it.settingsExpanded) }
     }
 
     /** 대상 기기 저장 뒤 연결 요청, 저장에 실패하면 토스트 */

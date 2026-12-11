@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fragment_name_tv_remote">TV 리모컨</string>
+    <!-- app 모듈 res/xml/shortcuts.xml의 TV 리모컨 바로가기 이름 -->
+    <string name="shortcut_tv_remote_label">TV 리모컨</string>
+    <string name="tv_remote_settings">연결 설정</string>
     <string name="tv_remote_description">이 기기를 블루투스 리모컨으로 연결해 TV 기기를 조작합니다.\n리모컨으로 끈 TV 기기도 켤 수 있습니다.\n블루투스 HID 기기 프로필을 지원하는 기기에서만 동작합니다.</string>
 
     <string name="tv_remote_section_status">상태</string>

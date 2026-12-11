@@ -15,6 +15,8 @@ data class TvRemoteUiState(
     val ignoringBatteryOptimizations: Boolean = false,
     val pairedDevices: List<PairedDevice> = emptyList(),
     val targetAddress: String? = null,
+    /** 상태·대상 기기 등 연결 설정 구획 표시 여부, 저장된 대상 기기가 없으면 처음부터 펼침 */
+    val settingsExpanded: Boolean = false,
 ) {
     /** 리모컨 버튼과 터치 패드를 쓸 수 있는지 */
     val remoteEnabled: Boolean

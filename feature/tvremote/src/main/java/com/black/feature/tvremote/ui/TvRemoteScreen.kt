@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.black.core.ui.component.PermissionStatusRow
 import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.ToolScreenScaffold
+import com.black.core.ui.component.TopBarIconButton
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.PermissionHelper
@@ -54,6 +56,7 @@ import com.black.feature.tvremote.model.TvRemoteSupport
  */
 object TvRemoteTestTags {
     const val TITLE = "tv_remote_title"
+    const val SETTINGS_BUTTON = "tv_remote_settings_button"
     const val PERMISSION_ROW = "tv_remote_permission_row"
     const val BLUETOOTH_ROW = "tv_remote_bluetooth_row"
     const val SUPPORT_ROW = "tv_remote_support_row"
@@ -121,6 +124,7 @@ fun TvRemoteScreen(
         uiState = uiState,
         modifier = modifier,
         onNavigateUp = onNavigateUp,
+        onToggleSettings = viewModel::toggleSettings,
         onClickPermission = { permissionLauncher.launch(TvRemoteSystemControl.requiredPermissions) },
         onClickBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
         onClickBatteryOptimization = { PermissionHelper.showIgnoreBatteryOptimizationSettings(context) },
@@ -143,6 +147,7 @@ fun TvRemoteContent(
     uiState: TvRemoteUiState,
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit,
+    onToggleSettings: () -> Unit,
     onClickPermission: () -> Unit,
     onClickBluetooth: () -> Unit,
     onClickBatteryOptimization: () -> Unit,
@@ -157,84 +162,47 @@ fun TvRemoteContent(
         onNavigateUp = onNavigateUp,
         modifier = modifier,
         titleModifier = Modifier.testTag(TvRemoteTestTags.TITLE),
+        actions = {
+            TopBarIconButton(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.tv_remote_settings),
+                onClick = onToggleSettings,
+                modifier = Modifier.testTag(TvRemoteTestTags.SETTINGS_BUTTON),
+            )
+        },
     ) {
-        Text(
-            text = stringResource(R.string.tv_remote_description),
-            style = AppTypography.ParagraphCaption,
-        )
+        // 설정을 읽기 전에는 settingsExpanded가 기본값 false라 대상 기기가 없는데 설정이 접혀 보이지 않도록 읽은 뒤에만 본문을 그림
+        if (!uiState.settingsLoaded) {
+            return@ToolScreenScaffold
+        }
+        if (uiState.settingsExpanded) {
+            ConnectionSettings(
+                uiState = uiState,
+                onClickPermission = onClickPermission,
+                onClickBluetooth = onClickBluetooth,
+                onClickBatteryOptimization = onClickBatteryOptimization,
+                onConnect = onConnect,
+                onSelectDevice = onSelectDevice,
+                onPair = onPair,
+            )
+        }
 
-        // 상태 섹션
-        SectionHeader(title = stringResource(R.string.tv_remote_section_status))
-        PermissionStatusRow(
-            label = stringResource(R.string.tv_remote_permission),
-            granted = uiState.permissionGranted,
-            onClick = onClickPermission,
-            modifier = Modifier.testTag(TvRemoteTestTags.PERMISSION_ROW),
-        )
-        StatusRow(
-            label = stringResource(R.string.tv_remote_bluetooth),
-            value = stringResource(if (uiState.bluetoothEnabled) R.string.tv_remote_bluetooth_on else R.string.tv_remote_bluetooth_off),
-            onClick = if (uiState.bluetoothEnabled) null else onClickBluetooth,
-            modifier = Modifier.testTag(TvRemoteTestTags.BLUETOOTH_ROW),
-        )
-        StatusRow(
-            label = stringResource(R.string.tv_remote_support),
-            value = stringResource(supportLabelResId(uiState.support)),
-            onClick = null,
-            modifier = Modifier.testTag(TvRemoteTestTags.SUPPORT_ROW),
-        )
-        StatusRow(
-            label = stringResource(R.string.tv_remote_connection),
-            value = stringResource(connectionLabelResId(uiState.connectionState)),
-            onClick = if (uiState.connectable) onConnect else null,
-            modifier = Modifier.testTag(TvRemoteTestTags.CONNECTION_ROW),
-        )
-        PermissionStatusRow(
-            label = stringResource(R.string.tv_remote_battery),
-            granted = uiState.ignoringBatteryOptimizations,
-            onClick = onClickBatteryOptimization,
-            modifier = Modifier.testTag(TvRemoteTestTags.BATTERY_ROW),
-        )
-
-        // 지원하지 않는 기기는 기기 선택과 리모컨을 표시하지 않음
+        // 지원하지 않는 기기는 리모컨 대신 안내 문구 표시
         if (uiState.support == TvRemoteSupport.UNSUPPORTED) {
             Text(
                 text = stringResource(R.string.tv_remote_unsupported_message),
-                modifier = Modifier.testTag(TvRemoteTestTags.UNSUPPORTED_MESSAGE),
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .testTag(TvRemoteTestTags.UNSUPPORTED_MESSAGE),
                 style = AppTypography.Body,
             )
             return@ToolScreenScaffold
         }
 
-        // 대상 기기 섹션
-        SectionHeader(title = stringResource(R.string.tv_remote_section_device))
-        if (uiState.pairedDevices.isEmpty()) {
-            Text(
-                text = stringResource(R.string.tv_remote_no_paired_devices),
-                modifier = Modifier.testTag(TvRemoteTestTags.NO_PAIRED_DEVICES),
-                style = AppTypography.ParagraphCaption,
-            )
+        // 리모컨, 연결 설정을 펼쳤을 때만 구획 제목으로 구분
+        if (uiState.settingsExpanded) {
+            SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
         }
-        uiState.pairedDevices.forEach { device ->
-            StatusRow(
-                label = device.name,
-                value = if (device.address == uiState.targetAddress) stringResource(R.string.tv_remote_device_selected) else "",
-                onClick = if (uiState.settingsLoaded) ({ onSelectDevice(device) }) else null,
-                modifier = Modifier.testTag(TvRemoteTestTags.DEVICE_ROW_PREFIX + device.address),
-            )
-        }
-        ActionButton(
-            text = stringResource(R.string.tv_remote_pair),
-            onClick = onPair,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .testTag(TvRemoteTestTags.PAIR_BUTTON),
-            enabled = uiState.permissionGranted && uiState.bluetoothEnabled,
-        )
-
-        // 리모컨 섹션
-        SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
         RemoteButtonRow(TOP_BUTTONS, uiState.remoteEnabled, onPress, onLongPress)
         TvRemoteTouchPad(
             enabled = uiState.remoteEnabled,
@@ -249,6 +217,88 @@ fun TvRemoteContent(
             RemoteButtonRow(buttons, uiState.remoteEnabled, onPress, onLongPress)
         }
     }
+}
+
+/** 설명, 상태, 대상 기기 구획으로 이뤄진 연결 설정 */
+@Composable
+private fun ConnectionSettings(
+    uiState: TvRemoteUiState,
+    onClickPermission: () -> Unit,
+    onClickBluetooth: () -> Unit,
+    onClickBatteryOptimization: () -> Unit,
+    onConnect: () -> Unit,
+    onSelectDevice: (PairedDevice) -> Unit,
+    onPair: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.tv_remote_description),
+        style = AppTypography.ParagraphCaption,
+    )
+
+    // 상태 섹션
+    SectionHeader(title = stringResource(R.string.tv_remote_section_status))
+    PermissionStatusRow(
+        label = stringResource(R.string.tv_remote_permission),
+        granted = uiState.permissionGranted,
+        onClick = onClickPermission,
+        modifier = Modifier.testTag(TvRemoteTestTags.PERMISSION_ROW),
+    )
+    StatusRow(
+        label = stringResource(R.string.tv_remote_bluetooth),
+        value = stringResource(if (uiState.bluetoothEnabled) R.string.tv_remote_bluetooth_on else R.string.tv_remote_bluetooth_off),
+        onClick = if (uiState.bluetoothEnabled) null else onClickBluetooth,
+        modifier = Modifier.testTag(TvRemoteTestTags.BLUETOOTH_ROW),
+    )
+    StatusRow(
+        label = stringResource(R.string.tv_remote_support),
+        value = stringResource(supportLabelResId(uiState.support)),
+        onClick = null,
+        modifier = Modifier.testTag(TvRemoteTestTags.SUPPORT_ROW),
+    )
+    StatusRow(
+        label = stringResource(R.string.tv_remote_connection),
+        value = stringResource(connectionLabelResId(uiState.connectionState)),
+        onClick = if (uiState.connectable) onConnect else null,
+        modifier = Modifier.testTag(TvRemoteTestTags.CONNECTION_ROW),
+    )
+    PermissionStatusRow(
+        label = stringResource(R.string.tv_remote_battery),
+        granted = uiState.ignoringBatteryOptimizations,
+        onClick = onClickBatteryOptimization,
+        modifier = Modifier.testTag(TvRemoteTestTags.BATTERY_ROW),
+    )
+
+    // 지원하지 않는 기기는 기기 선택을 표시하지 않음
+    if (uiState.support == TvRemoteSupport.UNSUPPORTED) {
+        return
+    }
+
+    // 대상 기기 섹션
+    SectionHeader(title = stringResource(R.string.tv_remote_section_device))
+    if (uiState.pairedDevices.isEmpty()) {
+        Text(
+            text = stringResource(R.string.tv_remote_no_paired_devices),
+            modifier = Modifier.testTag(TvRemoteTestTags.NO_PAIRED_DEVICES),
+            style = AppTypography.ParagraphCaption,
+        )
+    }
+    uiState.pairedDevices.forEach { device ->
+        StatusRow(
+            label = device.name,
+            value = if (device.address == uiState.targetAddress) stringResource(R.string.tv_remote_device_selected) else "",
+            onClick = { onSelectDevice(device) },
+            modifier = Modifier.testTag(TvRemoteTestTags.DEVICE_ROW_PREFIX + device.address),
+        )
+    }
+    ActionButton(
+        text = stringResource(R.string.tv_remote_pair),
+        onClick = onPair,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .testTag(TvRemoteTestTags.PAIR_BUTTON),
+        enabled = uiState.permissionGranted && uiState.bluetoothEnabled,
+    )
 }
 
 /** 같은 너비로 나눈 리모컨 버튼 한 줄 */

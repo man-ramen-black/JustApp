@@ -42,6 +42,7 @@ class TvRemoteScreenTest : BaseUiTest() {
             ignoringBatteryOptimizations = true,
             pairedDevices = listOf(MIBOX),
             targetAddress = MIBOX.address,
+            settingsExpanded = true,
         )
     }
 
@@ -52,6 +53,7 @@ class TvRemoteScreenTest : BaseUiTest() {
     private val selected = mutableListOf<PairedDevice>()
     private var connectCount = 0
     private var pairCount = 0
+    private var toggleSettingsCount = 0
 
     /** TvRemoteScreen을 HiltTestActivity에 setContent로 호스팅 */
     private fun hostTvRemoteScreen() {
@@ -72,6 +74,7 @@ class TvRemoteScreenTest : BaseUiTest() {
                     TvRemoteContent(
                         uiState = contentUiState.value,
                         onNavigateUp = {},
+                        onToggleSettings = { toggleSettingsCount++ },
                         onClickPermission = {},
                         onClickBluetooth = {},
                         onClickBatteryOptimization = {},
@@ -87,24 +90,25 @@ class TvRemoteScreenTest : BaseUiTest() {
     }
 
     /**
-     * Screen이 제목과 상태 섹션을 표시하는지 검증
+     * Screen이 제목과 연결 설정 버튼을 표시하는지 검증
+     *
+     * 연결 설정 펼침 여부는 기기에 저장된 대상 기기로 갈려 검증하지 않음
      *
      * Given:
      * - HiltTestActivity에 TvRemoteScreen 호스팅
      * When:
      * - 화면 표시
      * Then:
-     * - 제목, 권한 행 표시, 연결 행 존재
+     * - 제목, 연결 설정 버튼 표시
      */
     @Test
-    fun test_01_screenShowsTitleAndStatus() {
+    fun test_01_screenShowsTitleAndSettingsButton() {
         /** Given / When **/
         hostTvRemoteScreen()
 
         /** Then **/
         assertTagDisplayed(TvRemoteTestTags.TITLE)
-        assertTagDisplayed(TvRemoteTestTags.PERMISSION_ROW)
-        assertTagExists(TvRemoteTestTags.CONNECTION_ROW)
+        assertTagDisplayed(TvRemoteTestTags.SETTINGS_BUTTON)
     }
 
     /**
@@ -275,5 +279,55 @@ class TvRemoteScreenTest : BaseUiTest() {
 
         /** Then **/
         assertEquals(1, pairCount)
+    }
+
+    /**
+     * 연결 설정을 접으면 리모컨만 보이는지 검증
+     *
+     * Given:
+     * - settingsExpanded false
+     * When:
+     * - 콘텐츠 표시
+     * Then:
+     * - 켜기 버튼, 터치 패드 표시
+     * - 권한 행, 연결 행, 페어링 버튼 없음
+     */
+    @Test
+    fun test_09_collapsedSettingsShowsRemoteOnly() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+
+        /** When **/
+        hostTvRemoteContent()
+
+        /** Then **/
+        assertTagDisplayed(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.WAKE_UP.broadcastName)
+        assertTagDisplayed(TvRemoteTestTags.TOUCH_PAD)
+        assertTagNotExists(TvRemoteTestTags.PERMISSION_ROW)
+        assertTagNotExists(TvRemoteTestTags.CONNECTION_ROW)
+        assertTagNotExists(TvRemoteTestTags.PAIR_BUTTON)
+    }
+
+    /**
+     * 연결 설정 버튼을 누르면 연결 설정 전환을 요청하는지 검증
+     *
+     * Given:
+     * - settingsExpanded false
+     * When:
+     * - 연결 설정 버튼 클릭
+     * Then:
+     * - onToggleSettings 한 번
+     */
+    @Test
+    fun test_10_settingsButtonTogglesSettings() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+        hostTvRemoteContent()
+
+        /** When **/
+        clickTag(TvRemoteTestTags.SETTINGS_BUTTON)
+
+        /** Then **/
+        assertEquals(1, toggleSettingsCount)
     }
 }

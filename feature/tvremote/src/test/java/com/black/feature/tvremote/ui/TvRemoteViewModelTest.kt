@@ -279,4 +279,50 @@ class TvRemoteViewModelTest : BaseTest() {
         /** Then **/
         assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_start_denied)), events)
     }
+
+    /**
+     * 저장된 대상 기기가 있으면 연결 설정을 접고, 전환하면 펼치는지 검증
+     *
+     * Given: 저장된 대상 MIBOX
+     * When: ViewModel 생성 뒤 toggleSettings
+     * Then: 생성 직후 settingsExpanded false, 전환 뒤 true
+     */
+    @Test
+    fun test_11_savedTargetCollapsesSettingsAndToggleExpands() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+        val expandedAfterLoad = viewModel.uiState.value.settingsExpanded
+
+        /** When **/
+        viewModel.toggleSettings()
+
+        /** Then **/
+        assertFalse(expandedAfterLoad)
+        assertTrue(viewModel.uiState.value.settingsExpanded)
+    }
+
+    /**
+     * 저장된 대상 기기가 없으면 처음부터 연결 설정을 펼치고, 이후 설정이 다시 들어와도 접은 상태를 유지하는지 검증
+     *
+     * Given: 저장된 대상 없음
+     * When: ViewModel 생성, toggleSettings로 접은 뒤 대상 없는 설정 다시 수신
+     * Then: 생성 직후 settingsExpanded true, 다시 수신한 뒤 false
+     */
+    @Test
+    fun test_12_noTargetExpandsSettingsOnlyOnFirstLoad() = runTest {
+        /** Given **/
+        val settings = MutableStateFlow(TvRemoteSettings(null, null))
+        every { repository.settings } returns settings
+        val viewModel = createViewModel()
+        val expandedAfterLoad = viewModel.uiState.value.settingsExpanded
+
+        /** When **/
+        viewModel.toggleSettings()
+        settings.value = TvRemoteSettings(null, "")
+        waitCoroutine()
+
+        /** Then **/
+        assertTrue(expandedAfterLoad)
+        assertFalse(viewModel.uiState.value.settingsExpanded)
+    }
 }
