@@ -25,16 +25,17 @@ class TodoNotifier @Inject constructor(@ApplicationContext private val context: 
      * 집 도착 알림 표시
      *
      * 제목은 개수, 본문은 이름 목록이며 펼치면 앞 [MAX_LINES]개를 줄마다 보임.
+     * 대상이 없어도 도착을 알 수 있도록 제목 `집 도착`, 본문 알릴 Todo 없음으로 띄움.
      * 누르면 Todo 화면을 열고, 같은 알림 ID라 다시 띄우면 앞 알림을 대체함.
      *
-     * @return 알림을 띄웠으면 true, 대상이 없거나 알림 권한이 없거나 집 도착 채널이 꺼져 있으면 false
+     * @return 알림을 띄웠으면 true, 알림 권한이 없거나 집 도착 채널이 꺼져 있으면 false
      */
     @SuppressLint("MissingPermission") // 알림 허용 확인 뒤 호출
     fun showHomeArrival(tasks: List<Todo>): Boolean {
         // 옛 채널 삭제(알림을 띄우지 않는 경우에도 지우도록 표시 여부 확인 전)
         deleteLegacyChannels()
-        // 대상 없음, 앱 알림 꺼짐, 이 채널만 꺼짐이면 띄우지 않음
-        if (tasks.isEmpty() || !NotificationUtil.canShow(context, HOME_ARRIVAL_CHANNEL_ID)) {
+        // 앱 알림 꺼짐, 이 채널만 꺼짐이면 띄우지 않음
+        if (!NotificationUtil.canShow(context, HOME_ARRIVAL_CHANNEL_ID)) {
             return false
         }
 
@@ -47,20 +48,32 @@ class TodoNotifier @Inject constructor(@ApplicationContext private val context: 
         )
         // 이름이 빈 항목은 화면처럼 제목 없음으로 대체
         val titles = tasks.map(::displayTitle)
-        // 제목은 개수, 본문은 이름 목록
+        // 대상이 있으면 제목은 개수, 본문은 이름 목록이고 없으면 도착과 알릴 Todo 없음
+        val title = if (titles.isEmpty()) {
+            context.getString(R.string.todo_home_arrival_empty_title)
+        } else {
+            context.getString(R.string.todo_home_arrival_title, titles.size)
+        }
+        val text = if (titles.isEmpty()) {
+            context.getString(R.string.todo_home_arrival_empty_text)
+        } else {
+            titles.joinToString(", ")
+        }
         NotificationUtil.showNotification(
             context,
             HOME_ARRIVAL_CHANNEL_ID,
-            context.getString(R.string.todo_home_arrival_title, tasks.size),
-            titles.joinToString(", "),
+            title,
+            text,
             HOME_ARRIVAL_NOTIFICATION_ID,
         ) { builder ->
-            // 펼친 줄은 앞 MAX_LINES개만
-            val inbox = NotificationCompat.InboxStyle()
-            titles.take(MAX_LINES).forEach { inbox.addLine(it) }
+            // 펼친 줄은 앞 MAX_LINES개만이고 대상이 없으면 펼칠 줄 없음
+            if (titles.isNotEmpty()) {
+                val inbox = NotificationCompat.InboxStyle()
+                titles.take(MAX_LINES).forEach { inbox.addLine(it) }
+                builder.setStyle(inbox)
+            }
             // 누르면 Todo 화면 열기, 누르면 알림 제거
-            builder.setStyle(inbox)
-                .setContentIntent(openTodoIntent(HOME_ARRIVAL_NOTIFICATION_ID))
+            builder.setContentIntent(openTodoIntent(HOME_ARRIVAL_NOTIFICATION_ID))
                 .setAutoCancel(true)
                 // 채널 없는 Android 8 미만용 우선순위, NotificationUtil 기본값 PRIORITY_MAX 대체
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -93,14 +93,14 @@ class TodoNotifierTest : BaseTest() {
     }
 
     /**
-     * 대상이 없으면 알림을 띄우지 않는지 검증
+     * 대상이 없어도 도착 알림을 띄우는지 검증
      *
      * Given: 알림 허용, 빈 목록
      * When: showHomeArrival
-     * Then: false, 알림 없음
+     * Then: true, 제목 `집 도착`, 본문 `알릴 Todo가 없습니다.`, 펼친 줄 없음, 누르면 todo 딥링크
      */
     @Test
-    fun test_02_noTasksShowsNothing() = runTest {
+    fun test_02_noTasksShowsArrivalWithoutTodo() = runTest {
         /** Given **/
         NotificationTestUtil.grantNotificationPermission(context)
 
@@ -108,8 +108,12 @@ class TodoNotifierTest : BaseTest() {
         val result = notifier.showHomeArrival(emptyList())
 
         /** Then **/
-        assertFalse(result)
-        assertNull(shown())
+        assertTrue(result)
+        val notification = requireNotNull(shown())
+        assertEquals("집 도착", NotificationTestUtil.notificationTitle(notification))
+        assertEquals("알릴 Todo가 없습니다.", NotificationTestUtil.notificationText(notification))
+        assertNull(notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES))
+        assertEquals("black://navigate/todo", shadowOf(notification.contentIntent).savedIntent.data.toString())
     }
 
     /**

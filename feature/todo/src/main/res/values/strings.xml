@@ -7,6 +7,8 @@
     <string name="todo_save_failed">설정을 저장하지 못했습니다.</string>
     <string name="todo_home_arrival_channel">Todo 집 도착 알림</string>
     <string name="todo_home_arrival_title">집 도착 Todo %1$d개</string>
+    <string name="todo_home_arrival_empty_title">집 도착</string>
+    <string name="todo_home_arrival_empty_text">알릴 Todo가 없습니다.</string>
     <string name="todo_time_channel">Todo 시각 알림</string>
     <string name="todo_sync_failed">동기화하지 못했습니다.</string>
     <string name="fragment_name_todo">Todo</string>
