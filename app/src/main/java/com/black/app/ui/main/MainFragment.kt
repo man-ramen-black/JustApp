@@ -66,6 +66,10 @@ class MainFragment : BaseFragment<FragmentMainBinding>() {
                 R.drawable.ic_play_circle,
             ) { navigateByActivity(AppRoute.ChiikawaPlayer) },
             MainItem(
+                getString(R.string.fragment_name_tv_remote),
+                R.drawable.ic_tv_remote,
+            ) { navigateByActivity(AppRoute.TvRemote) },
+            MainItem(
                 getString(R.string.fragment_name_study_popup),
                 R.drawable.ic_quiz,
             ) { navigateByActivity(AppRoute.StudyPopup) },

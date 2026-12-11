@@ -89,6 +89,7 @@ dependencies {
     implementation(project(":feature:calculator"))
     implementation(project(":feature:sleeproutine"))
     implementation(project(":feature:chiikawaplayer"))
+    implementation(project(":feature:tvremote"))
     implementation(project(":feature:appinstallnotification"))
     implementation(project(":feature:studypopup"))
     implementation(project(":feature:usagetimer"))

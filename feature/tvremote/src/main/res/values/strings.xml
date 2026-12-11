@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fragment_name_tv_remote">TV 리모컨</string>
+    <string name="tv_remote_description">이 기기를 블루투스 리모컨으로 연결해 TV 기기를 조작합니다.\n리모컨으로 끈 TV 기기도 켤 수 있습니다.\n블루투스 HID 기기 프로필을 지원하는 기기에서만 동작합니다.</string>
+
+    <string name="tv_remote_section_status">상태</string>
+    <string name="tv_remote_permission">근처 기기 권한</string>
+    <string name="tv_remote_bluetooth">블루투스</string>
+    <string name="tv_remote_bluetooth_on">켜짐</string>
+    <string name="tv_remote_bluetooth_off">꺼짐</string>
+    <string name="tv_remote_support">HID 기기 프로필</string>
+    <string name="tv_remote_support_checking">확인 중</string>
+    <string name="tv_remote_support_supported">지원</string>
+    <string name="tv_remote_support_unsupported">지원 안 함</string>
+    <string name="tv_remote_connection">연결</string>
+    <string name="tv_remote_connection_unregistered">대기</string>
+    <string name="tv_remote_connection_registered">연결 안 됨</string>
+    <string name="tv_remote_connection_connecting">연결 중</string>
+    <string name="tv_remote_connection_connected">연결됨</string>
+    <string name="tv_remote_battery">배터리 최적화 예외</string>
+    <string name="tv_remote_unsupported_message">이 기기는 블루투스 HID 기기 프로필을 지원하지 않아 리모컨으로 쓸 수 없습니다.</string>
+
+    <string name="tv_remote_section_device">대상 기기</string>
+    <string name="tv_remote_allow_discovery">검색 허용</string>
+    <string name="tv_remote_device_selected">사용 중</string>
+    <string name="tv_remote_no_paired_devices">페어링된 기기가 없습니다.</string>
+
+    <string name="tv_remote_section_remote">리모컨</string>
+    <string name="tv_remote_touch_pad">터치 패드</string>
+    <string name="tv_remote_button_power">전원</string>
+    <string name="tv_remote_button_wake_up">켜기</string>
+    <string name="tv_remote_button_sleep">끄기</string>
+    <string name="tv_remote_button_back">뒤로</string>
+    <string name="tv_remote_button_home">홈</string>
+    <string name="tv_remote_button_menu">메뉴</string>
+    <string name="tv_remote_button_volume_down">볼륨 작게</string>
+    <string name="tv_remote_button_mute">음소거</string>
+    <string name="tv_remote_button_volume_up">볼륨 크게</string>
+    <string name="tv_remote_button_play_pause">재생·일시정지</string>
+    <string name="tv_remote_button_up">위</string>
+    <string name="tv_remote_button_down">아래</string>
+    <string name="tv_remote_button_left">왼쪽</string>
+    <string name="tv_remote_button_right">오른쪽</string>
+    <string name="tv_remote_button_ok">확인</string>
+    <string name="tv_remote_shortcut_label">TV %1$s</string>
+
+    <string name="tv_remote_no_target">대상 기기를 고르지 않았습니다.</string>
+    <string name="tv_remote_failed_bluetooth_off">블루투스가 꺼져 있습니다.</string>
+    <string name="tv_remote_failed_unsupported">이 기기는 블루투스 HID 기기 프로필을 지원하지 않습니다.</string>
+    <string name="tv_remote_failed_register">블루투스 리모컨을 등록하지 못했습니다.</string>
+    <string name="tv_remote_failed_connect">TV 기기에 연결하지 못했습니다.</string>
+    <string name="tv_remote_failed_send">버튼 입력을 보내지 못했습니다.</string>
+    <string name="tv_remote_start_denied">리모컨 서비스를 시작하지 못했습니다.\n근처 기기 권한과 배터리 최적화 예외가 필요합니다.</string>
+    <string name="tv_remote_save_failed">대상 기기를 저장하지 못했습니다.</string>
+    <string name="tv_remote_pin_unsupported">홈 화면에 바로가기를 추가할 수 없습니다.</string>
+
+    <string name="tv_remote_notification_channel">TV 리모컨</string>
+    <string name="tv_remote_notification_title">TV 리모컨 연결</string>
+    <string name="tv_remote_notification_message">마지막 입력 3분 뒤 연결을 끊습니다.</string>
+</resources>

@@ -21,6 +21,7 @@ import com.black.feature.pokerogue.ui.PokeRogueScreen
 import com.black.feature.sleeproutine.ui.SleepRoutineScreen
 import com.black.feature.studypopup.ui.StudyPopupSettingScreen
 import com.black.feature.todo.ui.TodoScreen
+import com.black.feature.tvremote.ui.TvRemoteScreen
 import com.black.feature.usagelog.ui.UsageLogScreen
 import com.black.feature.usagetimer.ui.UsageTimerScreen
 
@@ -80,6 +81,9 @@ fun AppNavHost(
         }
         composable<AppRoute.ChiikawaPlayer> {
             ChiikawaPlayerScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
+        }
+        composable<AppRoute.TvRemote> {
+            TvRemoteScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())
         }
         composable<AppRoute.Todo> {
             TodoScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())

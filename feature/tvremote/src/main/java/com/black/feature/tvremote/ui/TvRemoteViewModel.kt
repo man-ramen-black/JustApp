@@ -1,0 +1,104 @@
+package com.black.feature.tvremote.ui
+
+import androidx.annotation.StringRes
+import com.black.core.viewmodel.EventViewModel
+import com.black.core.viewmodel.ViewModelEvent
+import com.black.feature.tvremote.R
+import com.black.feature.tvremote.data.TvRemoteRepository
+import com.black.feature.tvremote.model.PairedDevice
+import com.black.feature.tvremote.model.TvRemoteButton
+import com.black.feature.tvremote.model.TvRemoteSupport
+import com.black.feature.tvremote.ui.TvRemoteScreen
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import javax.inject.Inject
+
+/** [TvRemoteScreen]의 상태·이벤트 관리 ViewModel */
+@HiltViewModel
+class TvRemoteViewModel @Inject constructor(
+    private val repository: TvRemoteRepository,
+    private val systemControl: TvRemoteSystemControl,
+) : EventViewModel() {
+
+    /** TV 리모컨 화면 일회성 이벤트 */
+    sealed class TvRemoteEvent : ViewModelEvent
+
+    /** 문자열 리소스 토스트 표시 */
+    data class EventShowToast(@StringRes val messageResId: Int) : TvRemoteEvent()
+
+    /** 블루투스 검색 가능 모드 요청 화면 표시 */
+    data object EventRequestDiscoverable : TvRemoteEvent()
+
+    private val mutableUiState = MutableStateFlow(TvRemoteUiState())
+    val uiState: StateFlow<TvRemoteUiState> = mutableUiState.asStateFlow()
+
+    init {
+        launch {
+            repository.settings.collect { settings ->
+                mutableUiState.update { it.copy(settingsLoaded = true, targetAddress = settings.targetAddress) }
+            }
+        }
+        launch {
+            systemControl.connectionState.collect { state ->
+                mutableUiState.update { it.copy(connectionState = state) }
+            }
+        }
+    }
+
+    /** 권한·블루투스·페어링 목록·배터리 최적화 예외와 HID 지원 여부 다시 조회 */
+    fun refreshStatus() {
+        val permissionGranted = systemControl.hasBluetoothPermission()
+        val bluetoothEnabled = systemControl.isBluetoothEnabled()
+        val pairedDevices = if (permissionGranted && bluetoothEnabled) systemControl.pairedDevices() else emptyList()
+        mutableUiState.update {
+            it.copy(
+                permissionGranted = permissionGranted,
+                bluetoothEnabled = bluetoothEnabled,
+                pairedDevices = pairedDevices,
+                ignoringBatteryOptimizations = systemControl.isIgnoringBatteryOptimizations(),
+            )
+        }
+
+        // 블루투스가 꺼져 있으면 프로필 서비스가 없어 지원 안 함으로 잘못 판정하므로 켜졌을 때만, 한 번 지원으로 확인하면 다시 묻지 않음
+        if (!bluetoothEnabled || mutableUiState.value.support == TvRemoteSupport.SUPPORTED) {
+            return
+        }
+        launch {
+            val support = if (systemControl.isHidDeviceSupported()) TvRemoteSupport.SUPPORTED else TvRemoteSupport.UNSUPPORTED
+            mutableUiState.update { it.copy(support = support) }
+        }
+    }
+
+    /** 대상 기기 저장, 실패하면 토스트 */
+    fun selectTarget(device: PairedDevice) {
+        launch {
+            repository.saveTarget(device).onFailure { sendEvent(EventShowToast(R.string.tv_remote_save_failed)) }
+        }
+    }
+
+    /** 버튼 전송 요청, 서비스를 시작하지 못하면 토스트 */
+    fun press(button: TvRemoteButton) {
+        if (!systemControl.send(button)) {
+            sendEvent(EventShowToast(R.string.tv_remote_start_denied))
+        }
+    }
+
+    /** 버튼을 누르는 홈 화면 바로가기 고정 요청, 런처가 지원하지 않으면 토스트 */
+    fun pinShortcut(button: TvRemoteButton) {
+        if (!systemControl.requestPinShortcut(button)) {
+            sendEvent(EventShowToast(R.string.tv_remote_pin_unsupported))
+        }
+    }
+
+    /** HID 앱 등록 뒤 검색 가능 모드 요청(미박스가 이 기기를 HID 기기로 찾도록) */
+    fun allowDiscovery() {
+        if (!systemControl.prepare()) {
+            sendEvent(EventShowToast(R.string.tv_remote_start_denied))
+            return
+        }
+        sendEvent(EventRequestDiscoverable)
+    }
+}

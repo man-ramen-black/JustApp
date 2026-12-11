@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 블루투스 HID 리모컨(Android 11 이하는 설치 시 허용, Android 12 이상은 화면에서 근처 기기 권한 요청) -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- 검색 허용(ACTION_REQUEST_DISCOVERABLE), Android 12 이상 -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <!-- HID 연결을 쥐는 포그라운드 서비스와 그 알림 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <service android:name=".service.TvRemoteService"
+            android:foregroundServiceType="connectedDevice"
+            android:exported="false" />
+
+        <!-- 화면 없이 버튼을 누르는 공개 브로드캐스트(adb·Tasker), 다른 앱이 보내도록 권한 없이 공개 -->
+        <receiver android:name=".receiver.TvRemoteReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.black.app.action.TV_REMOTE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 홈 화면 바로가기와 다른 앱(빅스비 루틴 등)이 여는 공개 투명 Activity -->
+        <activity android:name=".ui.TvRemoteShortcutActivity"
+            android:theme="@style/Theme.Transparent"
+            android:exported="true"
+            android:taskAffinity="${applicationId}.tvremote"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="com.black.app.action.TV_REMOTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
