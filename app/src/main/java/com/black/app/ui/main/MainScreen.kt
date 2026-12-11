@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.black.app.R
 import com.black.core.ui.component.ContainerIconBox
+import com.black.core.ui.component.NavigationChevron
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.DataUtil
@@ -144,12 +143,7 @@ private fun MainItemRow(
                 .padding(start = 18.dp),
             style = AppTypography.ItemName.copy(fontSize = 23.sp, letterSpacing = (-0.8).sp),
         )
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = AppColors.Arrow,
-        )
+        NavigationChevron(size = 24.dp, tint = AppColors.Arrow)
     }
 }
 

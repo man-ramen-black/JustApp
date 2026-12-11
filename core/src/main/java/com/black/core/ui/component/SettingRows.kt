@@ -17,13 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.black.core.R
 import com.black.core.ui.theme.AppColors
@@ -153,7 +154,8 @@ fun SwitchRow(
 /**
  * 상태 섹션 한 행(라벨 + 상태값)
  *
- * [onClick]이 있으면 조치가 필요한 상태라 상태값 뒤에 ›를 붙이고, 행을 누르면 조치 화면으로 이동
+ * [onClick]이 있으면 조치가 필요한 상태라 상태값을 [containerBox] 버튼(값 + [NavigationChevron])으로 그리고,
+ * 행을 누르면 조치 화면으로 이동. [value]가 비어 있으면 버튼에 꺾쇠만 표시.
  */
 @Composable
 fun StatusRow(
@@ -169,32 +171,51 @@ fun StatusRow(
             .heightIn(min = 48.dp)
             .clickableIfPresent(onClick)
             // 라벨·상태값을 한 노드로 검증하도록 병합
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = 10.dp),
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 상하 여백을 행 대신 글자에 둬 상태값 버튼(36dp)이 행 높이(48dp)를 늘리지 않게 함
         Text(
             text = label,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 10.dp),
             style = AppTypography.Body,
         )
-        // 조치가 필요한 상태값은 흰색으로 강조
-        val valueStyle = AppTypography.Body.copy(
-            color = if (onClick != null) AppColors.Title else AppColors.Icon,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = value,
-            style = valueStyle,
-        )
-        if (onClick != null) {
-            // 스크린 리더가 ›를 읽지 않도록 의미 제거, 상태값과 같은 스타일로만 표시
+        if (onClick == null) {
             Text(
-                text = " ›",
-                modifier = Modifier.clearAndSetSemantics {},
-                style = valueStyle,
+                text = value,
+                modifier = Modifier.padding(vertical = 10.dp),
+                style = AppTypography.Body.copy(fontWeight = FontWeight.Bold),
+            )
+        } else {
+            StatusActionButton(value = value)
+        }
+    }
+}
+
+/**
+ * [StatusRow]의 조치가 필요한 상태값 버튼
+ *
+ * 클릭은 행 전체가 받으므로 모양만 그림. 꺾쇠 벡터 오른쪽의 빈 여백(약 6dp)을 감안해 끝 여백을 줄이고,
+ * 값이 비어 꺾쇠만 있으면 좌우 여백을 같게 둠.
+ */
+@Composable
+private fun StatusActionButton(value: String) {
+    Row(
+        modifier = Modifier
+            .containerBox()
+            .padding(start = if (value.isEmpty()) 6.dp else 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (value.isNotEmpty()) {
+            // 조치가 필요한 상태값은 흰색으로 강조
+            Text(
+                text = value,
+                style = AppTypography.Body.copy(color = AppColors.Title, fontWeight = FontWeight.Bold),
             )
         }
+        NavigationChevron(size = 18.dp)
     }
 }
 
@@ -216,6 +237,25 @@ fun PermissionStatusRow(
         value = if (granted) stringResource(R.string.permission_status_allowed) else requiredValue,
         onClick = if (granted) null else onClick,
         modifier = modifier,
+    )
+}
+
+/**
+ * 누르면 다른 화면이나 편집이 열리는 행 끝에 붙이는 꺾쇠(›) 아이콘
+ *
+ * 장식이라 스크린 리더가 읽지 않도록 설명을 비움.
+ */
+@Composable
+fun NavigationChevron(
+    modifier: Modifier = Modifier,
+    size: Dp = 20.dp,
+    tint: Color = AppColors.Icon,
+) {
+    Icon(
+        painter = painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        modifier = modifier.size(size),
+        tint = tint,
     )
 }
 

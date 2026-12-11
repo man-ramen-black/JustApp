@@ -60,6 +60,7 @@ import com.black.core.ui.component.ActionButton
 import com.black.core.ui.component.AppTextFieldDefaults
 import com.black.core.ui.component.CollapsibleSectionHeader
 import com.black.core.ui.component.ConfirmDialog
+import com.black.core.ui.component.NavigationChevron
 import com.black.core.ui.component.PermissionStatusRow
 import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
@@ -592,7 +593,7 @@ private fun sectionTitleResId(type: TodoSectionType): Int = when (type) {
  * 항목 행
  *
  * 앞에 완료 체크 상자, 이름 아래 줄에 기한과 알림 방식, 노션에 반영되지 않았으면 반영 대기 표시.
- * [onToggleDone]이 null이면 완료 체크 상자를 그리지 않음.
+ * [onToggleDone]이 null이면 완료 체크 상자를 그리지 않음. 행을 누르면 편집이 열리므로 끝에 [NavigationChevron] 표시.
  */
 @Composable
 private fun TaskRow(
@@ -625,7 +626,10 @@ private fun TaskRow(
                 ),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
                 text = task.title.ifBlank { stringResource(R.string.todo_untitled) },
                 style = AppTypography.BrightBody,
@@ -654,6 +658,7 @@ private fun TaskRow(
                 }
             }
         }
+        NavigationChevron(modifier = Modifier.padding(start = 8.dp))
     }
 }
 

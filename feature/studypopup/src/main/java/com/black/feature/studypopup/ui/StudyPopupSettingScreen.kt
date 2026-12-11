@@ -36,6 +36,7 @@ import com.black.core.ui.component.ActionButton
 import com.black.core.ui.component.AppTextFieldDefaults
 import com.black.core.ui.component.ConfirmDialog
 import com.black.core.ui.component.ContainerIconButton
+import com.black.core.ui.component.NavigationChevron
 import com.black.core.ui.component.OverlayPermissionDialog
 import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
@@ -328,9 +329,10 @@ fun StudyPopupSettingContent(
 }
 
 /**
- * 내용 한 행(내용 + 삭제 버튼)
+ * 내용 한 행(내용 + 꺾쇠 + 삭제 버튼)
  *
- * 팝업이 내용을 HTML로 그리므로 목록도 같은 모양으로 최대 3줄까지 표시하고, 행을 누르면 편집
+ * 팝업이 내용을 HTML로 그리므로 목록도 같은 모양으로 최대 3줄까지 표시하고, 행을 누르면 편집.
+ * 편집이 열리는 행임을 알리도록 삭제 버튼 앞에 [NavigationChevron] 표시.
  */
 @Composable
 private fun ContentsRow(
@@ -361,6 +363,7 @@ private fun ContentsRow(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
+        NavigationChevron(modifier = Modifier.padding(start = 8.dp))
         // 삭제 아이콘 버튼(보이는 박스 36dp, 터치 영역 48dp)
         // 보이는 박스 오른쪽 끝을 콘텐츠 여백에 맞추도록 터치 영역 차이의 절반(6dp)만큼 오른쪽으로 이동
         ContainerIconButton(

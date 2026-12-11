@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -704,18 +703,16 @@ private fun UsageSessionList(
     }
     val hiddenCount = display.rowCount - VISIBLE_SESSION_COUNT
     if (hiddenCount > 0) {
-        Text(
+        ActionButton(
             text = if (expanded) {
                 stringResource(R.string.usage_timer_sessions_collapse)
             } else {
                 stringResource(R.string.usage_timer_sessions_more, hiddenCount)
             },
-            style = AppTypography.ButtonLabel.copy(color = AppColors.Icon),
+            onClick = { expanded = !expanded },
             modifier = Modifier
+                .padding(top = 8.dp)
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button) { expanded = !expanded }
-                .wrapContentHeight(Alignment.CenterVertically)
                 .testTag(UsageTimerTestTags.USAGE_SESSIONS_MORE),
         )
     }
