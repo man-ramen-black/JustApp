@@ -12,8 +12,14 @@ const instrumentationFilter = /^-Pandroid\.testInstrumentationRunnerArguments\.(
 // 사용자가 전체 실행을 요청했다는 표시
 const fullTestMarker = /#\s*full-test\b/;
 
-/** 명령을 셸 구분자 기준 조각으로 나눠 gradlew 뒤 인자 목록만 돌려줌 */
-function gradleArgumentLists(command) {
+/** 유닛 테스트 작업 이름인지(require-test-skill.mjs도 사용) */
+export const isUnitTestTask = (token) => unitTestTask.test(token);
+
+/** 계측 테스트 작업 이름인지(require-test-skill.mjs도 사용) */
+export const isConnectedTestTask = (token) => connectedTask.test(token);
+
+/** 명령을 셸 구분자 기준 조각으로 나눠 gradlew 뒤 인자 목록만 돌려줌(require-test-skill.mjs도 사용) */
+export function gradleArgumentLists(command) {
   return command
     .split(/&&|\|\||;|\||\n/)
     .map((segment) => segment.replace(/#.*$/, "").trim().split(/\s+/).map((token) => token.replace(/^['"]|['"]$/g, "")))

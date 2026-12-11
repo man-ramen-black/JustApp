@@ -107,7 +107,9 @@ def neutral_directory():
 def subprocess_runner(argv):
     # 표준 입력 차단. 파이프로 들어온 입력은 claude가 질의와 함께 메시지로 읽음
     try:
-        completed = subprocess.run(argv, capture_output=True, text=True, timeout=RUN_TIMEOUT_SECONDS,
+        # Windows 기본 인코딩(cp949)으로 claude의 UTF-8 출력을 읽으면 디코딩이 실패해 stdout이 None이 되므로 UTF-8 지정
+        completed = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   timeout=RUN_TIMEOUT_SECONDS,
                                    cwd=neutral_directory().name, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         return f"{FAILURE_MARK}: 시간 초과 {RUN_TIMEOUT_SECONDS}초]"

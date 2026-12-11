@@ -4,7 +4,18 @@
 // git 마무리 스킬(finishing-a-development-branch·using-git-worktrees)은 메뉴 제시·확인 대기·origin 기본 브랜치 분기가
 // 저장소 규칙(CLAUDE.md git 절)과 반대라, 호출 시점에 저장소 규칙을 주입
 
+// 구현 스킬(compose·ui-test·unit-test)은 구현을 시작하는 시점에 불리므로, 여러 요청을 메인 세션이 혼자 처리하지 않도록 CLAUDE.md 여러 항목 규칙을 다시 주입
+// (2026-12-12 TV 리모컨 화면에 대한 요청 세 개를 compose만 부르고 스펙·서브에이전트 없이 처리)
+const multiItemReminder = [
+  "구현 시작 전 확인(CLAUDE.md 소통·작업 방식 절의 여러 항목 규칙):",
+  "- 이번 사용자 메시지의 요청이 둘 이상이면(한 화면·기능 안이어도) 직접 구현하지 말고 스펙을 쓴 뒤 같은 파일을 고치는 항목끼리 단위로 묶어 서브에이전트에 맡김",
+  "- 서브에이전트로 맡은 단위를 진행하는 중이거나 요청이 하나면 해당 없음",
+];
+
 const contextBySkill = {
+  compose: multiItemReminder,
+  "ui-test": multiItemReminder,
+  "unit-test": multiItemReminder,
   "superpowers:brainstorming": [
     "브레인스토밍 진행 규칙(아래 규칙이 스킬 기본 지침보다 우선):",
     '- 스킬에 "2~3개 제안" 지침이 있어도 무조건 제안하지 말 것. 권장안은 알아서 채택하고 정말 애매한 항목만 질문',
