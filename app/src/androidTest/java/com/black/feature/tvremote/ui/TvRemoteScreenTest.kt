@@ -2,14 +2,18 @@ package com.black.feature.tvremote.ui
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.DpOffset
 import com.black.app.testutil.BaseUiTest
 import com.black.core.bluetooth.HidRemoteState
 import com.black.core.ui.theme.BlackTheme
@@ -18,12 +22,14 @@ import com.black.feature.tvremote.model.TvRemoteButton
 import com.black.feature.tvremote.model.TvRemoteSupport
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import kotlin.math.abs
 
 /**
- * [TvRemoteScreen]의 상태 표시, 기기 선택, 버튼·터치 패드 입력 연결을 검증하는 Compose UI 테스트
+ * [TvRemoteScreen]의 상태 표시, 기기 선택, 버튼·터치 패드 입력 연결, 버튼 배치와 접근성 설명을 검증하는 Compose UI 테스트
  *
  * 권한·블루투스·HID 지원 여부가 기기 상태로 갈리므로 [TvRemoteContent]에 상태를 주입해 분기마다 고정된 기대값으로 검증.
  * 테스트 기기가 실제 미박스와 페어링돼 있어 실제 전송이 일어나는 Screen의 버튼은 누르지 않음.
@@ -161,12 +167,12 @@ class TvRemoteScreenTest : BaseUiTest() {
     }
 
     /**
-     * 터치 패드 스와이프·탭이 방향·확인으로 이어지는지 검증
+     * 원형 터치 패드 안의 스와이프·탭이 방향·확인으로 이어지는지 검증
      *
      * Given:
      * - 리모컨을 쓸 수 있는 상태
      * When:
-     * - 터치 패드 왼쪽 스와이프, 위쪽 스와이프, 탭
+     * - 터치 패드 원 안에서 왼쪽 스와이프, 위쪽 스와이프, 가운데 탭
      * Then:
      * - pressed [LEFT, UP, OK]
      */
@@ -177,8 +183,8 @@ class TvRemoteScreenTest : BaseUiTest() {
         val touchPad = composeRule.onNodeWithTag(TvRemoteTestTags.TOUCH_PAD).performScrollTo()
 
         /** When **/
-        touchPad.performTouchInput { swipeLeft() }
-        touchPad.performTouchInput { swipeUp() }
+        touchPad.performTouchInput { swipeLeft(startX = centerX + width / 4f, endX = centerX - width / 4f) }
+        touchPad.performTouchInput { swipeUp(startY = centerY + height / 4f, endY = centerY - height / 4f) }
         touchPad.performTouchInput { click() }
         composeRule.waitForIdle()
 
@@ -329,5 +335,107 @@ class TvRemoteScreenTest : BaseUiTest() {
 
         /** Then **/
         assertEquals(1, toggleSettingsCount)
+    }
+
+    /**
+     * 원형 터치 패드 밖 모서리를 누르면 아무 입력도 보내지 않는지 검증
+     *
+     * Given:
+     * - 리모컨을 쓸 수 있는 상태
+     * When:
+     * - 터치 패드 영역의 왼쪽 위 모서리(원 밖) 탭
+     * Then:
+     * - pressed 비어 있음
+     */
+    @Test
+    fun test_11_touchPadCornerOutsideCircleIgnored() {
+        /** Given **/
+        hostTvRemoteContent()
+        val touchPad = composeRule.onNodeWithTag(TvRemoteTestTags.TOUCH_PAD).performScrollTo()
+
+        /** When **/
+        touchPad.performTouchInput { click(Offset(2f, 2f)) }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        assertEquals(emptyList<TvRemoteButton>(), pressed)
+    }
+
+    /**
+     * 아이콘 버튼이 버튼 이름을 접근성 설명으로 노출하는지 검증
+     *
+     * Given:
+     * - 리모컨을 쓸 수 있는 상태
+     * When:
+     * - 콘텐츠 표시
+     * Then:
+     * - 전원 "전원", 켜기 "켜기", 끄기 "끄기", 메뉴 "메뉴", 뒤로 "뒤로", 홈 "홈"
+     * - 음소거 "음소거", 재생·일시정지 "재생·일시정지", 볼륨 크게 "볼륨 크게", 볼륨 작게 "볼륨 작게"
+     */
+    @Test
+    fun test_12_iconButtonsHaveDescriptions() {
+        /** Given / When **/
+        hostTvRemoteContent()
+
+        /** Then **/
+        val expected = mapOf(
+            TvRemoteButton.POWER to "전원",
+            TvRemoteButton.WAKE_UP to "켜기",
+            TvRemoteButton.SLEEP to "끄기",
+            TvRemoteButton.MENU to "메뉴",
+            TvRemoteButton.BACK to "뒤로",
+            TvRemoteButton.HOME to "홈",
+            TvRemoteButton.MUTE to "음소거",
+            TvRemoteButton.PLAY_PAUSE to "재생·일시정지",
+            TvRemoteButton.VOLUME_UP to "볼륨 크게",
+            TvRemoteButton.VOLUME_DOWN to "볼륨 작게",
+        )
+        expected.forEach { (button, description) ->
+            assertTagExists(TvRemoteTestTags.BUTTON_PREFIX + button.broadcastName)
+                .assertContentDescriptionEquals(description)
+        }
+    }
+
+    /**
+     * 버튼이 미박스 리모컨 순서(전원, 방향 패드, 메뉴·뒤로·홈, 알약 버튼, 볼륨)로 위에서 아래로 놓이는지 검증
+     *
+     * Given:
+     * - 연결 설정을 접은 상태
+     * When:
+     * - 콘텐츠 표시
+     * Then:
+     * - 전원 < 터치 패드 < 홈 < 음소거 < 볼륨 크게 < 볼륨 작게 순서의 위쪽 좌표
+     * - 켜기·전원·끄기는 한 줄, 메뉴·뒤로·홈은 한 줄에 왼쪽부터 차례
+     */
+    @Test
+    fun test_13_layoutFollowsMiBoxRemoteOrder() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+
+        /** When **/
+        hostTvRemoteContent()
+
+        /** Then **/
+        val power = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.POWER.broadcastName
+        val home = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName
+        val mute = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.MUTE.broadcastName
+        val volumeUp = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.VOLUME_UP.broadcastName
+        val volumeDown = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.VOLUME_DOWN.broadcastName
+        val topOrder = listOf(power, TvRemoteTestTags.TOUCH_PAD, home, mute, volumeUp, volumeDown).map { tagTop(it) }
+        assertTrue("위쪽 좌표 $topOrder", topOrder.zipWithNext().all { (upper, lower) -> upper < lower })
+
+        val powerRow = listOf(TvRemoteButton.WAKE_UP, TvRemoteButton.POWER, TvRemoteButton.SLEEP).map { tagCenter(it) }
+        val navigationRow = listOf(TvRemoteButton.MENU, TvRemoteButton.BACK, TvRemoteButton.HOME).map { tagCenter(it) }
+        listOf(powerRow, navigationRow).forEach { row ->
+            // 크기가 다른 버튼을 세로 가운데 맞춤해 픽셀 반올림 차이만 허용
+            assertTrue("가운데 좌표 $row", row.all { abs((it.y - row.first().y).value) < 1f })
+            assertTrue("가운데 좌표 $row", row.zipWithNext().all { (left, right) -> left.x < right.x })
+        }
+    }
+
+    /** [button] 리모컨 버튼의 루트 기준 가운데 좌표 */
+    private fun tagCenter(button: TvRemoteButton): DpOffset {
+        val bounds = composeRule.onNodeWithTag(TvRemoteTestTags.BUTTON_PREFIX + button.broadcastName).getUnclippedBoundsInRoot()
+        return DpOffset((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2)
     }
 }

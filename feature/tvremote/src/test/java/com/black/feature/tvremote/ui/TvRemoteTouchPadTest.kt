@@ -2,12 +2,15 @@ package com.black.feature.tvremote.ui
 
 import com.black.feature.tvremote.model.TvRemoteButton
 import com.black.test.BaseTest
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [resolveTouchPadInput]의 스와이프 방향·탭 판정 검증 */
+/** [resolveTouchPadInput]의 스와이프 방향·탭 판정과 [isInsideTouchPad]의 원형 영역 판정 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class TvRemoteTouchPadTest : BaseTest() {
     companion object {
@@ -56,5 +59,34 @@ class TvRemoteTouchPadTest : BaseTest() {
         /** Given / When / Then **/
         assertEquals(TvRemoteButton.RIGHT, resolveTouchPadInput(120f, -80f, THRESHOLD))
         assertEquals(TvRemoteButton.DOWN, resolveTouchPadInput(-30f, 140f, THRESHOLD))
+    }
+
+    /**
+     * 내접원 안과 경계의 터치는 터치 패드 입력으로 보는지 검증
+     *
+     * Given: 200×200 영역(중심 (100, 100), 반지름 100)
+     * When: 중심 (100, 100), 오른쪽 경계 (200, 100), 위쪽 고리 (100, 20)
+     * Then: 모두 true
+     */
+    @Test
+    fun test_04_insideCircleIsTouchPad() = runTest {
+        /** Given / When / Then **/
+        assertTrue(isInsideTouchPad(100f, 100f, 200f, 200f))
+        assertTrue(isInsideTouchPad(200f, 100f, 200f, 200f))
+        assertTrue(isInsideTouchPad(100f, 20f, 200f, 200f))
+    }
+
+    /**
+     * 내접원 밖 네 모서리의 터치는 터치 패드 입력으로 보지 않는지 검증
+     *
+     * Given: 200×200 영역(중심 (100, 100), 반지름 100)
+     * When: 왼쪽 위 (10, 10), 오른쪽 아래 (190, 190)(중심에서 약 127px)
+     * Then: 모두 false
+     */
+    @Test
+    fun test_05_cornerOutsideCircleIsNotTouchPad() = runTest {
+        /** Given / When / Then **/
+        assertFalse(isInsideTouchPad(10f, 10f, 200f, 200f))
+        assertFalse(isInsideTouchPad(190f, 190f, 200f, 200f))
     }
 }
