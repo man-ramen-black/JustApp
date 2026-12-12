@@ -7,7 +7,8 @@ export function basename(path) {
   return segments[segments.length - 1] ?? ''
 }
 
-function isInside(childPath, parentPath) {
+/** Whether `childPath` lies inside the folder `parentPath`, the folder itself excluded. */
+export function isInside(childPath, parentPath) {
   const parent = String(parentPath).replace(/[\\/]+$/, '')
   return childPath.startsWith(`${parent}/`) || childPath.startsWith(`${parent}\\`)
 }

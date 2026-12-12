@@ -400,6 +400,65 @@ test('known workspaces are described with their folder, host and room', () => {
   assert.deepEqual(feature, { id: 'w-feature', path: '/p/base/worktrees/feature', hostId: 'local', roomId: 'local:/p/base' })
 })
 
+/** A repository on this machine as `orca worktree ps` lists it: its main checkout and one worktree. */
+const REPOSITORY = [
+  { id: 'identity:app-main', repoId: 'repo-1', name: 'main', path: 'C:/work/app', branch: 'main', hostId: 'local' },
+  { id: 'identity:app-search', repoId: 'repo-1', name: 'search', path: 'C:/work/app-worktrees/search', branch: 'search', hostId: 'local' }
+]
+/** Orca's own id for a worktree of that repository that was deleted while its agent ran. */
+const DELETED_WORKTREE = 'repo-1::C:/work/app-worktrees/gone'
+
+function setupRepository() {
+  let clock = 1_000
+  const store = createAgentStore({ now: () => clock })
+  store.setWorkspaces(REPOSITORY)
+  return { store, tick: (ms) => (clock += ms) }
+}
+
+test('an agent of a deleted worktree goes to the room of its repository, named after its folder', () => {
+  const { store } = setupRepository()
+  store.status({ workspaceId: DELETED_WORKTREE, paneKey: 'p1', state: 'done', receivedAt: 1_000 })
+  const rooms = occupied(store)
+  assert.deepEqual(rooms.map((room) => room.id), ['local:C:/work/app'])
+  const [agent] = rooms[0].agents
+  assert.deepEqual([agent.name, agent.folder, agent.branch, agent.workspaceId], ['gone', 'gone', null, DELETED_WORKTREE])
+})
+
+test('a deleted worktree of an unknown repository goes to the room whose folder holds it', () => {
+  const { store } = setup()
+  store.status({ workspaceId: 'repo-9::/p/base/worktrees/gone', paneKey: 'p1', state: 'working', receivedAt: 1_000 })
+  assert.deepEqual(occupied(store).map((room) => room.id), ['local:/p/base'])
+})
+
+test('an agent whose workspace leads to no repository or folder stays in the No project room', () => {
+  const { store } = setupRepository()
+  store.status({ workspaceId: 'repo-9::C:/elsewhere/gone', paneKey: 'p1', state: 'working', receivedAt: 1_000 })
+  store.status({ workspaceId: 'some-other-form-of-id', paneKey: 'p2', state: 'working', receivedAt: 1_000 })
+  const rooms = occupied(store)
+  assert.deepEqual(rooms.map((room) => [room.id, room.agents.length]), [['no-project', 2]])
+  assert.equal(rooms[0].agents[0].folder, null)
+})
+
+test('snapshots of the host do not take an agent of a deleted worktree for gone', () => {
+  const { store, tick } = setupRepository()
+  store.status({ workspaceId: DELETED_WORKTREE, paneKey: 'p1', state: 'working', receivedAt: 1_000 })
+  // Its terminal is in no snapshot: the worktree is not listed any more.
+  for (let round = 0; round < 3; round++) {
+    tick(20_000)
+    store.sync('local', [{ workspaceId: 'identity:app-main', agents: [] }])
+  }
+  assert.deepEqual(agentsOf(store).map((agent) => agent.id), ['p1'])
+})
+
+test('a deleted worktree an agent names is described in the room the agent is in', () => {
+  const { store } = setupRepository()
+  store.status({ workspaceId: DELETED_WORKTREE, paneKey: 'p1', state: 'working', receivedAt: 1_000 })
+  store.status({ workspaceId: 'repo-9::C:/elsewhere/gone', paneKey: 'p2', state: 'working', receivedAt: 1_000 })
+  const described = store.describeWorkspaces()
+  assert.deepEqual(described.map((workspace) => workspace.id), ['identity:app-main', 'identity:app-search', DELETED_WORKTREE])
+  assert.deepEqual(described[2], { id: DELETED_WORKTREE, path: 'C:/work/app-worktrees/gone', hostId: 'local', roomId: 'local:C:/work/app' })
+})
+
 test('the store counts each agent working time by activity and the tool calls it starts', () => {
   const { store, tick } = setup()
   store.status({ workspaceId: 'w-base', paneKey: 'p1', terminalId: 't1', state: 'working' })

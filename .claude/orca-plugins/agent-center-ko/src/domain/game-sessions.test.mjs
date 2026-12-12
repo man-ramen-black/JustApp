@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createAgentStore } from './agent-store.mjs'
 import {
   GUEST_TOKENS_PER_MINUTE,
   UNLISTED_CHARACTER_KEPT_MS,
@@ -278,4 +279,17 @@ test('a character of the token estimate retires as soon as real session totals a
     now: 1
   })
   assert.deepEqual(closing, [{ projectId: BANANA, sessionId: 'estimated:pane-1', title: null }])
+})
+
+test('an agent of a deleted worktree plays in its repository room, and so does the session it runs', () => {
+  const store = createAgentStore({ now: () => 1_000 })
+  store.setWorkspaces([{ id: 'identity:banana-main', repoId: 'banana', path: '/work/rumble-banana', hostId: 'local' }])
+  const deleted = 'banana::/work/rumble-banana-worktrees/gone'
+  store.status({ workspaceId: deleted, paneKey: 'pane-1', title: 'Gone work', state: 'working', receivedAt: 1_000 })
+  const agents = mainAgents(store.snapshot().rooms)
+  assert.deepEqual(agents.map((item) => [item.id, item.roomId, item.workspaceId]), [['pane-1', BANANA, deleted]])
+  const sessions = [historySession('s1', { workspaceId: deleted, title: 'Gone work' })]
+  const places = placeSessions(sessions, { workspaces: store.describeWorkspaces(), listed: [] })
+  assert.deepEqual(places.get('s1'), { workspaceId: deleted, roomId: BANANA })
+  assert.equal(matchSessions({ sessions, places, agents, links: {} }).agentOf.get('s1'), 'pane-1')
 })
