@@ -1406,7 +1406,7 @@ test('활동 줄은 행이 돈 시간 칸을 칠하고, 진행 중인 행은 지
   expect(shortWhen(BASE - 24 * 60 * minute, BASE)).toBe('어제')
 })
 
-test('Haiku 분류 요청은 기존 묶음과 바로 앞 요청을 넘기고, 답의 이름은 기존 묶음 이름으로 맞춤', () => {
+test('분류 요청은 기존 묶음과 바로 앞 요청을 넘기고, 답의 이름은 기존 묶음 이름으로 맞춤', () => {
   const list: Asked[] = [
     { id: 1, text: '개인 메일 정리 좀 하자', isIdle: true, group: '개인 메일 정리', groupBy: 'auto' },
     { id: 3, text: '이어서 해줘', isIdle: true, turnId: 't3', tldr: '메일 정리 탭에 넘겼습니다.' },
@@ -1498,7 +1498,7 @@ test('후속 요청 초안으로 보낸 요청은 원 요청에 이어지고 목
   expect(await ui.find({ type: 'Text', text: /^후속 $/ })).toBeDefined()
 })
 
-test('요청이 세 개 이상이면 Haiku가 묶음을 정하고, 창은 묶음별로 보여 주며 g로 시간순으로 바꾸고 손으로 옮길 수 있음', async ($, on) => {
+test('요청이 세 개 이상이면 분류 모델이 묶음을 정하고, 창은 묶음별로 보여 주며 g로 시간순으로 바꾸고 손으로 옮길 수 있음', async ($, on) => {
   const world: Partial<World> = {
     classify: prompt => [...prompt.split('<new>')[1]!.matchAll(/<item id="(-?\d+)"[^>]*>([^<]*)<\/item>/g)]
       .map(([, id, text]) => `${id}\t${text!.includes('메일') ? '개인 메일 정리' : 'TV 리모컨'}`).join('\n'),
@@ -1538,7 +1538,7 @@ test('요청이 세 개 이상이면 Haiku가 묶음을 정하고, 창은 묶음
   expect((await $.command.run({ ...RUN, args: '9 아무 묶음' })).text).toBe('9번 요청이 없습니다(1~3번)')
 })
 
-test('Haiku가 분류에 답하지 못하면 바로 다시 묻지 않고 잠시 쉬었다가 다시 물음', async ($, on) => {
+test('분류 모델이 분류에 답하지 못하면 바로 다시 묻지 않고 잠시 쉬었다가 다시 물음', async ($, on) => {
   let answers = 0
   const world: Partial<World> = {
     classify: prompt => {

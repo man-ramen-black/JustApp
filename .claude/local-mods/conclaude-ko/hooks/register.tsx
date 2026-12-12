@@ -718,7 +718,7 @@ export const resolvedAlerts = (list: Asked[]) => {
 // 목록에 보일 요청 이름(우편 행은 우편 제목, 후속 요청은 추가 요청)
 export const labelOf = (one: Asked) => (one.orca ? one.orca.subject : one.title ?? one.text)
 
-// 후속 요청 초안과 Haiku 분류에 넘길 한 줄(우편 행은 종류를 앞에 붙임)
+// 후속 요청 초안과 묶음 분류에 넘길 한 줄(우편 행은 종류를 앞에 붙임)
 export const promptLabel = (one: Asked) => (one.orca ? `${orcaKind(one.orca).word}: ${one.orca.subject}` : labelOf(one))
 
 // Claude가 아직 끝내지 않은 행(코디네이터가 답하지 않은 우편 행은 기다리는 일이 없어 빼고 셈)
@@ -875,7 +875,7 @@ export const laneColor = (cell: LaneCell) =>
 // 저절로 펼친 묶음에 보여 주는 최근 행 수
 export const RECENT_ROWS = 3
 
-// 묶음이 아직 정해지지 않았거나 Haiku가 정하지 못한 행이 모이는 묶음
+// 묶음이 아직 정해지지 않았거나 분류 모델이 정하지 못한 행이 모이는 묶음
 export const OTHER_GROUP = '기타'
 
 /**
@@ -964,10 +964,10 @@ const itemOf = (one: Asked, attrs: string) => {
 }
 
 /**
- * Haiku에 보낼 분류 요청
+ * 분류 모델에 보낼 분류 요청
  *
  * 이미 있는 묶음은 이름과 최근 요청 세 개를, 새 항목 바로 앞의 요청 네 개는 그 묶음과 함께 넘겨 짧은 답장도 앞 요청에 붙게 함.
- * 빈 구획은 넣지 않음(묶음이 하나도 없는 첫 요청에 빈 구획을 넣으면 Haiku가 번호 없이 이름만 답함).
+ * 빈 구획은 넣지 않음(묶음이 하나도 없는 첫 요청에 빈 구획을 넣으면 모델이 번호 없이 이름만 답하는 일이 있음).
  */
 export const classifyPrompt = (list: Asked[], targets: Asked[]) => {
   const names = groupNames(list)
@@ -984,17 +984,17 @@ export const classifyPrompt = (list: Asked[], targets: Asked[]) => {
   ].join('\n')
 }
 
-// Haiku가 지은 묶음 이름 다듬기(따옴표와 끝 문장부호를 떼고 16자에서 자름)
+// 분류 모델이 지은 묶음 이름 다듬기(따옴표와 끝 문장부호를 떼고 16자에서 자름)
 export const cleanGroupName = (raw: string) => {
   const name = noControls(raw).replace(/^[\s"'`*\[(“‘「]+|[\s"'`*\])”’」.,:;]+$/g, '').replace(/\s+/g, ' ').trim()
   return /[\p{L}\p{N}]/u.test(name) ? [...name].slice(0, 16).join('') : undefined
 }
 
 /**
- * Haiku 답에서 항목별 묶음 읽기
+ * 분류 모델 답에서 항목별 묶음 읽기
  *
  * 띄어쓰기와 대소문자만 다른 이름은 이미 있는 묶음 이름으로 맞춤.
- * Haiku가 항목마다 생각을 먼저 적고 끝에 답을 적는 일이 있어, 탭으로 나눈 줄이 있으면 그 줄만 읽고 같은 번호는 뒤의 줄을 씀.
+ * 모델이 항목마다 생각을 먼저 적고 끝에 답을 적는 일이 있어, 탭으로 나눈 줄이 있으면 그 줄만 읽고 같은 번호는 뒤의 줄을 씀.
  * 16자를 넘거나 물음표, 화살표가 든 이름은 생각을 적은 글로 보고 버림.
  * 번호가 붙은 줄이 하나도 없고 줄 수가 항목 수와 같으면 순서대로 맞춤(번호를 빼고 이름만 답한 경우).
  */
@@ -1149,7 +1149,7 @@ export const originOf = (list: Asked[], createdAt: number) => {
 /**
  * 우편 행을 그 작업을 맡긴 요청에 잇기
  *
- * 작업 목록에 없는 작업은 제목을 빈 글로 남겨 다시 찾지 않고 Haiku 분류로 넘김.
+ * 작업 목록에 없는 작업은 제목을 빈 글로 남겨 다시 찾지 않고 묶음 분류로 넘김.
  */
 export const linkMail = (list: Asked[], tasks: Map<string, { title: string; createdAt: number }>) =>
   list.map(one => {
@@ -1295,8 +1295,9 @@ let classifyPausedUntil = 0
 const CLASSIFY_PAUSE = 15_000
 
 /**
- * 묶음이 없는 행을 Haiku로 분류
+ * 묶음이 없는 행을 Sonnet으로 분류
  *
+ * Haiku는 같은 기록을 분류해도 실행마다 묶음이 크게 달라 분류는 Sonnet을 씀(한 줄 요약은 Haiku).
  * 요청이 세 개 이상인 세션에서만, 한 번에 열두 개까지 묻고, 세 번 실패한 행은 기타 묶음에 둠(행에는 쓰지 않음).
  * 모델이 답하지 않았거나 답에서 빠진 항목이 있으면 잠시 쉬었다가 다음 틱에 다시 물음.
  */
@@ -1321,7 +1322,7 @@ async function classify($: EngineInterface) {
       classifyTries.set(`${sessionId}:${one.id}`, triesOf(one) + 1)
     }
     const reply = await $.model.complete({
-      model: 'haiku',
+      model: 'sonnet',
       effort: 'low',
       maxTokens: 400,
       timeoutMs: 20_000,
@@ -1349,7 +1350,7 @@ const USAGE = '사용법: /conClaude [번호] 또는 /conClaude <번호,번호> 
 /**
  * `/conClaude 12,14 TV 리모컨`처럼 요청을 손으로 다른 묶음에 옮기기
  *
- * 옮긴 요청은 Haiku가 다시 분류하지 않고, 그 요청에 이어진 후속 요청과 워커 보고도 함께 옮겨짐. 번호 뒤에 이름이 없으면 undefined.
+ * 옮긴 요청은 분류 모델이 다시 분류하지 않고, 그 요청에 이어진 후속 요청과 워커 보고도 함께 옮겨짐. 번호 뒤에 이름이 없으면 undefined.
  */
 async function moveToGroup($: EngineInterface, arg: string) {
   const found = /^(#?\d+(?:\s*,\s*#?\d+)*)\s+(\S.*)$/.exec(arg)
