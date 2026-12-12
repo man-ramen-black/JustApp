@@ -8,7 +8,7 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
 
 - 이름: Office Tycoon for Orca (`palulabs.office-tycoon`)
 - 원본 버전: 0.2.14
-- 사본 버전: `0.2.14-ko.1`
+- 사본 버전: `0.2.14-ko.2`
 - 원본 커밋: `410e6d4ba7328f5779c03a157616f947d53d5da6`
 - 원본 저장소: [palulabs/orca-tycoon](https://github.com/palulabs/orca-tycoon)
 - 미러 태그: `palulabs/orca-tycoon/0.2.14`
@@ -67,7 +67,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 ### 한국어로 바꾼 것
 
 - `orca-plugin.json`
-    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.1`)
+    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.2`)
     - `name`, `description`, 패널 `title`, 표지와 스크린숏의 `alt`
 - `src/panel.html`
     - 제목, 배치·화면 모드·머무는 시간·잠든 책상·코디네이터·크리스마스 컨트롤의 라벨과 툴팁
@@ -103,6 +103,29 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 말풍선 자리 계산을 `bubbleBox`로 분리
     - `drawSelection`이 말풍선을 모아 경과 시간 표(`drawDoneTimes`)를 먼저 그리고 말풍선을 그 위에 그림
 
+#### Agent Center 전투 표시
+
+같은 PC에서 Agent Center 사본(`.claude/orca-plugins/agent-center-ko`)이 게임 모드로 돌고 있으면, 로프트 배치의 팀 구역에 그 전투 상황을 그립니다. 게임 진행과 게임 탭은 Agent Center가 맡고, 이 플러그인은 상태를 읽기만 합니다.
+
+- 읽는 곳: 워커가 `GET http://127.0.0.1:<포트>/api/state`를 Node `http`로 읽음(`src/center.ts`)
+    - 포트는 47600\~47609(Agent Center 기본 포트와, 쓰이고 있을 때 차례로 쓰는 다음 포트)
+    - Agent Center 설정 `port`를 이 범위 밖으로 바꾸거나 0(외부 보기 끔)으로 두면 전투를 그리지 않음
+    - 패널에서 직접 읽지 않는 이유: Agent Center가 다른 출처 요청을 403으로 거절하고 CORS 허용 헤더가 없음
+    - 요청 전체 1.5초 제한, 응답 4MB 상한, 알던 포트가 없을 때 찾지 못하거나 알던 포트로 연속 두 번 찾지 못하면 30초 동안 다시 찾지 않음, 읽기 실패 한 번은 직전 상태 유지(두 번 연속이면 뺌)
+- 팀 짝짓기: 팀 직원 id(Orca `paneKey`)가 가장 많이 들어 있는 Agent Center 방
+    - 게임이 꺼져 있거나, 방이 게임에 참여하지 않았거나, 파티가 `idle`이면 그리지 않음
+- 그리는 것(`src/battle.js`, 도트는 `src/battle-art.js`)
+    - 팀 섬 옆 바닥의 몬스터(Agent Center의 12 × 12 몸체 다섯 가지, 보스는 자리가 되면 두 배)
+    - 몬스터 머리 위 체력 막대(0.8초 동안 줄어듦, 보스는 금색), 팀 공용 기력 막대, 몬스터 이름 줄, 웨이브와 상태 줄(커튼 앞 자리는 `웨이브 9 · 서리 트롤`처럼 한 줄로 합치고, 쉬거나 멈추면 이름 대신 상태)
+    - 쉼은 반투명과 `z`, 멈춤은 `!`(응답 대기 주황, 막힘 빨강), 둘 다 몬스터 머리 오른쪽 위 모서리, 처치는 1초 동안 `처치!`와 흩어지는 점
+    - 전투 중 직원 자리에서 몬스터로 날아가는 직업별 공격(전사 칼날 파동과 X자 베기, 마법사 구슬, 수호자 방패, 치유사 빛 화살과 자기 자리 위 `+`), 맞는 순간 몬스터 몸 번쩍임과 밀림
+    - 직원 이름표의 직업 아이콘과 `Lv`(`Lv`은 벽돌 배치에도), 마우스 카드의 `전사 Lv7`
+- 전투 자리(`src/loft.js` `layoutLoft`의 `arenas`)
+    - 팀 섬 줄 오른쪽 바닥, 폭이 모자라면 섬 줄을 왼쪽으로 옮겨 자리를 만듦
+    - 그래도 모자라면 방 위쪽 커튼(첫 줄은 창) 앞, 명패 오른쪽
+    - 그마저 없으면 몬스터 없이 직업과 레벨만
+- 라이선스: 몬스터 몸체, 직업 아이콘, 잉크 색은 Agent Center(MIT)에서 옮김, 전문은 `licenses/agent-center-LICENSE`
+
 ### 그 밖의 차이
 
 - README용 이미지(`docs/*.png`, `docs/*.gif`)는 사본에서 빼고 manifest가 쓰는 `docs/catalog`만 남김
@@ -117,4 +140,8 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 - 원본 주석은 원문이라 주석 안의 예시 표기(`0s`, `1m` 등)는 영어 그대로임
 - 원본이 `src/panel.js`의 `drawBubble`, `drawSelection`을 바꾸면 경과 시간 표시가 쓰는 `bubbleBox`와 말풍선 모으기를 함께 맞춤
 - manifest의 `id`와 `version`은 원본 값으로 되돌리지 않음(`-ko` id라야 원본과 따로 설치됨)
+- `src/loft.js`의 `layoutLoft`는 전투 자리를 계산하고, 자리가 모자란 팀의 섬 줄을 왼쪽으로 옮기며, 전투 자리 쪽(오른쪽) 모서리 서랍장을 세우지 않음
+    - 원본이 섬 배치나 서랍장(`drawerBlocks`)을 바꾸면 전투 자리 계산과 `loft.test.ts`의 전투 자리 테스트를 함께 맞춤
+- `src/loft.js`의 `drawLoft`는 `world.battle`(장면, 덮개, 글자 층)과 이름표의 `world.classIcon`을 받고, `hashText`를 내보냄
+- `src/panel.js`의 `drawText`는 `icon` 선택값을, `nameplate`는 `Lv`을 붙이고, 코디네이터 말과 전문가 카드는 `Lv` 없는 `seatName`을 씀
 - `src/walking.test.ts`의 `four hundred new routes asked for in one frame on a big floor never hold up a frame`는 프레임 시간을 재는 테스트라 PC 부하에 따라 실패할 수 있음(번역과 무관)
