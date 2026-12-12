@@ -124,37 +124,37 @@ test('a turn stamps only the idle prompt that started it, not older strays', () 
 })
 
 test('fillTldr fills only a pending TL;DR, never a finished one', () => {
-  const list = [{ ...entry(1, 'a', true), turnId: 't1', tldr: 'kept' }, { ...entry(2, 'b', true), turnId: 't1', tldr: '…summarizing' }]
+  const list = [{ ...entry(1, 'a', true), turnId: 't1', tldr: 'kept' }, { ...entry(2, 'b', true), turnId: 't1', tldr: '…요약 중' }]
   expect(fillTldr(list, 't1', 'new').map(one => one.tldr)).toEqual(['kept', 'new'])
 })
 
 test('endNote names turns that have nothing to summarize', () => {
-  expect(endNote('aborted', 'partial')).toBe('(interrupted)')
+  expect(endNote('aborted', 'partial')).toBe('(중단됨)')
   expect(endNote('error', '')).toBe('(error)')
   expect(endNote('refusal', '')).toBe('(refusal)')
-  expect(endNote('answer', '  ')).toBe('(no text reply)')
+  expect(endNote('answer', '  ')).toBe('(글 없는 답변)')
   expect(endNote('answer', 'hi')).toBeUndefined()
 })
 
 test('tldrColor: muted while pending, warning when interrupted, error on refusal and API errors, success when done', () => {
   expect(tldrColor(undefined).glyph).toBe('inactive')
-  expect(tldrColor('…summarizing').text).toEqual({ color: 'inactive', italic: true })
-  expect(tldrColor('(interrupted)').glyph).toBe('warning')
+  expect(tldrColor('…요약 중').text).toEqual({ color: 'inactive', italic: true })
+  expect(tldrColor('(중단됨)').glyph).toBe('warning')
   expect(tldrColor('(refusal)').glyph).toBe('error')
   expect(tldrColor('(error)').text).toEqual({ color: 'error' })
   expect(tldrColor('Fixed it.')).toEqual({ glyph: 'success', text: {} })
 })
 
 test('took and stamp: the send time and how long the answer took, chat-bubble small', () => {
-  expect(took(8_400)).toBe('8s')
-  expect(took(64_000)).toBe('1m 4s')
-  expect(took(3_725_000)).toBe('1h 2m')
+  expect(took(8_400)).toBe('8초')
+  expect(took(64_000)).toBe('1분 4초')
+  expect(took(3_725_000)).toBe('1시간 2분')
   const at = new Date(2026, 9, 7, 14, 2).getTime()
   const now = new Date(2026, 9, 7, 15, 0).getTime()
-  expect(stamp({ ...entry(1, 'a', true), at, tookMs: 64_000 }, now)).toBe('14:02 · 1m 4s')
+  expect(stamp({ ...entry(1, 'a', true), at, tookMs: 64_000 }, now)).toBe('14:02 · 1분 4초')
   expect(stamp({ ...entry(1, 'a', true), at }, now)).toBe('14:02')
   expect(stamp(entry(1, 'a', true), now)).toBe('')
-  expect(stamp({ ...entry(1, 'a', true), at: new Date(2026, 9, 2, 9, 5).getTime() }, now)).toBe('Oct 2 09:05')
+  expect(stamp({ ...entry(1, 'a', true), at: new Date(2026, 9, 2, 9, 5).getTime() }, now)).toBe('10월 2일 09:05')
   const rows = [{ ...entry(1, 'a', true), at, tookMs: 12_000 }, { ...entry(2, 'b', true), at: new Date(2026, 9, 7, 9, 41).getTime() }]
   expect(filterAsked(rows, '14:0').map(one => one.id)).toEqual([1])
   expect(filterAsked(rows, '9:4').map(one => one.id)).toEqual([2])
@@ -175,17 +175,17 @@ test('parseSaved rejects broken or tombstoned files and marks unfinished summari
   expect(parseSaved('not json')).toBeUndefined()
   expect(parseSaved('{"deleted":true}')).toBeUndefined()
   expect(parseSaved(savedFile('s', [{ id: 'x' }]))).toBeUndefined()
-  const one = parseSaved(savedFile('s', [{ ...entry(1, 'a', true), turnId: 't', tldr: '…summarizing' }, { ...entry(2, 'b', true), tldr: 'done' }]))
-  expect(one?.asked.map(a => a.tldr)).toEqual(['(no summary saved)', 'done'])
+  const one = parseSaved(savedFile('s', [{ ...entry(1, 'a', true), turnId: 't', tldr: '…요약 중' }, { ...entry(2, 'b', true), tldr: 'done' }]))
+  expect(one?.asked.map(a => a.tldr)).toEqual(['(저장된 요약 없음)', 'done'])
   expect(one?.asked[0]?.turnId).toBe('restored')
 })
 
 test('dayLabel says today, yesterday, or the date', () => {
   const now = new Date(2026, 9, 7, 15, 0).getTime()
-  expect(dayLabel(new Date(2026, 9, 7, 9, 5).getTime(), now)).toBe('today 09:05')
-  expect(dayLabel(new Date(2026, 9, 6, 9, 5).getTime(), now)).toBe('yesterday')
-  expect(dayLabel(new Date(2026, 8, 30).getTime(), now)).toBe('Sep 30')
-  expect(dayLabel(new Date(2026, 9, 6, 23, 59).getTime(), new Date(2026, 9, 7, 0, 30).getTime())).toBe('yesterday')
+  expect(dayLabel(new Date(2026, 9, 7, 9, 5).getTime(), now)).toBe('오늘 09:05')
+  expect(dayLabel(new Date(2026, 9, 6, 9, 5).getTime(), now)).toBe('어제')
+  expect(dayLabel(new Date(2026, 8, 30).getTime(), now)).toBe('9월 30일')
+  expect(dayLabel(new Date(2026, 9, 6, 23, 59).getTime(), new Date(2026, 9, 7, 0, 30).getTime())).toBe('어제')
 })
 
 test('prompts list in order; the reply\'s own TL;DR line wins, else Haiku writes one off the turn; the list autosaves', async ($, on) => {
@@ -194,13 +194,13 @@ test('prompts list in order; the reply\'s own TL;DR line wins, else Haiku writes
 
   await $.prompt.submit({ text: 'fix the login bug', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'fix the login bug', turnId: 't1' })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /…working/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /…작업 중/ })).toBeDefined()
 
   await $.turn.complete(answer('t1', 'Done.\n**TL;DR:** Fixed the null check in auth.'))
-  expect(await ui.find({ type: 'Text', text: /…summarizing/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /…요약 중/ })).toBeDefined()
   await $.prompt.submit({ text: 'also add a test', wait: false, origin: COMPOSER })
-  expect(await ui.find({ type: 'Text', text: /queued/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /대기/ })).toBeDefined()
   await $.turn.start({ text: 'also add a test', turnId: 't2' })
   await $.turn.complete(answer('t2', 'Added tests/auth.test.ts covering it.\nAll pass.'))
   await clock.advance(1000)
@@ -208,7 +208,7 @@ test('prompts list in order; the reply\'s own TL;DR line wins, else Haiku writes
 
   expect(await ui.find({ type: 'Button', key: 'jump-1', text: /^fix the login bug$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /✓ Fixed the null check in auth\./ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^ · \d\d:\d\d · 0s$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^ · \d\d:\d\d · 0초$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /✓ Haiku: Added/ })).toBeDefined()
   const file = parseSaved(files.get(`${DIR}/s1.json`)!)
   expect(file?.asked.map(one => one.tldr)).toEqual(['Fixed the null check in auth.', 'Haiku: Added'])
@@ -227,9 +227,9 @@ test('each prompt shows how long it waited for its answer, queued time included'
   await clock.advance(10_000)
   await $.turn.complete(answer('t2', 'Also done.'))
   await $.turn.complete(answer('t2', 'Repeat.'))
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /· \d\d:\d\d · 5m 0s$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /· \d\d:\d\d · 1m 10s$/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /· \d\d:\d\d · 5분 0초$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /· \d\d:\d\d · 1분 10초$/ })).toBeDefined()
 })
 
 test('with Haiku down the TL;DR falls back to the trimmed reply, never stuck summarizing', async ($, on) => {
@@ -239,7 +239,7 @@ test('with Haiku down the TL;DR falls back to the trimmed reply, never stuck sum
   await $.turn.start({ text: 'q', turnId: 't1' })
   await $.turn.complete(answer('t1', 'The whole reply.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /The whole reply\./ })).toBeDefined()
 })
 
@@ -259,8 +259,8 @@ test('a session switch saves the old list first; an unreadable file turns autosa
   id.now = 's2'
   await clock.advance(1000)
   expect(parseSaved(files.get(`${DIR}/s1.json`)!)?.asked[0]?.text).toBe('before clear')
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /couldn't read the saved session \(unreadable\); autosave is off for it/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /저장된 세션을 읽지 못했습니다\(unreadable\)\.\n이 세션은 자동 저장을 끕니다\.$/ })).toBeDefined()
   await $.prompt.submit({ text: 'new session prompt', wait: false, origin: COMPOSER })
   await clock.advance(1000)
   expect(files.get(`${DIR}/s2.json`)).toBe('{"version":1,"broken')
@@ -282,14 +282,14 @@ test('a resumed session restores its saved list; a new session id starts empty',
   const files = new Map([[`${DIR}/s1.json`, savedFile('s1', [{ ...entry(1, 'old prompt', true), uuid: 'u1', tldr: 'old answer' }])]])
   const { clock, id, toasts } = engine(on, { files })
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Button', key: 'jump-1', text: /old prompt/ })).toBeDefined()
-  expect(toasts).toContain('restored 1 prompt from the saved session')
+  expect(toasts).toContain('저장된 세션에서 요청 1개를 복원했습니다')
 
   id.now = 's2'
   await clock.advance(1000)
   expect(await ui.find({ type: 'Button', text: /old prompt/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /No prompts yet/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /아직 요청이 없습니다/ })).toBeDefined()
 })
 
 test('/conClaude toggles the pane; /conClaude <n> jumps or explains', async ($, on) => {
@@ -297,16 +297,16 @@ test('/conClaude toggles the pane; /conClaude <n> jumps or explains', async ($, 
   const { closed, scrolled, registered } = engine(on, world)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
   expect(registered).toEqual(['conClaude'])
-  expect((await $.command.run({ ...RUN, args: '' })).text).toMatch(/conClaude opened/)
+  expect((await $.command.run({ ...RUN, args: '' })).text).toBe('요청 목록을 열었습니다.')
   world.isOpen = true
   await $.command.run({ ...RUN, args: '' })
   expect(closed).toEqual(['conclaude'])
 
-  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('no prompts yet')
+  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('아직 요청이 없습니다')
   await $.prompt.submit({ text: 'hello', wait: false, origin: COMPOSER })
-  expect((await $.command.run({ ...RUN, args: '#9' })).text).toBe('no prompt 9 (1-1)')
-  expect((await $.command.run({ ...RUN, args: '1' })).text).toBe('that prompt is not in the transcript yet')
-  expect((await $.command.run({ ...RUN, args: 'abc' })).text).toBe('usage: /conClaude [n]')
+  expect((await $.command.run({ ...RUN, args: '#9' })).text).toBe('9번 요청이 없습니다(1~1번)')
+  expect((await $.command.run({ ...RUN, args: '1' })).text).toBe('그 요청이 아직 대화에 없습니다')
+  expect((await $.command.run({ ...RUN, args: 'abc' })).text).toBe('사용법: /conClaude [번호]')
   expect(scrolled.length).toBe(0)
 })
 
@@ -314,17 +314,17 @@ test('find filters by text or #n and keeps real numbers', async ($, on) => {
   const { toasts } = engine(on)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
   for (const text of ['fix ci', 'build docs', 'ci again']) await $.prompt.submit({ text, wait: false, origin: COMPOSER })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Input' })).toBeUndefined()
   await ui.press({ key: 'find' })
   await ui.input({ key: 'find-input', text: 'ci', kind: 'change' })
-  expect(await ui.find({ type: 'Text', text: /2 of 3 match "ci"/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /요청 3개 중 2개 일치 "ci"/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'jump-3', text: /ci again/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: /build docs/ })).toBeUndefined()
   await ui.input({ key: 'find-input', text: 'ci', kind: 'submit' })
-  expect(toasts).toContain('2 matches - Tab to pick one')
+  expect(toasts).toContain('2개가 맞습니다.\nTab으로 하나를 고르세요.')
   await ui.input({ key: 'find-input', text: 'zzz', kind: 'change' })
-  expect(await ui.find({ type: 'Text', text: /No prompt matches "zzz"/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /"zzz"와 맞는 요청이 없습니다/ })).toBeDefined()
 })
 
 test('clear asks first, then empties the list and tombstones the saved copy', async ($, on) => {
@@ -333,16 +333,16 @@ test('clear asks first, then empties the list and tombstones the saved copy', as
   await $.prompt.submit({ text: 'hello', wait: false, origin: COMPOSER })
   await clock.advance(1000)
   expect(parseSaved(files.get(`${DIR}/s1.json`)!)).toBeDefined()
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   await ui.press({ key: 'clear' })
-  expect(await ui.find({ type: 'Text', text: /Clear all 1 prompt from this list\?/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /목록의 요청 1개를 모두 지울까요\?/ })).toBeDefined()
   await ui.press({ key: 'no' })
   expect(await ui.find({ type: 'Button', text: /hello/ })).toBeDefined()
   await ui.press({ key: 'clear' })
   await ui.press({ key: 'yes' })
-  expect(await ui.find({ type: 'Text', text: /No prompts yet/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /아직 요청이 없습니다/ })).toBeDefined()
   expect(files.get(`${DIR}/s1.json`)).toBe('{"deleted":true}')
-  expect(toasts).toContain('cleared 1 prompt')
+  expect(toasts).toContain('요청 1개를 지웠습니다')
 })
 
 test('saved view lists other sessions, opens one read-only, copies its resume command, deletes with confirm', async ($, on) => {
@@ -352,20 +352,20 @@ test('saved view lists other sessions, opens one read-only, copies its resume co
   ])
   const { toasts } = engine(on, { files })
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   await ui.press({ key: 'view' })
-  expect(await ui.find({ type: 'Text', text: /Saved · 1 session$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /저장됨 · 세션 1개$/ })).toBeDefined()
   await ui.press({ key: 'open-s0' })
   expect(await ui.find({ type: 'Text', text: /✓ Added backoff\./ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: /add retries/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /^claude --resume s0$/ })).toBeDefined()
   await ui.press({ key: 'copy' })
-  expect(toasts).toContain('copied: claude --resume s0')
+  expect(toasts).toContain('복사했습니다: claude --resume s0')
   await ui.press({ key: 'delete' })
-  expect(await ui.find({ type: 'Text', text: /Delete this saved session\?/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /저장된 이 세션을 지울까요\?/ })).toBeDefined()
   await ui.press({ key: 'yes' })
   expect(files.get(`${DIR}/s0.json`)).toBe('{"deleted":true}')
-  expect(await ui.find({ type: 'Text', text: /No saved sessions yet\./ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /저장된 세션이 없습니다\./ })).toBeDefined()
 })
 
 test('a prompt sent right after a session switch files under the new session; switching back keeps a pending summary', async ($, on) => {
@@ -383,7 +383,7 @@ test('a prompt sent right after a session switch files under the new session; sw
   expect(parseSaved(files.get(`${DIR}/s2.json`)!)?.asked.map(one => one.text)).toEqual(['other'])
   expect(JSON.parse(files.get(`${DIR}/s1.answers.json`)!)).toEqual([['t1', 'Reply text.\nWith a second line.']])
   expect(files.has(`${DIR}/s2.answers.json`)).toBe(false)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /✓ Haiku: Reply/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'jump-2', text: /back/ })).toBeDefined()
 })
@@ -413,14 +413,14 @@ test('leaving and returning mid-turn keeps the turn; an interrupted turn after a
   await $.prompt.submit({ text: 'back', wait: false, origin: COMPOSER })
   await $.turn.complete(answer('t1', 'Reply text.\nWith a second line.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /✓ Haiku: Reply/ })).toBeDefined()
 
   await $.turn.start({ text: 'back', turnId: 't2' })
   id.now = 's2'
   await $.prompt.submit({ text: 'again', wait: false, origin: COMPOSER })
   await $.turn.complete({ answer: '', durationMs: 5, isAborted: true, turnId: 't2', reason: 'aborted' })
-  expect(parseSaved(files.get(`${DIR}/s1.json`)!)?.asked.map(one => one.tldr)).toEqual(['Haiku: Reply', '(interrupted)'])
+  expect(parseSaved(files.get(`${DIR}/s1.json`)!)?.asked.map(one => one.tldr)).toEqual(['Haiku: Reply', '(중단됨)'])
 })
 
 test('a save that fails during a session switch still switches, and retries the old rows until they save', async ($, on) => {
@@ -430,9 +430,9 @@ test('a save that fails during a session switch still switches, and retries the 
   await $.prompt.submit({ text: 'unsaved', wait: false, origin: COMPOSER })
   id.now = 's2'
   await $.prompt.submit({ text: 'new session', wait: false, origin: COMPOSER })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Button', key: 'jump-1', text: /new session/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /1 earlier session not saved yet; retrying/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /이전 세션 1개를 아직 저장하지 못해 다시 시도하는 중/ })).toBeDefined()
 
   world.isDiskFull = false
   await clock.advance(1000)
@@ -447,8 +447,8 @@ test('a session whose file could not be read still switches away', async ($, on)
   await $.prompt.submit({ text: 'stuck?', wait: false, origin: COMPOSER })
   id.now = 's2'
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /No prompts yet/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /아직 요청이 없습니다/ })).toBeDefined()
 })
 
 test('a restored row never joins a new turn', async ($, on) => {
@@ -459,8 +459,8 @@ test('a restored row never joins a new turn', async ($, on) => {
   await $.prompt.submit({ text: 'fresh', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'fresh', turnId: 't9' })
   await $.turn.complete(answer('t9', 'Done.'))
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /^ · \w{3} \d+ \d\d:\d\d$/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /^ · \d+월 \d+일 \d\d:\d\d$/ })).toBeDefined()
 })
 
 test('plugin prompts and dropped prompts stay out, an interrupted turn says so', async ($, on) => {
@@ -472,20 +472,20 @@ test('plugin prompts and dropped prompts stay out, an interrupted turn says so',
   await $.turn.start({ text: 'stop me', turnId: 't1' })
   await $.turn.complete({ answer: '', durationMs: 5, isAborted: true, turnId: 't1', reason: 'aborted' })
 
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Button', text: /stop me/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: /from a plugin|blocked/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /\(interrupted\)/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /\(중단됨\)/ })).toBeDefined()
 })
 
 test('a prompt with no transcript row yet toasts instead of jumping', async ($, on) => {
   const { scrolled, toasts } = engine(on)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
   await $.prompt.submit({ text: 'hello', wait: false, origin: COMPOSER })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   await ui.press({ key: 'jump-1' })
   expect(scrolled.length).toBe(0)
-  expect(toasts).toContain('that prompt is not in the transcript yet')
+  expect(toasts).toContain('그 요청이 아직 대화에 없습니다')
 })
 
 
@@ -497,19 +497,19 @@ test('on desktop, pressing a prompt opens its full prompt and answer in the pane
   await $.turn.complete(answer('t1', 'The token is checked first.\nThen the session loads.'))
   await clock.advance(1000)
 
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   expect(await ui.find({ type: 'Text', text: /─/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /^Done$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^완료$/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /^Haiku: The t$/ })).toBeDefined()
   await ui.press({ key: 'open-1' })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 1$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^1번 요청$/ })).toBeDefined()
   expect(await ui.find({ type: 'Markdown', text: /The token is checked first\./ })).toBeDefined()
   expect(scrolled.some(one => one.includes('requestId'))).toBe(false)
   expect(files.get(`${DIR}/s1.json`)!).not.toContain("checked first")
   expect(JSON.parse(files.get(`${DIR}/s1.answers.json`)!)).toEqual([['t1', 'The token is checked first.\nThen the session loads.']])
 
   await ui.press({ key: 'back' })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 1$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^1번 요청$/ })).toBeUndefined()
   expect(await ui.find({ type: 'Button', key: 'open-1' })).toBeDefined()
 })
 
@@ -518,10 +518,10 @@ test('on desktop, a prompt still running opens with a note instead of an answer'
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
   await $.prompt.submit({ text: 'still going', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'still going', turnId: 't1' })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /^Working$/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /^작업 중$/ })).toBeDefined()
   await ui.press({ key: 'open-1' })
-  expect(await ui.find({ type: 'Text', text: /^Claude is answering$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Claude가 답하는 중$/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'copy-answer' })).toBeUndefined()
 })
 
@@ -533,7 +533,7 @@ test('a one-line reply is its own TL;DR, without a model call', async ($, on) =>
   await $.turn.complete(answer('t1', 'one'))
   await clock.advance(1000)
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /^one$/ })).toBeDefined()
   expect(parseSaved(files.get(`${DIR}/s1.json`)!)?.asked[0]?.tldr).toBe('one')
 })
@@ -546,10 +546,10 @@ test('long answers open cut at a paragraph, and a cut code fence is closed', () 
   expect(fenced.endsWith('\n```')).toBe(true)
   expect(isShortReply('one')).toBe(true)
   expect(isShortReply('one\ntwo')).toBe(false)
-  expect(stateOf({ id: 1, text: 'a', isIdle: true }).word).toBe('Queued')
-  expect(stateOf({ id: 1, text: 'a', isIdle: true, turnId: 't' }).word).toBe('Working')
-  expect(stateOf({ id: 1, text: 'a', isIdle: true, tldr: '(interrupted)' }).word).toBe('Interrupted')
-  expect(stateOf({ id: 1, text: 'a', isIdle: true, tldr: '(max_tokens)' }).note).toBe('Ended: max_tokens')
+  expect(stateOf({ id: 1, text: 'a', isIdle: true }).word).toBe('대기')
+  expect(stateOf({ id: 1, text: 'a', isIdle: true, turnId: 't' }).word).toBe('작업 중')
+  expect(stateOf({ id: 1, text: 'a', isIdle: true, tldr: '(중단됨)' }).word).toBe('중단')
+  expect(stateOf({ id: 1, text: 'a', isIdle: true, tldr: '(max_tokens)' }).note).toBe('끝난 이유: max_tokens')
 })
 
 test('on desktop, /conClaude <n> opens the prompt in the pane, Next steps through, and a session switch closes it', async ($, on) => {
@@ -562,18 +562,18 @@ test('on desktop, /conClaude <n> opens the prompt in the pane, Next steps throug
     await $.turn.complete(answer(turnId, `${text} answer.\nMore.`))
   }
   await clock.advance(1000)
-  expect((await $.command.run({ ...RUN, args: '1' })).text).toBe('opened prompt 1 in the pane')
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /^1 of 2$/ })).toBeDefined()
+  expect((await $.command.run({ ...RUN, args: '1' })).text).toBe('1번 요청을 창에서 열었습니다')
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /^2개 중 1번째$/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'previous' })).toBeUndefined()
   await ui.press({ key: 'next' })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 2$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^2번 요청$/ })).toBeDefined()
   expect(await ui.find({ type: 'Markdown', text: /second answer\./ })).toBeDefined()
 
   world.id.now = 's2'
   await clock.advance(1000)
   for (const text of ['a', 'b']) await $.prompt.submit({ text, wait: false, origin: COMPOSER })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 2$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^2번 요청$/ })).toBeUndefined()
   expect(await ui.find({ type: 'Button', key: 'open-2' })).toBeDefined()
 })
 
@@ -587,7 +587,7 @@ test('a one-line reply shaped like a state stays a plain TL;DR', async ($, on) =
   await clock.advance(1000)
   const row = parseSaved(files.get(`${DIR}/s1.json`)!)!.asked[0]!
   expect(row.tldr).toBe('"(none)"')
-  expect(stateOf(row).word).toBe('Done')
+  expect(stateOf(row).word).toBe('완료')
 })
 
 test('a cut fence is closed with its own marker, tildes and indented fences included', () => {
@@ -611,9 +611,9 @@ test('answers stay out of the session file, come back on resume, and are not lis
   await clock.advance(1000)
   world.id.now = 's2'
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'view' })
-  expect(await ui.find({ type: 'Text', text: /^1 session$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^세션 1개$/ })).toBeDefined()
   world.id.now = 's1'
   await clock.advance(1000)
   await ui.press({ key: 'view' })
@@ -628,7 +628,7 @@ test('answers keep the newest that fit the budget, cut answers close their fence
   expect(parseAnswers('{"deleted":true}')).toEqual([])
   expect(() => parseAnswers('not json')).toThrow()
   const clipped = clipAnswer(`\`\`\`ts\n${'b'.repeat(30_000)}`)
-  expect(clipped).toMatch(/\n```\n\n\*\(Cut here/)
+  expect(clipped).toMatch(/\n```\n\n\*\(코드 블록 안에서 잘림/)
   const nested = previewOf(`${'a'.repeat(3500)}\n\`\`\`\`md\n\`\`\`js\n${'b'.repeat(6000)}\n\`\`\`\`\n`)
   expect(nested.endsWith('\n````')).toBe(true)
 })
@@ -648,7 +648,7 @@ test('the terminal pane keeps its text layout: rule, ✓ TL;DR, Find, Close, and
   await $.turn.start({ text: 'explain dns', turnId: 't1' })
   await $.turn.complete(answer('t1', 'Long body.\n**TL;DR:** DNS maps names to addresses.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /^─+$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /✓ DNS maps names to addresses\./ })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'jump-1' })).toBeDefined()
@@ -656,7 +656,7 @@ test('the terminal pane keeps its text layout: rule, ✓ TL;DR, Find, Close, and
   expect(await ui.find({ type: 'Button', key: 'close' })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'open-1' })).toBeUndefined()
   expect(await ui.find({ type: 'Input' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /^This session$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^이 세션$/ })).toBeUndefined()
 })
 
 test('a TL;DR line needs its colon and must sit outside code blocks', () => {
@@ -687,9 +687,9 @@ test('an unreadable answers file never locks the session', async ($, on) => {
   files.set(`${DIR}/s1.answers.json`, '{not json')
   world.id.now = 's1'
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   expect(await ui.find({ type: 'Button', key: 'open-1' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Autosave problem/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /자동 저장 문제/ })).toBeUndefined()
   await $.prompt.submit({ text: 'again', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'again', turnId: 't2' })
   await $.turn.complete(answer('t2', 'Hello.'))
@@ -715,7 +715,7 @@ test('clearing before the first autosave leaves no answer on disk', async ($, on
   await $.prompt.submit({ text: 'q', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'q', turnId: 't1' })
   await $.turn.complete(answer('t1', 'Secret answer.\nMore.'))
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'clear' })
   await ui.press({ key: 'yes' })
   await clock.advance(1000)
@@ -729,8 +729,8 @@ test('a minimized desktop pane shows the count and the newest TL;DR, nothing to 
   await $.turn.start({ text: 'q', turnId: 't1' })
   await $.turn.complete(answer('t1', 'Short reply.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE, props: { ...PANE.props, placement: 'widget' } })
-  expect(await ui.find({ type: 'Text', text: /^1 prompt$/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE, props: { ...PANE.props, placement: 'widget' } })
+  expect(await ui.find({ type: 'Text', text: /^요청 1개$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^1\. Short reply\.$/ })).toBeDefined()
   expect(await ui.find({ type: 'Button' })).toBeUndefined()
 })
@@ -743,7 +743,7 @@ test('the terminal shows a long TL;DR in full, never cut', async ($, on) => {
   await $.turn.start({ text: 'summarize', turnId: 't1' })
   await $.turn.complete(answer('t1', `Body.\nTL;DR: ${long}`))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /✓ Start (word ){40}end of the summary\./ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /…/ })).toBeUndefined()
 })
@@ -754,8 +754,8 @@ test('in the terminal, only a done row trades its ↳ for a ✓', async ($, on) 
   await $.prompt.submit({ text: 'stop me', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'stop me', turnId: 't1' })
   await $.turn.complete({ ...answer('t1', ''), reason: 'aborted' })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /↳ \(interrupted\)/ })).toBeDefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /↳ \(중단됨\)/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /✓/ })).toBeUndefined()
 })
 
@@ -797,7 +797,7 @@ test('a prompt with pasted escapes still finds its turn; italic, markup-only and
 test('C1 controls are dropped too, and a copied cut answer leaves out conClaude\'s note', () => {
   expect(noControls('a\u009Bb\u0085c')).toBe('ab\nc')
   const cut = clipAnswer('x'.repeat(30_000))
-  expect(cut).toMatch(/Cut here/)
+  expect(cut).toMatch(/여기서 잘림/)
   expect(withoutCutNote(cut)).toBe('x'.repeat(20_000))
 })
 
@@ -809,9 +809,9 @@ test('with a terminal attached too, pressing a desktop card jumps instead of ope
   await $.turn.start({ text: 'q', turnId: 't1' })
   await $.turn.complete(answer('t1', 'Reply.\nMore.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'open-1' })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 1$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^1번 요청$/ })).toBeUndefined()
   expect(toasts.length).toBe(1)
 })
 
@@ -821,7 +821,7 @@ test('an answer that lands while its prompt is open shows up without another pre
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
   await $.prompt.submit({ text: 'q', wait: false, origin: COMPOSER })
   await $.turn.start({ text: 'q', turnId: 't1' })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'open-1' })
   expect(await ui.find({ type: 'Markdown' })).toBeUndefined()
   // A refusal gets no summary, so nothing else redraws the open prompt.
@@ -837,8 +837,8 @@ test('with a terminal attached too, a saved session\'s card still opens in the d
   ])
   engine(on, { files, id: { now: 's1' }, surface: 'desktop', surfaces: ['desktop', 'terminal'] })
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /go to it in the transcript/ })).toBeUndefined()
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
+  expect(await ui.find({ type: 'Text', text: /대화에서 그 위치로/ })).toBeUndefined()
   await ui.press({ key: 'view' })
   await ui.press({ key: 'open-s0' })
   await ui.press({ key: 'open-1' })
@@ -861,9 +861,9 @@ test('a pressed desktop card opens in the pane when no terminal shares the sessi
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
   await $.prompt.submit({ text: 'q', wait: false, origin: COMPOSER })
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'open-1' })
-  expect(await ui.find({ type: 'Text', text: /^Prompt 1$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^1번 요청$/ })).toBeDefined()
 })
 
 test('a copied cut answer drops only the fence conClaude added, never one Claude wrote', () => {
@@ -891,7 +891,7 @@ test('a saved session reopened after another process saved to it shows the new a
   ])
   engine(on, { files, id: { now: 's1' }, surface: 'desktop', surfaces: ['desktop'] })
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'view' })
   await ui.press({ key: 'open-s0' })
   await ui.press({ key: 'open-1' })
@@ -909,7 +909,7 @@ test('TL;DR edge cases: parens in link URLs, a glob star at the end, bidi contro
   expect(plainInline('see [docs](http://x.com/a_(b)) now')).toBe('see docs now')
   expect(plainInline('Use the glob foo*')).toBe('Use the glob foo*')
   expect(noControls('a\u202Eb\u2028c\u200Fd')).toBe('ab\ncd')
-  expect(endNote('answer', '\x1b[0m\x07')).toBe('(no text reply)')
+  expect(endNote('answer', '\x1b[0m\x07')).toBe('(글 없는 답변)')
 })
 
 test('an italic TL;DR line loses its closing star; unbalanced link parens and escape-only replies stay sane', () => {
@@ -941,11 +941,11 @@ test('empty Enter: terminal Find still answers, desktop search stays quiet', asy
   const { toasts } = engine(on)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
   for (const text of ['one', 'two']) await $.prompt.submit({ text, wait: false, origin: COMPOSER })
-  const term = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const term = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   await term.press({ key: 'find' })
   await term.input({ key: 'find-input', text: '', kind: 'submit' })
-  expect(toasts).toContain('2 matches - Tab to pick one')
-  const desk = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  expect(toasts).toContain('2개가 맞습니다.\nTab으로 하나를 고르세요.')
+  const desk = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   const before = toasts.length
   await desk.input({ key: 'find-input', text: '', kind: 'submit' })
   expect(toasts.length).toBe(before)
@@ -953,17 +953,17 @@ test('empty Enter: terminal Find still answers, desktop search stays quiet', asy
 
 test('a restored prompt whose answers file is damaged says so, without calling its note a TL;DR', async ($, on) => {
   const files = new Map([
-    [`${DIR}/s0.json`, savedFile('s0', [{ ...entry(1, 'old question', true), tldr: '(no summary saved)', answerKey: 'k1' }])],
+    [`${DIR}/s0.json`, savedFile('s0', [{ ...entry(1, 'old question', true), tldr: '(저장된 요약 없음)', answerKey: 'k1' }])],
     [`${DIR}/s0.answers.json`, '{not json'],
   ])
   engine(on, { files, id: { now: 's1' }, surface: 'desktop', surfaces: ['desktop'] })
   await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'desktop', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   await ui.press({ key: 'view' })
   await ui.press({ key: 'open-s0' })
   await ui.press({ key: 'open-1' })
-  expect(await ui.find({ type: 'Text', text: /^The saved answers couldn't be read\.$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /this is its TL;DR/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^저장된 답변을 읽지 못했습니다\.$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /한 줄 요약을 보여 줍니다/ })).toBeUndefined()
 })
 
 test('TL;DR labels read as a Markdown renderer pairs them; quoted lines are not the reply\'s own', () => {
@@ -1027,7 +1027,7 @@ test('globs next to slashes keep their stars wherever they sit; code ending in a
 test('a cut inside a code block in a list item closes at the block\'s indent; Copy drops that fence', () => {
   const fence = '`'.repeat(3)
   const clipped = clipAnswer(`1. Install:\n\n   ${fence}bash\n${'   echo line\n'.repeat(2000)}`)
-  expect(clipped).toContain(`\n   ${fence}\n\n*(Cut here, inside a code block`)
+  expect(clipped).toContain(`\n   ${fence}\n\n*(코드 블록 안에서 잘림`)
   expect(withoutCutNote(clipped).trimEnd().endsWith(fence)).toBe(false)
 })
 
@@ -1049,7 +1049,7 @@ test('the main turn still fills its row when a subagent starts mid-turn', async 
   await $.prompt.submit({ text: 'queued while it ran', wait: false, origin: COMPOSER })
   await $.turn.complete(answer('t1', 'Done.'))
   await clock.advance(1000)
-  const ui = await $.ui.mount({ plugin: 'conclaude', surface: 'terminal', ...PANE })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   expect(await ui.find({ type: 'Text', text: /Done\./ })).toBeDefined()
 })
 

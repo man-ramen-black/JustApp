@@ -30,7 +30,7 @@ export type PaneStatus = { text: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    conclaude: {
+    'conclaude-ko': {
       asked: Asked[]
       turn: Shaped<{ turnId: string; sessionId: string | null; isFinished?: boolean } | null>
       jobs: SummaryJob[]
