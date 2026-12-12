@@ -17,6 +17,41 @@ export type Specialist = {
   state: StaffState
 }
 
+/** Agent Center 직업 id */
+export type CharacterClass = 'physical' | 'magical' | 'defense' | 'support'
+
+/** 패널이 그리는 몬스터 몸체 모양(battle-art.js의 MONSTER_SHAPES 키) */
+export type MonsterShape = 'blob' | 'tall' | 'wide' | 'floating' | 'swarm'
+
+/** 직원의 Agent Center 캐릭터: 이름표의 직업 아이콘과 레벨 */
+export type StaffGame = { class: CharacterClass; level: number }
+
+/** 팀이 짝지어진 Agent Center 방의 전투 상황 */
+export type FloorGame = {
+  wave: number
+  waveKills: number
+  killsToPass: number
+  /** 그 방의 누적 처치 수, 패널의 처치 감지용 */
+  kills: number
+  party: 'fighting' | 'resting' | 'paused' | 'idle'
+  pausedBy: 'blocked' | 'waiting' | null
+  /** 팀 공용 기력 0..1 */
+  stamina: number
+  /** 그 방 월드의 공격 속도, 공격 효과 간격 계산용 */
+  attackSpeed: number
+  monster: {
+    name: string
+    kind: string
+    rank: string | null
+    level: number
+    hp: number
+    maxHp: number
+    boss: boolean
+    shape: MonsterShape
+    color: string
+  } | null
+}
+
 export type Staff = {
   id: string
   agent: string | null
@@ -32,6 +67,7 @@ export type Staff = {
   label: string
   since: number
   specialists: Specialist[]
+  game?: StaffGame | null
 }
 
 export type Desk = {
@@ -60,7 +96,7 @@ export type Desk = {
   automation: { name: string | null } | null
 }
 
-export type Floor = { repo: string; desks: Desk[] }
+export type Floor = { repo: string; desks: Desk[]; game?: FloorGame | null }
 
 /**
  * How a bot shows: an agent's state, 'watching' when its own chat is quiet but a desk it runs is

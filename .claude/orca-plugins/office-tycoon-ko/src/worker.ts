@@ -7,6 +7,7 @@ import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { win32 } from 'node:path'
+import { attachGame, centerReader, getCenterState, keepCenter } from './center'
 import type { Bot, Desk, Floor, OfficeSnapshot, Specialist, Staff, StaffState, SwitchOutcome } from './protocol'
 
 export function windowsCliPath(executable: string): string {
@@ -683,13 +684,17 @@ export async function switchTo(
 export default function activate(orca: OrcaWorkerApi): void {
   let last: OfficeSnapshot = { at: 0, floors: [], bots: [], error: null }
   let environments: string[] = []
+  // 두 패널이 같은 읽기를 겹쳐 받아도 실패 유지 규칙은 읽기마다 한 번만 적용
+  const readCenter = keepCenter(centerReader(getCenterState, Date.now))
   orca.panels.handle('office.snapshot', async () => {
+    // Agent Center 요청은 worktree ps와 동시에 시작, 실패해도 스냅숏은 그대로 응답
+    const centerRead = readCenter()
     try {
       const { local, servers } = await readAllHosts(runCli, (environment, error) =>
         orca.log(`worktree ps on ${environment} failed: ${error instanceof Error ? error.message : String(error)}`)
       )
       environments = pairedEnvironments(local)
-      last = toSnapshot(local, Date.now(), servers)
+      last = attachGame(toSnapshot(local, Date.now(), servers), await centerRead)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       orca.log(`worktree ps failed: ${message}`)
