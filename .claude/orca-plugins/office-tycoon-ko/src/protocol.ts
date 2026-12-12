@@ -23,11 +23,50 @@ export type CharacterClass = 'physical' | 'magical' | 'defense' | 'support'
 /** 패널이 그리는 몬스터 몸체 모양(battle-art.js의 MONSTER_SHAPES 키) */
 export type MonsterShape = 'blob' | 'tall' | 'wide' | 'floating' | 'swarm'
 
-/** 직원의 Agent Center 캐릭터: 이름표의 직업 아이콘과 레벨 */
-export type StaffGame = { class: CharacterClass; level: number }
+/** 몬스터 생성형 외형: Agent Center의 look 중 rig, parts, colours만 */
+export type MonsterLookData = { rig: string; parts: Record<string, unknown>; colours: Record<string, string> }
+
+/** 장비 한 칸: 이름과 등급, 강화 수치 */
+export type EquipmentItem = { name: string; tier: number; level: number; legendary: boolean }
+
+/** 직원의 Agent Center 캐릭터: 직업, 레벨, 정보 상자에 보이는 성장 상태 */
+export type StaffGame = {
+  class: CharacterClass
+  level: number
+  /** 다음 레벨까지 진행도 0..1 */
+  levelProgress: number
+  /** 능력치 이름별 값, 이상 값 키는 빠짐 */
+  attributes: Record<string, number>
+  equipment: { weapon: EquipmentItem | null; outfit: EquipmentItem | null; tool: EquipmentItem | null }
+  trade: string | null
+  /** 지닌 특성 이름 */
+  traits: string[]
+}
+
+/** 팀이 짝지어진 방의 최근 게임 사건(kill, drop, legendary, bestiary, level) */
+export type FloorGameEvent =
+  | { id: number; type: 'kill'; materials: Record<string, number>; rank: string | null }
+  | { id: number; type: 'drop' | 'legendary'; name: string | null }
+  | {
+      id: number
+      type: 'bestiary'
+      kind: string | null
+      name: string | null
+      title: string | null
+      level: number | null
+      /** 칭호 단계: 1이 첫 칭호, 2부터 칭호 뒤에 로마 숫자 */
+      prestige: number | null
+      /** 종족이나 보스 id, 이름이 없을 때 이름을 지음 */
+      creatureId: string | null
+      /** 첫 발견(종족)이나 첫 격파(보스) */
+      discovered: boolean
+    }
+  | { id: number; type: 'level'; agentId: string | null; level: number }
 
 /** 팀이 짝지어진 Agent Center 방의 전투 상황 */
 export type FloorGame = {
+  /** 팀과 짝지어진 Agent Center 방 id, 짝이 바뀌면 패널이 새 방의 옛 소식을 띄우지 않음 */
+  roomId: string
   wave: number
   waveKills: number
   killsToPass: number
@@ -49,7 +88,12 @@ export type FloorGame = {
     boss: boolean
     shape: MonsterShape
     color: string
+    look: MonsterLookData | null
+    affix: string | null
+    race: string | null
+    raceName: string | null
   } | null
+  events: FloorGameEvent[]
 }
 
 export type Staff = {

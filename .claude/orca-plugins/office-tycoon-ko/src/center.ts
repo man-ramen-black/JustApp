@@ -1,7 +1,7 @@
 // Agent Center(같은 PC의 다른 Orca 플러그인) 게임 상태를 읽어 오피스 스냅숏에 붙이는 부분.
 // Agent Center 응답 구조: agent-center-ko/src/domain/game-view.mjs buildGameView
 import { get as httpGet } from 'node:http'
-import type { CharacterClass, Desk, FloorGame, MonsterShape, OfficeSnapshot, Staff } from './protocol'
+import type { CharacterClass, Desk, EquipmentItem, FloorGame, FloorGameEvent, MonsterLookData, MonsterShape, OfficeSnapshot, Staff, StaffGame } from './protocol'
 
 const SHAPES: MonsterShape[] = ['blob', 'tall', 'wide', 'floating', 'swarm']
 const DEFAULT_MONSTER_COLOR = '#c0504a'
@@ -53,6 +53,9 @@ export type CenterState = {
     worlds?: { id: string; attackSpeed?: number }[]
     rooms?: Record<string, any>
     characters?: Record<string, any>
+    recent?: any[]
+    bestiary?: { races?: { id: string; name: string }[] }
+    traits?: { entries?: { id: string; name: string }[] }
   }
 }
 
@@ -160,9 +163,89 @@ export function keepCenter(read: () => Promise<CenterState | null>): () => Promi
 const numberOr = (value: unknown, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback)
 const PARTIES = ['fighting', 'resting', 'paused', 'idle']
 
-function floorGame(room: any, attackSpeed: number): FloorGame {
+const isRecord = (value: unknown): value is Record<string, any> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const textOr = (value: unknown): string | null => (typeof value === 'string' ? value : null)
+const finiteOrNull = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+/** 배열이면 그중 객체 항목만, 아니면 빈 배열 */
+const recordsOf = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value.filter(isRecord) : [])
+
+/** 몬스터 look 중 패널이 그리는 rig, parts, colours만 고르기. 모양이 이상하면 null */
+function monsterLook(look: unknown): MonsterLookData | null {
+  if (!isRecord(look) || typeof look.rig !== 'string' || !isRecord(look.parts) || !isRecord(look.colours)) {
+    return null
+  }
+  return { rig: look.rig, parts: look.parts, colours: look.colours }
+}
+
+/** 방의 최근 사건 중 팀 화면이 쓰는 종류만 필요한 필드로 줄이기 */
+function floorEvents(recent: any[], roomId: string): FloorGameEvent[] {
+  const events: FloorGameEvent[] = []
+  for (const event of recent) {
+    if (!isRecord(event) || event.roomId !== roomId || typeof event.id !== 'number') {
+      continue
+    }
+    const id = event.id
+    if (event.type === 'kill') {
+      const materials: Record<string, number> = {}
+      for (const [key, value] of Object.entries(isRecord(event.materials) ? event.materials : {})) {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          materials[key] = value
+        }
+      }
+      events.push({ id, type: 'kill', materials, rank: textOr(event.rank) })
+    } else if (event.type === 'drop' || event.type === 'legendary') {
+      events.push({ id, type: event.type, name: textOr(event.name) })
+    } else if (event.type === 'bestiary') {
+      events.push({
+        id,
+        type: 'bestiary',
+        kind: textOr(event.kind),
+        name: textOr(event.name),
+        title: textOr(event.title),
+        level: finiteOrNull(event.level),
+        prestige: finiteOrNull(event.prestige),
+        creatureId: textOr(event.creatureId),
+        discovered: event.discovered === true
+      })
+    } else if (event.type === 'level' && typeof event.level === 'number' && Number.isFinite(event.level)) {
+      events.push({ id, type: 'level', agentId: textOr(event.agentId), level: event.level })
+    }
+  }
+  return events
+}
+
+function equipmentItem(item: unknown): EquipmentItem | null {
+  if (!isRecord(item) || typeof item.name !== 'string') {
+    return null
+  }
+  return { name: item.name, tier: numberOr(item.tier, 1), level: numberOr(item.level), legendary: item.legendary === true }
+}
+
+/** 캐릭터의 직업, 레벨과 성장 정보. 이상 값은 그 필드만 기본값으로 둠 */
+function staffGame(character: any, traitNames: Map<string, string>): StaffGame {
+  const attributes: Record<string, number> = {}
+  for (const [key, value] of Object.entries(isRecord(character.attributes) ? character.attributes : {})) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      attributes[key] = value
+    }
+  }
+  const equipment = isRecord(character.equipment) ? character.equipment : {}
+  const carried = isRecord(character.traits) && Array.isArray(character.traits.carried) ? character.traits.carried : []
+  return {
+    class: character.class,
+    level: numberOr(character.level, 1),
+    levelProgress: Math.max(0, Math.min(1, numberOr(character.levelProgress))),
+    attributes,
+    equipment: { weapon: equipmentItem(equipment.weapon), outfit: equipmentItem(equipment.outfit), tool: equipmentItem(equipment.tool) },
+    trade: textOr(character.trade),
+    traits: carried.filter((id: unknown): id is string => typeof id === 'string').map((id: string) => traitNames.get(id) ?? id)
+  }
+}
+
+function floorGame(roomId: string, room: any, attackSpeed: number, events: FloorGameEvent[], raceNames: Map<string, string>): FloorGame {
   const monster = room.monster
   return {
+    roomId,
     wave: numberOr(room.wave, 1),
     waveKills: numberOr(room.waveKills),
     killsToPass: numberOr(room.killsToPass),
@@ -180,9 +263,14 @@ function floorGame(room: any, attackSpeed: number): FloorGame {
           hp: Math.max(0, numberOr(monster.hp)),
           maxHp: Math.max(0, numberOr(monster.maxHp)),
           boss: monster.kind === 'boss' || monster.rank === 'boss' || monster.rank === 'legendary',
+          look: monsterLook(monster.look),
+          affix: textOr(monster.affix),
+          race: textOr(monster.race),
+          raceName: typeof monster.race === 'string' ? raceNames.get(monster.race) ?? null : null,
           ...monsterArt(monster)
         }
-      : null
+      : null,
+    events
   }
 }
 
@@ -205,11 +293,15 @@ export function attachGame(snapshot: OfficeSnapshot, center: CenterState | null)
       roomOfAgent.set(agent.id, [...(roomOfAgent.get(agent.id) ?? []), room.id])
     }
   }
-  const speedOf = new Map((game.worlds ?? []).map((world) => [world.id, numberOr(world.attackSpeed, 1)]))
+  // 목록이 배열이 아니거나 항목이 객체가 아니면 그 이름만 빠지고 스냅숏은 그대로 붙임
+  const speedOf = new Map(recordsOf(game.worlds).map((world) => [world.id, numberOr(world.attackSpeed, 1)]))
+  const raceNames = new Map(recordsOf(game.bestiary?.races).map((race) => [race.id, race.name]))
+  const traitNames = new Map(recordsOf(game.traits?.entries).map((entry) => [entry.id, entry.name]))
+  const recent = Array.isArray(game.recent) ? game.recent : []
   const withStaff = (person: Staff): Staff => {
     const character = characters[person.id]
     const known = character && CLASSES.includes(character.class)
-    return { ...person, game: known ? { class: character.class, level: numberOr(character.level, 1) } : null }
+    return { ...person, game: known ? staffGame(character, traitNames) : null }
   }
   const withDesks = (desks: Desk[]) => desks.map((desk) => ({ ...desk, staff: desk.staff.map(withStaff) }))
   const floors = snapshot.floors.map((floor) => {
@@ -223,7 +315,7 @@ export function attachGame(snapshot: OfficeSnapshot, center: CenterState | null)
     }
     const best = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
     const room = best ? rooms[best] : null
-    return { ...floor, desks: withDesks(floor.desks), game: room?.joined ? floorGame(room, speedOf.get(room.worldId) ?? 1) : null }
+    return { ...floor, desks: withDesks(floor.desks), game: best && room?.joined ? floorGame(best, room, speedOf.get(room.worldId) ?? 1, floorEvents(recent, best), raceNames) : null }
   })
   const bots = snapshot.bots.map((bot) => ({ ...bot, staff: bot.staff.map(withStaff), desks: withDesks(bot.desks) }))
   return { ...snapshot, floors, bots }

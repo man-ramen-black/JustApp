@@ -56,7 +56,7 @@ const snapshot = (): OfficeSnapshot => ({
 })
 const fightingRoom = {
   worldId: 'main', joined: true, wave: 5, waveKills: 1, killsToPass: 4, kills: 7, party: 'fighting', pausedBy: null, stamina: 0.57,
-  monster: { name: '산성 점액', kind: 'common', rank: 'veteran', level: 5, hp: 924, maxHp: 1230, look: { rig: 'slime', colours: { skin: '#a0c030' } } }
+  monster: { name: '산성 점액', kind: 'common', rank: 'veteran', level: 5, hp: 924, maxHp: 1230, look: { rig: 'slime', parts: {}, colours: { skin: '#a0c030' }, extra: 1 } }
 }
 const center = () => ({
   rooms: [
@@ -79,7 +79,11 @@ test('직원이 가장 많이 겹치는 방의 전투를 팀에 붙임', () => {
   assert.equal(game.kills, 7)
   assert.equal(game.party, 'fighting')
   assert.equal(game.attackSpeed, 1.3)
-  assert.deepEqual(game.monster, { name: '산성 점액', kind: 'common', rank: 'veteran', level: 5, hp: 924, maxHp: 1230, boss: false, shape: 'blob', color: '#a0c030' })
+  assert.equal(game.roomId, 'local:C:/JustApp')
+  assert.deepEqual(game.monster, {
+    name: '산성 점액', kind: 'common', rank: 'veteran', level: 5, hp: 924, maxHp: 1230, boss: false, shape: 'blob', color: '#a0c030',
+    look: { rig: 'slime', parts: {}, colours: { skin: '#a0c030' } }, affix: null, race: null, raceName: null
+  })
 })
 
 test('참여하지 않은 방과 짝지어진 팀은 게임 정보 없음', () => {
@@ -88,8 +92,10 @@ test('참여하지 않은 방과 짝지어진 팀은 게임 정보 없음', () =
 
 test('직원마다 직업과 레벨, 손님과 모르는 직원은 없음', () => {
   const desks = attachGame(snapshot(), center()).floors[0].desks
-  assert.deepEqual(desks[0].staff[0].game, { class: 'magical', level: 7 })
-  assert.deepEqual(desks[0].staff[1].game, { class: 'support', level: 1 })
+  assert.equal(desks[0].staff[0].game!.class, 'magical')
+  assert.equal(desks[0].staff[0].game!.level, 7)
+  assert.equal(desks[0].staff[1].game!.class, 'support')
+  assert.equal(desks[0].staff[1].game!.level, 1)
   assert.equal(desks[1].staff[0].game ?? null, null)
 })
 
@@ -355,4 +361,96 @@ test('겹친 두 호출이 같은 읽기 하나의 실패를 받아도 실패는
   const [first, second] = await Promise.all([read(), read()])
   assert.equal(first, state)
   assert.equal(second, state)
+})
+
+const growthCenter = () => {
+  const state = center() as any
+  state.game.bestiary = { races: [{ id: 'dragon', name: '용' }] }
+  state.game.traits = { entries: [{ id: 'tinkerer', name: '땜장이' }] }
+  state.game.rooms['local:C:/JustApp'] = {
+    ...fightingRoom,
+    monster: { ...fightingRoom.monster, race: 'dragon', affix: 'frenzied', kind: 'armored' }
+  }
+  state.game.recent = [
+    { id: 1, type: 'kill', roomId: 'local:C:/JustApp', materials: { pages: 11 }, rank: 'veteran', wave: 8 },
+    { id: 2, type: 'kill', roomId: 'local:C:/other', materials: { pages: 1 }, rank: 'normal' },
+    { id: 3, type: 'drop', roomId: 'local:C:/JustApp', name: '곤봉', tier: 'common', item: 'x' },
+    { id: 4, type: 'legendary', roomId: 'local:C:/JustApp', name: '성검' },
+    { id: 5, type: 'bestiary', roomId: 'local:C:/JustApp', kind: 'race', name: '트롤', title: '트롤 천적', level: 2, creatureId: 'troll' },
+    { id: 8, type: 'bestiary', roomId: 'local:C:/JustApp', kind: 'race', name: '트롤', title: '트롤 천적', level: 22, prestige: 2, creatureId: 'troll' },
+    { id: 9, type: 'bestiary', roomId: 'local:C:/JustApp', kind: 'boss', creatureId: 'frost-giant', discovered: true },
+    { id: 6, type: 'level', roomId: 'local:C:/JustApp', agentId: 'a1', level: 3 },
+    { id: 7, type: 'purchase', roomId: 'local:C:/JustApp' }
+  ]
+  state.game.characters.a1 = {
+    class: 'magical', level: 7, levelProgress: 0.4,
+    attributes: { strength: 1, arcane: 9, agility: Number.NaN, luck: 'x' },
+    equipment: { weapon: { name: '곤봉', tier: 2, level: 3, legendary: true }, outfit: null, tool: { name: '칼' } },
+    trade: 'woodcutting', traits: { carried: ['tinkerer', 'mystery'] }
+  }
+  return state
+}
+
+test('몬스터에 외형 일부, 종족 이름, 접두사가 붙고 모르는 외형은 null', () => {
+  const monster = attachGame(snapshot(), growthCenter()).floors[0].game!.monster!
+  assert.deepEqual(monster.look, { rig: 'slime', parts: {}, colours: { skin: '#a0c030' } })
+  assert.equal(monster.race, 'dragon')
+  assert.equal(monster.raceName, '용')
+  assert.equal(monster.affix, 'frenzied')
+  assert.equal(monster.kind, 'armored')
+  const state = growthCenter()
+  state.game.rooms['local:C:/JustApp'].monster.look = { rig: 5 }
+  assert.equal(attachGame(snapshot(), state).floors[0].game!.monster!.look, null)
+})
+
+test('팀 사건은 짝지어진 방의 kill, drop, legendary, bestiary, level만 필요한 필드로', () => {
+  const events = attachGame(snapshot(), growthCenter()).floors[0].game!.events
+  assert.deepEqual(events, [
+    { id: 1, type: 'kill', materials: { pages: 11 }, rank: 'veteran' },
+    { id: 3, type: 'drop', name: '곤봉' },
+    { id: 4, type: 'legendary', name: '성검' },
+    { id: 5, type: 'bestiary', kind: 'race', name: '트롤', title: '트롤 천적', level: 2, prestige: null, creatureId: 'troll', discovered: false },
+    { id: 8, type: 'bestiary', kind: 'race', name: '트롤', title: '트롤 천적', level: 22, prestige: 2, creatureId: 'troll', discovered: false },
+    { id: 9, type: 'bestiary', kind: 'boss', name: null, title: null, level: null, prestige: null, creatureId: 'frost-giant', discovered: true },
+    { id: 6, type: 'level', agentId: 'a1', level: 3 }
+  ])
+  assert.deepEqual(attachGame(snapshot(), center()).floors[0].game!.events, [])
+})
+
+test('직원 성장 정보: 진행도, 능력치, 장비, 직업 활동, 특성 이름, 이상 값은 그 필드만 뺌', () => {
+  const game = attachGame(snapshot(), growthCenter()).floors[0].desks[0].staff[0].game!
+  assert.equal(game.levelProgress, 0.4)
+  assert.deepEqual(game.attributes, { strength: 1, arcane: 9 })
+  assert.deepEqual(game.equipment, {
+    weapon: { name: '곤봉', tier: 2, level: 3, legendary: true },
+    outfit: null,
+    tool: { name: '칼', tier: 1, level: 0, legendary: false }
+  })
+  assert.equal(game.trade, 'woodcutting')
+  assert.deepEqual(game.traits, ['땜장이', 'mystery'])
+  const bare = attachGame(snapshot(), center()).floors[0].desks[0].staff[0].game!
+  assert.equal(bare.levelProgress, 0)
+  assert.deepEqual(bare.attributes, {})
+  assert.deepEqual(bare.equipment, { weapon: null, outfit: null, tool: null })
+  assert.equal(bare.trade, null)
+  assert.deepEqual(bare.traits, [])
+})
+
+test('도감 종족, 특성 목록, 월드 목록이 배열이 아니거나 항목이 이상해도 스냅숏 전체가 오류 나지 않고 그 이름만 없음', () => {
+  const state = growthCenter()
+  state.game.bestiary = { races: { dragon: '용' } }
+  state.game.traits = { entries: 'tinkerer' }
+  state.game.worlds = { main: { attackSpeed: 2 } }
+  const out = attachGame(snapshot(), state)
+  assert.equal(out.floors[0].game!.monster!.raceName, null)
+  assert.equal(out.floors[0].game!.attackSpeed, 1)
+  assert.deepEqual(out.floors[0].desks[0].staff[0].game!.traits, ['tinkerer', 'mystery'])
+  const nulls = growthCenter()
+  nulls.game.bestiary = { races: [null, { id: 'dragon', name: '용' }] }
+  nulls.game.traits = { entries: [5, { id: 'tinkerer', name: '땜장이' }] }
+  nulls.game.worlds = [null, { id: 'main', attackSpeed: 1.3 }]
+  const kept = attachGame(snapshot(), nulls)
+  assert.equal(kept.floors[0].game!.monster!.raceName, '용')
+  assert.equal(kept.floors[0].game!.attackSpeed, 1.3)
+  assert.deepEqual(kept.floors[0].desks[0].staff[0].game!.traits, ['땜장이', 'mystery'])
 })
