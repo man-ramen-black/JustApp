@@ -12,12 +12,10 @@ node .claude/orca-plugins/install.mjs
 |---|---|---|---|
 | `agent-center-ko/` | `local.agent-center-ko` | klausbegnis.agent-center 0.4.1 (영어 화면) | 화면 문구와 게임 모드 한국어화, Windows에서 Orca CLI를 찾지 못하던 문제 수정 |
 | `office-tycoon-ko/` | `local.office-tycoon-ko` | palulabs.office-tycoon 0.2.14 (영어 화면) | 화면 문구 한국어화, 완료 캐릭터 머리 위 경과 시간 표시 추가 |
-| `subagent-graph-ko/` | `local.subagent-graph-ko` | chandraliuswanto.subagent-graph 0.4.2 (영어 화면) | 화면 문구 한국어화, 워커 카드에 작업 한 줄 결과 표시 추가 |
 
 - 원본 버전·커밋, 파일별로 바꾼 곳, 원본을 따라갈 때 주의점은 각 사본 폴더의 `README.md`에 있다.
 - 플러그인 id는 원본 뒤에 `-ko`를 붙여 원본과 겹치지 않는다. 폴더에서 설치하므로 설치 키의 게시자는 `local`이다.
 - 권한(`capabilities`·`execution`)은 원본과 같다. `orca plugin inspect <사본 폴더>`로 확인한다.
-- `subagent-graph-ko`는 Claude Trajectory(chrisluo5311.claude-trajectory) 대신 쓰는 플러그인이라, 설치기가 Trajectory도 원본으로 보고 제거한다. 오케스트레이션 기록을 읽어 터미널 탭 워커도 보여 준다.
 
 ## 새 PC 설치
 

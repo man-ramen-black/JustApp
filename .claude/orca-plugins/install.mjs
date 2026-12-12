@@ -30,7 +30,6 @@ const GENERATED = new Set([".orca", "node_modules", ".DS_Store"]);
 const REPLACES = {
   "agent-center-ko": ["klausbegnis.agent-center"],
   "office-tycoon-ko": ["palulabs.office-tycoon"],
-  "subagent-graph-ko": ["chandraliuswanto.subagent-graph", "chrisluo5311.claude-trajectory"],
 };
 
 const ok = (message) => console.log(`  \x1b[32m✓\x1b[0m ${message}`);
