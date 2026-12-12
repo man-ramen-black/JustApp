@@ -10,7 +10,7 @@ node .claude/orca-plugins/install.mjs
 
 | 사본 폴더 | 설치 키 | 원본 | 바꾼 범위 |
 |---|---|---|---|
-| `agent-center-ko/` | `local.agent-center-ko` | klausbegnis.agent-center 0.4.1 (영어 화면) | 화면 문구와 게임 모드 한국어화, Windows에서 Orca CLI를 찾지 못하던 문제 수정 |
+| `agent-center-ko/` | `local.agent-center-ko` | klausbegnis.agent-center 0.4.1 (영어 화면) | 화면 문구와 게임 모드 한국어화, Windows에서 Orca CLI를 찾지 못하던 문제 수정, 오피스 타이쿤 그림의 오피스 테마와 사무실 보기, 완료 말풍선과 경과 시간 추가 |
 | `office-tycoon-ko/` | `local.office-tycoon-ko` | palulabs.office-tycoon 0.2.14 (영어 화면) | 화면 문구 한국어화, 완료 캐릭터 머리 위 경과 시간 표시 추가 |
 
 - 원본 버전·커밋, 파일별로 바꾼 곳, 원본을 따라갈 때 주의점은 각 사본 폴더의 `README.md`에 있다.

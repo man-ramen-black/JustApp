@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "agent-center-ko",
   "name": "Agent Center: 선술집과 오토 배틀러",
-  "version": "0.4.1-ko.1",
+  "version": "0.4.1-ko.2",
   "description": "프로젝트마다 선술집 하나를 두고, 에이전트가 캐릭터가 되어 하는 일을 몸짓으로 보여 줍니다. 지켜보기만 해도 되고, 방치형 오토 배틀러를 켜면 레벨과 전리품, 자라는 정착지와 도시, 특성, 업적, 일일 퀘스트, 도감, 보스 던전이 열립니다.",
   "license": "MIT",
   "author": {
