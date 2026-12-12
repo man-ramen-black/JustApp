@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { attachRow, dayLabel, ownTldr, endNote, fillTldr, filterAsked, clipAnswer, isRowOf, isShortReply, noControls, withoutCutNote, plainInline, oneLine, parseSaved, previewOf, addAnswer, parseAnswers, stamp, stampTurn, stateOf, tldrColor, took } from '../hooks/register'
+import { attachRow, dayLabel, ownTldr, endNote, fillTldr, filterAsked, clipAnswer, isRowOf, isShortReply, noControls, withoutCutNote, plainInline, oneLine, parseSaved, previewOf, addAnswer, parseAnswers, stamp, stampTurn, stateOf, tldrColor, took, continueDraft, isOrcaNotice, oneLineCells } from '../hooks/register'
 
 const PANE = {
   component: 'Pane',
@@ -27,13 +27,17 @@ const engine = (on: On, world: Partial<World> = {}) => {
   const closed: string[] = []
   const registered: string[] = []
   const summarized: string[] = []
+  const opened: { closeOnEscape?: true }[] = []
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.end', (_$, e) => ({ sessionId: e.sessionId }))
   on('command.register', (_$, e) => {
     registered.push(e.name)
     return { value: { command: e.name } }
   })
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', (_$, e) => {
+    opened.push(e)
+    return { value: { isPlaced: true } }
+  })
   on('ui.panes', () => ({ value: world.isOpen ? [{ id: 'conclaude', title: 'conClaude', isShown: true, isFocused: true, isPlaced: true }] : [] }))
   on('ui.close', (_$, e) => {
     closed.push(e.id)
@@ -77,7 +81,7 @@ const engine = (on: On, world: Partial<World> = {}) => {
     toasts.push(e.text)
     return { value: undefined }
   })
-  return { clock, files, id, scrolled, toasts, closed, registered, summarized }
+  return { clock, files, id, scrolled, toasts, closed, registered, summarized, opened }
 }
 
 const answer = (turnId: string, text: string) =>
@@ -1103,4 +1107,87 @@ test('a summary whose session file stays busy gives up after a minute instead of
   await clock.advance(1000)
   await clock.advance(1000)
   expect(summarized).toEqual([])
+})
+
+test('이어서 초안: 끝난 요청은 그때 답변 요약을 함께 넣고, 끝나지 않은 요청은 요청만 넣음', () => {
+  const done = { ...entry(3, '배포 스크립트\n  고쳐줘', true), turnId: 't3', tldr: '스크립트의 경로 오류를 고침.' }
+  expect(continueDraft(done)).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 배포 스크립트 고쳐줘\n- 그때 답변 요약: 스크립트의 경로 오류를 고침.\n- 추가 요청: ')
+  expect(continueDraft({ ...entry(4, '테스트 돌려줘', false), turnId: 't4' })).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 테스트 돌려줘\n- 추가 요청: ')
+  expect(continueDraft({ ...entry(5, 'q', true), tldr: '(중단됨)' })).not.toContain('그때 답변 요약')
+  expect(continueDraft(entry(6, 'x'.repeat(400), true)).split('\n')[1]).toBe(`- 이전 요청: ${'x'.repeat(299)}…`)
+})
+
+test('터미널 행의 요청 줄은 한글을 두 칸으로 세어 자름', () => {
+  expect(oneLineCells('abc', 3)).toBe('abc')
+  expect(oneLineCells('가나다라', 8)).toBe('가나다라')
+  expect(oneLineCells('가나다라', 7)).toBe('가나다…')
+  expect(oneLineCells('가나다라', 6)).toBe('가나…')
+  expect(oneLineCells('a가b', 3)).toBe('a…')
+})
+
+test('이어서 버튼은 빈 입력창에 이전 요청과 답변 요약을 넣고, 쓰던 초안은 덮어쓰지 않음', async ($, on) => {
+  const { clock, toasts } = engine(on)
+  const box = { text: '' }
+  const filled: string[] = []
+  on('prompt.read', () => ({ value: { text: box.text, cursor: box.text.length } }))
+  on('prompt.fill', (_$, e) => {
+    filled.push(e.text)
+    box.text = e.text
+    return { isFilled: true }
+  })
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: '로그인 버그 고쳐줘', wait: false, origin: COMPOSER })
+  await $.turn.start({ text: '로그인 버그 고쳐줘', turnId: 't1' })
+  await $.turn.complete(answer('t1', '고쳤습니다.\nTL;DR: 인증의 null 확인을 고침.'))
+  await $.prompt.submit({ text: '가'.repeat(30), wait: false, origin: COMPOSER })
+  await clock.advance(1000)
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  // 40칸 창: 번호 1칸, 공백 1칸, 이어서 버튼 7칸을 뺀 31칸
+  expect(await ui.find({ type: 'Button', key: 'jump-2', text: new RegExp(`^${'가'.repeat(15)}…$`) })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'continue-2' })).toBeDefined()
+
+  await ui.press({ key: 'continue-1' })
+  expect(filled).toEqual(['이전 요청에 이어서 진행:\n- 이전 요청: 로그인 버그 고쳐줘\n- 그때 답변 요약: 인증의 null 확인을 고침.\n- 추가 요청: '])
+  expect(toasts.at(-1)).toBe('입력창에 넣었습니다.\nEsc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.')
+
+  await ui.press({ key: 'continue-2' })
+  expect(filled.length).toBe(1)
+  expect(toasts.at(-1)).toBe('입력창에 쓰던 내용이 있어 넣지 않았습니다')
+})
+
+test('저장된 세션의 행에는 이어서 버튼이 없음', async ($, on) => {
+  const files = new Map([[`${DIR}/s0.json`, savedFile('s0', [{ ...entry(1, '예전 요청', true), tldr: '예전 답변.' }])]])
+  engine(on, { files })
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  await ui.press({ key: 'view' })
+  await ui.press({ key: 'open-s0' })
+  expect(await ui.find({ type: 'Text', text: /✓ 예전 답변\./ })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'continue-1' })).toBeUndefined()
+})
+
+test('Orca 오케스트레이션 알림과 재시작 안내는 요청 목록에 올리지 않음', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  const notices = [
+    'You have 1 orchestration message. Run `orca orchestration check --run r1 --terminal t1`.',
+    '\nYou have 2 orchestration messages. Run `orca orchestration check --run r1 --terminal t1`.',
+    'Orca restarted, so your previous reply was cut off partway through. Then carry on.',
+  ]
+  for (const text of [...notices, '로그인 버그 고쳐줘']) {
+    await $.prompt.submit({ text, wait: false, origin: COMPOSER })
+  }
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Button', key: 'jump-1', text: /^로그인 버그 고쳐줘$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'jump-2' })).toBeUndefined()
+  expect(isOrcaNotice('<queued>You have 1 orchestration message.</queued>')).toBe(true)
+  expect(isOrcaNotice('orchestration 메시지 확인해줘')).toBe(false)
+})
+
+test('/conClaude로 연 창은 Esc에 닫히지 않음', async ($, on) => {
+  const { opened } = engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.command.run({ ...RUN, args: '' })
+  expect(opened.length).toBe(1)
+  expect(opened[0]!.closeOnEscape).toBeUndefined()
 })

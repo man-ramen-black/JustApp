@@ -42,6 +42,43 @@ export const oneLine = (text: string, width: number) => {
 // A cut never splits an emoji's surrogate pair.
 const cutAt = (text: string, n: number) => text.slice(0, /[\uD800-\uDBFF]/.test(text[n - 1] ?? '') ? n - 1 : n)
 
+// 한글, 한자, 가나, 전각 기호, 그림 문자는 터미널에서 두 칸
+const isWide = (code: number) =>
+  (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf) || (code >= 0xac00 && code <= 0xd7a3)
+  || (code >= 0xf900 && code <= 0xfaff) || (code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60)
+  || (code >= 0xffe0 && code <= 0xffe6) || (code >= 0x1f300 && code <= 0x1faff) || (code >= 0x20000 && code <= 0x3fffd)
+
+/**
+ * 터미널 칸 수 기준 한 줄 자르기
+ *
+ * [oneLine]은 글자 수로 자르므로 한글 요청이 두 배 폭으로 넘쳐 같은 줄의 이어서 버튼을 밀어냄.
+ */
+export const oneLineCells = (text: string, cells: number) => {
+  const chars = [...text.replace(/\s+/g, ' ').trim()]
+  const widths = chars.map(ch => (isWide(ch.codePointAt(0)!) ? 2 : 1))
+  if (widths.reduce((sum, w) => sum + w, 0) <= cells) {
+    return chars.join('')
+  }
+  let used = 0
+  let kept = ''
+  for (const [at, ch] of chars.entries()) {
+    if (used + widths[at]! > Math.max(1, cells) - 1) {
+      break
+    }
+    used += widths[at]!
+    kept += ch
+  }
+  return `${kept}…`
+}
+
+/**
+ * Orca가 입력창으로 넣는 오케스트레이션 알림과 재시작 안내
+ *
+ * 사람이 친 요청과 같은 composer 출처로 들어와 출처로는 거를 수 없음. 대기열 행은 앞에 태그가 붙을 수 있음.
+ */
+const ORCA_NOTICE = /^\s*(?:<[^>]+>\s*)?(?:You have \d+ orchestration messages?\b|Orca restarted, so your previous reply was cut off)/
+export const isOrcaNotice = (text: string) => ORCA_NOTICE.test(text)
+
 // A queued prompt's row can carry framing around the typed text.
 export const isRowOf = (rowText: string, prompt: string) => {
   const head = prompt.trim().slice(0, 200)
@@ -587,6 +624,25 @@ export const stateOf = (one: Asked) =>
   : isEndNote(one.tldr) ? { word: '오류', note: `끝난 이유: ${one.tldr.slice(1, -1)}` }
   : { word: '완료', note: one.tldr }
 
+const CONTINUE_LABEL = '이어서'
+// 이어서 버튼이 터미널 행 끝에서 차지하는 칸(앞 공백 1 + 한글 3자 6)
+const CONTINUE_CELLS = 7
+const CONTINUE_TEXT = 300
+
+/**
+ * 이어서 버튼이 입력창에 넣는 초안
+ *
+ * 끝난 요청이면 그때 답변 요약을 함께 넣고, 추가 요청 줄은 비워 두어 이어 쓰게 함.
+ */
+export const continueDraft = (one: Asked) => {
+  const lines = ['이전 요청에 이어서 진행:', `- 이전 요청: ${oneLine(one.text, CONTINUE_TEXT)}`]
+  if (stateOf(one).word === '완료') {
+    lines.push(`- 그때 답변 요약: ${oneLine(one.tldr ?? '', CONTINUE_TEXT)}`)
+  }
+  lines.push('- 추가 요청: ')
+  return lines.join('\n')
+}
+
 // The ↳ glyph carries the state's color; the words still say it, so color is never the only cue.
 export const tldrColor = (tldr: string | undefined) =>
   tldr === undefined || tldr === SUMMARIZING || tldr === '(글 없는 답변)' || tldr === '(저장된 요약 없음)' ? { glyph: 'inactive', text: { color: 'inactive', italic: true } }
@@ -602,7 +658,7 @@ async function runCommand($: EngineInterface, e: CommandRunInput) {
       return {}
     }
     await update($, view, () => ({ mode: 'current' }))
-    await $.ui.open({ id: PANE, title: TITLE, focus: true, closeOnEscape: true })
+    await $.ui.open({ id: PANE, title: TITLE, focus: true })
     void $.ui.scroll({ in: PANE, to: 'end' }).catch(() => undefined)
     return { text: '요청 목록을 열었습니다.' }
   }
@@ -617,7 +673,7 @@ async function runCommand($: EngineInterface, e: CommandRunInput) {
   if (!problem) return { text: `${one.id}번 요청으로 이동했습니다` }
   if (!(await canOpenInPane($))) return { text: problem === NO_SCROLL ? NO_SCROLL_TEXT : problem }
   await update($, view, (): PaneView => ({ mode: 'current', open: { id: one.id } }))
-  await $.ui.open({ id: PANE, title: TITLE, focus: true, closeOnEscape: true })
+  await $.ui.open({ id: PANE, title: TITLE, focus: true })
   void $.ui.scroll({ in: PANE, to: 'start' }).catch(() => undefined)
   return { text: `${one.id}번 요청을 창에서 열었습니다` }
 }
@@ -711,7 +767,7 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
-    if (!isPerson || !e.text.trim()) return next(e)
+    if (!isPerson || !e.text.trim() || isOrcaNotice(e.text)) return next(e)
     let id = 0
     const at = await $.clock.now()
     const sessionId = await write($, list => {
@@ -732,6 +788,10 @@ export const register: Register = on => {
       const isPromptRow = e.message.type === 'user' || (e.message.type === 'attachment' && e.message.name === 'queued_command')
       if (e.agentId || !isPromptRow || !stored.uuid) return stored
       const rowText = e.message.content.map(block => (block.type === 'text' ? block.text : '')).join('\n')
+      // 목록에 없는 Orca 알림 행이 짧은 요청을 품어 그 요청의 위치를 가로채지 않게 함
+      if (isOrcaNotice(rowText)) {
+        return stored
+      }
       await write($, (list, running) => attachRow(list, rowText, stored.uuid, running))
 
       return stored
@@ -870,21 +930,29 @@ export const register: Register = on => {
         return <Box flexDirection="column" gap="sm">{shown.map(one => card(one, () => void jump(one), one.id === v.seen))}</Box>
       }
       const numW = String(Math.max(0, ...shown.map(one => one.id))).length
-      const w = Math.max(4, width - numW - 1)
+      // 이어서 버튼은 지금 세션의 행에만(저장된 세션의 행은 대화에 없어 버튼이 아님)
+      const w = Math.max(4, width - numW - 1 - (isButton ? CONTINUE_CELLS : 0))
       return shown.map((one, at) => {
-        const label = oneLine(one.text, w)
+        const label = oneLineCells(one.text, w)
         const tldr = one.tldr ?? (one.turnId ? '…작업 중' : '대기')
         const meta = stamp(one, now)
         const tone = tldrColor(one.tldr)
         return (
           <Box key={`row-${one.id}`} flexDirection="column" marginBottom={gap}>
-            <Box flexDirection="row">
-              <Text color="suggestion">{`${String(one.id).padStart(numW)} `}</Text>
-              {isButton
-                ? <Button key={`jump-${one.id}`} plain label={label} hover={{ underline: true }} autoFocus={focusLast && at === shown.length - 1 ? true : undefined} onPress={() => jump(one)}>
-                  <Text color="planMode">{label}</Text>
+            <Box flexDirection="row" justifyContent="space-between">
+              <Box flexDirection="row">
+                <Text color="suggestion">{`${String(one.id).padStart(numW)} `}</Text>
+                {isButton
+                  ? <Button key={`jump-${one.id}`} plain label={label} hover={{ underline: true }} autoFocus={focusLast && at === shown.length - 1 ? true : undefined} onPress={() => jump(one)}>
+                    <Text color="planMode">{label}</Text>
+                  </Button>
+                  : <Text color="planMode">{label}</Text>}
+              </Box>
+              {isButton && (
+                <Button key={`continue-${one.id}`} plain label={CONTINUE_LABEL} hover={{ underline: true }} onPress={() => void continueFrom(one)}>
+                  <Text color="inactive">{` ${CONTINUE_LABEL}`}</Text>
                 </Button>
-                : <Text color="planMode">{label}</Text>}
+              )}
             </Box>
             {/* The whole TL;DR shows; its wrapped lines hang under the glyph, clear of the number column. */}
             <Box flexDirection="row">
@@ -900,6 +968,20 @@ export const register: Register = on => {
           </Box>
         )
       })
+    }
+
+    // 쓰던 초안은 덮어쓰지 않고, 입력창이 비어 있을 때만 이전 요청을 붙인 초안을 넣음
+    const continueFrom = async (one: Asked) => {
+      const box = await $.prompt.read()
+      if (box.text.trim()) {
+        return toast('입력창에 쓰던 내용이 있어 넣지 않았습니다')
+      }
+      const filled = await $.prompt.fill({ text: continueDraft(one) })
+      if (!filled.isFilled) {
+        return toast('입력창에 넣지 못했습니다')
+      }
+      // 창이 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(창은 그대로 남음)
+      toast(e.props.isFocused && !isDesktop ? '입력창에 넣었습니다.\nEsc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.' : '입력창에 넣었습니다')
     }
 
     const openPrompt = async (one: Asked) => {
@@ -984,6 +1066,7 @@ export const register: Register = on => {
                 <Text size="heading" weight="semibold">{`${one.id}번 요청`}</Text>
                 <Text size="caption" color="inactive" tabular>{`${source.length}개 중 ${at + 1}번째`}</Text>
               </Box>
+              {v.mode !== 'detail' && <Button key="continue" variant="secondary" label={CONTINUE_LABEL} onPress={() => void continueFrom(one)} />}
               {answer && <Button key="copy-answer" hotkey="c" variant="secondary" label="답변 복사" onPress={async press => {
                 const copied = await $.ui.copy({ text: withoutCutNote(answer), surface: press.surface })
                 toast(!copied.isCopied ? '답변을 복사하지 못했습니다' : answer === withoutCutNote(answer) ? '답변을 복사했습니다' : `답변의 앞 ${MAX_ANSWER / 1000}천 자를 복사했습니다`)
