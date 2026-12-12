@@ -1,7 +1,7 @@
-// 전투 도트: Agent Center의 몬스터 몸체(12 × 12)와 직업 아이콘(10 × 10)
+// 전투 도트: Agent Center의 몬스터 몸체(12 × 12, 두 배로 그림)와 직업, 장비 칸 아이콘(10 × 10)
 //
 // 출처: Agent Center(agent-center-ko/ui/engine/pixel-art.js MONSTER_SHAPES,
-// agent-center-ko/ui/engine/game-icons.js의 physical·magical·defense·support,
+// agent-center-ko/ui/engine/game-icons.js의 physical·magical·defense·support와 weapon-physical·weapon-magical·outfit·tool,
 // 몬스터 잉크 색은 agent-center-ko/ui/game.css의 .ac-ink-* 규칙)
 // Copyright (c) 2026 Agent Center contributors, MIT License(licenses/agent-center-LICENSE)
 
@@ -103,6 +103,30 @@ export const CLASS_ICONS = {
   }
 }
 
+/** 장비 칸 아이콘: 직업 아이콘과 같은 10 × 10 격자, 직원 카드의 장비 칸에 씀(game-labels.js staffCard의 iconId) */
+export const SLOT_ICONS = {
+  'weapon-physical': {
+    colors: { a: '#C3C9D4', b: '#B07A4A' },
+    rows: ['...a..a...', '..aaaaaa..', '.aaaaaaaa.', '..aaaaaa..', '....bb....', '....bb....', '....bb....',
+      '....bb....', '...bbbb...', '....bb....']
+  },
+  'weapon-magical': {
+    colors: { a: '#E0B8FF', b: '#B07A4A' },
+    rows: ['.......a..', '......aaa.', '.......a..', '......b...', '.....b....', '....bb....', '...bb.....',
+      '..bb......', '.bb.......', '..........']
+  },
+  outfit: {
+    colors: { a: '#E8956B', b: '#F8D56B' },
+    rows: ['..aa..aa..', '.aaaaaaaa.', 'aaaaaaaaaa', 'aa.aaaa.aa', '...aaaa...', '...bbbb...', '...aaaa...',
+      '..aaaaaa..', '..aaaaaa..', '..........']
+  },
+  tool: {
+    colors: { a: '#AEB6C2', b: '#8A5A33' },
+    rows: ['...bbbb...', '....bb....', '....bb....', '....bb....', '....bb....', '..aaaaaa..', '..aaaaaa..',
+      '..aaaaaa..', '...aaaa...', '....aa....']
+  }
+}
+
 /** 몸 색이 없을 때 쓰는 색(center.ts의 몬스터 기본 색과 같음) */
 const DEFAULT_BODY = '#c0504a'
 const OUTLINE = '#0b0e13'
@@ -156,4 +180,34 @@ export function paintGrid(p, rows, colors, x, y, scale = 1) {
       }
     }
   })
+}
+
+/** 글자 격자를 가로세로 두 배로 늘린 격자(12 × 12 모양을 24 × 24 몬스터 크기로) */
+export function doubledRows(rows) {
+  return rows.flatMap((row) => {
+    const wide = [...row].map((ink) => ink + ink).join('')
+    return [wide, wide]
+  })
+}
+
+/**
+ * 몸 바깥 1픽셀 테두리 칸 `[열, 행]`: 빈 칸 가운데 상하좌우로 몸 칸에 닿는 칸
+ *
+ * 격자 바깥 한 줄(-1, 길이)도 포함해 격자 끝에 닿은 뿔, 무기도 테두리를 두름.
+ */
+export function outsideRing(rows) {
+  const filled = (column, row) => row >= 0 && row < rows.length && column >= 0 && column < rows[row].length && rows[row][column] !== '.'
+  const width = Math.max(0, ...rows.map((row) => row.length))
+  const ring = []
+  for (let row = -1; row <= rows.length; row++) {
+    for (let column = -1; column <= width; column++) {
+      if (filled(column, row)) {
+        continue
+      }
+      if (filled(column + 1, row) || filled(column - 1, row) || filled(column, row + 1) || filled(column, row - 1)) {
+        ring.push([column, row])
+      }
+    }
+  }
+  return ring
 }

@@ -1,9 +1,40 @@
 // 전투 그리기와 연출 계산 테스트
 import { assert, test } from 'orca/testing'
 import { CLASS_ICONS, MONSTER_SHAPES, monsterInks, paintGrid, translucentInks } from './battle-art.js'
-import { CLASS_LABEL, HP_EASE_MS, SHADOW, STRIKE_MS, battleLayer, battleTracker, bandText, headline, shownShare, STRIKE_TRAVEL, statusText, strikesAt, waveText } from './battle.js'
+import { AFFIX_GLOW, CLASS_LABEL, HP_EASE_MS, RANK_GLOW, SHADOW, STRIKE_MS, battleLayer, battleTracker, bandText, headline, monsterArt, monsterBoxes, shownShare, STRIKE_TRAVEL, statusText, strikesAt, waveText } from './battle.js'
 import { drawLoft, layoutLoft } from './loft.js'
+import { composeLook } from './monster-art/monster-compose.js'
+import { MONSTER_VIEW_BOX } from './monster-art/monster-rigs.js'
 import { C } from './sprites.js'
+
+/** Agent Center 상태(GET /api/state)에서 직접 읽은 몬스터 look: 사람형 좀비, 곤충 말벌 */
+const ZOMBIE_LOOK = {
+  rig: 'humanoid-medium',
+  parts: { head: 'zombie-slack', torso: 'medium-hunched', legs: 'medium-stance', outfit: 'rags', headgear: 'hood', held: 'scythe', extras: ['glowing-eyes'] },
+  colours: { skin: '#b0b8a0', cloth: '#b8862e', metal: '#cfae4a', leather: '#7a6a4a', accent: '#4f9a4a', bone: '#f2eee2', hair: '#5a3a24', eye: '#f0d040' }
+}
+const WASP_LOOK = {
+  rig: 'insect',
+  parts: { head: 'insect-head-wasp', thorax: 'insect-thorax-slender', abdomen: 'insect-abdomen-stinger', wings: 'insect-wings-clear', extras: [] },
+  colours: { skin: '#8a5a1a', cloth: '#a8b0b8', metal: '#b07a3c', leather: '#7a6a4a', accent: '#7a4aa8', bone: '#f2eee2', hair: '#e0dcd0', eye: '#f49a34' }
+}
+
+test('복사한 Agent Center 조립기는 look을 24 × 24 그림과 잉크 색으로 조립', () => {
+  for (const look of [ZOMBIE_LOOK, WASP_LOOK]) {
+    const drawing = composeLook(look)
+    assert.equal(drawing.rows.length, 24)
+    for (const row of drawing.rows) {
+      assert.equal(row.length, 24)
+    }
+    const inks = new Set(drawing.rows.join('').replaceAll('.', ''))
+    assert.ok(inks.size > 3, `${look.rig}: 잉크 ${[...inks]}`)
+    for (const ink of inks) {
+      assert.match(drawing.fills[ink], /^#[0-9a-f]{6}$/, `${look.rig}: 잉크 ${ink}의 색`)
+    }
+  }
+  assert.equal(composeLook({ ...ZOMBIE_LOOK, rig: 'unknown-rig' }), null)
+  assert.equal(MONSTER_VIEW_BOX, '1 2 22 22')
+})
 
 const monster = (hp: number, extra: object = {}) => ({ name: '산성 점액', kind: 'common', rank: 'veteran', level: 5, hp, maxHp: 1000, boss: false, shape: 'blob', color: '#a0c030', ...extra })
 const game = (hp: number, kills = 7, extra: object = {}) => ({ wave: 5, waveKills: 1, killsToPass: 4, kills, party: 'fighting', pausedBy: null, stamina: 0.5, attackSpeed: 1, monster: monster(hp), ...extra })
@@ -168,7 +199,7 @@ const recorder = () => {
   const rects: any[] = []
   return { rects, p: (x: number, y: number, w: number, h: number, color: string) => rects.push({ x, y, w, h, c: color }) }
 }
-const arena = { repo: 'team', roomName: 'team', x: 100, base: 80, w: 30, boss: false, side: 'right' }
+const arena = { repo: 'team', roomName: 'team', x: 100, base: 80, w: 34, side: 'right' }
 const layoutWith = (gameValue: any) => ({ arenas: [arena], seats: [{ key: 's', cx: 60, front: true, row0: 18, island: { y: 50 }, room: { name: 'team' }, staff: { id: 's', game: { class: 'magical', level: 3 } } }], floors: new Map([['team', gameValue]]) })
 const layerOf = (gameValue: any, options: any = {}) => {
   const tracker = options.tracker ?? battleTracker()
@@ -202,7 +233,9 @@ test('전투 중 팀은 몬스터, 체력·기력 막대를 전투 자리 안에
   // 몬스터 몸 색과 체력 막대(절반)
   assert.ok(rects.some((r: any) => r.c === '#a0c030'))
   const hpBar = rects.find((r: any) => r.c === '#e0505a')
-  assert.equal(hpBar.w, 10)
+  // 막대 폭은 몬스터 폭 24 + 8
+  assert.equal(hpBar.w, 16)
+  assert.ok(rects.some((r: any) => r.c === '#1d1b26' && r.w === 34 && r.h === 7), '막대 배경 폭 34')
 })
 
 test('전투 중이면 어느 시점엔가 공격 효과를 그림', () => {
@@ -242,18 +275,15 @@ test('게임 정보 없는 팀은 아무것도 그리지 않음', () => {
   assert.equal(textsOf(layer).length, 0)
 })
 
-test('보스는 두 배 크기, 자리가 좁으면 일반 크기', () => {
-  const bossGame = { ...game(500), monster: monster(500, { boss: true }) }
-  const widths = (boss: boolean) => {
-    const layer = layerOf(bossGame, { layout: { ...layoutWith(bossGame), arenas: [{ ...arena, boss }] } })
-    const { rects, p } = recorder()
-    for (const item of layer.scene(p)) {
-      item.paint()
-    }
-    return Math.max(...rects.filter((r: any) => r.c !== SHADOW).map((r: any) => r.w))
+test('보스도 일반 몬스터와 같은 24 × 24 크기, 섬 옆 자리와 커튼 앞 자리 모두', () => {
+  const bossGame = { ...game(500), monster: monster(500, { boss: true, rank: 'boss' }) }
+  for (const side of ['right', 'band']) {
+    const body = sceneRects(bossGame, { arena: { ...arena, side } }).filter((r: any) => r.c !== SHADOW && r.c !== RANK_GLOW.boss)
+    assert.equal(Math.max(...body.map((r: any) => r.w)), 1, side)
+    assert.equal(Math.min(...body.map((r: any) => r.x)), arena.x - 12, side)
+    assert.equal(Math.max(...body.map((r: any) => r.x + r.w)), arena.x + 12, side)
+    assert.equal(Math.max(...body.map((r: any) => r.y + r.h)), arena.base, side)
   }
-  assert.equal(widths(true), 2)
-  assert.equal(widths(false), 1)
 })
 
 test('쉬는 몬스터는 반투명으로 그리고 머리 위에 z', () => {
@@ -297,7 +327,7 @@ test('처치 뒤 1초 동안 처치! 글자', () => {
 // ---- drawLoft 연결 ---------------------------------------------------------------------------------
 
 const loftHelpers = {
-  families: (desks: any[]) => desks.map((d) => [d]),
+  families: (desks: any[]) => desks.map((desk) => [desk]),
   familySeats: (family: any[]) => family.flatMap((desk) => desk.staff.map((staff: any) => ({ desk, staff }))),
   activeSpecialists: () => []
 }
@@ -317,10 +347,10 @@ const officeOf = (teams: Record<string, number>, gameValue: any, characterClass 
 
 /** 가짜 캔버스로 drawLoft를 돌려 칠한 색과 drawText 호출을 기록 */
 function drawFrame(layout: any, gameValue: any) {
-  const g = globalThis as any
-  const offscreen = g.OffscreenCanvas
+  const globalScope = globalThis as any
+  const offscreen = globalScope.OffscreenCanvas
   const anything = () => new Proxy({} as any, { get: (target, key) => (key in target ? target[key] : () => {}) })
-  g.OffscreenCanvas = class {
+  globalScope.OffscreenCanvas = class {
     width: number
     height: number
     constructor(width: number, height: number) {
@@ -356,7 +386,7 @@ function drawFrame(layout: any, gameValue: any) {
     })
     return { fills, texts }
   } finally {
-    g.OffscreenCanvas = offscreen
+    globalScope.OffscreenCanvas = offscreen
   }
 }
 
@@ -375,7 +405,9 @@ const overlapping = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a
 
 test('drawLoft는 전투 층의 몬스터, 막대, 글자와 이름표 직업 아이콘을 그림', () => {
   const fight = game(500)
-  const layout = layoutLoft(officeOf({ team: 2 }, fight), 900, 3, loftHelpers)
+  // 커튼 앞 자리가 섬 줄 위에 서도록 패널 높이에 맞춰 늘린 배치
+  const natural = layoutLoft(officeOf({ team: 2 }, fight), 900, 3, loftHelpers)
+  const layout = layoutLoft(officeOf({ team: 2 }, fight), 900, 3, loftHelpers, natural.artH + 40)
   assert.ok(layout.arenas.some((a: any) => a.repo === 'team'))
   const { fills, texts } = drawFrame(layout, fight)
   // 그 순간 맞는 중이면 몸이 번쩍임 색
@@ -396,7 +428,7 @@ test('drawLoft는 전투 층의 몬스터, 막대, 글자와 이름표 직업 �
 })
 
 test('전투 글자 상자는 자기 전투 자리 폭 안이고 방 명패, 다른 글자와 겹치지 않음', () => {
-  // 바닥 자리는 이름 줄과 웨이브 줄 두 줄, 커튼 앞 자리는 한 줄, 보스는 자리가 넓어도 커튼 앞에서는 일반 크기
+  // 바닥 자리는 이름 줄과 웨이브 줄 두 줄, 커튼 앞 자리는 한 줄, 보스도 일반 몬스터와 같은 크기
   const restingGames = [game(500, 7, { party: 'resting' }), game(500, 7, { party: 'resting', monster: monster(500, { boss: true }) }), game(500), game(500, 7, { monster: monster(500, { boss: true }) })]
   const sets = [{ a: 1, b: 1 }, { alpha: 2, beta: 1, gamma: 1, delta: 1 }, { only: 2 }, { big: 7, small: 1 }, { x: 4, y: 2 }]
   const sides = new Set<string>()
@@ -445,17 +477,6 @@ function layerOfLayout(layout: any, gameValue: any, now: number, tracker = battl
   return battleLayer({ layout, games, tracker, now, tick: 0, away: () => false })
 }
 
-test('커튼 앞 자리의 보스도 일반 크기라 몸이 방 위쪽 커튼 아래에 머묾', () => {
-  const bossGame = game(500, 7, { monster: monster(500, { boss: true }) })
-  const wideBand = { ...arena, side: 'band', boss: true }
-  const layer = layerOf(bossGame, { layout: { ...layoutWith(bossGame), arenas: [wideBand] } })
-  const { rects, p } = recorder()
-  for (const item of layer.scene(p)) {
-    item.paint()
-  }
-  assert.equal(Math.max(...rects.filter((r: any) => r.c !== SHADOW).map((r: any) => r.w)), 1)
-})
-
 test('모든 직업의 공격은 직원 자리에서 몬스터 쪽으로 날아가 몬스터 위에서 맞음', () => {
   const fight = game(500)
   for (const characterClass of ['physical', 'magical', 'defense', 'support']) {
@@ -495,7 +516,7 @@ test('맞는 순간 몬스터 몸이 하얗게 번쩍이고 때린 쪽 반대로
     for (const item of battleLayer({ layout, games: new Map([['team', fight]]), tracker, now, tick: 1, away: () => false }).scene(p)) {
       item.paint()
     }
-    return rects.filter((r: any) => r.c !== SHADOW)
+    return rects.filter((r: any) => r.c !== SHADOW && r.c !== RANK_GLOW.veteran)
   }
   let flashed = 0
   let calm = 0
@@ -506,7 +527,7 @@ test('맞는 순간 몬스터 몸이 하얗게 번쩍이고 때린 쪽 반대로
     if (strike && strike.progress >= STRIKE_TRAVEL) {
       assert.ok(body.some((r: any) => r.c === '#fff6e0'), '번쩍임 없음')
       // 직원(cx 60)이 왼쪽이라 오른쪽으로 1 밀림
-      assert.equal(left, arena.x - 6 + 1)
+      assert.equal(left, arena.x - 12 + 1)
       flashed++
     } else {
       assert.equal(body.some((r: any) => r.c === '#fff6e0'), false)
@@ -604,11 +625,11 @@ test('공격 효과와 처치 점은 자기 방 밖으로 나가지 않음', () 
 test('z와 !는 몬스터 머리 위쪽 모서리에 막대 배경, 글자 판과 겹치지 않고 전투 자리 폭 안에 붙음', () => {
   const scale = 3
   const cases: [any, string][] = [[game(500, 7, { party: 'resting' }), C.white], [game(500, 7, { party: 'paused', pausedBy: 'waiting' }), C.amber], [game(500, 7, { party: 'paused', pausedBy: 'blocked' }), C.red]]
-  for (const bossArena of [false, true]) {
+  for (const boss of [false, true]) {
     for (const [gameValue, color] of cases) {
-      const bossGame = { ...gameValue, monster: monster(500, { boss: bossArena }) }
-      // 가장 좁은 전투 자리(ARENA_MIN 22, 보스는 ARENA_BOSS 38)에서도 표시가 자리 폭 안에 들어야 함
-      const slot = { ...arena, boss: bossArena, side: 'right', w: bossArena ? 38 : 22 }
+      const bossGame = { ...gameValue, monster: monster(500, { boss, rank: boss ? 'boss' : 'veteran' }) }
+      // 가장 좁은 전투 자리(loft.js ARENA_MIN 34)에서도 표시가 자리 폭 안에 들어야 함, 보스도 같은 크기
+      const slot = { ...arena, side: 'right', w: 34 }
       const layout = { ...layoutWith(bossGame), arenas: [slot] }
       const layer = layerOf(bossGame, { layout, away: () => true })
       const rects = paintAll(layer)
@@ -619,12 +640,215 @@ test('z와 !는 몬스터 머리 위쪽 모서리에 막대 배경, 글자 판�
       const box = [left, top, Math.max(...mark.map((r: any) => r.x + r.w)) + 1 - left, Math.max(...mark.map((r: any) => r.y + r.h)) + 1 - top]
       const bar = rects.find((r: any) => r.c === '#1d1b26' && r.h === 7)
       assert.equal(overlapping(box, [bar.x, bar.y, bar.w, bar.h]), false, '막대 배경과 겹침')
-      const cell = bossArena ? 24 : 12
+      const cell = 24
       assert.ok(box[1] + box[3] <= arena.base - cell / 2, '몬스터 위쪽 절반이 아님')
       for (const call of textsOf(layer, scale)) {
         assert.equal(overlapping(box.map((value) => value * scale), textBox(call)), false, `"${call[0]}" 글자 판과 겹침`)
       }
       assert.ok(box[0] >= slot.x - slot.w / 2 && box[0] + box[2] <= slot.x + slot.w / 2, `표시가 자리 폭 밖: ${box}`)
     }
+  }
+})
+
+// ---- 큰 몬스터와 rank 빛 ----------------------------------------------------------------------------
+
+/** 전투 층 장면(몬스터 몸, 그림자, rank 빛)만 칠한 사각형, tick 기본값 1은 숨 쉬기(짝수 tick에 1 위)가 없는 때 */
+function sceneRects(gameValue: any, options: any = {}) {
+  const tracker = battleTracker()
+  tracker.update('team', gameValue, 0)
+  const layout = { ...layoutWith(gameValue), arenas: [options.arena ?? arena] }
+  const { rects, p } = recorder()
+  for (const item of battleLayer({ layout, games: new Map([['team', gameValue]]), tracker, now: options.now ?? 0, tick: options.tick ?? 1, away: options.away ?? (() => true) }).scene(p)) {
+    item.paint()
+  }
+  return rects
+}
+const lookGame = (look: any, extra: object = {}) => game(500, 7, { monster: monster(500, { rank: 'normal', look, ...extra }) })
+
+test('look이 있으면 조립 그림을 24 × 24 아트 픽셀로, viewBox 1 2 22 22의 아래 가운데가 발밑', () => {
+  const drawing = composeLook(ZOMBIE_LOOK)
+  const rects = sceneRects(lookGame(ZOMBIE_LOOK)).filter((r: any) => r.c !== SHADOW)
+  const expected: string[] = []
+  drawing.rows.forEach((row: string, rowIndex: number) => {
+    for (let column = 0; column < row.length; column++) {
+      if (row[column] !== '.') {
+        // viewBox 왼쪽(1)이 arena.x - 11, 아래(2 + 22)가 base
+        expected.push(`${arena.x - 11 - 1 + column},${arena.base - 22 - 2 + rowIndex},${drawing.fills[row[column]]}`)
+      }
+    }
+  })
+  assert.deepEqual(rects.map((r: any) => `${r.x},${r.y},${r.c}`).sort(), expected.sort())
+  assert.ok(rects.every((r: any) => r.w === 1 && r.h === 1))
+})
+
+test('look이 없거나 조립하지 못하면 기존 12 × 12 모양을 두 배로', () => {
+  // extras가 배열이 아닌 look은 조립기가 던지는 경우
+  for (const look of [null, { ...ZOMBIE_LOOK, rig: 'unknown-rig' }, { ...ZOMBIE_LOOK, parts: { ...ZOMBIE_LOOK.parts, extras: 5 } }]) {
+    const rects = sceneRects(lookGame(look, { shape: 'tall' })).filter((r: any) => r.c !== SHADOW)
+    const cells = MONSTER_SHAPES.tall.join('').replaceAll('.', '').length
+    assert.equal(rects.length, cells * 4, JSON.stringify(look))
+    assert.equal(Math.min(...rects.map((r: any) => r.x)), arena.x - 12)
+    assert.equal(Math.max(...rects.map((r: any) => r.x + r.w)), arena.x + 12)
+    assert.equal(Math.min(...rects.map((r: any) => r.y)), arena.base - 24)
+    assert.equal(Math.max(...rects.map((r: any) => r.y + r.h)), arena.base)
+    assert.ok(rects.some((r: any) => r.c === '#a0c030'))
+  }
+})
+
+test('조립 그림은 look 문자열 기준으로 한 번만 조립', () => {
+  const first = monsterArt({ look: ZOMBIE_LOOK, shape: 'blob', color: '#a0c030' })
+  const same = monsterArt({ look: JSON.parse(JSON.stringify(ZOMBIE_LOOK)), shape: 'blob', color: '#a0c030' })
+  assert.equal(first, same)
+  assert.notEqual(monsterArt({ look: WASP_LOOK, shape: 'blob', color: '#a0c030' }), first)
+  assert.notEqual(monsterArt({ look: null, shape: 'blob', color: '#a0c030' }), monsterArt({ look: null, shape: 'blob', color: '#102030' }))
+})
+
+test('조립하다 던진 look은 대체 그림을 캐시에 기억해 다시 조립하지 않음', () => {
+  const broken = { ...ZOMBIE_LOOK, parts: { ...ZOMBIE_LOOK.parts, extras: { odd: true } } }
+  const first = monsterArt({ look: broken, shape: 'wide', color: '#a0c030' })
+  assert.equal(first.rows.length, 24)
+  assert.equal(monsterArt({ look: JSON.parse(JSON.stringify(broken)), shape: 'wide', color: '#a0c030' }), first)
+})
+
+test('rank 빛은 몸 바깥 1픽셀 테두리: veteran 옅은 회색, elite affix 색, champion 금색, boss 붉은색, normal은 없음', () => {
+  assert.deepEqual(AFFIX_GLOW, { regenerating: '#6fe07a', enraged: '#ff5a4a', thorny: '#c8d84a', swift: '#5ad8f5', armored: '#c9d3e3', ethereal: '#b98bff' })
+  const glowOf = (extra: object, tick = 1) => {
+    const rects = sceneRects(lookGame(ZOMBIE_LOOK, extra), { tick })
+    const body = new Set(rects.filter((r: any) => r.c !== SHADOW).map((r: any) => `${r.x},${r.y}`))
+    return { rects, body }
+  }
+  const drawing = composeLook(ZOMBIE_LOOK)
+  const artCells = new Set<string>()
+  drawing.rows.forEach((row: string, rowIndex: number) => {
+    for (let column = 0; column < row.length; column++) {
+      if (row[column] !== '.') {
+        artCells.add(`${arena.x - 12 + column},${arena.base - 24 + rowIndex}`)
+      }
+    }
+  })
+  const cases: [object, string][] = [
+    [{ rank: 'veteran' }, RANK_GLOW.veteran],
+    [{ rank: 'elite', affix: 'thorny' }, '#c8d84a'],
+    [{ rank: 'elite', affix: null }, '#b98bff'],
+    [{ rank: 'champion' }, RANK_GLOW.champion],
+    [{ rank: 'boss', boss: true }, RANK_GLOW.boss],
+    [{ rank: 'legendary' }, RANK_GLOW.legendary]
+  ]
+  for (const [extra, color] of cases) {
+    const { rects } = glowOf(extra)
+    const ring = rects.filter((r: any) => r.c === color)
+    assert.ok(ring.length > 20, `${JSON.stringify(extra)}: 테두리 ${ring.length}칸`)
+    for (const cell of ring) {
+      const key = `${cell.x},${cell.y}`
+      assert.equal(artCells.has(key), false, `${JSON.stringify(extra)}: 테두리 ${key}가 몸 위`)
+      const touches = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => artCells.has(`${cell.x + dx},${cell.y + dy}`))
+      assert.ok(touches, `${JSON.stringify(extra)}: 테두리 ${key}가 몸에 붙지 않음`)
+    }
+    // 몸 바깥 칸은 테두리가 빠짐없이 둘러쌈
+    const ringCells = new Set(ring.map((r: any) => `${r.x},${r.y}`))
+    for (const key of artCells) {
+      const [x, y] = key.split(',').map(Number)
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = `${x + dx},${y + dy}`
+        if (!artCells.has(next)) {
+          assert.ok(ringCells.has(next), `${JSON.stringify(extra)}: ${next}에 테두리 없음`)
+        }
+      }
+    }
+  }
+  assert.equal(RANK_GLOW.champion, RANK_GLOW.legendary)
+  const normal = glowOf({ rank: 'normal' }).rects.filter((r: any) => r.c !== SHADOW)
+  assert.equal(normal.length, artCells.size, 'normal은 몸만')
+})
+
+test('legendary 빛은 tick에 따라 금색과 밝은 색으로 번쩍임', () => {
+  const colors = new Set<string>()
+  // 홀수 tick만: 짝수 tick은 숨 쉬기로 몸이 1 위
+  for (let tick = 1; tick < 16; tick += 2) {
+    const rects = sceneRects(lookGame(ZOMBIE_LOOK, { rank: 'legendary' }), { tick })
+    // 몸 칸이 아닌 자리(테두리)의 색만 모음: 조립 그림 잉크에도 금색(f)이 있어 색으로는 못 가림
+    const body = new Set<string>()
+    composeLook(ZOMBIE_LOOK).rows.forEach((row: string, rowIndex: number) => {
+      for (let column = 0; column < row.length; column++) {
+        if (row[column] !== '.') {
+          body.add(`${arena.x - 12 + column},${arena.base - 24 + rowIndex}`)
+        }
+      }
+    })
+    for (const rect of rects) {
+      if (rect.c !== SHADOW && !body.has(`${rect.x},${rect.y}`)) {
+        colors.add(rect.c)
+      }
+    }
+  }
+  assert.ok(colors.has(RANK_GLOW.legendary))
+  assert.equal(colors.size, 2, `빛 색 ${[...colors]}`)
+})
+
+test('쉬는 몬스터는 조립 그림과 rank 빛도 반투명', () => {
+  const rects = sceneRects(lookGame(ZOMBIE_LOOK, { rank: 'champion' }), { arena }).filter((r: any) => r.c !== SHADOW)
+  assert.ok(rects.length > 0)
+  const resting = sceneRects(game(500, 7, { party: 'resting', monster: monster(500, { rank: 'champion', look: ZOMBIE_LOOK }) })).filter((r: any) => r.c !== SHADOW)
+  const marks = new Set([C.white, '#23212b', '#1d1b26'])
+  assert.ok(resting.filter((r: any) => !marks.has(r.c)).every((r: any) => /^rgba\(.*,0\.5\)$/.test(r.c)), '반투명이 아닌 칸')
+})
+
+test('처치 점은 2 × 2', () => {
+  const tracker = battleTracker()
+  tracker.update('team', game(100, 7) as any, 0)
+  tracker.update('team', game(1000, 8) as any, 500)
+  const { rects, p } = recorder()
+  layerOf(game(1000, 8), { tracker, now: 700 }).overlay(p)
+  const sparks = rects.filter((r: any) => r.c === '#f0b43a')
+  assert.equal(sparks.length, 5)
+  assert.ok(sparks.every((r: any) => r.w === 2 && r.h === 2))
+})
+
+test('공격 효과의 날아가는 모양은 원래 크기(가장 긴 칼날 파동 테두리 7 이하), 맞는 순간 모양은 두 배 크기(사각형이 모두 2의 배수)', () => {
+  const fight = game(500)
+  for (const characterClass of ['physical', 'magical', 'defense', 'support']) {
+    const layout = { ...layoutWith(fight), seats: [{ ...layoutWith(fight).seats[0], staff: { id: 's', game: { class: characterClass, level: 3 } } }] }
+    const tracker = battleTracker()
+    tracker.update('team', fight as any, 0)
+    let travel = 0
+    let impact = 0
+    for (let now = 0; now < 2400; now += 10) {
+      const strike = strikesAt(layout.seats as any, now, 1, () => false)[0]
+      if (!strike) {
+        continue
+      }
+      const { rects, p } = recorder()
+      battleLayer({ layout, games: new Map([['team', fight]]), tracker, now, tick: 0, away: () => false }).overlay(p)
+      // 막대와 치유사의 자기 자리 + 표시는 빼고 봄
+      const effects = rects.filter((r: any) => !['#1d1b26', '#e0505a', '#4be08f', '#6fcf7f'].includes(r.c))
+      assert.ok(effects.length > 0, characterClass)
+      if (strike.progress < STRIKE_TRAVEL) {
+        for (const rect of effects) {
+          assert.ok(rect.w <= 7 && rect.h <= 7, `${characterClass}: ${JSON.stringify(rect)}`)
+        }
+        travel++
+      } else {
+        for (const rect of effects) {
+          assert.ok(rect.w % 2 === 0 && rect.h % 2 === 0, `${characterClass}: ${JSON.stringify(rect)}`)
+        }
+        impact++
+      }
+    }
+    assert.ok(travel > 0 && impact > 0, characterClass)
+  }
+})
+
+test('monsterBoxes는 그려지는 몬스터 몸 상자, idle과 게임 없는 팀은 뺌', () => {
+  const other = { ...arena, repo: 'other', x: 200 }
+  const idle = { ...arena, repo: 'idle', x: 300 }
+  const layout = { arenas: [arena, other, idle], seats: [] }
+  const games = new Map<string, any>([['team', game(500)], ['idle', game(500, 7, { party: 'idle' })]])
+  assert.deepEqual(monsterBoxes(layout, games), [{ repo: 'team', x: arena.x - 12, y: arena.base - 24, w: 24, h: 24 }])
+  assert.deepEqual(monsterBoxes({ seats: [] }, games), [])
+  // 상자는 그려지는 몸을 모두 담음
+  const rects = sceneRects(lookGame(WASP_LOOK)).filter((r: any) => r.c !== SHADOW)
+  const [box] = monsterBoxes(layout, new Map([['team', lookGame(WASP_LOOK)]]))
+  for (const rect of rects) {
+    assert.ok(rect.x >= box.x && rect.x + rect.w <= box.x + box.w && rect.y >= box.y && rect.y + rect.h <= box.y + box.h, JSON.stringify(rect))
   }
 })

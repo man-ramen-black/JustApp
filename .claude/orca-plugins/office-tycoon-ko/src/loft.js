@@ -64,10 +64,18 @@ export function loftMinW({ heads = false, coordinator = false } = {}) {
   return coordinator ? Math.max(rooms, 96 + 26 + COORD_W + OUTER * 2 + 4) : rooms
 }
 const HANG_WIDE = 270 // the hangout spreads out from this width, else it stacks
-// 팀 전투 자리: 몬스터 12 아트 픽셀, 머리 위 막대는 몬스터 폭 + 8
-const ARENA_MIN = 22 // 섬 장애물 상자 바깥으로 이만큼 비어야 바닥에 세움(몬스터 12와 머리 위 막대 20이 들어가는 폭)
-const ARENA_BOSS = 38 // 두 배 크기 보스가 들어가는 폭
-const ARENA_REACH = 40 // 섬에서 너무 멀리 서지 않게 쓰는 폭의 상한
+// 팀 전투 자리: 몬스터 24 아트 픽셀(battle.js MONSTER_SIZE, 보스도 같은 크기), 머리 위 막대는 몬스터 폭 + 8
+const MONSTER_SIZE = 24
+const ARENA_MIN = 34 // 섬 장애물 상자 바깥으로 이만큼 비어야 바닥에 세움(막대 32와 양옆 막대 배경 1이 들어가는 폭)
+const ARENA_REACH = 48 // 섬에서 너무 멀리 서지 않게 쓰는 폭의 상한
+/**
+ * 커튼 앞 자리의 발 위치: 방 위쪽 선 아래 13
+ *
+ * 몸(24)과 막대(배경 포함 7, 몸 위 1줄 띄움)가 발 위 32까지, 글자 한 줄 판이 그 위 CSS 13픽셀(battle.js TEXT_SIZE 9 기준).
+ * 글자 판 위 끝이 커튼 위 끝(방 위쪽 선 위 26)보다 아래이려면 배율 s에서 발이 방 위쪽 선 아래 6 + 13 / s 이상이고,
+ * 패널의 가장 작은 배율이 2(panel.js fitLoft)라 13. 그래서 몸 아래쪽 절반은 커튼 앞 바닥(방 안쪽)에 섬.
+ */
+const BAND_BASE = 13
 // 섬 줄을 왼쪽으로 옮길 때 왼쪽 모서리 서랍장 자리(room.x + 1부터 폭 12)와 섬 장애물 상자 사이에 남길 걷는 틈
 // (걷는 격자 x는 2의 배수이고 발 상자는 x + 1부터 폭 6이라, 서랍장 끝 홀짝과 무관하게 한 칸이 들어가는 최소값)
 const ISLAND_SIDE_PASS = 7
@@ -311,20 +319,23 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
         cursor += team.h
       }
       // 바닥에 자리가 없는 팀: 방 위쪽 커튼(첫 줄은 창) 앞, 명패 오른쪽부터 차례로
-      // 오른쪽 끝은 모서리 서랍장 자리 앞까지: 서랍장과 겹치지 않고 서랍장 해시에 기대지 않게 서랍장이 없어도 비워 둠
+      // 오른쪽 끝은 먼저 모서리 서랍장 자리 앞까지(서랍장 해시에 기대지 않게 서랍장이 없어도 비워 둠), 거기에 자리가 없으면 오른쪽 벽까지 쓰고
+      // 그 모서리 서랍장을 세우지 않음(drawerBlocks)
       // (왼쪽 모서리 서랍장(room.x + 1부터 폭 12)은 명패(room.x + 4부터 폭 18 이상)보다 왼쪽에서 끝나 명패 오른쪽부터 시작하면 늘 비켜 감)
       let bandX = room.x + 4 + signW(room) + 4
       const right = room.x + room.w - DRAWER_W - 2
+      const wall = room.x + room.w - 2
+      const blocked = bandBlocked(room, spineX)
       for (const team of plan) {
-        if (team.bot || !team.units.length || room.arenas?.some((a) => a.repo === team.floor.repo)) {
+        if (team.bot || !team.units.length || room.arenas?.some((arena) => arena.repo === team.floor.repo)) {
           continue
         }
-        if (right - bandX < ARENA_MIN) {
+        const spot = bandSpot(bandX, right, blocked) ?? bandSpot(bandX, wall, blocked)
+        if (!spot) {
           continue
         }
-        const w = Math.min(ARENA_REACH, right - bandX)
-        room.arenas = [...(room.arenas ?? []), { repo: team.floor.repo, roomName: room.name, x: bandX + Math.floor(w / 2), base: room.y + bandBase(room), w, boss: false, side: 'band' }]
-        bandX += w + 4
+        room.arenas = [...(room.arenas ?? []), { repo: team.floor.repo, roomName: room.name, x: spot.left + Math.floor(spot.w / 2), base: room.y + BAND_BASE, w: spot.w, side: 'band' }]
+        bandX = spot.left + spot.w + 4
       }
       room.drawers = drawerBlocks(room)
       rooms.push(room)
@@ -412,24 +423,45 @@ function arenaBeside(room, isles, repo) {
     return null
   }
   const w = Math.min(ARENA_REACH, freeRight)
-  return { repo, roomName: room.name, x: right + Math.floor(w / 2), base, w, boss: w >= ARENA_BOSS, side: 'right' }
+  return { repo, roomName: room.name, x: right + Math.floor(w / 2), base, w, side: 'right' }
 }
 
 /**
- * 커튼 앞 자리의 발 위치(방 위쪽 선 기준 아래쪽 거리)
+ * 섬 줄 위쪽에서 사람과 그림이 차지하는 가장 높은 줄
  *
- * 커튼 장면 항목의 base가 방 위쪽 선이라 그보다 커야 커튼 뒤로 가려지지 않음.
- * 첫 줄 방은 방 위쪽 선 아래 2까지가 창 장애물 띠라 발 상자(높이 4)가 통째로 띠 안에 들어가 걷는 길을 줄이지 않음.
- * 그 밖의 방은 커튼 바로 앞(1)에 서서 발 상자가 커튼 장애물(방 위쪽 선 위 3줄)과 그 아래 1줄에 걸침.
- * 섬 위 여유(contentOffset)가 0이어도 큰 섬 뒤쪽 줄 의자(섬 위 18)와 일어서는 자리(발 상자가 contentOffset + 2부터)보다 위라
- * 몬스터 몸이 의자에 가려지지 않고 걷는 길도 막지 않음.
- * 그림 좌표가 반 픽셀로 번지지 않도록 정수.
+ * 큰 섬은 뒤쪽 줄 직원이 일어서는 자리의 발 상자 위 끝(homeOf의 섬 위 32 + 12),
+ * 반쪽 섬은 나눠 쓰는 방의 팀 이름표 글자 판 위 끝(섬 위 10에서 배율 2일 때 위로 약 3.3).
  */
-function bandBase(room) {
-  if (room.first) {
-    return 2
+const islandTop = (island) => (island.half ? island.y - 14 : island.y - 20)
+
+/**
+ * 커튼 앞 자리가 피해야 하는 가로 범위 [왼쪽, 오른쪽)
+ *
+ * 몬스터 몸(BAND_BASE 위 24)과 높이가 겹치는 섬 줄의 장애물 상자(좌우 8 여유), 이미 정한 섬 옆 자리(글자 판이 커튼까지 올라옴),
+ * 커튼 줄 끝 기둥 왼쪽의 Palú 냄새 맡는 자리(sniffSpots의 기둥 왼쪽 18, 커튼 줄 위 7부터 아래 3까지라 첫 줄 방에는 없음).
+ * 섬 위 여유가 넉넉해 섬 줄이 발보다 아래면 그 섬 줄 위에 서도 됨.
+ */
+function bandBlocked(room, spineX) {
+  const base = room.y + BAND_BASE
+  const islands = room.islands.filter((island) => islandTop(island) < base).map((island) => [island.x - 8, island.x + ISL_W + 8])
+  const arenas = (room.arenas ?? []).map((arena) => [arena.x - Math.ceil(arena.w / 2) - 4, arena.x + Math.ceil(arena.w / 2) + 4])
+  const sniff = room.first ? [] : [[spineX - 18, spineX]]
+  return [...islands, ...arenas, ...sniff]
+}
+
+/** from부터 right까지에서 blocked를 피하는 첫 커튼 앞 자리 { left, w }(폭 ARENA_MIN 이상 ARENA_REACH 이하), 없으면 null */
+function bandSpot(from, right, blocked) {
+  let left = from
+  while (left + ARENA_MIN <= right) {
+    const hit = blocked.find(([start, end]) => start < left + ARENA_MIN && left < end)
+    if (hit) {
+      left = hit[1]
+      continue
+    }
+    const limit = Math.min(right, ...blocked.filter(([start]) => start >= left + ARENA_MIN).map(([start]) => start))
+    return { left, w: Math.min(ARENA_REACH, limit - left) }
   }
-  return 1
+  return null
 }
 
 const DRAWER_W = 12
@@ -446,10 +478,12 @@ function drawerBlocks(room) {
   if (left - room.x >= DRAWER_W + 2) spots.push(room.x + 1)
   if (room.x + room.w - right >= DRAWER_W + 2) spots.push(room.x + room.w - DRAWER_W - 1)
   // 몬스터가 선 오른쪽 모서리에는 서랍장을 세우지 않음(해시 인덱스는 빼기 전 spots 기준)
-  const rightTaken = (room.arenas ?? []).some((a) => a.side === 'right')
+  // 섬 옆 자리는 늘, 커튼 앞 자리는 폭이 모서리 서랍장 자리까지 닿을 때
+  const cornerX = room.x + room.w - DRAWER_W - 1
+  const rightTaken = (room.arenas ?? []).some((arena) => arena.side === 'right' || arena.x + Math.ceil(arena.w / 2) > cornerX)
   return spots
     .map((x, i) => ({ x, roll: hashText(`${room.name}|drawer|${i}`) }))
-    .filter(({ x }) => !(rightTaken && x === room.x + room.w - DRAWER_W - 1))
+    .filter(({ x }) => !(rightTaken && x === cornerX))
     .filter(({ roll }) => roll % 100 < 60)
     .map(({ x, roll }) => ({ x, base: room.y + 24, h: roll % 3 === 0 ? 22 : 30, top: [null, 'retro', 'plant', 'books'][(roll >>> 8) % 4] }))
 }
@@ -666,7 +700,7 @@ export const loftGeometry = {
     }
     boxes.push([c.bowls.x, c.bowls.y + 1, 13, 3])
     for (const arena of layout.arenas ?? []) {
-      boxes.push([arena.x - 6, arena.base - 4, 12, 4])
+      boxes.push([arena.x - MONSTER_SIZE / 2, arena.base - 4, MONSTER_SIZE, 4])
     }
     for (const room of layout.rooms) for (const d of room.drawers ?? []) boxes.push([d.x, d.base - 6, DRAWER_W, 6])
     return boxes
@@ -1986,6 +2020,10 @@ export function drawLoft(ctx, layout, world) {
   const size = Math.max(9, Math.min(12, Math.round(s * 3.4)))
   for (const seat of layout.seats) {
     if (!shown(seat.island.y + (seat.front ? seat.row0 + 25 : 5))) continue
+    // 책상을 떠난 캐릭터는 빈 책상에 이름표를 남기지 않음
+    if (world.away?.(seat)) {
+      continue
+    }
     const label = world.nameplate(seat)
     // a chip sized to the label, never wider than the desk: on the back of a front-row chair, which
     // stays put while its agent is on a break, and on the back of a back-row monitor
