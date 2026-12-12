@@ -1,0 +1,89 @@
+{
+  "name": "오피스",
+  "version": 1,
+  "room": {
+    "width": 288,
+    "height": 180,
+    "background": "room.svg",
+    "backgrounds": ["room.svg", "room-b.svg", "room-c.svg"],
+    "variants": {
+      "hues": [0],
+      "flip": false
+    }
+  },
+  "actors": {
+    "file": "actors.svg",
+    "width": 28,
+    "height": 18,
+    "subScale": 0.72,
+    "familiar": { "symbol": "of-familiar", "width": 12, "height": 15, "motion": "bob", "emotes": ["hop"] },
+    "hueShift": 0,
+    "outfitColors": ["#2b1d14", "#5a3825", "#d8a73a", "#b3492a", "#23202f", "#e6e0d2", "#7b5bb5", "#2f6f8f"],
+    "emotes": [
+      { "id": "cheer", "on": ["done"], "when": "start", "motion": "hop", "effect": "of-fx-confetti", "effectMotion": "rise", "seconds": 1.6 },
+      { "id": "type-on", "on": ["write"], "pose": "of-write-burst", "seconds": 1.2 },
+      { "id": "build-on", "on": ["run"], "pose": "of-run-later", "effect": "of-fx-steam", "seconds": 1.6 },
+      { "id": "scroll-on", "on": ["read"], "pose": "of-read-scroll", "seconds": 1.2 },
+      { "id": "idea", "on": ["think", "delegate"], "motion": "tilt", "effect": "of-fx-idea", "effectMotion": "pulse", "seconds": 1.6 },
+      { "id": "sip", "on": ["idle"], "pose": "of-idle-sip", "motion": "stretch", "seconds": 1.6 },
+      { "id": "fidget", "on": ["wait"], "motion": "sway", "seconds": 1.6 },
+      { "id": "fume", "on": ["blocked"], "motion": "shake", "effect": "of-fx-fume", "seconds": 1 }
+    ],
+    "poses": {
+      "idle": "of-idle",
+      "think": "of-think",
+      "delegate": "of-delegate",
+      "write": "of-write",
+      "run": "of-run",
+      "read": "of-read",
+      "wait": "of-wait",
+      "blocked": "of-blocked",
+      "done": "of-done",
+      "sleep": "of-sleep"
+    },
+    "species": {
+      "claude": { "parts": [], "colors": { "c1": "#ef8354", "c2": "#c4613a" } },
+      "codex": { "parts": [], "colors": { "c1": "#5b8cff", "c2": "#3f68c9" } },
+      "default": { "parts": [], "colors": { "c1": "#a66bff", "c2": "#7d4fd6" } }
+    }
+  },
+  "stations": {
+    "enter": { "x": 144, "y": 180 },
+    "monster": { "x": 196, "y": 170 },
+    "write": [
+      { "x": 144, "y": 83 },
+      { "x": 108, "y": 121 },
+      { "x": 180, "y": 121 },
+      { "x": 108, "y": 83 },
+      { "x": 180, "y": 83 },
+      { "x": 144, "y": 121 }
+    ],
+    "sleep": [
+      { "x": 47, "y": 129 },
+      { "x": 57, "y": 129 },
+      { "x": 37, "y": 129 },
+      { "x": 67, "y": 129 },
+      { "x": 27, "y": 129 },
+      { "x": 77, "y": 129 }
+    ],
+    "idle": [{ "x": 238, "y": 85 }, { "x": 210, "y": 84 }, { "x": 266, "y": 88 }],
+    "think": [{ "x": 42, "y": 98 }],
+    "delegate": [{ "x": 66, "y": 100 }, { "x": 22, "y": 102 }],
+    "wait": [{ "x": 228, "y": 124 }, { "x": 250, "y": 126 }],
+    "blocked": [{ "x": 244, "y": 152 }],
+    "done": [{ "x": 114, "y": 164 }, { "x": 184, "y": 166 }]
+  },
+  "ui": {
+    "pixelated": true,
+    "vars": {
+      "frame": "#1d1b26",
+      "label": "#fbf7ee",
+      "label-shadow": "#1d1b26",
+      "bubble-wait": "#f6b23c",
+      "bubble-blocked": "#ff5468",
+      "bubble-sleep": "transparent",
+      "bubble-ink": "#1d1b26",
+      "font": "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+    }
+  }
+}

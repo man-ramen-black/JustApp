@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The office's people. Every pose is drawn on a 28 x 18 grid, one unit per art pixel.
+       Standing, the feet are on the bottom centre and the head at the top. At a desk the
+       bottom is the monitor's, which covers the one in the room exactly, and the head reaches
+       above the grid. c1 is the shirt and c2 its shade (the species colours), o1 the hair
+       (the outfit colour).
+       Pixel art from Office Tycoon by Palú Labs (MIT licence, Copyright (c) 2026 Palú Labs; the full
+       text is in LICENSE beside this file), drawn with its painters by
+       scripts/office-theme/generate.mjs. Generated: change the script and run it again. -->
+  <!-- idle: a coffee in hand, steaming -->
+  <symbol id="of-idle" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="10" y="1" width="8" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="17" y="3" width="2" height="1"/><rect x="9" y="4" width="1" height="2"/><rect x="18" y="4" width="1" height="2"/><rect x="9" y="6" width="2" height="1"/><rect x="17" y="6" width="2" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="17" y="7" width="3" height="1"/><rect x="9" y="8" width="2" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="19" y="8" width="1" height="1"/><rect x="9" y="9" width="1" height="3"/><rect x="18" y="9" width="2" height="1"/><rect x="19" y="10" width="1" height="2"/><rect x="9" y="12" width="2" height="1"/><rect x="17" y="12" width="3" height="1"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="4" width="6" height="4"/></g>
+    <g fill="var(--c1)"><rect x="11" y="8" width="6" height="1"/><rect x="10" y="9" width="8" height="1"/><rect x="10" y="10" width="7" height="2"/><rect x="11" y="12" width="6" height="1"/></g>
+    <g fill="#e8e4f2"><rect x="18" y="8" width="1" height="1"/></g>
+    <g fill="#fbf7ee"><rect x="17" y="10" width="2" height="2"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+    <g fill="#1b1822"><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+  </symbol>
+  <!-- idle emote: a sip of the coffee -->
+  <symbol id="of-idle-sip" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="10" y="1" width="8" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="17" y="3" width="2" height="1"/><rect x="9" y="4" width="1" height="2"/><rect x="18" y="4" width="1" height="1"/><rect x="18" y="5" width="2" height="1"/><rect x="9" y="6" width="2" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="18" y="7" width="2" height="1"/><rect x="9" y="8" width="2" height="1"/><rect x="18" y="8" width="1" height="3"/><rect x="9" y="9" width="1" height="3"/><rect x="17" y="11" width="2" height="1"/><rect x="9" y="12" width="2" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="4" width="6" height="2"/><rect x="11" y="6" width="1" height="1"/><rect x="13" y="6" width="2" height="1"/><rect x="11" y="7" width="5" height="1"/></g>
+    <g fill="#1b1822"><rect x="12" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+    <g fill="#fbf7ee"><rect x="16" y="6" width="3" height="1"/><rect x="16" y="7" width="2" height="1"/></g>
+    <g fill="var(--c1)"><rect x="11" y="8" width="7" height="1"/><rect x="10" y="9" width="8" height="2"/><rect x="10" y="11" width="7" height="1"/><rect x="11" y="12" width="6" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+  </symbol>
+  <!-- think: a hand at the chin -->
+  <symbol id="of-think" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="10" y="1" width="8" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="17" y="3" width="2" height="1"/><rect x="9" y="4" width="1" height="2"/><rect x="18" y="4" width="1" height="2"/><rect x="9" y="6" width="2" height="1"/><rect x="17" y="6" width="2" height="2"/><rect x="10" y="7" width="1" height="1"/><rect x="9" y="8" width="2" height="1"/><rect x="18" y="8" width="1" height="3"/><rect x="9" y="9" width="1" height="3"/><rect x="17" y="11" width="2" height="1"/><rect x="9" y="12" width="2" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="4" width="6" height="1"/><rect x="11" y="5" width="1" height="2"/><rect x="13" y="5" width="1" height="2"/><rect x="15" y="5" width="2" height="2"/><rect x="11" y="7" width="6" height="1"/></g>
+    <g fill="#1b1822"><rect x="12" y="5" width="1" height="2"/><rect x="14" y="5" width="1" height="2"/><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+    <g fill="var(--c1)"><rect x="11" y="8" width="7" height="1"/><rect x="10" y="9" width="8" height="2"/><rect x="10" y="11" width="7" height="1"/><rect x="11" y="12" width="6" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+  </symbol>
+  <!-- delegate: on the phone to the helpers -->
+  <symbol id="of-delegate" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="18" y="-2" width="3" height="1"/><rect x="18" y="-1" width="1" height="1"/><rect x="20" y="-1" width="1" height="1"/><rect x="18" width="3" height="1"/><rect x="10" y="1" width="8" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="17" y="3" width="2" height="1"/><rect x="9" y="4" width="1" height="2"/><rect x="18" y="4" width="1" height="8"/><rect x="9" y="6" width="2" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="9" y="8" width="2" height="1"/><rect x="9" y="9" width="1" height="3"/><rect x="9" y="12" width="2" height="1"/><rect x="17" y="12" width="2" height="1"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="#fbf7ee"><rect x="19" y="-1" width="1" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="4" width="5" height="3"/><rect x="11" y="7" width="7" height="1"/><rect x="16" y="8" width="2" height="1"/></g>
+    <g fill="#1d1e26"><rect x="16" y="4" width="2" height="3"/></g>
+    <g fill="var(--c1)"><rect x="11" y="8" width="5" height="1"/><rect x="10" y="9" width="8" height="3"/><rect x="11" y="12" width="6" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+    <g fill="#1b1822"><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+  </symbol>
+  <!-- write: behind the desk, code on the screen -->
+  <symbol id="of-write" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-8" width="8" height="1"/><rect x="9" y="-7" width="2" height="1"/><rect x="17" y="-7" width="2" height="1"/><rect x="9" y="-6" width="1" height="3"/><rect x="18" y="-6" width="1" height="3"/><rect x="12" y="-4" width="1" height="2"/><rect x="15" y="-4" width="1" height="2"/><rect x="9" y="-3" width="2" height="1"/><rect x="17" y="-3" width="2" height="1"/><rect x="10" y="-2" width="1" height="1"/><rect x="17" y="-2" width="1" height="1"/><rect x="8" y="-1" width="3" height="1"/><rect x="17" y="-1" width="3" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="10"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-7" width="6" height="1"/><rect x="10" y="-6" width="8" height="1"/><rect x="10" y="-5" width="1" height="2"/><rect x="17" y="-5" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-5" width="6" height="1"/><rect x="11" y="-4" width="1" height="2"/><rect x="13" y="-4" width="2" height="2"/><rect x="16" y="-4" width="1" height="2"/><rect x="11" y="-2" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#121722"><rect x="7" y="7" width="14" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="12" y="8" width="9" height="1"/><rect x="7" y="9" width="14" height="1"/><rect x="7" y="10" width="4" height="1"/><rect x="20" y="10" width="1" height="1"/><rect x="7" y="11" width="14" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="15" y="12" width="6" height="1"/></g>
+    <g fill="#4be08f"><rect x="9" y="8" width="3" height="1"/></g>
+    <g fill="#73b3ff"><rect x="11" y="10" width="9" height="1"/></g>
+    <g fill="#f6b23c"><rect x="9" y="12" width="6" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- write emote: typing on, the code further down -->
+  <symbol id="of-write-burst" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-9" width="8" height="1"/><rect x="9" y="-8" width="2" height="1"/><rect x="17" y="-8" width="2" height="1"/><rect x="9" y="-7" width="1" height="3"/><rect x="18" y="-7" width="1" height="3"/><rect x="12" y="-5" width="1" height="2"/><rect x="15" y="-5" width="1" height="2"/><rect x="9" y="-4" width="2" height="1"/><rect x="17" y="-4" width="2" height="1"/><rect x="10" y="-3" width="1" height="2"/><rect x="17" y="-3" width="1" height="2"/><rect x="8" y="-1" width="12" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="10"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-8" width="6" height="1"/><rect x="10" y="-7" width="8" height="1"/><rect x="10" y="-6" width="1" height="2"/><rect x="17" y="-6" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-6" width="6" height="1"/><rect x="11" y="-5" width="1" height="2"/><rect x="13" y="-5" width="2" height="2"/><rect x="16" y="-5" width="1" height="2"/><rect x="11" y="-3" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#121722"><rect x="7" y="7" width="14" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="17" y="8" width="4" height="1"/><rect x="7" y="9" width="14" height="1"/><rect x="7" y="10" width="4" height="1"/><rect x="16" y="10" width="5" height="1"/><rect x="7" y="11" width="14" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="11" y="12" width="10" height="1"/></g>
+    <g fill="#73b3ff"><rect x="9" y="8" width="8" height="1"/></g>
+    <g fill="#f6b23c"><rect x="11" y="10" width="5" height="1"/></g>
+    <g fill="#4be08f"><rect x="9" y="12" width="2" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- run: a command going, a coffee beside the screen -->
+  <symbol id="of-run" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-8" width="8" height="1"/><rect x="9" y="-7" width="2" height="1"/><rect x="17" y="-7" width="2" height="1"/><rect x="9" y="-6" width="1" height="3"/><rect x="18" y="-6" width="1" height="3"/><rect x="12" y="-4" width="1" height="2"/><rect x="15" y="-4" width="1" height="2"/><rect x="9" y="-3" width="2" height="1"/><rect x="17" y="-3" width="2" height="1"/><rect x="10" y="-2" width="1" height="1"/><rect x="17" y="-2" width="1" height="1"/><rect x="8" y="-1" width="3" height="1"/><rect x="17" y="-1" width="3" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="8"/><rect x="22" y="12" width="5" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="26" y="13" width="2" height="1"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="27" y="14" width="1" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="22" y="15" width="1" height="1"/><rect x="26" y="15" width="2" height="1"/><rect x="22" y="16" width="5" height="1"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-7" width="6" height="1"/><rect x="10" y="-6" width="8" height="1"/><rect x="10" y="-5" width="1" height="2"/><rect x="17" y="-5" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-5" width="6" height="1"/><rect x="11" y="-4" width="1" height="2"/><rect x="13" y="-4" width="2" height="2"/><rect x="16" y="-4" width="1" height="2"/><rect x="11" y="-2" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#121722"><rect x="7" y="7" width="14" height="3"/><rect x="7" y="10" width="2" height="1"/><rect x="19" y="10" width="2" height="1"/><rect x="7" y="11" width="14" height="2"/></g>
+    <g fill="#4be08f"><rect x="9" y="10" width="5" height="1"/></g>
+    <g fill="#36354a"><rect x="14" y="10" width="5" height="1"/></g>
+    <g fill="#fbf7ee"><rect x="23" y="13" width="3" height="1"/><rect x="23" y="14" width="4" height="1"/><rect x="23" y="15" width="3" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- run emote: the command further on, the coffee steaming -->
+  <symbol id="of-run-later" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-8" width="8" height="1"/><rect x="9" y="-7" width="2" height="1"/><rect x="17" y="-7" width="2" height="1"/><rect x="9" y="-6" width="1" height="3"/><rect x="18" y="-6" width="1" height="3"/><rect x="12" y="-4" width="1" height="2"/><rect x="15" y="-4" width="1" height="2"/><rect x="9" y="-3" width="2" height="1"/><rect x="17" y="-3" width="2" height="1"/><rect x="10" y="-2" width="1" height="1"/><rect x="17" y="-2" width="1" height="1"/><rect x="8" y="-1" width="3" height="1"/><rect x="17" y="-1" width="3" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="8"/><rect x="22" y="12" width="5" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="26" y="13" width="2" height="1"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="27" y="14" width="1" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="22" y="15" width="1" height="1"/><rect x="26" y="15" width="2" height="1"/><rect x="22" y="16" width="5" height="1"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-7" width="6" height="1"/><rect x="10" y="-6" width="8" height="1"/><rect x="10" y="-5" width="1" height="2"/><rect x="17" y="-5" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-5" width="6" height="1"/><rect x="11" y="-4" width="1" height="2"/><rect x="13" y="-4" width="2" height="2"/><rect x="16" y="-4" width="1" height="2"/><rect x="11" y="-2" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#121722"><rect x="7" y="7" width="14" height="3"/><rect x="7" y="10" width="2" height="1"/><rect x="19" y="10" width="2" height="1"/><rect x="7" y="11" width="14" height="2"/></g>
+    <g fill="#4be08f"><rect x="9" y="10" width="9" height="1"/></g>
+    <g fill="#36354a"><rect x="18" y="10" width="1" height="1"/></g>
+    <g fill="#e8e4f2"><rect x="24" y="11" width="1" height="1"/></g>
+    <g fill="#fbf7ee"><rect x="23" y="13" width="3" height="1"/><rect x="23" y="14" width="4" height="1"/><rect x="23" y="15" width="3" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- read: behind the desk, a document on a pale screen -->
+  <symbol id="of-read" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-8" width="8" height="1"/><rect x="9" y="-7" width="2" height="1"/><rect x="17" y="-7" width="2" height="1"/><rect x="9" y="-6" width="1" height="3"/><rect x="18" y="-6" width="1" height="3"/><rect x="9" y="-3" width="2" height="1"/><rect x="12" y="-3" width="1" height="1"/><rect x="15" y="-3" width="1" height="1"/><rect x="17" y="-3" width="2" height="1"/><rect x="10" y="-2" width="1" height="1"/><rect x="17" y="-2" width="1" height="1"/><rect x="8" y="-1" width="3" height="1"/><rect x="17" y="-1" width="3" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="10"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-7" width="6" height="1"/><rect x="10" y="-6" width="8" height="1"/><rect x="10" y="-5" width="1" height="2"/><rect x="17" y="-5" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-5" width="6" height="2"/><rect x="11" y="-3" width="1" height="1"/><rect x="13" y="-3" width="2" height="1"/><rect x="16" y="-3" width="1" height="1"/><rect x="11" y="-2" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#e2dccb"><rect x="7" y="7" width="3" height="6"/></g>
+    <g fill="#f4f1e6"><rect x="10" y="7" width="6" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="13" y="8" width="3" height="1"/><rect x="10" y="9" width="6" height="1"/><rect x="10" y="10" width="3" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="10" y="11" width="6" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="3" height="1"/></g>
+    <g fill="#c9a56a"><rect x="16" y="7" width="5" height="6"/></g>
+    <g fill="#3c4660"><rect x="11" y="8" width="2" height="1"/></g>
+    <g fill="#7b5bb5"><rect x="13" y="10" width="2" height="1"/></g>
+    <g fill="#2f8f6a"><rect x="11" y="12" width="2" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- read emote: the document scrolled on -->
+  <symbol id="of-read-scroll" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="10" y="-8" width="8" height="1"/><rect x="9" y="-7" width="2" height="1"/><rect x="17" y="-7" width="2" height="1"/><rect x="9" y="-6" width="1" height="3"/><rect x="18" y="-6" width="1" height="3"/><rect x="9" y="-3" width="2" height="1"/><rect x="12" y="-3" width="1" height="1"/><rect x="15" y="-3" width="1" height="1"/><rect x="17" y="-3" width="2" height="1"/><rect x="10" y="-2" width="1" height="1"/><rect x="17" y="-2" width="1" height="1"/><rect x="8" y="-1" width="3" height="1"/><rect x="17" y="-1" width="3" height="1"/><rect x="8" width="1" height="3"/><rect x="19" width="1" height="3"/><rect x="5" y="3" width="18" height="1"/><rect x="5" y="4" width="1" height="10"/><rect x="22" y="4" width="1" height="10"/><rect x="5" y="14" width="4" height="1"/><rect x="19" y="14" width="4" height="1"/><rect x="8" y="15" width="1" height="2"/><rect x="19" y="15" width="1" height="2"/><rect x="8" y="17" width="12" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="-7" width="6" height="1"/><rect x="10" y="-6" width="8" height="1"/><rect x="10" y="-5" width="1" height="2"/><rect x="17" y="-5" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="-5" width="6" height="2"/><rect x="11" y="-3" width="1" height="1"/><rect x="13" y="-3" width="2" height="1"/><rect x="16" y="-3" width="1" height="1"/><rect x="11" y="-2" width="6" height="2"/></g>
+    <g fill="var(--c2)"><rect x="9" width="1" height="3"/><rect x="18" width="1" height="3"/></g>
+    <g fill="var(--c1)"><rect x="10" width="8" height="3"/></g>
+    <g fill="#23212b"><rect x="6" y="4" width="16" height="1"/><rect x="6" y="5" width="1" height="8"/><rect x="21" y="5" width="1" height="8"/><rect x="6" y="13" width="16" height="1"/></g>
+    <g fill="#2f3a52"><rect x="7" y="5" width="14" height="2"/></g>
+    <g fill="#e2dccb"><rect x="7" y="7" width="3" height="6"/></g>
+    <g fill="#f4f1e6"><rect x="10" y="7" width="6" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="13" y="8" width="3" height="1"/><rect x="10" y="9" width="6" height="1"/><rect x="10" y="10" width="3" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="10" y="11" width="6" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="3" height="1"/></g>
+    <g fill="#c9a56a"><rect x="16" y="7" width="5" height="6"/></g>
+    <g fill="#7b5bb5"><rect x="11" y="8" width="2" height="1"/></g>
+    <g fill="#2f8f6a"><rect x="13" y="10" width="2" height="1"/></g>
+    <g fill="#3c4660"><rect x="11" y="12" width="2" height="1"/></g>
+    <g fill="#ef6a55"><rect x="9" y="14" width="10" height="1"/></g>
+    <g fill="#e0533f"><rect x="9" y="15" width="2" height="1"/><rect x="17" y="15" width="2" height="1"/><rect x="9" y="16" width="10" height="1"/></g>
+    <g fill="#e5c38f"><rect x="11" y="15" width="6" height="1"/></g>
+  </symbol>
+  <!-- wait: a hand up, looking at you -->
+  <symbol id="of-wait" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="8" y="1" width="10" height="1"/><rect x="8" y="2" width="1" height="8"/><rect x="10" y="2" width="1" height="2"/><rect x="17" y="2" width="1" height="1"/><rect x="17" y="3" width="2" height="1"/><rect x="18" y="4" width="1" height="2"/><rect x="10" y="6" width="1" height="4"/><rect x="17" y="6" width="2" height="1"/><rect x="17" y="7" width="1" height="1"/><rect x="17" y="8" width="2" height="1"/><rect x="18" y="9" width="1" height="3"/><rect x="8" y="10" width="3" height="1"/><rect x="10" y="11" width="1" height="2"/><rect x="17" y="12" width="2" height="1"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="#e3b07a"><rect x="9" y="2" width="1" height="1"/><rect x="11" y="4" width="6" height="1"/><rect x="11" y="5" width="1" height="2"/><rect x="13" y="5" width="2" height="2"/><rect x="16" y="5" width="1" height="2"/><rect x="11" y="7" width="6" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="var(--c1)"><rect x="9" y="3" width="1" height="7"/><rect x="11" y="8" width="6" height="1"/><rect x="11" y="9" width="7" height="3"/><rect x="11" y="12" width="6" height="1"/></g>
+    <g fill="#1b1822"><rect x="12" y="5" width="1" height="2"/><rect x="15" y="5" width="1" height="2"/><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+  </symbol>
+  <!-- blocked: hands on the head -->
+  <symbol id="of-blocked" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="10" y="1" width="8" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="17" y="2" width="2" height="1"/><rect x="8" y="3" width="2" height="1"/><rect x="18" y="3" width="2" height="1"/><rect x="8" y="4" width="1" height="6"/><rect x="19" y="4" width="1" height="6"/><rect x="10" y="6" width="1" height="4"/><rect x="17" y="6" width="1" height="4"/><rect x="8" y="10" width="3" height="1"/><rect x="17" y="10" width="3" height="1"/><rect x="10" y="11" width="1" height="2"/><rect x="17" y="11" width="1" height="2"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="#e3b07a"><rect x="10" y="3" width="1" height="1"/><rect x="17" y="3" width="1" height="1"/><rect x="11" y="4" width="6" height="1"/><rect x="11" y="5" width="1" height="2"/><rect x="13" y="5" width="2" height="2"/><rect x="16" y="5" width="1" height="2"/><rect x="11" y="7" width="6" height="1"/></g>
+    <g fill="var(--c1)"><rect x="9" y="4" width="1" height="6"/><rect x="18" y="4" width="1" height="6"/><rect x="11" y="8" width="6" height="5"/></g>
+    <g fill="#1b1822"><rect x="12" y="5" width="1" height="2"/><rect x="15" y="5" width="1" height="2"/><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+  </symbol>
+  <!-- done: arms up, it worked -->
+  <symbol id="of-done" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="8" y="1" width="12" height="1"/><rect x="8" y="2" width="1" height="8"/><rect x="10" y="2" width="1" height="2"/><rect x="17" y="2" width="1" height="2"/><rect x="19" y="2" width="1" height="8"/><rect x="10" y="6" width="1" height="4"/><rect x="17" y="6" width="1" height="4"/><rect x="8" y="10" width="3" height="1"/><rect x="17" y="10" width="3" height="1"/><rect x="10" y="11" width="1" height="2"/><rect x="17" y="11" width="1" height="2"/><rect x="10" y="13" width="2" height="1"/><rect x="16" y="13" width="2" height="2"/><rect x="11" y="14" width="1" height="1"/><rect x="13" y="14" width="2" height="2"/><rect x="10" y="15" width="2" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="13" y="16" width="5" height="1"/><rect x="10" y="17" width="4" height="1"/></g>
+    <g fill="#e3b07a"><rect x="9" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="11" y="4" width="6" height="1"/><rect x="11" y="5" width="1" height="2"/><rect x="13" y="5" width="2" height="2"/><rect x="16" y="5" width="1" height="2"/><rect x="11" y="7" width="6" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="2" width="6" height="2"/><rect x="10" y="4" width="1" height="2"/><rect x="17" y="4" width="1" height="2"/></g>
+    <g fill="var(--c1)"><rect x="9" y="3" width="1" height="7"/><rect x="18" y="3" width="1" height="7"/><rect x="11" y="8" width="6" height="5"/></g>
+    <g fill="#1b1822"><rect x="12" y="5" width="1" height="2"/><rect x="15" y="5" width="1" height="2"/><rect x="15" y="15" width="2" height="1"/><rect x="11" y="16" width="2" height="1"/></g>
+    <g fill="#30324a"><rect x="12" y="13" width="4" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="15" y="14" width="1" height="1"/></g>
+  </symbol>
+  <!-- sleep: dozing on the sofa -->
+  <symbol id="of-sleep" viewBox="0 0 28 18">
+    <g fill="#1d1b26"><rect x="10" y="5" width="8" height="1"/><rect x="10" y="6" width="1" height="3"/><rect x="17" y="6" width="1" height="3"/><rect x="9" y="9" width="2" height="1"/><rect x="17" y="9" width="2" height="1"/><rect x="9" y="10" width="1" height="5"/><rect x="18" y="10" width="1" height="5"/><rect x="9" y="15" width="2" height="1"/><rect x="13" y="15" width="2" height="2"/><rect x="17" y="15" width="2" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="17" y="16" width="1" height="1"/><rect x="10" y="17" width="8" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="11" y="6" width="6" height="2"/></g>
+    <g fill="#e3b07a"><rect x="11" y="8" width="6" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="13" y="9" width="2" height="1"/><rect x="16" y="9" width="1" height="1"/></g>
+    <g fill="#1b1822"><rect x="12" y="9" width="1" height="1"/><rect x="15" y="9" width="1" height="1"/></g>
+    <g fill="var(--c1)"><rect x="10" y="10" width="8" height="5"/></g>
+    <g fill="#30324a"><rect x="11" y="15" width="2" height="2"/><rect x="15" y="15" width="2" height="2"/></g>
+  </symbol>
+  <!-- effect: confetti for a job done -->
+  <symbol id="of-fx-confetti" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#118ab2"><rect x="16" y="-6" width="1" height="1"/><rect x="22" y="3" width="1" height="1"/></g>
+    <g fill="#06d6a0"><rect x="8" y="-5" width="1" height="1"/><rect x="10" width="1" height="1"/></g>
+    <g fill="#c77dff"><rect x="20" y="-4" width="1" height="1"/></g>
+    <g fill="#ef476f"><rect x="12" y="-3" width="1" height="1"/><rect x="18" width="1" height="1"/></g>
+    <g fill="#ffd166"><rect x="4" y="-2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/></g>
+  </symbol>
+  <!-- effect: a lamp switching on -->
+  <symbol id="of-fx-idea" viewBox="0 0 28 18" overflow="visible">
+    <g fill="#1d1b26"><rect x="11" y="-6" width="5" height="1"/><rect x="11" y="-5" width="1" height="3"/><rect x="15" y="-5" width="1" height="3"/><rect x="11" y="-2" width="2" height="1"/><rect x="14" y="-2" width="2" height="1"/><rect x="12" y="-1" width="3" height="1"/></g>
+    <g fill="#ffffff"><rect x="12" y="-5" width="1" height="1"/></g>
+    <g fill="#f6e7a1"><rect x="13" y="-5" width="2" height="1"/><rect x="12" y="-4" width="3" height="2"/></g>
+    <g fill="#9aa0b4"><rect x="13" y="-2" width="1" height="1"/></g>
+  </symbol>
+  <!-- effect: steam off the coffee beside the screen -->
+  <symbol id="of-fx-steam" viewBox="0 0 28 18">
+    <g fill="#e8e4f2"><rect x="24" y="6" width="1" height="1"/><rect x="25" y="8" width="1" height="1"/><rect x="24" y="10" width="1" height="1"/></g>
+  </symbol>
+  <!-- effect: steam let off in a temper -->
+  <symbol id="of-fx-fume" viewBox="0 0 28 18">
+    <g fill="#e8e4f2"><rect x="21" y="1" width="2" height="1"/><rect x="6" y="2" width="2" height="1"/><rect x="20" y="3" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/></g>
+  </symbol>
+  <!-- familiar: a helper on a stool -->
+  <symbol id="of-familiar" viewBox="0 0 12 15" overflow="visible">
+    <g fill="#1d1b26"><rect x="2" width="8" height="1"/><rect x="2" y="1" width="1" height="5"/><rect x="9" y="1" width="1" height="5"/><rect x="4" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="1" y="6" width="2" height="1"/><rect x="9" y="6" width="2" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="-1" y="8" width="3" height="1"/><rect x="10" y="8" width="3" height="1"/><rect x="-1" y="9" width="1" height="3"/><rect x="1" y="9" width="2" height="1"/><rect x="9" y="9" width="2" height="1"/><rect x="12" y="9" width="1" height="3"/><rect x="2" y="10" width="2" height="2"/><rect x="5" y="10" width="2" height="3"/><rect x="8" y="10" width="2" height="2"/><rect x="-1" y="12" width="2" height="2"/><rect x="2" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="11" y="12" width="2" height="2"/><rect x="2" y="13" width="8" height="1"/><rect x="-1" y="14" width="1" height="1"/><rect x="1" y="14" width="2" height="1"/><rect x="9" y="14" width="2" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="-1" y="15" width="3" height="1"/><rect x="10" y="15" width="3" height="1"/></g>
+    <g fill="var(--o1, #2b1d14)"><rect x="3" y="1" width="6" height="2"/></g>
+    <g fill="#e3b07a"><rect x="3" y="3" width="6" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="5" y="4" width="2" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="3" y="5" width="6" height="1"/><rect x="2" y="7" width="1" height="2"/><rect x="9" y="7" width="1" height="2"/></g>
+    <g fill="var(--c2)"><rect x="3" y="6" width="6" height="1"/><rect x="3" y="7" width="2" height="1"/><rect x="7" y="7" width="2" height="1"/><rect x="3" y="8" width="6" height="1"/></g>
+    <g fill="#ffd166"><rect x="5" y="7" width="2" height="1"/></g>
+    <g fill="#f58a62"><rect y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/></g>
+    <g fill="#30324a"><rect x="3" y="9" width="6" height="1"/><rect x="4" y="10" width="1" height="2"/><rect x="7" y="10" width="1" height="2"/></g>
+    <g fill="#ef6a3e"><rect y="10" width="2" height="1"/><rect x="10" y="10" width="2" height="1"/></g>
+    <g fill="#c94a26"><rect y="11" width="2" height="1"/><rect x="10" y="11" width="2" height="1"/></g>
+    <g fill="#d9502a"><rect x="1" y="12" width="1" height="2"/><rect x="10" y="12" width="1" height="2"/><rect y="14" width="1" height="1"/><rect x="11" y="14" width="1" height="1"/></g>
+    <g fill="#1b1822"><rect x="3" y="12" width="2" height="1"/><rect x="7" y="12" width="2" height="1"/></g>
+  </symbol>
+</svg>
