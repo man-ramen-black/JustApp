@@ -78,6 +78,8 @@ const engine = (on: On, world: Partial<World> = {}) => {
     return {}
   })
   on('ui.toast', (_$, e) => {
+    // 터미널 토스트는 줄바꿈을 그리지 못해 깨진 글자로 보임
+    expect(e.text).not.toContain('\n')
     toasts.push(e.text)
     return { value: undefined }
   })
@@ -264,7 +266,7 @@ test('a session switch saves the old list first; an unreadable file turns autosa
   await clock.advance(1000)
   expect(parseSaved(files.get(`${DIR}/s1.json`)!)?.asked[0]?.text).toBe('before clear')
   const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
-  expect(await ui.find({ type: 'Text', text: /저장된 세션을 읽지 못했습니다\(unreadable\)\.\n이 세션은 자동 저장을 끕니다\.$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /저장된 세션을 읽지 못했습니다\(unreadable\)\. 이 세션은 자동 저장을 끕니다\.$/ })).toBeDefined()
   await $.prompt.submit({ text: 'new session prompt', wait: false, origin: COMPOSER })
   await clock.advance(1000)
   expect(files.get(`${DIR}/s2.json`)).toBe('{"version":1,"broken')
@@ -326,7 +328,7 @@ test('find filters by text or #n and keeps real numbers', async ($, on) => {
   expect(await ui.find({ type: 'Button', key: 'jump-3', text: /ci again/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: /build docs/ })).toBeUndefined()
   await ui.input({ key: 'find-input', text: 'ci', kind: 'submit' })
-  expect(toasts).toContain('2개가 맞습니다.\nTab으로 하나를 고르세요.')
+  expect(toasts).toContain('2개가 맞습니다. Tab으로 하나를 고르세요.')
   await ui.input({ key: 'find-input', text: 'zzz', kind: 'change' })
   expect(await ui.find({ type: 'Text', text: /"zzz"와 맞는 요청이 없습니다/ })).toBeDefined()
 })
@@ -948,7 +950,7 @@ test('empty Enter: terminal Find still answers, desktop search stays quiet', asy
   const term = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
   await term.press({ key: 'find' })
   await term.input({ key: 'find-input', text: '', kind: 'submit' })
-  expect(toasts).toContain('2개가 맞습니다.\nTab으로 하나를 고르세요.')
+  expect(toasts).toContain('2개가 맞습니다. Tab으로 하나를 고르세요.')
   const desk = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'desktop', ...PANE })
   const before = toasts.length
   await desk.input({ key: 'find-input', text: '', kind: 'submit' })
@@ -1148,7 +1150,7 @@ test('이어서 버튼은 빈 입력창에 이전 요청과 답변 요약을 넣
 
   await ui.press({ key: 'continue-1' })
   expect(filled).toEqual(['이전 요청에 이어서 진행:\n- 이전 요청: 로그인 버그 고쳐줘\n- 그때 답변 요약: 인증의 null 확인을 고침.\n- 추가 요청: '])
-  expect(toasts.at(-1)).toBe('입력창에 넣었습니다.\nEsc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.')
+  expect(toasts.at(-1)).toBe('입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.')
 
   await ui.press({ key: 'continue-2' })
   expect(filled.length).toBe(1)

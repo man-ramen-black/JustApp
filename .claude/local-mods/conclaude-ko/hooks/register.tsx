@@ -498,7 +498,7 @@ async function syncSession($: EngineInterface) {
   if (parked) await update($, unsaved, list => list.filter(one => one.sessionId !== id))
   await update($, locked, () => (failure ? id : null))
   await update($, asked, () => found?.asked ?? [])
-  await update($, status, () => (failure ? { text: `저장된 세션을 읽지 못했습니다(${failure}).\n이 세션은 자동 저장을 끕니다.` } : null))
+  await update($, status, () => (failure ? { text: `저장된 세션을 읽지 못했습니다(${failure}). 이 세션은 자동 저장을 끕니다.` } : null))
   if (found?.asked.length) void $.ui.toast(parked ? `${plural(found.asked.length, '요청')}를 복원했습니다(아직 파일에 저장 안 됨)` : `저장된 세션에서 ${plural(found.asked.length, '요청')}를 복원했습니다`)
 }
 
@@ -567,7 +567,7 @@ async function write($: EngineInterface, fn: (list: Asked[], running: string | n
 
 // The desktop app keeps its transcript to itself; only the terminal lets a plugin scroll it.
 const NO_SCROLL = 'no-scroll'
-const NO_SCROLL_TEXT = '이 앱은 플러그인이 대화를 스크롤하지 못하게 합니다.\n이동은 터미널에서 됩니다.'
+const NO_SCROLL_TEXT = '이 앱은 플러그인이 대화를 스크롤하지 못하게 합니다. 이동은 터미널에서 됩니다.'
 
 async function jumpTo($: EngineInterface, one: Asked) {
   if (!one.uuid) return '그 요청이 아직 대화에 없습니다'
@@ -980,8 +980,8 @@ export const register: Register = on => {
       if (!filled.isFilled) {
         return toast('입력창에 넣지 못했습니다')
       }
-      // 창이 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(창은 그대로 남음)
-      toast(e.props.isFocused && !isDesktop ? '입력창에 넣었습니다.\nEsc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.' : '입력창에 넣었습니다')
+      // 창이 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(창은 그대로 남음), 터미널 토스트는 줄바꿈을 그리지 못해 한 줄로 씀
+      toast(e.props.isFocused && !isDesktop ? '입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.' : '입력창에 넣었습니다')
     }
 
     const openPrompt = async (one: Asked) => {
@@ -1141,7 +1141,7 @@ export const register: Register = on => {
           })
           if (isLive) {
             await setView({ ...v, confirm: undefined })
-            return toast('지금 쓰는 세션입니다.\n목록 지우기를 쓰세요.')
+            return toast('지금 쓰는 세션입니다. 목록 지우기를 쓰세요.')
           }
           const metas = await loadSaved()
           await update($, saved, () => metas)
@@ -1158,7 +1158,7 @@ export const register: Register = on => {
       const command = `claude --resume ${d.sessionId}`
       const copy: OnPress = async press => {
         const copied = await $.ui.copy({ text: command, surface: press.surface })
-        toast(copied.isCopied ? `복사했습니다: ${oneLine(command, 30)}` : '복사하지 못했습니다.\n창에서 명령을 직접 선택해 주세요.')
+        toast(copied.isCopied ? `복사했습니다: ${oneLine(command, 30)}` : '복사하지 못했습니다. 창에서 명령을 직접 선택해 주세요.')
       }
       const remove = () => {
         void setView({ ...v, confirm: 'delete' })
@@ -1275,7 +1275,7 @@ export const register: Register = on => {
       if (exact) return void jump(exact)
       if (n !== undefined && query.trim().startsWith('#')) return toast(noPrompt(n, list))
       if (found.length === 1) return void jump(found[0]!)
-      toast(found.length === 0 ? `"${oneLine(query, 20)}"와 맞는 요청이 없습니다` : `${found.length}개가 맞습니다.\n${isDesktop ? '하나를 눌러 여세요.' : 'Tab으로 하나를 고르세요.'}`)
+      toast(found.length === 0 ? `"${oneLine(query, 20)}"와 맞는 요청이 없습니다` : `${found.length}개가 맞습니다. ${isDesktop ? '하나를 눌러 여세요.' : 'Tab으로 하나를 고르세요.'}`)
     }
 
     const toSaved = async () => {
