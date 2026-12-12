@@ -30,6 +30,9 @@ import com.black.core.R
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 
+/** [ToolTopBar] 높이(Material 3 small top app bar 규격) */
+val TOOL_TOP_BAR_HEIGHT = 64.dp
+
 /** [ToolTopBar] 요소의 testTag */
 object ToolTopBarTestTags {
     const val NAVIGATE_UP_BUTTON = "navigate_up_button"
@@ -98,7 +101,7 @@ fun ToolTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(TOOL_TOP_BAR_HEIGHT)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

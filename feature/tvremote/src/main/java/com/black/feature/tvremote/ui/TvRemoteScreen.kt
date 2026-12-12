@@ -12,13 +12,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -40,6 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -49,6 +55,7 @@ import com.black.core.ui.component.ActionButton
 import com.black.core.ui.component.PermissionStatusRow
 import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
+import com.black.core.ui.component.TOOL_TOP_BAR_HEIGHT
 import com.black.core.ui.component.ToolScreenScaffold
 import com.black.core.ui.component.TopBarIconButton
 import com.black.core.ui.component.containerBox
@@ -89,29 +96,49 @@ object TvRemoteTestTags {
     const val TOUCH_PAD = "tv_remote_touch_pad"
 }
 
-/** 리모컨 전체의 최대 너비, 태블릿에서도 한 손 리모컨 비율 유지 */
-private val REMOTE_MAX_WIDTH = 340.dp
+/** 리모컨 너비 상한, 태블릿에서도 한 손 리모컨 비율 유지 */
+private val REMOTE_MAX_WIDTH = 400.dp
+
+/** 리모컨 너비 하한, 높이가 낮은 창(분할 화면 등)에서는 버튼이 너무 작아지지 않게 이 너비를 지키고 스크롤 */
+private val REMOTE_MIN_WIDTH = 240.dp
+
+// 아래 크기·간격은 모두 리모컨 너비 대비 비율, 화면 크기가 달라도 같은 모양으로 커지고 줄어들게 함
 
 /** 원형 버튼 지름 */
-private val ROUND_KEY_SIZE = 56.dp
+private const val ROUND_KEY_FRACTION = 0.2f
 
 /** 전원 양옆 켜기·끄기 버튼 지름 */
-private val SMALL_KEY_SIZE = 48.dp
+private const val SMALL_KEY_FRACTION = 0.16f
 
-/** 버튼 아이콘 크기, 작은 버튼과 알약 버튼은 [SMALL_ICON_SIZE] */
-private val KEY_ICON_SIZE = 24.dp
-private val SMALL_ICON_SIZE = 20.dp
+/** 볼륨 크게·작게 각각의 높이, 너비는 원형 버튼 지름과 같아 위 메뉴·뒤로·홈 줄과 세로로 맞춤 */
+private const val VOLUME_KEY_HEIGHT_FRACTION = 0.19f
 
-/** 알약 버튼(음소거·재생) 크기 */
-private val PILL_KEY_WIDTH = 88.dp
-private val PILL_KEY_HEIGHT = 44.dp
+/** 터치 패드 지름, 리모컨 너비를 모두 씀 */
+private const val TOUCH_PAD_FRACTION = 1f
 
-/** 볼륨 버튼 너비와 크게·작게 각각의 높이 */
-private val VOLUME_KEY_WIDTH = 60.dp
-private val VOLUME_KEY_HEIGHT = 64.dp
+/** 줄 사이 간격과 리모컨 위아래 여백 */
+private const val ROW_GAP_FRACTION = 0.05f
+private const val VERTICAL_PADDING_FRACTION = 0.025f
 
-/** 터치 패드 지름의 리모컨 너비 대비 비율 */
-private const val TOUCH_PAD_WIDTH_FRACTION = 0.75f
+/** 전원 줄, 메뉴·뒤로·홈 줄과 볼륨 줄의 버튼 사이 간격 */
+private const val POWER_ROW_SPACING_FRACTION = 0.08f
+private const val KEY_ROW_SPACING_FRACTION = 0.1f
+
+/**
+ * 리모컨 전체 높이의 너비 대비 비율
+ *
+ * 위에서부터 여백, 전원 줄, 터치 패드, 메뉴·뒤로·홈 줄, 볼륨 두 칸(양옆 음소거·재생), 여백을 더한 값.
+ * [RemoteControl]의 줄 구성을 바꾸면 함께 맞춰야 화면 높이에 맞춘 너비 계산이 어긋나지 않음.
+ */
+private const val REMOTE_HEIGHT_FRACTION = VERTICAL_PADDING_FRACTION * 2 +
+    ROUND_KEY_FRACTION + ROW_GAP_FRACTION +
+    TOUCH_PAD_FRACTION + ROW_GAP_FRACTION +
+    ROUND_KEY_FRACTION + ROW_GAP_FRACTION +
+    VOLUME_KEY_HEIGHT_FRACTION * 2
+
+/** 버튼 아이콘 크기의 버튼 크기 대비 비율, 켜기·끄기 버튼은 [SMALL_ICON_RATIO] */
+private const val KEY_ICON_RATIO = 0.42f
+private const val SMALL_ICON_RATIO = 0.4f
 
 /** 누르고 있는 동안 버튼 크기 비율 */
 private const val PRESSED_SCALE = 0.94f
@@ -189,68 +216,76 @@ fun TvRemoteContent(
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
 ) {
-    ToolScreenScaffold(
-        title = stringResource(R.string.fragment_name_tv_remote),
-        onNavigateUp = onNavigateUp,
-        modifier = modifier,
-        titleModifier = Modifier.testTag(TvRemoteTestTags.TITLE),
-        actions = {
-            TopBarIconButton(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.tv_remote_settings),
-                onClick = onToggleSettings,
-                modifier = Modifier.testTag(TvRemoteTestTags.SETTINGS_BUTTON),
-            )
-        },
-    ) {
-        // 설정을 읽기 전에는 settingsExpanded가 기본값 false라 대상 기기가 없는데 설정이 접혀 보이지 않도록 읽은 뒤에만 본문을 그림
-        if (!uiState.settingsLoaded) {
-            return@ToolScreenScaffold
-        }
-        if (uiState.settingsExpanded) {
-            ConnectionSettings(
-                uiState = uiState,
-                onClickPermission = onClickPermission,
-                onClickBluetooth = onClickBluetooth,
-                onClickBatteryOptimization = onClickBatteryOptimization,
-                onConnect = onConnect,
-                onSelectDevice = onSelectDevice,
-                onPair = onPair,
-            )
-        }
+    // 리모컨을 스크롤 없이 한 화면에 담도록 상단 바 아래 높이를 잼, ToolScreenScaffold가 상태 표시줄 여백과 상단 바를 위에 두는 구성과 맞춤
+    BoxWithConstraints(modifier = modifier) {
+        val remoteAvailableHeight = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding() - TOOL_TOP_BAR_HEIGHT
+        ToolScreenScaffold(
+            title = stringResource(R.string.fragment_name_tv_remote),
+            onNavigateUp = onNavigateUp,
+            modifier = Modifier.fillMaxSize(),
+            titleModifier = Modifier.testTag(TvRemoteTestTags.TITLE),
+            actions = {
+                TopBarIconButton(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.tv_remote_settings),
+                    onClick = onToggleSettings,
+                    modifier = Modifier.testTag(TvRemoteTestTags.SETTINGS_BUTTON),
+                )
+            },
+        ) {
+            // 설정을 읽기 전에는 settingsExpanded가 기본값 false라 대상 기기가 없는데 설정이 접혀 보이지 않도록 읽은 뒤에만 본문을 그림
+            if (!uiState.settingsLoaded) {
+                return@ToolScreenScaffold
+            }
+            if (uiState.settingsExpanded) {
+                ConnectionSettings(
+                    uiState = uiState,
+                    onClickPermission = onClickPermission,
+                    onClickBluetooth = onClickBluetooth,
+                    onClickBatteryOptimization = onClickBatteryOptimization,
+                    onConnect = onConnect,
+                    onSelectDevice = onSelectDevice,
+                    onPair = onPair,
+                )
+            }
 
-        // 지원하지 않는 기기는 리모컨 대신 안내 문구 표시
-        if (uiState.support == TvRemoteSupport.UNSUPPORTED) {
-            Text(
-                text = stringResource(R.string.tv_remote_unsupported_message),
-                modifier = Modifier
-                    .padding(top = 16.dp)
-                    .testTag(TvRemoteTestTags.UNSUPPORTED_MESSAGE),
-                style = AppTypography.Body,
-            )
-            return@ToolScreenScaffold
-        }
+            // 지원하지 않는 기기는 리모컨 대신 안내 문구 표시
+            if (uiState.support == TvRemoteSupport.UNSUPPORTED) {
+                Text(
+                    text = stringResource(R.string.tv_remote_unsupported_message),
+                    modifier = Modifier
+                        .padding(top = 16.dp)
+                        .testTag(TvRemoteTestTags.UNSUPPORTED_MESSAGE),
+                    style = AppTypography.Body,
+                )
+                return@ToolScreenScaffold
+            }
 
-        // 리모컨, 연결 설정을 펼쳤을 때만 구획 제목으로 구분
-        if (uiState.settingsExpanded) {
-            SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
+            // 리모컨, 연결 설정을 펼쳤을 때만 구획 제목으로 구분
+            if (uiState.settingsExpanded) {
+                SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
+            }
+            RemoteControl(
+                availableHeight = remoteAvailableHeight,
+                enabled = uiState.remoteEnabled,
+                onPress = onPress,
+                onLongPress = onLongPress,
+            )
         }
-        RemoteControl(
-            enabled = uiState.remoteEnabled,
-            onPress = onPress,
-            onLongPress = onLongPress,
-        )
     }
 }
 
 /**
  * 미박스 리모컨(XMRM-006) 배치를 따른 리모컨
  *
- * 위에서부터 전원, 원형 터치 패드(방향 패드 자리), 메뉴·뒤로·홈, 알약 버튼 두 개(넷플릭스·라이브 자리), 세로 볼륨 버튼.
- * 미박스에 없는 켜기·끄기는 전원 양옆에, 음소거·재생은 앱 바로가기 알약 자리에 둠.
+ * 위에서부터 전원, 원형 터치 패드(방향 패드 자리), 메뉴·뒤로·홈, 세로 볼륨 버튼.
+ * 미박스에 없는 켜기·끄기는 전원 양옆에, 음소거·재생은 볼륨 버튼 양옆에 둠.
+ * 미박스의 앱 바로가기 알약 줄을 없애고 그 높이를 터치 패드에 씀.
+ * 리모컨 너비를 화면 너비와 [availableHeight] 중 좁은 쪽에 맞추고 모든 크기를 그 너비 대비 비율로 정해, 연결 설정을 접으면 스크롤 없이 한 화면에 들어감.
  */
 @Composable
 private fun RemoteControl(
+    availableHeight: Dp,
     enabled: Boolean,
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
@@ -261,35 +296,41 @@ private fun RemoteControl(
         button: TvRemoteButton,
         @DrawableRes iconResId: Int,
         modifier: Modifier,
+        iconSize: Dp,
         shape: Shape = CircleShape,
-        iconSize: Dp = KEY_ICON_SIZE,
         iconTint: Color = AppColors.Icon,
     ) {
         RemoteKey(button, iconResId, enabled, onPress, onLongPress, modifier, shape, iconSize, iconTint)
     }
 
-    val roundKey = Modifier.size(ROUND_KEY_SIZE)
-    val smallKey = Modifier.size(SMALL_KEY_SIZE)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        // 화면 너비, 상한, 높이에 맞는 너비 중 가장 좁은 값, 높이에 맞춘 너비가 하한보다 작으면 하한을 쓰고 스크롤
+        val heightLimitedWidth = max(REMOTE_MIN_WIDTH, min(REMOTE_MAX_WIDTH, availableHeight / REMOTE_HEIGHT_FRACTION))
+        val remoteWidth = min(maxWidth, heightLimitedWidth)
+        val rowGap = remoteWidth * ROW_GAP_FRACTION
+        val roundKeySize = remoteWidth * ROUND_KEY_FRACTION
+        val roundKey = Modifier.size(roundKeySize)
+        val roundIcon = roundKeySize * KEY_ICON_RATIO
+        val smallKeySize = remoteWidth * SMALL_KEY_FRACTION
+        val smallKey = Modifier.size(smallKeySize)
+        val smallIcon = smallKeySize * SMALL_ICON_RATIO
         Column(
             modifier = Modifier
-                .widthIn(max = REMOTE_MAX_WIDTH)
-                .fillMaxWidth(),
+                .width(remoteWidth)
+                .padding(vertical = remoteWidth * VERTICAL_PADDING_FRACTION),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // 전원 줄
             Row(
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(remoteWidth * POWER_ROW_SPACING_FRACTION),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Key(TvRemoteButton.WAKE_UP, R.drawable.ic_tv_remote_wake_up, smallKey, iconSize = SMALL_ICON_SIZE)
-                Key(TvRemoteButton.POWER, R.drawable.ic_tv_remote_power, roundKey, iconTint = AppColors.PowerButton)
-                Key(TvRemoteButton.SLEEP, R.drawable.ic_tv_remote_sleep, smallKey, iconSize = SMALL_ICON_SIZE)
+                Key(TvRemoteButton.WAKE_UP, R.drawable.ic_tv_remote_wake_up, smallKey, smallIcon)
+                Key(TvRemoteButton.POWER, R.drawable.ic_tv_remote_power, roundKey, roundIcon, iconTint = AppColors.PowerButton)
+                Key(TvRemoteButton.SLEEP, R.drawable.ic_tv_remote_sleep, smallKey, smallIcon)
             }
 
             // 방향 패드 자리의 원형 터치 패드
@@ -297,38 +338,35 @@ private fun RemoteControl(
                 enabled = enabled,
                 onInput = onPress,
                 modifier = Modifier
-                    .padding(top = 28.dp)
-                    .fillMaxWidth(TOUCH_PAD_WIDTH_FRACTION)
-                    .aspectRatio(1f)
+                    .padding(top = rowGap)
+                    .size(remoteWidth * TOUCH_PAD_FRACTION)
                     .testTag(TvRemoteTestTags.TOUCH_PAD),
             )
 
             // 메뉴·뒤로·홈 줄
+            val keyRowSpacing = Arrangement.spacedBy(remoteWidth * KEY_ROW_SPACING_FRACTION)
             Row(
-                modifier = Modifier.padding(top = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                modifier = Modifier.padding(top = rowGap),
+                horizontalArrangement = keyRowSpacing,
             ) {
-                Key(TvRemoteButton.MENU, R.drawable.ic_tv_remote_menu, roundKey)
-                Key(TvRemoteButton.BACK, R.drawable.ic_arrow_back, roundKey)
-                Key(TvRemoteButton.HOME, R.drawable.ic_tv_remote_home, roundKey)
+                Key(TvRemoteButton.MENU, R.drawable.ic_tv_remote_menu, roundKey, roundIcon)
+                Key(TvRemoteButton.BACK, R.drawable.ic_arrow_back, roundKey, roundIcon)
+                Key(TvRemoteButton.HOME, R.drawable.ic_tv_remote_home, roundKey, roundIcon)
             }
 
-            // 음소거·재생 알약 줄
-            val pillKey = Modifier.size(PILL_KEY_WIDTH, PILL_KEY_HEIGHT)
-            val pillShape = RoundedCornerShape(percent = 50)
+            // 위아래로 이어 붙인 볼륨 크게·작게와 양옆 음소거·재생, 메뉴·뒤로·홈과 같은 열에 놓임
+            val volumeKey = Modifier.size(roundKeySize, remoteWidth * VOLUME_KEY_HEIGHT_FRACTION)
             Row(
-                modifier = Modifier.padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(top = rowGap),
+                horizontalArrangement = keyRowSpacing,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Key(TvRemoteButton.MUTE, R.drawable.ic_tv_remote_mute, pillKey, pillShape, SMALL_ICON_SIZE)
-                Key(TvRemoteButton.PLAY_PAUSE, R.drawable.ic_tv_remote_play_pause, pillKey, pillShape, SMALL_ICON_SIZE)
-            }
-
-            // 위아래로 이어 붙인 볼륨 크게·작게
-            val volumeKey = Modifier.size(VOLUME_KEY_WIDTH, VOLUME_KEY_HEIGHT)
-            Column(modifier = Modifier.padding(top = 24.dp)) {
-                Key(TvRemoteButton.VOLUME_UP, R.drawable.ic_add, volumeKey, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50))
-                Key(TvRemoteButton.VOLUME_DOWN, R.drawable.ic_remove, volumeKey, RoundedCornerShape(bottomStartPercent = 50, bottomEndPercent = 50))
+                Key(TvRemoteButton.MUTE, R.drawable.ic_tv_remote_mute, roundKey, roundIcon)
+                Column {
+                    Key(TvRemoteButton.VOLUME_UP, R.drawable.ic_add, volumeKey, roundIcon, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50))
+                    Key(TvRemoteButton.VOLUME_DOWN, R.drawable.ic_remove, volumeKey, roundIcon, RoundedCornerShape(bottomStartPercent = 50, bottomEndPercent = 50))
+                }
+                Key(TvRemoteButton.PLAY_PAUSE, R.drawable.ic_tv_remote_play_pause, roundKey, roundIcon)
             }
         }
     }
@@ -431,7 +469,7 @@ private fun RemoteKey(
     onLongPress: (TvRemoteButton) -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = CircleShape,
-    iconSize: Dp = KEY_ICON_SIZE,
+    iconSize: Dp,
     iconTint: Color = AppColors.Icon,
 ) {
     val interactionSource = remember { MutableInteractionSource() }

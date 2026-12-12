@@ -13,11 +13,15 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.black.app.testutil.BaseUiTest
 import com.black.app.testutil.HapticRecordingView
 import com.black.core.bluetooth.HidRemoteState
@@ -416,15 +420,16 @@ class TvRemoteScreenTest : BaseUiTest() {
     }
 
     /**
-     * 버튼이 미박스 리모컨 순서(전원, 방향 패드, 메뉴·뒤로·홈, 알약 버튼, 볼륨)로 위에서 아래로 놓이는지 검증
+     * 버튼이 미박스 리모컨 순서(전원, 방향 패드, 메뉴·뒤로·홈, 볼륨)로 위에서 아래로 놓이고 음소거·재생이 볼륨 양옆에 놓이는지 검증
      *
      * Given:
      * - 연결 설정을 접은 상태
      * When:
      * - 콘텐츠 표시
      * Then:
-     * - 전원 < 터치 패드 < 홈 < 음소거 < 볼륨 크게 < 볼륨 작게 순서의 위쪽 좌표
+     * - 전원 < 터치 패드 < 홈 < 볼륨 크게 < 볼륨 작게 순서의 위쪽 좌표
      * - 켜기·전원·끄기는 한 줄, 메뉴·뒤로·홈은 한 줄에 왼쪽부터 차례
+     * - 음소거·재생은 볼륨 크게·작게 경계 높이에서 각각 메뉴·홈과 같은 열
      */
     @Test
     fun test_13_layoutFollowsMiBoxRemoteOrder() {
@@ -437,10 +442,9 @@ class TvRemoteScreenTest : BaseUiTest() {
         /** Then **/
         val power = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.POWER.broadcastName
         val home = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName
-        val mute = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.MUTE.broadcastName
         val volumeUp = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.VOLUME_UP.broadcastName
         val volumeDown = TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.VOLUME_DOWN.broadcastName
-        val topOrder = listOf(power, TvRemoteTestTags.TOUCH_PAD, home, mute, volumeUp, volumeDown).map { tagTop(it) }
+        val topOrder = listOf(power, TvRemoteTestTags.TOUCH_PAD, home, volumeUp, volumeDown).map { tagTop(it) }
         assertTrue("위쪽 좌표 $topOrder", topOrder.zipWithNext().all { (upper, lower) -> upper < lower })
 
         val powerRow = listOf(TvRemoteButton.WAKE_UP, TvRemoteButton.POWER, TvRemoteButton.SLEEP).map { tagCenter(it) }
@@ -450,6 +454,45 @@ class TvRemoteScreenTest : BaseUiTest() {
             assertTrue("가운데 좌표 $row", row.all { abs((it.y - row.first().y).value) < 1f })
             assertTrue("가운데 좌표 $row", row.zipWithNext().all { (left, right) -> left.x < right.x })
         }
+
+        val volumeBoundary = composeRule.onNodeWithTag(volumeDown).getUnclippedBoundsInRoot().top
+        listOf(TvRemoteButton.MENU to TvRemoteButton.MUTE, TvRemoteButton.HOME to TvRemoteButton.PLAY_PAUSE).forEach { (upper, lower) ->
+            val upperCenter = tagCenter(upper)
+            val lowerCenter = tagCenter(lower)
+            assertTrue("$upper $upperCenter, $lower $lowerCenter", abs((upperCenter.x - lowerCenter.x).value) < 1f)
+            assertTrue("$lower $lowerCenter, 볼륨 경계 $volumeBoundary", abs((lowerCenter.y - volumeBoundary).value) < 1f)
+        }
+    }
+
+    /**
+     * 연결 설정을 접으면 리모컨이 스크롤 없이 한 화면에 들어가고 터치 패드와 버튼이 이전 고정 크기보다 큰지 검증
+     *
+     * 이전 고정 크기는 터치 패드 최대 255dp(리모컨 최대 너비 340dp의 75%), 메뉴·뒤로·홈 버튼 56dp.
+     *
+     * Given:
+     * - 연결 설정을 접은 상태
+     * When:
+     * - 콘텐츠 표시
+     * Then:
+     * - 볼륨 작게 버튼 아래쪽 좌표가 화면 높이 이하
+     * - 터치 패드 지름 280dp 이상, 홈 버튼 지름 60dp 이상
+     */
+    @Test
+    fun test_15_collapsedRemoteFitsScreenWithLargeKeys() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+
+        /** When **/
+        hostTvRemoteContent()
+
+        /** Then **/
+        val rootHeight = composeRule.onRoot().getUnclippedBoundsInRoot().height
+        val volumeDown = composeRule.onNodeWithTag(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.VOLUME_DOWN.broadcastName).getUnclippedBoundsInRoot()
+        assertTrue("볼륨 작게 아래 ${volumeDown.bottom}, 화면 높이 $rootHeight", volumeDown.bottom <= rootHeight)
+        val touchPadWidth = composeRule.onNodeWithTag(TvRemoteTestTags.TOUCH_PAD).getUnclippedBoundsInRoot().width
+        assertTrue("터치 패드 지름 $touchPadWidth", touchPadWidth >= 280.dp)
+        val homeWidth = composeRule.onNodeWithTag(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName).getUnclippedBoundsInRoot().width
+        assertTrue("홈 버튼 지름 $homeWidth", homeWidth >= 60.dp)
     }
 
     /**
