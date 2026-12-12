@@ -88,7 +88,7 @@ test('"new scene after each monster" is off at first, kept with the save, and in
 test('the scene setting is refused while the game is off', async () => {
   const { game } = setup({ settings: {} })
   await game.round()
-  await assert.rejects(game.setTravel(true), /not running/)
+  await assert.rejects(game.setTravel(true), /실행 중이 아닙니다/)
 })
 
 test('a travelling room changes scene with every kill, and its monster comes from that scene', async () => {

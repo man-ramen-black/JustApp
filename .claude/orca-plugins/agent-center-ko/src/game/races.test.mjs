@@ -51,10 +51,10 @@ test('the role in a name agrees with what is drawn: archers hold bows, shamans s
   for (const seed of seeds(3000)) {
     const monster = generateMonster(races, { seed })
     if (monster.name.includes(CHIMERA_WORD)) continue
-    if (/\bArcher\b/.test(monster.name)) assert.equal(monster.look.parts.held, 'bow', monster.name)
-    if (/\b(Shaman|Mage)\b/.test(monster.name)) assert.equal(monster.look.parts.held, 'staff', monster.name)
-    if (/\bReaper\b/.test(monster.name)) assert.equal(monster.look.parts.held, 'scythe', monster.name)
-    if (/\bWasp\b/.test(monster.name)) assert.equal(monster.look.parts.abdomen, 'insect-abdomen-stinger')
+    if (/ 궁수$/.test(monster.name)) assert.equal(monster.look.parts.held, 'bow', monster.name)
+    if (/(주술사|마법사)$/.test(monster.name)) assert.equal(monster.look.parts.held, 'staff', monster.name)
+    if (/ 사신$/.test(monster.name)) assert.equal(monster.look.parts.held, 'scythe', monster.name)
+    if (/ 말벌$/.test(monster.name)) assert.equal(monster.look.parts.abdomen, 'insect-abdomen-stinger')
   }
 })
 
@@ -62,22 +62,22 @@ test('a name is the colour word, the race and the role: "Bog Troll Brute"', () =
   const names = new Set(seeds(400).map((seed) => generateMonster(only('troll'), { seed }).name))
   for (const name of names) {
     if (name.startsWith(CHIMERA_WORD)) continue
-    assert.match(name, /^(Bog|Cave|Frost|Moss|Stone) Troll (Brute|Hunter|Mauler|Shaman)$/)
+    assert.match(name, /^(늪|동굴|서리|이끼|바위) 트롤 (야수|사냥꾼|분쇄자|주술사)$/)
   }
 })
 
 test('a champion\'s name leads with its race\'s mark, an elemental names its element by colour', () => {
   const champion = generateMonster(only('elemental'), { seed: 'turbo-waffle|3', rank: 'champion' })
   const [mark, colour, noun] = champion.name.split(' ')
-  assert.ok(['Elder', 'Raging'].includes(mark), champion.name)
+  assert.ok(['장로', '날뛰는'].includes(mark), champion.name)
   const words = raceById('elemental').palettes.skin.map((entry) => entry.word)
-  assert.ok(words.includes(colour) && noun === 'Elemental', champion.name)
+  assert.ok(words.includes(colour) && noun === '정령', champion.name)
 })
 
 test('an element keeps to its colours and its extras', () => {
   for (const seed of seeds(400)) {
     const { name, look } = generateMonster(only('elemental'), { seed })
-    if (!/^(Gale|Mist|Storm)/.test(name)) continue
+    if (!/^(돌풍|안개|폭풍)/.test(name)) continue
     assert.ok(look.parts.extras.every((extra) => extra === 'elemental-gusts'), name)
   }
 })

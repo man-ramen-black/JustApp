@@ -35,7 +35,7 @@ function highlightNamer(content) {
       case 'scroll': return traitIndexOf(content)?.byId.get(ref)?.name ?? null
       case 'weekly': return eventIndexOf(content)?.byId.get(ref)?.name ?? null
       case 'quest': return questIndexOf(content)?.byId.get(ref)?.name ?? null
-      case 'quests': return 'Every daily quest'
+      case 'quests': return '모든 일일 퀘스트'
       case 'city': return cities.get(ref) ?? null
       case 'building': return buildings.get(ref)?.tiers?.[(value ?? 1) - 1]?.name ?? buildings.get(ref)?.name ?? null
       default: return null

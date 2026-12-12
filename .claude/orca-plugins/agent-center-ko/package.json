@@ -1,6 +1,6 @@
 {
   "name": "agent-center",
-  "version": "0.4.1",
+  "version": "0.4.1-ko.1",
   "private": true,
   "description": "An Orca plugin that shows one room per project, where each agent is a character acting out what it is doing, with an optional auto-battler game mode.",
   "license": "MIT",

@@ -30,10 +30,10 @@ import { worldIdOf } from './worlds.mjs'
 
 /** Why a broker deal is refused, beyond the trait refusals. */
 export const BROKER_REFUSALS = Object.freeze({
-  noCity: 'that city does not trade with this world yet',
-  noOffer: 'that scroll is not on offer today',
-  sold: 'that scroll was bought already today',
-  coins: 'the world does not have the coins'
+  noCity: '그 도시는 아직 이 세계와 거래하지 않습니다',
+  noOffer: '그 두루마리는 오늘 팔지 않습니다',
+  sold: '그 두루마리는 오늘 이미 팔렸습니다',
+  coins: '세계의 코인이 부족합니다'
 })
 
 /**

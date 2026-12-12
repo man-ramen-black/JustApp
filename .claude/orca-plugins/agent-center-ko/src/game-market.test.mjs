@@ -106,19 +106,19 @@ test('a trade that cannot be made changes nothing', async () => {
 test('market actions naming something that does not exist are refused', async () => {
   const { game } = await marketGame()
   const sale = { worldId: 'main', cityId: 'goldmill', materialId: 'ore', amount: 10 }
-  await assert.rejects(game.sellMaterial({ ...sale, worldId: 'nowhere' }), /unknown world/)
-  await assert.rejects(game.sellMaterial({ ...sale, cityId: 'atlantis' }), /unknown city/)
-  await assert.rejects(game.sellMaterial({ ...sale, materialId: 'gold' }), /unknown material/)
-  await assert.rejects(game.sellMaterial({ ...sale, amount: 0 }), /not an amount/)
-  await assert.rejects(game.sellMaterial({ ...sale, amount: 1e101 }), /not an amount/)
+  await assert.rejects(game.sellMaterial({ ...sale, worldId: 'nowhere' }), /알 수 없는 세계/)
+  await assert.rejects(game.sellMaterial({ ...sale, cityId: 'atlantis' }), /알 수 없는 도시/)
+  await assert.rejects(game.sellMaterial({ ...sale, materialId: 'gold' }), /알 수 없는 재료/)
+  await assert.rejects(game.sellMaterial({ ...sale, amount: 0 }), /올바르지 않은 수량/)
+  await assert.rejects(game.sellMaterial({ ...sale, amount: 1e101 }), /올바르지 않은 수량/)
   await assert.rejects(game.tradeMaterial({ worldId: 'main', cityId: 'goldmill', fromId: 'ore', toId: '__proto__', amount: 1 }),
-    /unknown material/)
+    /알 수 없는 재료/)
   const [offer] = cityOf(game, 'goldmill').stall
   const purchase = { worldId: 'main', cityId: 'goldmill', offerIndex: offer.index, entryId: offer.entryId, roomId: BANANA }
-  await assert.rejects(game.buyStallOffer({ ...purchase, offerIndex: 6 }), /unknown offer/)
-  await assert.rejects(game.buyStallOffer({ ...purchase, roomId: 'local:/made-up' }), /unknown room/)
+  await assert.rejects(game.buyStallOffer({ ...purchase, offerIndex: 6 }), /알 수 없는 상품/)
+  await assert.rejects(game.buyStallOffer({ ...purchase, roomId: 'local:/made-up' }), /알 수 없는 방/)
   await game.assignRoom({ roomId: BANANA, worldId: 'side-projects' })
-  await assert.rejects(game.buyStallOffer(purchase), /not a room that plays in this world/)
+  await assert.rejects(game.buyStallOffer(purchase), /이 세계에서 게임하지 않는 방/)
 })
 
 test('an exported game carries its coins and market, and comes back the same', async () => {
@@ -156,16 +156,16 @@ test('market actions are refused while the game is off', async () => {
     onChange: () => {}
   })
   await off.round()
-  await assert.rejects(off.sellMaterial({ worldId: 'main', cityId: 'goldmill', materialId: 'ore', amount: 1 }), /not running/)
+  await assert.rejects(off.sellMaterial({ worldId: 'main', cityId: 'goldmill', materialId: 'ore', amount: 1 }), /실행 중이 아닙니다/)
 })
 
 test('a charter is refused with its reason until the city has the standing, and then for what is short', async () => {
   const { game } = await marketGame()
   const charter = { worldId: 'main', cityId: 'goldmill' }
-  await assert.rejects(game.buyCharter(charter), /not traded enough/)
-  await assert.rejects(game.buyCharter({ ...charter, cityId: 'atlantis' }), /unknown city/)
-  await assert.rejects(game.buyCharter({ ...charter, worldId: 'nowhere' }), /unknown world/)
+  await assert.rejects(game.buyCharter(charter), /충분히 거래하지 않았습니다/)
+  await assert.rejects(game.buyCharter({ ...charter, cityId: 'atlantis' }), /알 수 없는 도시/)
+  await assert.rejects(game.buyCharter({ ...charter, worldId: 'nowhere' }), /알 수 없는 세계/)
   await game.sellMaterial({ worldId: 'main', cityId: 'goldmill', materialId: 'ore', amount: 4_000 })
   assert.ok(cityOf(game, 'goldmill').rank.standing > 0)
-  await assert.rejects(game.buyCharter(charter), /not enough of the materials/)
+  await assert.rejects(game.buyCharter(charter), /재료가 부족합니다/)
 })

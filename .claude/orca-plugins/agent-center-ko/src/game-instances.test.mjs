@@ -64,7 +64,7 @@ test('the view state shows the roadmap: the content once, and each world\'s prog
   const { game } = await setup()
   const view = game.getView()
   assert.equal(view.instances.instances.length, 14)
-  assert.equal(view.instances.region.title, 'Roadwarden')
+  assert.equal(view.instances.region.title, '길지기')
   const road = view.worlds[0].instances
   assert.deepEqual(road.list.map((entry) => entry.state), ['open', ...Array(13).fill('hidden')])
   assert.equal(road.map.art, 'ui/instances/roadmap-1.png')
@@ -76,7 +76,7 @@ test('entering an instance through the bridge shows the run, tells it in recent,
   const { game, storage } = await setup()
   assert.deepEqual(await game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 1 }), { changed: true })
   const view = game.getView()
-  assert.equal(view.rooms[BANANA].run.name, 'The Sunken Crypt')
+  assert.equal(view.rooms[BANANA].run.name, '가라앉은 묘실')
   assert.equal(view.rooms[BANANA].run.room, 0)
   assert.equal(view.worlds[0].instances.list[0].state, 'inside')
   assert.equal(view.worlds[0].instances.list[0].roomInside, BANANA)
@@ -87,13 +87,13 @@ test('entering an instance through the bridge shows the run, tells it in recent,
 
 test('entering is refused with the rules\' reason, and nothing is stored', async () => {
   const { game } = await setup()
-  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'emberdeep-foundry', tier: 1 }), /not cleared yet/)
-  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 3 }), /tier is not open/)
-  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'atlantis', tier: 1 }), /unknown instance/)
-  await assert.rejects(game.enterInstance({ roomId: 'local:/made-up', instanceId: 'sunken-crypt', tier: 1 }), /unknown room/)
+  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'emberdeep-foundry', tier: 1 }), /아직 열지 못했습니다/)
+  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 3 }), /단계는 열리지 않았습니다/)
+  await assert.rejects(game.enterInstance({ roomId: BANANA, instanceId: 'atlantis', tier: 1 }), /알 수 없는 던전/)
+  await assert.rejects(game.enterInstance({ roomId: 'local:/made-up', instanceId: 'sunken-crypt', tier: 1 }), /알 수 없는 방/)
   assert.equal(game.getView().rooms[BANANA].run, null)
   const stopped = await setup({ settings: { gameMode: false } })
-  await assert.rejects(stopped.game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 1 }), /not running/)
+  await assert.rejects(stopped.game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 1 }), /실행 중이 아닙니다/)
 })
 
 test('rounds of working time move the run on, and its rooms are news in recent', async () => {
@@ -109,14 +109,14 @@ test('rounds of working time move the run on, and its rooms are news in recent',
 test('a boon is refused away from the vault; recalling the party ends the run with a cooldown', async () => {
   const { game } = await setup()
   await game.enterInstance({ roomId: BANANA, instanceId: 'sunken-crypt', tier: 1 })
-  await assert.rejects(game.chooseBoon({ roomId: BANANA, boonId: 'second-wind' }), /not at the vault/)
+  await assert.rejects(game.chooseBoon({ roomId: BANANA, boonId: 'second-wind' }), /보물고에 있지 않습니다/)
   assert.deepEqual(await game.recallParty({ roomId: BANANA }), { changed: true })
   const view = game.getView()
   assert.equal(view.rooms[BANANA].run, null)
   assert.ok(view.rooms[BANANA].instanceCooldowns['sunken-crypt'] > 0)
   assert.equal(view.recent.at(-1).kind, 'recalled')
-  assert.match(view.worlds[0].instances.list[0].entry[BANANA], /recovering/)
-  await assert.rejects(game.recallParty({ roomId: BANANA }), /not inside an instance/)
+  assert.match(view.worlds[0].instances.list[0].entry[BANANA], /회복 중입니다/)
+  await assert.rejects(game.recallParty({ roomId: BANANA }), /던전 안에 있지 않습니다/)
 })
 
 test('a page on another machine sees the roadmap and the run, view only', async () => {

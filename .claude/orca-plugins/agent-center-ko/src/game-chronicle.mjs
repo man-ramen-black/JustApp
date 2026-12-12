@@ -99,7 +99,7 @@ export function createChronicleActions({ engine, change, joinedProject, now }) {
     async setPartyTitle({ roomId, achievementId }) {
       return change((save) => {
         joinedProject(save, roomId)
-        if (achievementId !== null && typeof achievementId !== 'string') throw refuse('unknown achievement', achievementId)
+        if (achievementId !== null && typeof achievementId !== 'string') throw refuse('알 수 없는 업적', achievementId)
         const choice = { projectId: roomId, achievementId }
         const problem = engine.titleProblem(save, choice)
         if (problem) throw new Error(problem)

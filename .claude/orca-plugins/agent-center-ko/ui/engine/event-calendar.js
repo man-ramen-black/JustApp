@@ -40,7 +40,7 @@ function progressBar(goal) {
   track.setAttribute('aria-valuemin', '0')
   track.setAttribute('aria-valuemax', String(goal.count))
   track.setAttribute('aria-valuenow', String(goal.progress))
-  track.setAttribute('aria-label', `${goal.text}: ${goal.progress} of ${goal.count}`)
+  track.setAttribute('aria-label', `${goal.text}: ${goal.progress}/${goal.count}`)
   const fill = el('span', 'ac-event-progress-fill')
   fill.style.width = `${Math.round(goal.share * 100)}%`
   track.append(fill)

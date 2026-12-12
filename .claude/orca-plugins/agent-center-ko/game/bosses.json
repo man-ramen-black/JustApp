@@ -2,8 +2,8 @@
   "bosses": [
     {
       "id": "skrix",
-      "name": "Skrix",
-      "epithet": "the Lantern Thief",
+      "name": "스크릭스",
+      "epithet": "등불 도둑",
       "race": "goblin",
       "parts": {
         "head": "goblin-grin",
@@ -29,8 +29,8 @@
     },
     {
       "id": "grubbin",
-      "name": "Grubbin",
-      "epithet": "the Pit King",
+      "name": "그러빈",
+      "epithet": "구덩이 왕",
       "race": "goblin",
       "parts": {
         "head": "goblin-warty",
@@ -56,8 +56,8 @@
     },
     {
       "id": "vessa",
-      "name": "Vessa",
-      "epithet": "the Rooftop Knife",
+      "name": "베사",
+      "epithet": "지붕 위의 칼",
       "race": "goblin",
       "parts": {
         "head": "goblin-pointy",
@@ -83,8 +83,8 @@
     },
     {
       "id": "gorvak",
-      "name": "Gorvak",
-      "epithet": "the Ash Banner",
+      "name": "고르바크",
+      "epithet": "잿빛 깃발",
       "race": "orc",
       "parts": {
         "head": "orc-tusked",
@@ -110,8 +110,8 @@
     },
     {
       "id": "thruska",
-      "name": "Thruska",
-      "epithet": "the Bone Singer",
+      "name": "스루스카",
+      "epithet": "뼈 노래꾼",
       "race": "orc",
       "parts": {
         "head": "orc-topknot",
@@ -138,8 +138,8 @@
     },
     {
       "id": "brakkus",
-      "name": "Brakkus",
-      "epithet": "the Red Axe",
+      "name": "브라쿠스",
+      "epithet": "붉은 도끼",
       "race": "orc",
       "parts": {
         "head": "orc-scarred",
@@ -165,8 +165,8 @@
     },
     {
       "id": "morvash",
-      "name": "Morvash",
-      "epithet": "the Bog Tyrant",
+      "name": "모르바시",
+      "epithet": "늪의 폭군",
       "race": "troll",
       "parts": {
         "head": "troll-tusked",
@@ -192,8 +192,8 @@
     },
     {
       "id": "grumlaw",
-      "name": "Grumlaw",
-      "epithet": "the Bridge Warden",
+      "name": "그럼로",
+      "epithet": "다리 파수꾼",
       "race": "troll",
       "parts": {
         "head": "troll-long-nose",
@@ -220,8 +220,8 @@
     },
     {
       "id": "old-hessa",
-      "name": "Old Hessa",
-      "epithet": "the Frost Crone",
+      "name": "늙은 헤사",
+      "epithet": "서리 마녀",
       "race": "troll",
       "parts": {
         "head": "troll-shaggy",
@@ -247,8 +247,8 @@
     },
     {
       "id": "bulgo",
-      "name": "Bulgo",
-      "epithet": "the Glutton King",
+      "name": "불고",
+      "epithet": "먹보 왕",
       "race": "ogre",
       "parts": {
         "head": "ogre-underbite",
@@ -274,8 +274,8 @@
     },
     {
       "id": "marrowmaw",
-      "name": "Marrowmaw",
-      "epithet": "the Cauldron Lord",
+      "name": "골수아귀",
+      "epithet": "가마솥 군주",
       "race": "ogre",
       "parts": {
         "head": "ogre-dull",
@@ -302,8 +302,8 @@
     },
     {
       "id": "corwen-ashby",
-      "name": "Sir Corwen Ashby",
-      "epithet": "the Faithless Knight",
+      "name": "코르웬 애슈비 경",
+      "epithet": "신의 없는 기사",
       "race": "human",
       "parts": {
         "head": "human-bearded",
@@ -329,8 +329,8 @@
     },
     {
       "id": "mother-ilse",
-      "name": "Mother Ilse",
-      "epithet": "the Candle Witch",
+      "name": "일제 어멈",
+      "epithet": "촛불 마녀",
       "race": "human",
       "parts": {
         "head": "human-long-hair",
@@ -356,8 +356,8 @@
     },
     {
       "id": "rook-hallow",
-      "name": "Rook Hallow",
-      "epithet": "the Highway King",
+      "name": "룩 할로",
+      "epithet": "노상강도 왕",
       "race": "human",
       "parts": {
         "head": "human-shaven",
@@ -383,8 +383,8 @@
     },
     {
       "id": "ossric",
-      "name": "Ossric",
-      "epithet": "the Ossuary Lord",
+      "name": "오스릭",
+      "epithet": "납골당 군주",
       "race": "skeleton",
       "parts": {
         "head": "skull-horned",
@@ -411,8 +411,8 @@
     },
     {
       "id": "dregmoor",
-      "name": "Captain Dregmoor",
-      "epithet": "of the Sunken Deck",
+      "name": "드렉무어 선장",
+      "epithet": "가라앉은 갑판의 주인",
       "race": "skeleton",
       "parts": {
         "head": "skull-cracked",
@@ -438,8 +438,8 @@
     },
     {
       "id": "wenna-greyrib",
-      "name": "Wenna Greyrib",
-      "epithet": "the Last Archer",
+      "name": "웬나 그레이립",
+      "epithet": "마지막 궁수",
       "race": "skeleton",
       "parts": {
         "head": "skull-plain",
@@ -465,8 +465,8 @@
     },
     {
       "id": "old-mattock",
-      "name": "Old Mattock",
-      "epithet": "the Gravedigger",
+      "name": "늙은 매톡",
+      "epithet": "무덤 파는 자",
       "race": "zombie",
       "parts": {
         "head": "zombie-slack",
@@ -492,8 +492,8 @@
     },
     {
       "id": "lady-pell",
-      "name": "Lady Pell",
-      "epithet": "the Rotting Bride",
+      "name": "펠 부인",
+      "epithet": "썩어 가는 신부",
       "race": "zombie",
       "parts": {
         "head": "zombie-stitched",
@@ -520,8 +520,8 @@
     },
     {
       "id": "varesh",
-      "name": "Count Varesh",
-      "epithet": "the Velvet Thirst",
+      "name": "바레시 백작",
+      "epithet": "비단 갈증",
       "race": "vampire",
       "parts": {
         "head": "vampire-widows-peak",
@@ -548,8 +548,8 @@
     },
     {
       "id": "ysolde-marrin",
-      "name": "Ysolde Marrin",
-      "epithet": "the Moon Countess",
+      "name": "이졸데 마린",
+      "epithet": "달의 백작부인",
       "race": "vampire",
       "parts": {
         "head": "vampire-fanged",
@@ -575,8 +575,8 @@
     },
     {
       "id": "severin-holt",
-      "name": "Severin Holt",
-      "epithet": "the Pale Duelist",
+      "name": "세베린 홀트",
+      "epithet": "창백한 결투가",
       "race": "vampire",
       "parts": {
         "head": "vampire-fanged",
@@ -602,8 +602,8 @@
     },
     {
       "id": "greyhide",
-      "name": "Greyhide",
-      "epithet": "the Moon Hunter",
+      "name": "회색가죽",
+      "epithet": "달 사냥꾼",
       "race": "werewolf",
       "parts": {
         "head": "wolf-grizzled",
@@ -629,8 +629,8 @@
     },
     {
       "id": "old-rusk",
-      "name": "Old Rusk",
-      "epithet": "the Hollow Howl",
+      "name": "늙은 러스크",
+      "epithet": "공허한 울음",
       "race": "werewolf",
       "parts": {
         "head": "wolf-snarl",
@@ -656,8 +656,8 @@
     },
     {
       "id": "vorzhaal",
-      "name": "Vorzhaal",
-      "epithet": "the Ember Prince",
+      "name": "보르잘",
+      "epithet": "불씨 왕자",
       "race": "demon",
       "parts": {
         "head": "demon-horned",
@@ -684,8 +684,8 @@
     },
     {
       "id": "malgrith",
-      "name": "Malgrith",
-      "epithet": "the Chain Warden",
+      "name": "말그리스",
+      "epithet": "사슬 간수",
       "race": "demon",
       "parts": {
         "head": "demon-ram",
@@ -712,8 +712,8 @@
     },
     {
       "id": "krelloth",
-      "name": "Krelloth",
-      "epithet": "the Brimstone Reaper",
+      "name": "크렐로스",
+      "epithet": "유황 사신",
       "race": "demon",
       "parts": {
         "head": "demon-horned",
@@ -740,8 +740,8 @@
     },
     {
       "id": "ssarrak",
-      "name": "Ssarrak",
-      "epithet": "the Marsh Queen",
+      "name": "스사락",
+      "epithet": "습지 여왕",
       "race": "lizardfolk",
       "parts": {
         "head": "lizard-frilled",
@@ -768,8 +768,8 @@
     },
     {
       "id": "tethra",
-      "name": "Tethra Coldscale",
-      "epithet": "the Reed Hunter",
+      "name": "테스라 콜드스케일",
+      "epithet": "갈대 사냥꾼",
       "race": "lizardfolk",
       "parts": {
         "head": "lizard-crested",
@@ -796,8 +796,8 @@
     },
     {
       "id": "gorrath",
-      "name": "Gorrath",
-      "epithet": "the Maze Breaker",
+      "name": "고라스",
+      "epithet": "미궁 파괴자",
       "race": "minotaur",
       "parts": {
         "head": "bull-horned",
@@ -823,8 +823,8 @@
     },
     {
       "id": "bessa-ironhoof",
-      "name": "Bessa Ironhoof",
-      "epithet": "the Herd Mother",
+      "name": "벳사 아이언후프",
+      "epithet": "무리의 어미",
       "race": "minotaur",
       "parts": {
         "head": "bull-ringed",
@@ -851,8 +851,8 @@
     },
     {
       "id": "vyrthax",
-      "name": "Vyrthax",
-      "epithet": "the Cinder Queen",
+      "name": "비르탁스",
+      "epithet": "잿불 여왕",
       "race": "dragon",
       "parts": {
         "body": "dragon-body-rearing",
@@ -877,8 +877,8 @@
     },
     {
       "id": "glimmerdeep",
-      "name": "Glimmerdeep",
-      "epithet": "the Hoard Sleeper",
+      "name": "반짝심연",
+      "epithet": "보물 위에 잠든 자",
       "race": "dragon",
       "parts": {
         "body": "dragon-body-stout",
@@ -902,8 +902,8 @@
     },
     {
       "id": "azhrenn",
-      "name": "Azhrenn",
-      "epithet": "the Storm Wing",
+      "name": "아즈렌",
+      "epithet": "폭풍 날개",
       "race": "dragon",
       "parts": {
         "body": "dragon-body-crouched",
@@ -927,8 +927,8 @@
     },
     {
       "id": "mother-skein",
-      "name": "Mother Skein",
-      "epithet": "the Silk Widow",
+      "name": "실타래 어멈",
+      "epithet": "비단 과부",
       "race": "spider",
       "parts": {
         "legs": "spider-legs-long",
@@ -952,8 +952,8 @@
     },
     {
       "id": "ixtil",
-      "name": "Ixtil",
-      "epithet": "the Many-Eyed",
+      "name": "익스틸",
+      "epithet": "눈 많은 자",
       "race": "spider",
       "parts": {
         "legs": "spider-legs-hairy",
@@ -976,8 +976,8 @@
     },
     {
       "id": "nettlewick",
-      "name": "Nettlewick",
-      "epithet": "the Cellar Queen",
+      "name": "쐐기심지",
+      "epithet": "지하실 여왕",
       "race": "spider",
       "parts": {
         "legs": "spider-legs-long",
@@ -1000,8 +1000,8 @@
     },
     {
       "id": "queen-zarra",
-      "name": "Queen Zarra",
-      "epithet": "of the Golden Hive",
+      "name": "자라 여왕",
+      "epithet": "황금 벌집의 주인",
       "race": "insect",
       "parts": {
         "head": "insect-head-wasp",
@@ -1025,8 +1025,8 @@
     },
     {
       "id": "korrikk",
-      "name": "Korrikk",
-      "epithet": "the Iron Shell",
+      "name": "코릭",
+      "epithet": "무쇠 껍질",
       "race": "insect",
       "parts": {
         "head": "insect-head-beetle",
@@ -1050,8 +1050,8 @@
     },
     {
       "id": "praxa",
-      "name": "Praxa",
-      "epithet": "the Silent Blade",
+      "name": "프락사",
+      "epithet": "소리 없는 칼날",
       "race": "insect",
       "parts": {
         "head": "insect-head-mantis",
@@ -1073,8 +1073,8 @@
     },
     {
       "id": "gloam",
-      "name": "Gloam",
-      "epithet": "the Endless Puddle",
+      "name": "어스름",
+      "epithet": "끝없는 웅덩이",
       "race": "slime",
       "parts": {
         "body": "slime-drippy",
@@ -1097,8 +1097,8 @@
     },
     {
       "id": "sir-wobbleton",
-      "name": "Sir Wobbleton",
-      "epithet": "the Jelly Knight",
+      "name": "워블턴 경",
+      "epithet": "젤리 기사",
       "race": "slime",
       "parts": {
         "body": "slime-stack",
@@ -1121,8 +1121,8 @@
     },
     {
       "id": "pyrrhax",
-      "name": "Pyrrhax",
-      "epithet": "the Living Pyre",
+      "name": "피락스",
+      "epithet": "살아 있는 화장더미",
       "race": "elemental",
       "parts": {
         "body": "elemental-flame",
@@ -1145,8 +1145,8 @@
     },
     {
       "id": "brinnath",
-      "name": "Brinnath",
-      "epithet": "the Drowning Tide",
+      "name": "브리나스",
+      "epithet": "삼키는 물결",
       "race": "elemental",
       "parts": {
         "body": "elemental-column",
@@ -1169,8 +1169,8 @@
     },
     {
       "id": "goruund",
-      "name": "Goruund",
-      "epithet": "the Walking Hill",
+      "name": "고룬드",
+      "epithet": "걷는 언덕",
       "race": "elemental",
       "parts": {
         "body": "elemental-hulk",
@@ -1193,8 +1193,8 @@
     },
     {
       "id": "sirocca",
-      "name": "Sirocca",
-      "epithet": "the Endless Gale",
+      "name": "시로카",
+      "epithet": "끝없는 돌풍",
       "race": "elemental",
       "parts": {
         "body": "elemental-vortex",
@@ -1216,8 +1216,8 @@
     },
     {
       "id": "warden-seventeen",
-      "name": "Warden Seventeen",
-      "epithet": "the Last Sentry",
+      "name": "파수꾼 17호",
+      "epithet": "마지막 보초",
       "race": "golem",
       "parts": {
         "legs": "golem-legs-pillars",
@@ -1241,8 +1241,8 @@
     },
     {
       "id": "grael",
-      "name": "Grael",
-      "epithet": "the Rune Colossus",
+      "name": "그라엘",
+      "epithet": "룬 거상",
       "race": "golem",
       "parts": {
         "legs": "golem-legs-stumps",
@@ -1267,8 +1267,8 @@
     },
     {
       "id": "mudlark",
-      "name": "Mudlark",
-      "epithet": "the Clay Giant",
+      "name": "진흙종다리",
+      "epithet": "진흙 거인",
       "race": "golem",
       "parts": {
         "legs": "golem-legs-stumps",
@@ -1293,8 +1293,8 @@
     },
     {
       "id": "lady-annick",
-      "name": "Lady Annick",
-      "epithet": "the Veiled Regent",
+      "name": "아닉 부인",
+      "epithet": "너울 쓴 섭정",
       "race": "ghost",
       "parts": {
         "body": "ghost-sheet",
@@ -1317,8 +1317,8 @@
     },
     {
       "id": "brother-hollis",
-      "name": "Brother Hollis",
-      "epithet": "the Lantern Monk",
+      "name": "홀리스 수사",
+      "epithet": "등불 수도사",
       "race": "ghost",
       "parts": {
         "body": "ghost-wraith",
@@ -1340,8 +1340,8 @@
     },
     {
       "id": "morrow",
-      "name": "Morrow",
-      "epithet": "the Wraith of Chains",
+      "name": "모로",
+      "epithet": "사슬의 망령",
       "race": "ghost",
       "parts": {
         "body": "ghost-wraith",
@@ -1364,8 +1364,8 @@
     },
     {
       "id": "barrowbark",
-      "name": "Old Barrowbark",
-      "epithet": "the Oak Father",
+      "name": "늙은 무덤껍질",
+      "epithet": "참나무 아버지",
       "race": "treant",
       "parts": {
         "roots": "treant-roots-spread",
@@ -1390,8 +1390,8 @@
     },
     {
       "id": "thistlewrath",
-      "name": "Thistlewrath",
-      "epithet": "the Bramble Queen",
+      "name": "엉겅퀴분노",
+      "epithet": "가시덤불 여왕",
       "race": "treant",
       "parts": {
         "roots": "treant-roots-gnarled",
@@ -1415,8 +1415,8 @@
     },
     {
       "id": "rotroot",
-      "name": "Rotroot",
-      "epithet": "the Withered Warden",
+      "name": "썩은뿌리",
+      "epithet": "시든 파수꾼",
       "race": "treant",
       "parts": {
         "roots": "treant-roots-gnarled",
@@ -1440,8 +1440,8 @@
     },
     {
       "id": "keeper-ondrel",
-      "name": "Keeper Ondrel",
-      "epithet": "the Drowned Lamp",
+      "name": "등대지기 온드렐",
+      "epithet": "물에 잠긴 등불",
       "race": "ghost",
       "parts": {
         "body": "ghost-wraith",
@@ -1464,8 +1464,8 @@
     },
     {
       "id": "grisk-saltjaw",
-      "name": "Grisk Saltjaw",
-      "epithet": "the Wrecker",
+      "name": "그리스크 솔트조",
+      "epithet": "난파꾼",
       "race": "lizardfolk",
       "parts": {
         "head": "lizard-frilled",
@@ -1492,8 +1492,8 @@
     },
     {
       "id": "hathra",
-      "name": "Hathra",
-      "epithet": "the Coral Horn",
+      "name": "하스라",
+      "epithet": "산호 뿔",
       "race": "minotaur",
       "parts": {
         "head": "bull-horned",
@@ -1521,8 +1521,8 @@
     },
     {
       "id": "murkle",
-      "name": "Murkle",
-      "epithet": "the Tidepool Glutton",
+      "name": "머클",
+      "epithet": "조수 웅덩이 먹보",
       "race": "slime",
       "parts": {
         "body": "slime-dome",
@@ -1545,8 +1545,8 @@
     },
     {
       "id": "corvina-vale",
-      "name": "Corvina Vale",
-      "epithet": "the Tide Broker",
+      "name": "코르비나 베일",
+      "epithet": "물결 중개인",
       "race": "human",
       "parts": {
         "head": "human-long-hair",
@@ -1572,8 +1572,8 @@
     },
     {
       "id": "snatchgut",
-      "name": "Snatchgut",
-      "epithet": "the Bilge King",
+      "name": "날치기배",
+      "epithet": "배 밑바닥 왕",
       "race": "goblin",
       "parts": {
         "head": "goblin-warty",
@@ -1599,8 +1599,8 @@
     },
     {
       "id": "brackenmere",
-      "name": "Old Brackenmere",
-      "epithet": "the Drowned Oak",
+      "name": "늙은 고사리늪",
+      "epithet": "물에 잠긴 참나무",
       "race": "treant",
       "parts": {
         "roots": "treant-roots-spread",
@@ -1625,8 +1625,8 @@
     },
     {
       "id": "lacewire",
-      "name": "Lacewire",
-      "epithet": "the Reed Weaver",
+      "name": "레이스줄",
+      "epithet": "갈대 직조자",
       "race": "spider",
       "parts": {
         "legs": "spider-legs-long",
@@ -1650,8 +1650,8 @@
     },
     {
       "id": "hullgrind",
-      "name": "Hullgrind",
-      "epithet": "the Boiler Heart",
+      "name": "선체분쇄",
+      "epithet": "보일러 심장",
       "race": "golem",
       "parts": {
         "legs": "golem-legs-pillars",
@@ -1676,8 +1676,8 @@
     },
     {
       "id": "sparkwhirl",
-      "name": "Sparkwhirl",
-      "epithet": "the Steam Wraith",
+      "name": "불꽃소용돌이",
+      "epithet": "증기 망령",
       "race": "elemental",
       "parts": {
         "body": "elemental-vortex",
@@ -1700,8 +1700,8 @@
     },
     {
       "id": "abbess-morwen",
-      "name": "Abbess Morwen",
-      "epithet": "the Silver Fang",
+      "name": "모르웬 수녀원장",
+      "epithet": "은빛 송곳니",
       "race": "werewolf",
       "parts": {
         "head": "wolf-grizzled",
@@ -1728,8 +1728,8 @@
     },
     {
       "id": "cantor-lisle",
-      "name": "Cantor Lisle",
-      "epithet": "the Night Choir",
+      "name": "라일 선창자",
+      "epithet": "밤의 성가대",
       "race": "vampire",
       "parts": {
         "head": "vampire-widows-peak",
@@ -1755,8 +1755,8 @@
     },
     {
       "id": "thundergut",
-      "name": "Thundergut",
-      "epithet": "the Storm Smith",
+      "name": "천둥배",
+      "epithet": "폭풍 대장장이",
       "race": "ogre",
       "parts": {
         "head": "ogre-underbite",
@@ -1783,8 +1783,8 @@
     },
     {
       "id": "varka-ironjaw",
-      "name": "Varka Ironjaw",
-      "epithet": "the Spark Bearer",
+      "name": "바르카 아이언조",
+      "epithet": "불꽃 운반자",
       "race": "orc",
       "parts": {
         "head": "orc-scarred",
@@ -1810,8 +1810,8 @@
     },
     {
       "id": "nhalazor",
-      "name": "Nhalazor",
-      "epithet": "the Deep Tide",
+      "name": "날라조르",
+      "epithet": "심해의 물결",
       "race": "dragon",
       "parts": {
         "body": "dragon-body-rearing",
@@ -1836,8 +1836,8 @@
     },
     {
       "id": "vashtiel",
-      "name": "Vashtiel",
-      "epithet": "the Gate Warden",
+      "name": "바슈티엘",
+      "epithet": "관문 파수꾼",
       "race": "demon",
       "parts": {
         "head": "demon-ram",

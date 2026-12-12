@@ -78,7 +78,7 @@ test('an achievement earned by a change is news, with its name and points', () =
   const before = { ...oldSave(), achievements: { earned: {}, titles: {}, filled: 0 } }
   const after = { ...before, worlds: { main: { ...before.worlds.main, projects: { [BANANA]: { ...emptyProject(), kills: 1 } } } } }
   const told = chronicleChange(engine, { before, save: after, at: 1, isNews: true, dayOf: () => 20_000 })
-  assert.deepEqual(told.news[0], { type: 'achievement', kind: 'earned', achievement: 'monsters-1', name: 'First Blood', points: 5, title: null })
+  assert.deepEqual(told.news[0], { type: 'achievement', kind: 'earned', achievement: 'monsters-1', name: '첫 피', points: 5, title: null })
   // The journal's first day, opened by that achievement, earns the first day's achievement in the same change.
   assert.deepEqual(told.news.map((event) => event.achievement), ['monsters-1', 'active-days-1'])
   assert.equal(told.save.journal.highlights[0].ref, 'monsters-1')
@@ -96,10 +96,10 @@ test('a room\'s party wears a title it earned, and an unearned one is refused wi
   save.worlds.main.projects[BANANA].kills = 10_000
   const { game } = setup({ stored: save })
   await game.round()
-  await assert.rejects(game.setPartyTitle({ roomId: BANANA, achievementId: 'monsters-5' }), /not been earned/)
+  await assert.rejects(game.setPartyTitle({ roomId: BANANA, achievementId: 'monsters-5' }), /아직 얻지 않았습니다/)
   assert.deepEqual(await game.setPartyTitle({ roomId: BANANA, achievementId: 'monsters-4' }), { changed: true })
-  assert.deepEqual(game.getView().achievements.partyTitles[BANANA], { id: 'monsters-4', title: 'the Relentless' })
-  await assert.rejects(game.setPartyTitle({ roomId: 'local:/work/cosmic-llama', achievementId: null }), /unknown room/)
+  assert.deepEqual(game.getView().achievements.partyTitles[BANANA], { id: 'monsters-4', title: '끈질긴 자' })
+  await assert.rejects(game.setPartyTitle({ roomId: 'local:/work/cosmic-llama', achievementId: null }), /알 수 없는 방/)
 })
 
 test('looking at the summary marks what was new as read', async () => {

@@ -84,23 +84,23 @@ export function withCleanSaveLabels(save) {
  */
 export function readSaveFile(value, { saveVersion, migrate, cleanSave, maxBytes = MAX_STORED_BYTES }) {
   if (!isPlainObject(value) || value.format !== SAVE_FILE_FORMAT) {
-    return { ok: false, reason: 'this is not an Agent Center save file' }
+    return { ok: false, reason: '이 파일은 Agent Center 저장 파일이 아닙니다' }
   }
   if (isNewer(value, saveVersion)) {
-    return { ok: false, reason: 'the save file is from a newer version of Agent Center; update the plugin first' }
+    return { ok: false, reason: '더 새로운 버전의 Agent Center에서 만든 저장 파일입니다: 플러그인을 먼저 업데이트하십시오' }
   }
-  if (sizeOf(value) > maxBytes) return { ok: false, reason: 'the save file is larger than the plugin can keep' }
+  if (sizeOf(value) > maxBytes) return { ok: false, reason: '저장 파일이 플러그인이 보관할 수 있는 크기보다 큽니다' }
   if (!isPlainObject(value.save) || !Number.isInteger(value.save.version)) {
-    return { ok: false, reason: 'the save file holds no saved game' }
+    return { ok: false, reason: '저장 파일에 저장된 게임이 없습니다' }
   }
   // An older save version is brought up to this one first; migrate never throws.
   const migrated = migrate(value.save)
   // Migrate turns a version it has no way up from into an empty save: a file must not empty the game.
   const hadWorlds = isPlainObject(value.save.worlds) && Object.keys(value.save.worlds).length > 0
   if (hadWorlds && Object.keys(migrated.worlds).length === 0) {
-    return { ok: false, reason: 'the save file is from a version of Agent Center this one cannot read' }
+    return { ok: false, reason: '이 버전의 Agent Center가 읽을 수 없는 버전의 저장 파일입니다' }
   }
   const cleaned = cleanSave(migrated)
-  if (!cleaned.ok) return { ok: false, reason: `the save file is damaged: ${cleaned.problem}` }
+  if (!cleaned.ok) return { ok: false, reason: `저장 파일이 손상되었습니다: ${cleaned.problem}` }
   return { ok: true, save: withCleanSaveLabels(cleaned.save), autoSpend: value.autoSpend === true, travel: value.travel === true }
 }

@@ -11,7 +11,7 @@ const MAX_RANK_STEP = 1
 const RANK_LADDER = ['normal', 'veteran', 'elite']
 
 /** Why an instance of a region that is not open yet cannot be entered. */
-export const REGION_LOCKED = 'its region is not open yet: complete the road before it'
+export const REGION_LOCKED = '이 지역은 아직 열리지 않았습니다: 앞선 길을 먼저 끝내십시오'
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 

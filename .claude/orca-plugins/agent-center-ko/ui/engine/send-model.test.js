@@ -55,15 +55,15 @@ test('every relic the room owns can be sent, the active one included', () => {
 })
 
 test('the message after sending the active relic says the room has none active now', () => {
-  assert.equal(SEND.relicSent('Rimeheart', 'search'), 'Rimeheart went to search.')
-  assert.match(SEND.relicSent('Rimeheart', 'search', true), /^Rimeheart went to search\. It was the active relic here/)
-  assert.match(SEND.activeRelicQuestion('Rimeheart', 'search'), /active relic: the room will have no active relic/)
+  assert.equal(SEND.relicSent('Rimeheart', 'search'), 'Rimeheart를 search에 보냈습니다.')
+  assert.match(SEND.relicSent('Rimeheart', 'search', true), /^Rimeheart를 search에 보냈습니다\. 이 방의 활성 유물이었으므로/)
+  assert.match(SEND.activeRelicQuestion('Rimeheart', 'search'), /활성 유물이라, 새로 고르기 전까지 이 방에는 활성 유물이 없게 됩니다/)
 })
 
 test('the message says where the item went and when a copy was salvaged, the sent one included', () => {
-  assert.equal(SEND.itemSent('Brass Multitool', 'search'), 'Brass Multitool went to search.')
-  assert.match(SEND.itemSent('Brass Multitool', 'search', { salvaged: 1, sentSalvaged: 0 }), /lowest one was salvaged/)
-  assert.match(SEND.itemSent('Brass Multitool', 'search', { salvaged: 1, sentSalvaged: 1 }), /it was salvaged/)
+  assert.equal(SEND.itemSent('Brass Multitool', 'search'), 'Brass Multitool을 search에 보냈습니다.')
+  assert.match(SEND.itemSent('Brass Multitool', 'search', { salvaged: 1, sentSalvaged: 0 }), /가장 낮은 사본을 세계의 재료로 분해했습니다/)
+  assert.match(SEND.itemSent('Brass Multitool', 'search', { salvaged: 1, sentSalvaged: 1 }), /더 좋은 사본이 이미 보관 한도만큼 있어 세계의 재료로 분해했습니다/)
 })
 
 /** The same rooms, with characters, a legendary item in the ledger's chest and the agents named. */
@@ -135,42 +135,42 @@ test('the holders of chosen items are named once each, in chest order', () => {
   const items = [{ heldBy: 's2' }, { heldBy: null }, { heldBy: 's1' }, { heldBy: 's2' }]
   assert.deepEqual(holdersOf(withPeople(), items), ['Cart drawer', 'Search filters'])
   assert.equal(SEND.moveQuestion(3, 'search', ['Cart drawer', 'Search filters']),
-    'Send 3 items to search? Cart drawer and Search filters will take the next best of what they lose.')
+    '아이템 3개를 search에 보낼까요? Cart drawer와 Search filters는 잃은 자리에 다음으로 좋은 것을 장착합니다.')
 })
 
 test('what a holder took instead is said by its agent\'s name', () => {
   const said = repickedNames(withPeople(), [{ sessionId: 's1', slot: 'weapon', itemName: 'Whittled Cudgel' }, { sessionId: 'gone', slot: 'tool', itemName: null }])
   assert.deepEqual(said, [{ name: 'Search filters', slot: 'weapon', itemName: 'Whittled Cudgel' }])
-  assert.equal(SEND.repicked('Search filters', 'Whittled Cudgel'), 'Search filters now holds Whittled Cudgel.')
-  assert.equal(SEND.repicked('Search filters', null, 'outfit'), 'Search filters now holds no outfit.')
+  assert.equal(SEND.repicked('Search filters', 'Whittled Cudgel'), 'Search filters가 이제 Whittled Cudgel을 장착합니다.')
+  assert.equal(SEND.repicked('Search filters', null, 'outfit'), 'Search filters는 이제 복장이 없습니다.')
 })
 
 test('a held item asks before it goes, naming its holder and what it will take', () => {
   assert.equal(SEND.heldQuestion('Oathbreaker', 'cosmic-llama', 'Search filters', 'weapon'),
-    'Send Oathbreaker to cosmic-llama? Search filters will take the next best weapon.')
+    'Oathbreaker를 cosmic-llama에 보낼까요? Search filters는 다음으로 좋은 무기를 장착합니다.')
 })
 
 test('the chosen items are the ones still in the chest, in its order', () => {
   const chest = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
   assert.deepEqual(chosenItems(chest, new Set(['c', 'gone', 'a'])).map((item) => item.id), ['a', 'c'])
-  assert.equal(nameList(['A', 'B', 'C']), 'A, B and C')
+  assert.equal(nameList(['고블린', '오크', '트롤']), '고블린, 오크와 트롤')
 })
 
 test('the salvage question names a sent item the target would salvage, and the materials', () => {
   const question = SEND.salvageQuestion('turbo-waffle', [{ name: 'Whittled Cudgel', level: 0, isSent: true }], 12)
-  assert.equal(question, 'turbo-waffle already keeps as many better copies as it holds of Whittled Cudgel +0: ' +
-    'it would be salvaged on arrival, for 12 materials in all. Send anyway?')
+  assert.equal(question, 'turbo-waffle에는 Whittled Cudgel +0의 더 좋은 사본이 이미 보관 한도만큼 있어 ' +
+    '도착하자마자 분해됩니다. 얻는 재료는 모두 12개입니다. 그래도 보낼까요?')
 })
 
 test('the salvage question names the lower copies the target keeps that would make room', () => {
   const question = SEND.salvageQuestion('turbo-waffle', [{ name: 'Whittled Cudgel', level: 1, isSent: false }], 1)
-  assert.match(question, /^1 lower copy turbo-waffle keeps \(Whittled Cudgel \+1\) would be salvaged to make room, for 1 material in all/)
+  assert.match(question, /^자리를 만들기 위해 turbo-waffle에 보관된 낮은 사본 1개\(Whittled Cudgel \+1\)를 분해합니다\. 얻는 재료는 모두 1개입니다/)
 })
 
 test('after a sending, the notice names what was salvaged and a refusal is said with its reason', () => {
   assert.equal(SEND.salvagedAfter([]), '')
   assert.equal(SEND.salvagedAfter([{ name: 'Whittled Cudgel', level: 0, isSent: true }, { name: 'Ashwood Wand', level: 2, isSent: false }]),
-    'Salvaged into the world\'s materials: Whittled Cudgel +0 and Ashwood Wand +2 (a copy it kept).')
+    '세계의 재료로 분해함: Whittled Cudgel +0과 Ashwood Wand +2 (보관하던 사본).')
   assert.equal(SEND.refused('that room already owns this legendary item'),
-    'This cannot be sent: that room already owns this legendary item.')
+    '보낼 수 없습니다: that room already owns this legendary item.')
 })

@@ -116,7 +116,7 @@ test('a party that fights but has no monster yet is not shown as fighting', () =
 
 test('a chip says its signs in words', () => {
   const storefront = roomChips(stateWith(), shown('chest')).chips[0]
-  assert.equal(CONTEXT.chip(storefront), 'storefront: 2 characters, fighting, an upgrade ready')
+  assert.equal(CONTEXT.chip(storefront), 'storefront: 캐릭터 2명, 전투 중, 강화 가능')
   assert.equal(CONTEXT.chip({ fullName: 'All rooms', characters: null }), 'All rooms')
 })
 
@@ -209,5 +209,5 @@ test('a chip says when its party is inside an instance, in words too', () => {
   const chip = roomChips(state, shown('chest')).chips[0]
   assert.equal(chip.isInside, true)
   assert.equal(roomChips(stateWith(), shown('chest')).chips[0].isInside, false)
-  assert.match(CONTEXT.chip(chip), /inside an instance/)
+  assert.match(CONTEXT.chip(chip), /던전 안/)
 })

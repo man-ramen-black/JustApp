@@ -205,7 +205,7 @@ test('trade choices with values of the wrong kind are refused before they reach 
 
 test('a game that cannot run refuses its actions', async () => {
   const { controller } = setup()
-  await assert.rejects(controller.gameBuyUpgrade('main', 'campfire'), /not available/)
+  await assert.rejects(controller.gameBuyUpgrade('main', 'campfire'), /게임을 쓸 수 없습니다/)
 })
 
 test('an export answers the file and changes nothing; an import replaces the game and says so', async () => {
@@ -217,7 +217,7 @@ test('an export answers the file and changes nothing; an import replaces the gam
   assert.deepEqual(calls, [['import', { format: 'agent-center-game' }]])
   assert.equal(changes(), 1)
   const unavailable = setup()
-  await assert.rejects(unavailable.controller.gameExportSave(), /not available/)
+  await assert.rejects(unavailable.controller.gameExportSave(), /게임을 쓸 수 없습니다/)
 })
 
 test('moving a left-behind room\'s items reaches the game with both rooms, which must be text', async () => {

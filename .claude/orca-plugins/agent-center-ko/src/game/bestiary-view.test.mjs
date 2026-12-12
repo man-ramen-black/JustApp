@@ -21,13 +21,13 @@ test('each race has a portrait of its own race, the same every time, and never a
   const orc = view.races.find((race) => race.id === 'orc')
   const ownHeads = content.races.races.find((race) => race.id === 'orc').parts.head
   assert.ok(ownHeads.includes(orc.look.parts.head))
-  assert.equal(orc.name, 'Orcs')
+  assert.equal(orc.name, '오크')
 })
 
 test('each boss has its fixed look, its epithet and its legendary item when it owns one', () => {
   const view = bestiaryContentView(content)
   const skrix = view.bosses.find((boss) => boss.id === 'skrix')
-  assert.equal(skrix.epithet, 'the Lantern Thief')
+  assert.equal(skrix.epithet, '등불 도둑')
   assert.equal(skrix.look.parts.held, 'torch')
   assert.equal(skrix.item, 'pilfered-lantern')
   assert.equal(view.bosses.filter((boss) => boss.item).length, 32)

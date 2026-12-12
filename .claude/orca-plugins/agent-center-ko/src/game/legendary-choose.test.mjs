@@ -57,7 +57,7 @@ test('Auto gives the Fighter the legendary weapon made for it, and never the Gua
 test('by hand, a legendary item is refused, with the reason, to a character it is not made for', () => {
   const save = room()
   const guardian = classOf(save, 'defense')
-  assert.equal(problem(save, guardian.sessionId, 'weapon', 'oathbreaker'), 'that legendary item is made for another class')
+  assert.equal(problem(save, guardian.sessionId, 'weapon', 'oathbreaker'), '그 전설 아이템은 다른 직업용입니다')
   assert.equal(equip(save, guardian.sessionId, 'weapon', 'oathbreaker'), save)
   const fighter = classOf(save, 'physical')
   assert.equal(problem(save, fighter.sessionId, 'weapon', 'oathbreaker'), null)
@@ -67,7 +67,7 @@ test('a legendary tool follows the trade a character gathers now, its own choice
   let save = room()
   const mage = classOf(save, 'magical')
   save = engine.setCharacterTrade(save, { projectId: ROOM, sessionId: mage.sessionId, trade: 'fishing' })
-  assert.equal(problem(save, mage.sessionId, 'tool', 'gravewake-mattock'), 'that legendary tool is made for another trade')
+  assert.equal(problem(save, mage.sessionId, 'tool', 'gravewake-mattock'), '그 전설 도구는 다른 채집용입니다')
   save = engine.setCharacterTrade(save, { projectId: ROOM, sessionId: mage.sessionId, trade: 'mining' })
   assert.equal(problem(save, mage.sessionId, 'tool', 'gravewake-mattock'), null)
 })
@@ -78,7 +78,7 @@ test('a swap that would hand a legendary item to a character it is not made for 
   const guardian = classOf(save, 'defense')
   save = equip(save, fighter.sessionId, 'weapon', 'oathbreaker')
   const guardianWeapon = projectOf(save).characters[guardian.sessionId].equipment.weapon
-  assert.equal(problem(save, fighter.sessionId, 'weapon', guardianWeapon), 'the one holding it cannot use what it would get in exchange')
+  assert.equal(problem(save, fighter.sessionId, 'weapon', guardianWeapon), '그 아이템을 가진 캐릭터가 대신 받을 장비를 쓸 수 없습니다')
 })
 
 test('a pinned legendary item stays where it is through Best gear for everyone', () => {

@@ -163,7 +163,7 @@ export default async function activate(orca) {
     return 'Agent Center'
   })
   orca.commands.register('agentCenter.url', () =>
-    server ? `Agent Center external view: ${server.url}` : 'The external view is turned off (port 0).'
+    server ? `Agent Center 외부 보기: ${server.url}` : '외부 보기가 꺼져 있습니다(포트 0).'
   )
 
   const port = Number(settings.port ?? DEFAULT_PORT)

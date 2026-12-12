@@ -66,12 +66,12 @@ const transport = {
 
 const actions = [
   {
-    label: 'Pop out',
-    title: 'Opens the external view in the browser: detached window, fullscreen or mini',
+    label: '새 창으로',
+    title: '외부 보기를 브라우저에서 엽니다: 분리된 창, 전체 화면, 미니',
     onClick: async () => {
       const { webUrl } = await transport.getState()
       if (!webUrl) {
-        await orca.host.call('notifications.show', { title: 'Agent Center', body: 'The external view is turned off.' }).catch(() => {})
+        await orca.host.call('notifications.show', { title: 'Agent Center', body: '외부 보기가 꺼져 있습니다.' }).catch(() => {})
         return
       }
       await orca.shell.openExternal(webUrl)
@@ -82,11 +82,11 @@ const actions = [
 if (!isTab) {
   // Tray: collapses to a strip with only the counters and raises back to the full room.
   actions.push({
-    label: 'Collapse',
-    title: 'Collapses or raises the room',
+    label: '접기',
+    title: '방을 접거나 펼칩니다',
     onClick: async (event) => {
       const collapsed = app.classList.toggle('ac-collapsed')
-      event.currentTarget.textContent = collapsed ? 'Raise' : 'Collapse'
+      event.currentTarget.textContent = collapsed ? '펼치기' : '접기'
       await orca.storage.set('collapsed', collapsed).catch(() => {})
     }
   })
@@ -98,7 +98,7 @@ if (!isTab) {
   const collapsed = (await orca.storage.get('collapsed').catch(() => false)) === true
   app.classList.toggle('ac-collapsed', collapsed)
   if (collapsed) {
-    const button = [...app.querySelectorAll('.ac-button')].find((node) => node.textContent === 'Collapse')
-    if (button) button.textContent = 'Raise'
+    const button = [...app.querySelectorAll('.ac-button')].find((node) => node.textContent === '접기')
+    if (button) button.textContent = '펼치기'
   }
 }

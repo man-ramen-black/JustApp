@@ -330,7 +330,7 @@ test('with the local network open, a page on another machine cannot use any game
     const answer = await request(server, `/api/game/${route}`, { method: 'POST', headers, address: networkAddress,
       body: '{"on":true,"roomId":"local:/work/rumble-banana","worldId":"main","file":{"format":"agent-center-game"}}' })
     assert.equal(answer.status, 403, route)
-    assert.match(JSON.parse(answer.text).error, /only be played on the computer that runs Orca/, route)
+    assert.match(JSON.parse(answer.text).error, /Orca가 실행 중인 컴퓨터에서만 할 수 있습니다/, route)
   }
   assert.deepEqual(calls, [])
 })

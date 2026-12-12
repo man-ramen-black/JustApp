@@ -31,7 +31,7 @@ const REQUEST_TIMEOUT_MS = 10_000
 /** Keeps idle event streams from being closed by proxies and sleeping tabs. */
 const HEARTBEAT_MS = 25_000
 /** Why a game route is refused to a page on another machine; the page shows it. */
-const LOCAL_ONLY_REASON = 'the game can only be played on the computer that runs Orca'
+const LOCAL_ONLY_REASON = '게임은 Orca가 실행 중인 컴퓨터에서만 할 수 있습니다'
 
 function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {

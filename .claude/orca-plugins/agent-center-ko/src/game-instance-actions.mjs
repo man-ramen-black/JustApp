@@ -30,9 +30,9 @@ export function createInstanceActions({ engine, change, joinedProject, tell }) {
       let entered = null
       const answer = change((save) => {
         joinedProject(save, roomId)
-        if (typeof instanceId !== 'string') throw refuse('unknown instance', instanceId)
-        if (!Number.isInteger(tier) || tier < 1 || tier > MAX_TIER) throw refuse('not a tier', tier)
-        if (rematch !== undefined && (!Number.isInteger(rematch) || rematch < 1 || rematch > MAX_TIER)) throw refuse('not a rematch', rematch)
+        if (typeof instanceId !== 'string') throw refuse('알 수 없는 던전', instanceId)
+        if (!Number.isInteger(tier) || tier < 1 || tier > MAX_TIER) throw refuse('올바르지 않은 단계', tier)
+        if (rematch !== undefined && (!Number.isInteger(rematch) || rematch < 1 || rematch > MAX_TIER)) throw refuse('올바르지 않은 재대결', rematch)
         const entry = rematch === undefined ? { projectId: roomId, instanceId, tier } : { projectId: roomId, instanceId, tier, rematch }
         const problem = engine.enterProblem(save, entry)
         if (problem) throw new Error(problem)
@@ -55,7 +55,7 @@ export function createInstanceActions({ engine, change, joinedProject, tell }) {
       let run = null
       const answer = change((save) => {
         run = joinedProject(save, roomId).run ?? null
-        if (typeof boonId !== 'string') throw refuse('unknown boon', boonId)
+        if (typeof boonId !== 'string') throw refuse('알 수 없는 축복', boonId)
         const problem = engine.boonProblem(save, { projectId: roomId, boonId })
         if (problem) throw new Error(problem)
         return engine.chooseBoon(save, { projectId: roomId, boonId })
@@ -76,7 +76,7 @@ export function createInstanceActions({ engine, change, joinedProject, tell }) {
       let run = null
       const answer = change((save) => {
         run = joinedProject(save, roomId).run ?? null
-        if (!run) throw new Error('the room is not inside an instance')
+        if (!run) throw new Error('이 방은 던전 안에 있지 않습니다')
         return engine.recallParty(save, { projectId: roomId })
       })
       if (answer.changed && run) {

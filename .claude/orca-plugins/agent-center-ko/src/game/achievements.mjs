@@ -102,12 +102,12 @@ export function grantAchievements(save, { content, index, at }) {
  * @param {import('./achievement-content.mjs').AchievementIndex | null} index
  */
 export function titleProblem(save, { projectId, achievementId }, index) {
-  if (!index) return 'the game has no achievements'
-  if (!Object.values(save.worlds).some((world) => Object.hasOwn(world.projects, projectId))) return 'the room does not play'
+  if (!index) return '이 게임에는 업적이 없습니다'
+  if (!Object.values(save.worlds).some((world) => Object.hasOwn(world.projects, projectId))) return '이 방은 게임에 참여하지 않습니다'
   if (achievementId === null) return null
   const entry = index.byId.get(achievementId)
-  if (!entry?.title) return 'that achievement grants no title'
-  if (!Object.hasOwn(save.achievements?.earned ?? {}, achievementId)) return 'that title has not been earned yet'
+  if (!entry?.title) return '그 업적에는 칭호가 없습니다'
+  if (!Object.hasOwn(save.achievements?.earned ?? {}, achievementId)) return '그 칭호는 아직 얻지 않았습니다'
   return null
 }
 

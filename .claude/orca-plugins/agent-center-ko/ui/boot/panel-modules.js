@@ -4,6 +4,7 @@ export const PANEL_MODULES = [
   '../engine/project-link.js',
   '../engine/game-format.js',
   '../engine/city-rank-labels.js',
+  '../engine/korean.js',
   '../engine/achievement-labels.js',
   '../engine/achievement-model.js',
   '../engine/pixel-art.js',

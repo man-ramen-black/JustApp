@@ -13,16 +13,16 @@ import { worldIdOf } from './worlds.mjs'
 
 /** Why a trait choice is refused, in words a person can act on. */
 export const TRAIT_REFUSALS = Object.freeze({
-  noTraits: 'this game has no traits',
-  noRoom: 'that room does not play',
-  noCharacter: 'that character is not in the room',
-  noScroll: 'the chest holds no scroll of that trait',
-  noSlot: 'that character has no free trait slot; swap one instead',
-  carries: 'that character already carries this trait',
-  notCarried: 'that character does not carry that trait',
-  chestFull: `the chest already keeps ${SCROLL_COPIES} scrolls of that trait`,
-  sameRoom: 'it is already in that room',
-  otherWorld: 'the two rooms do not play in the same world'
+  noTraits: '이 게임에는 특성이 없습니다',
+  noRoom: '그 방은 게임에 참여하지 않습니다',
+  noCharacter: '그 캐릭터는 방에 없습니다',
+  noScroll: '상자에 그 특성의 두루마리가 없습니다',
+  noSlot: '그 캐릭터에게 빈 특성 칸이 없습니다: 대신 하나를 교체하십시오',
+  carries: '그 캐릭터는 이미 이 특성을 지니고 있습니다',
+  notCarried: '그 캐릭터는 그 특성을 지니고 있지 않습니다',
+  chestFull: `상자에 이미 그 특성의 두루마리가 ${SCROLL_COPIES}개 있습니다`,
+  sameRoom: '이미 그 방에 있습니다',
+  otherWorld: '두 방이 같은 세계에서 게임하지 않습니다'
 })
 
 /**

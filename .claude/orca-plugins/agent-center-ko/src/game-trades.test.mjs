@@ -104,10 +104,10 @@ test('trade choices naming nothing that exists are refused and change nothing', 
   const played = setup()
   await joined(played)
   const { game } = played
-  await assert.rejects(game.setRoomTrade({ roomId: WAFFLE, trade: 'mining' }), /unknown room/)
-  await assert.rejects(game.setRoomTrade({ roomId: BANANA, trade: 'forge' }), /unknown trade/)
-  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's9', trade: 'mining' }), /unknown character/)
-  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's1', trade: '__proto__' }), /unknown trade/)
+  await assert.rejects(game.setRoomTrade({ roomId: WAFFLE, trade: 'mining' }), /알 수 없는 방/)
+  await assert.rejects(game.setRoomTrade({ roomId: BANANA, trade: 'forge' }), /알 수 없는 채집/)
+  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's9', trade: 'mining' }), /알 수 없는 캐릭터/)
+  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's1', trade: '__proto__' }), /알 수 없는 채집/)
   assert.equal(game.getView().rooms[BANANA].tradeChoice, null)
   assert.equal(game.getView().characters['pane-1'].tradeChoice, null)
 })
@@ -115,6 +115,6 @@ test('trade choices naming nothing that exists are refused and change nothing', 
 test('trade choices are refused while the game is off', async () => {
   const { game } = setup({ settings: {} })
   await game.round()
-  await assert.rejects(game.setRoomTrade({ roomId: BANANA, trade: 'mining' }), /not running/)
-  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's1', trade: null }), /not running/)
+  await assert.rejects(game.setRoomTrade({ roomId: BANANA, trade: 'mining' }), /실행 중이 아닙니다/)
+  await assert.rejects(game.setCharacterTrade({ roomId: BANANA, sessionId: 's1', trade: null }), /실행 중이 아닙니다/)
 })

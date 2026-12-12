@@ -1,69 +1,69 @@
 {
   "region": {
     "id": "old-road",
-    "name": "The Old Road",
-    "title": "Roadwarden",
+    "name": "옛길",
+    "title": "길지기",
     "map": { "width": 256, "height": 144 },
     "maps": [
-      { "cleared": 0, "art": "ui/instances/roadmap-1.png", "alt": "A parchment map: a road leaves a harbour town for a marsh crypt, the rest of the land under fog and clouds" },
-      { "cleared": 3, "art": "ui/instances/roadmap-3.png", "alt": "The parchment map with flags on the crypt, the foundry by the volcano and the hive in the forest, and the road climbing to a keep" },
-      { "cleared": 6, "art": "ui/instances/roadmap-6.png", "alt": "The whole parchment map cleared: flags on all six sites, from the marsh crypt to the spire in the far mountains" }
+      { "cleared": 0, "art": "ui/instances/roadmap-1.png", "alt": "양피지 지도: 항구 도시에서 늪지 묘실로 떠나는 길, 안개와 구름에 덮인 나머지 땅" },
+      { "cleared": 3, "art": "ui/instances/roadmap-3.png", "alt": "묘실과 화산 옆 주조소, 숲속 벌집에 깃발이 꽂히고 성채로 오르는 길이 이어진 양피지 지도" },
+      { "cleared": 6, "art": "ui/instances/roadmap-6.png", "alt": "모두 밝혀진 양피지 지도: 늪지 묘실부터 먼 산의 첨탑까지 여섯 곳 모두에 꽂힌 깃발" }
     ]
   },
   "regions": [
     {
       "id": "gloaming-isles",
-      "name": "The Gloaming Isles",
-      "title": "Islewarden",
+      "name": "황혼 군도",
+      "title": "섬지기",
       "after": "old-road",
       "rankStep": 1,
       "map": { "width": 256, "height": 144 },
       "maps": [
-        { "cleared": 0, "art": "ui/instances/isles-map-1.png", "alt": "Night sea chart of the Gloaming Isles: a gold dotted route sails from the harbour to the green-lit Saltreach Lighthouse; fog banks hide the seven islands beyond." },
-        { "cleared": 4, "art": "ui/instances/isles-map-4.png", "alt": "Night sea chart of the Gloaming Isles: pennants fly over four cleared islands and the party's ship nears the Brass Leviathan wreck; fog hides the last three." },
-        { "cleared": 8, "art": "ui/instances/isles-map-8.png", "alt": "Night sea chart of the Gloaming Isles: all eight islands cleared and flagged, the gold route running from the harbour to the whirlpool of the Abyssal Gate." }
+        { "cleared": 0, "art": "ui/instances/isles-map-1.png", "alt": "황혼 군도의 밤바다 해도: 항구에서 초록빛 소금곶 등대로 이어지는 금빛 점선 항로, 짙은 안개에 가려진 그 너머의 일곱 섬" },
+        { "cleared": 4, "art": "ui/instances/isles-map-4.png", "alt": "황혼 군도의 밤바다 해도: 공략한 네 섬 위에 휘날리는 삼각기, 황동 리바이어던 잔해에 다가가는 파티의 배, 안개에 가려진 마지막 세 섬" },
+        { "cleared": 8, "art": "ui/instances/isles-map-8.png", "alt": "황혼 군도의 밤바다 해도: 모두 공략해 깃발을 꽂은 여덟 섬, 항구에서 심연의 문 소용돌이까지 이어지는 금빛 항로" }
       ]
     }
   ],
   "boons": [
-    { "id": "whetted-blades", "name": "Whetted Blades", "effect": { "effect": "bossDamage", "amount": 0.15 } },
-    { "id": "second-wind", "name": "Second Wind", "effect": { "effect": "staminaNow", "amount": 1 } },
-    { "id": "gamblers-coin", "name": "Gambler's Coin", "effect": { "effect": "rewardRoll", "amount": 1 } },
-    { "id": "seekers-candle", "name": "Seeker's Candle", "effect": { "effect": "bossItem", "amount": 1 } },
-    { "id": "hoarders-map", "name": "Hoarder's Map", "effect": { "effect": "purse", "amount": 0.5 } },
-    { "id": "spare-torch", "name": "Spare Torch", "effect": { "effect": "tries", "amount": 1 } },
-    { "id": "sand-glass", "name": "Sand Glass", "effect": { "effect": "timeLimit", "amount": 0.3 } },
-    { "id": "warding-salt", "name": "Warding Salt", "effect": { "effect": "bossAttack", "amount": 0.2 } },
-    { "id": "smelling-salts", "name": "Smelling Salts", "effect": { "effect": "restShort", "amount": 0.5 } },
-    { "id": "binding-chalk", "name": "Binding Chalk", "effect": { "effect": "noBossAffix", "amount": 1 } }
+    { "id": "whetted-blades", "name": "벼린 칼날", "effect": { "effect": "bossDamage", "amount": 0.15 } },
+    { "id": "second-wind", "name": "되찾은 숨", "effect": { "effect": "staminaNow", "amount": 1 } },
+    { "id": "gamblers-coin", "name": "도박꾼의 동전", "effect": { "effect": "rewardRoll", "amount": 1 } },
+    { "id": "seekers-candle", "name": "탐색자의 초", "effect": { "effect": "bossItem", "amount": 1 } },
+    { "id": "hoarders-map", "name": "수집광의 지도", "effect": { "effect": "purse", "amount": 0.5 } },
+    { "id": "spare-torch", "name": "여분의 횃불", "effect": { "effect": "tries", "amount": 1 } },
+    { "id": "sand-glass", "name": "모래시계", "effect": { "effect": "timeLimit", "amount": 0.3 } },
+    { "id": "warding-salt", "name": "액막이 소금", "effect": { "effect": "bossAttack", "amount": 0.2 } },
+    { "id": "smelling-salts", "name": "정신 드는 소금", "effect": { "effect": "restShort", "amount": 0.5 } },
+    { "id": "binding-chalk", "name": "결속 분필", "effect": { "effect": "noBossAffix", "amount": 1 } }
   ],
   "modifiers": [
-    { "id": "enraged-rooms", "name": "Enraged rooms", "effect": { "effect": "affix", "affix": "enraged", "rooms": ["entrance", "hall", "elite", "boss"] } },
-    { "id": "no-campfire", "name": "No rest between rooms", "effect": { "effect": "noCampfire" } },
-    { "id": "armored-boss", "name": "Armored boss", "effect": { "effect": "affix", "affix": "armored", "rooms": ["boss"] } },
-    { "id": "ethereal-boss", "name": "Ethereal boss", "effect": { "effect": "affix", "affix": "ethereal", "rooms": ["boss"] } },
-    { "id": "regenerating-boss", "name": "Regenerating boss", "effect": { "effect": "affix", "affix": "regenerating", "rooms": ["boss"] } },
-    { "id": "swift-hall", "name": "Swift hall", "effect": { "effect": "affix", "affix": "swift", "rooms": ["hall"] } },
-    { "id": "thorny-elite", "name": "Thorny elite", "effect": { "effect": "affix", "affix": "thorny", "rooms": ["elite"] } },
-    { "id": "long-rests", "name": "Long rests", "effect": { "effect": "restLonger", "amount": 1 } },
-    { "id": "cunning-checks", "name": "Cunning traps", "effect": { "effect": "checkHarder", "amount": 0.3 } },
-    { "id": "crowded-hall", "name": "Crowded hall", "effect": { "effect": "hallFights", "amount": 5 } }
+    { "id": "enraged-rooms", "name": "격노한 방", "effect": { "effect": "affix", "affix": "enraged", "rooms": ["entrance", "hall", "elite", "boss"] } },
+    { "id": "no-campfire", "name": "방 사이 휴식 없음", "effect": { "effect": "noCampfire" } },
+    { "id": "armored-boss", "name": "갑옷 두른 보스", "effect": { "effect": "affix", "affix": "armored", "rooms": ["boss"] } },
+    { "id": "ethereal-boss", "name": "영체 보스", "effect": { "effect": "affix", "affix": "ethereal", "rooms": ["boss"] } },
+    { "id": "regenerating-boss", "name": "재생하는 보스", "effect": { "effect": "affix", "affix": "regenerating", "rooms": ["boss"] } },
+    { "id": "swift-hall", "name": "재빠른 홀", "effect": { "effect": "affix", "affix": "swift", "rooms": ["hall"] } },
+    { "id": "thorny-elite", "name": "가시 돋친 정예", "effect": { "effect": "affix", "affix": "thorny", "rooms": ["elite"] } },
+    { "id": "long-rests", "name": "긴 휴식", "effect": { "effect": "restLonger", "amount": 1 } },
+    { "id": "cunning-checks", "name": "교묘한 함정", "effect": { "effect": "checkHarder", "amount": 0.3 } },
+    { "id": "crowded-hall", "name": "붐비는 홀", "effect": { "effect": "hallFights", "amount": 5 } }
   ],
   "instances": [
     {
       "id": "sunken-crypt",
-      "name": "The Sunken Crypt",
+      "name": "가라앉은 묘실",
       "races": ["skeleton", "zombie", "ghost"],
       "opensAt": 5,
       "banner": "ui/instances/sunken-crypt.png",
       "card": "ui/instances/sunken-crypt-fade.png",
       "scene": "ui/instances/sunken-crypt-scene.png",
-      "alt": "A flooded mausoleum at dusk, green witch-light in its door and a skeletal hand rising from the marsh",
+      "alt": "해 질 녘 물에 잠긴 영묘, 문간의 초록 도깨비불, 늪에서 솟는 해골 손",
       "route": {
         "start": "ui/instances/route-start.png",
         "mid": "ui/instances/route-mid.png",
         "boss": "ui/instances/route-boss.png",
-        "alt": "The crypt cut open from the side: six rooms under the marsh, from the stair down to the throne"
+        "alt": "옆에서 잘라 본 묘실: 계단부터 왕좌까지 늪 아래에 이어진 방 여섯 개"
       },
       "map": { "x": 82, "y": 94 },
       "boss": "ossric",
@@ -73,23 +73,23 @@
       "vault": ["sunken-deck-harpoon", "gravewake-mattock", "veil-of-the-regent"],
       "modifiers": ["regenerating-boss", "enraged-rooms", "no-campfire"],
       "rooms": [
-        { "kind": "entrance", "name": "The Drowned Stair" },
-        { "kind": "hall", "name": "Hall of Niches" },
-        { "kind": "trap", "name": "The Collapsing Ossuary", "check": { "attribute": "agility" } },
-        { "kind": "elite", "name": "The Gravedigger's Pit" },
-        { "kind": "vault", "name": "The Reliquary" },
-        { "kind": "boss", "name": "The Bone Throne" }
+        { "kind": "entrance", "name": "잠긴 계단" },
+        { "kind": "hall", "name": "벽감의 전당" },
+        { "kind": "trap", "name": "무너지는 납골당", "check": { "attribute": "agility" } },
+        { "kind": "elite", "name": "무덤 파는 자의 구덩이" },
+        { "kind": "vault", "name": "성물실" },
+        { "kind": "boss", "name": "뼈 왕좌" }
       ]
     },
     {
       "id": "emberdeep-foundry",
-      "name": "Emberdeep Foundry",
+      "name": "불씨심연 주조소",
       "races": ["demon", "golem", "elemental"],
       "opensAt": 10,
       "banner": "ui/instances/emberdeep-foundry.png",
       "card": "ui/instances/emberdeep-foundry-fade.png",
       "scene": "ui/instances/emberdeep-foundry-scene.png",
-      "alt": "A foundry gate cut into a volcano at night, a molten channel running past a stone golem",
+      "alt": "밤의 화산에 뚫린 주조소 관문, 돌 골렘 옆을 흐르는 쇳물 수로",
       "map": { "x": 126, "y": 116 },
       "boss": "vorzhaal",
       "elite": "warden-seventeen",
@@ -98,23 +98,23 @@
       "vault": ["labyrinth-cleaver", "oathbreaker"],
       "modifiers": ["armored-boss", "long-rests", "crowded-hall"],
       "rooms": [
-        { "kind": "entrance", "name": "The Slag Gate" },
-        { "kind": "hall", "name": "The Casting Floor" },
-        { "kind": "puzzle", "name": "The Sluice Valves", "check": { "skill": "engineering" } },
-        { "kind": "elite", "name": "The Sentry's Post" },
-        { "kind": "vault", "name": "The Ingot Store" },
-        { "kind": "boss", "name": "The Crucible" }
+        { "kind": "entrance", "name": "광재 관문" },
+        { "kind": "hall", "name": "주조장" },
+        { "kind": "puzzle", "name": "수문 밸브", "check": { "skill": "engineering" } },
+        { "kind": "elite", "name": "보초 초소" },
+        { "kind": "vault", "name": "주괴 창고" },
+        { "kind": "boss", "name": "도가니" }
       ]
     },
     {
       "id": "hollow-hive",
-      "name": "The Hollow Hive",
+      "name": "속 빈 벌집",
       "races": ["insect", "spider"],
       "opensAt": 16,
       "banner": "ui/instances/hollow-hive.png",
       "card": "ui/instances/hollow-hive-fade.png",
       "scene": "ui/instances/hollow-hive-scene.png",
-      "alt": "A hollow tree at night glowing with honeycomb, a great web strung beside it and a wasp at the edge",
+      "alt": "벌집으로 빛나는 밤의 속 빈 나무, 그 옆에 쳐진 커다란 거미줄, 가장자리의 말벌",
       "map": { "x": 163, "y": 84 },
       "boss": "queen-zarra",
       "elite": "mother-skein",
@@ -123,23 +123,23 @@
       "vault": ["blightmoon-sickle"],
       "modifiers": ["swift-hall", "thorny-elite", "cunning-checks"],
       "rooms": [
-        { "kind": "entrance", "name": "The Knothole" },
-        { "kind": "hall", "name": "The Brood Galleries" },
-        { "kind": "trap", "name": "The Web Bridge", "check": { "attribute": "precision" } },
-        { "kind": "elite", "name": "The Silk Larder" },
-        { "kind": "vault", "name": "The Honey Cells" },
-        { "kind": "boss", "name": "The Royal Comb" }
+        { "kind": "entrance", "name": "옹이구멍" },
+        { "kind": "hall", "name": "애벌레 회랑" },
+        { "kind": "trap", "name": "거미줄 다리", "check": { "attribute": "precision" } },
+        { "kind": "elite", "name": "거미줄 식료고" },
+        { "kind": "vault", "name": "꿀 방" },
+        { "kind": "boss", "name": "왕실 벌집" }
       ]
     },
     {
       "id": "frostwatch-keep",
-      "name": "Frostwatch Keep",
+      "name": "서리파수 성채",
       "races": ["troll", "ogre", "werewolf"],
       "opensAt": 24,
       "banner": "ui/instances/frostwatch-keep.png",
       "card": "ui/instances/frostwatch-keep-fade.png",
       "scene": "ui/instances/frostwatch-keep-scene.png",
-      "alt": "A snowbound keep under green northern lights, a frozen waterfall beside it and eyes in its gate",
+      "alt": "초록 북극광 아래 눈에 갇힌 성채, 옆의 얼어붙은 폭포, 성문 속의 눈동자",
       "map": { "x": 110, "y": 48 },
       "boss": "old-hessa",
       "elite": "grumlaw",
@@ -148,23 +148,23 @@
       "vault": ["bridgewardens-maul"],
       "modifiers": ["enraged-rooms", "armored-boss", "long-rests"],
       "rooms": [
-        { "kind": "entrance", "name": "The Snowed Gate" },
-        { "kind": "hall", "name": "The Wolf Barracks" },
-        { "kind": "trap", "name": "The Ice Bridge", "check": { "attribute": "strength" } },
-        { "kind": "elite", "name": "The Bridgekeeper's Hall" },
-        { "kind": "vault", "name": "The Frozen Armoury" },
-        { "kind": "boss", "name": "The Crone's Tower" }
+        { "kind": "entrance", "name": "눈 덮인 성문" },
+        { "kind": "hall", "name": "늑대 막사" },
+        { "kind": "trap", "name": "얼음 다리", "check": { "attribute": "strength" } },
+        { "kind": "elite", "name": "다리지기의 전당" },
+        { "kind": "vault", "name": "얼어붙은 무기고" },
+        { "kind": "boss", "name": "마녀의 탑" }
       ]
     },
     {
       "id": "drowned-library",
-      "name": "The Drowned Library",
+      "name": "물에 잠긴 도서관",
       "races": ["vampire", "human", "ghost"],
       "opensAt": 34,
       "banner": "ui/instances/drowned-library.png",
       "card": "ui/instances/drowned-library-fade.png",
       "scene": "ui/instances/drowned-library-scene.png",
-      "alt": "A domed library half sunk in a moonlit lake, its windows lit and books stacked behind the glass",
+      "alt": "달빛 비친 호수에 반쯤 잠긴 둥근 지붕 도서관, 불 켜진 창과 유리 너머에 쌓인 책",
       "map": { "x": 172, "y": 41 },
       "boss": "varesh",
       "elite": "brother-hollis",
@@ -173,23 +173,23 @@
       "vault": ["vigil-censer", "moonwane-scepter"],
       "modifiers": ["ethereal-boss", "cunning-checks", "no-campfire"],
       "rooms": [
-        { "kind": "entrance", "name": "The Flooded Porch" },
-        { "kind": "hall", "name": "The Reading Room" },
-        { "kind": "puzzle", "name": "The Shifting Stacks", "check": { "skill": "lore" } },
-        { "kind": "elite", "name": "The Lantern Cloister" },
-        { "kind": "vault", "name": "The Sealed Archive" },
-        { "kind": "boss", "name": "The Velvet Gallery" }
+        { "kind": "entrance", "name": "물 찬 현관" },
+        { "kind": "hall", "name": "열람실" },
+        { "kind": "puzzle", "name": "움직이는 서가", "check": { "skill": "lore" } },
+        { "kind": "elite", "name": "등불 회랑" },
+        { "kind": "vault", "name": "봉인된 기록실" },
+        { "kind": "boss", "name": "비단 화랑" }
       ]
     },
     {
       "id": "wyrmrest-spire",
-      "name": "Wyrmrest Spire",
+      "name": "용의 쉼터 첨탑",
       "races": ["dragon", "lizardfolk"],
       "opensAt": 46,
       "banner": "ui/instances/wyrmrest-spire.png",
       "card": "ui/instances/wyrmrest-spire-fade.png",
       "scene": "ui/instances/wyrmrest-spire-scene.png",
-      "alt": "A twisted tower wrapped in a dragon's bones under a storm, lightning striking the peaks behind",
+      "alt": "폭풍 아래 용의 뼈에 감긴 뒤틀린 탑, 뒤편 봉우리에 내리치는 번개",
       "map": { "x": 222, "y": 30 },
       "boss": "azhrenn",
       "elite": "tethra",
@@ -198,24 +198,24 @@
       "vault": ["coldscale-hauberk"],
       "modifiers": ["swift-hall", "regenerating-boss", "crowded-hall", "thorny-elite"],
       "rooms": [
-        { "kind": "entrance", "name": "The Bone Stair" },
-        { "kind": "hall", "name": "The Molting Halls" },
-        { "kind": "puzzle", "name": "The Storm Wards", "check": { "skill": "arcana" } },
-        { "kind": "elite", "name": "The Reed Hunter's Ledge" },
-        { "kind": "vault", "name": "The Shed Hoard" },
-        { "kind": "boss", "name": "The Coil" }
+        { "kind": "entrance", "name": "뼈 계단" },
+        { "kind": "hall", "name": "허물 벗는 전당" },
+        { "kind": "puzzle", "name": "폭풍 결계", "check": { "skill": "arcana" } },
+        { "kind": "elite", "name": "갈대 사냥꾼의 바위턱" },
+        { "kind": "vault", "name": "허물 보물고" },
+        { "kind": "boss", "name": "똬리" }
       ]
     },
     {
       "id": "saltreach-lighthouse",
-      "name": "Saltreach Lighthouse",
+      "name": "소금곶 등대",
       "region": "gloaming-isles",
       "races": ["skeleton", "ghost", "lizardfolk"],
       "opensAt": 60,
       "banner": "ui/instances/saltreach-lighthouse.png",
       "card": "ui/instances/saltreach-lighthouse-fade.png",
       "scene": "ui/instances/saltreach-lighthouse-scene.png",
-      "alt": "A ruined lighthouse on a sea stack at stormy dusk casts a ghost-green beam over the waves, above a shipwreck, spray and a skeleton on the stair.",
+      "alt": "폭풍 치는 해 질 녘 바위섬 위의 무너진 등대, 파도 위로 비추는 유령 같은 초록 불빛, 그 아래 난파선과 물보라, 계단 위의 해골",
       "map": { "x": 58, "y": 88 },
       "boss": "keeper-ondrel",
       "elite": "grisk-saltjaw",
@@ -224,24 +224,24 @@
       "vault": ["sunken-deck-harpoon"],
       "modifiers": ["no-campfire", "regenerating-boss", "swift-hall"],
       "rooms": [
-        { "kind": "entrance", "name": "The Wreckers' Landing" },
-        { "kind": "hall", "name": "The Keepers' Barracks" },
-        { "kind": "trap", "name": "The Gale Stair", "check": { "attribute": "resilience" } },
-        { "kind": "elite", "name": "The Lizard Cove" },
-        { "kind": "vault", "name": "The Oil Store" },
-        { "kind": "boss", "name": "The Lamp Room" }
+        { "kind": "entrance", "name": "난파꾼의 선착장" },
+        { "kind": "hall", "name": "등대지기 막사" },
+        { "kind": "trap", "name": "돌풍 계단", "check": { "attribute": "resilience" } },
+        { "kind": "elite", "name": "도마뱀 만" },
+        { "kind": "vault", "name": "기름 창고" },
+        { "kind": "boss", "name": "등불실" }
       ]
     },
     {
       "id": "coral-labyrinth",
-      "name": "The Coral Labyrinth",
+      "name": "산호 미궁",
       "region": "gloaming-isles",
       "races": ["minotaur", "slime", "elemental"],
       "opensAt": 72,
       "banner": "ui/instances/coral-labyrinth.png",
       "card": "ui/instances/coral-labyrinth-fade.png",
       "scene": "ui/instances/coral-labyrinth-scene.png",
-      "alt": "A split view of a dusk lagoon: underwater, sunlit pink coral walls form a maze, a huge horned skull arching over its gate, with bubbles and a glowing slime.",
+      "alt": "해 질 녘 석호의 단면: 물속에서 미로를 이룬 햇살 받은 분홍 산호 벽, 입구 위로 휘어진 거대한 뿔 달린 해골, 물방울과 빛나는 슬라임",
       "map": { "x": 96, "y": 112 },
       "boss": "hathra",
       "elite": "murkle",
@@ -250,24 +250,24 @@
       "vault": ["labyrinth-cleaver"],
       "modifiers": ["crowded-hall", "armored-boss", "cunning-checks"],
       "rooms": [
-        { "kind": "entrance", "name": "The Skull Gate" },
-        { "kind": "hall", "name": "The Pink Corridors" },
-        { "kind": "puzzle", "name": "The Shifting Reef", "check": { "skill": "lore" } },
-        { "kind": "elite", "name": "The Tidepool" },
-        { "kind": "vault", "name": "The Pearl Bed" },
-        { "kind": "boss", "name": "The Horned Heart" }
+        { "kind": "entrance", "name": "해골 관문" },
+        { "kind": "hall", "name": "분홍 회랑" },
+        { "kind": "puzzle", "name": "움직이는 암초", "check": { "skill": "lore" } },
+        { "kind": "elite", "name": "조수 웅덩이" },
+        { "kind": "vault", "name": "진주밭" },
+        { "kind": "boss", "name": "뿔 달린 심장" }
       ]
     },
     {
       "id": "smugglers-warren",
-      "name": "The Smugglers' Warren",
+      "name": "밀수꾼의 굴",
       "region": "gloaming-isles",
       "races": ["goblin", "human", "orc"],
       "opensAt": 86,
       "banner": "ui/instances/smugglers-warren.png",
       "card": "ui/instances/smugglers-warren-fade.png",
       "scene": "ui/instances/smugglers-warren-scene.png",
-      "alt": "A lantern-lit sea cave in a moonlit cliff, a sloop moored at a wooden jetty stacked with crates and barrels, warm light on the cold water.",
+      "alt": "달빛 비친 절벽에 등불 밝힌 해식 동굴, 상자와 통이 쌓인 나무 부두에 매인 외돛배, 차가운 물 위의 따스한 불빛",
       "map": { "x": 120, "y": 78 },
       "boss": "corvina-vale",
       "elite": "snatchgut",
@@ -276,24 +276,24 @@
       "vault": ["oathbreaker"],
       "modifiers": ["enraged-rooms", "thorny-elite", "long-rests"],
       "rooms": [
-        { "kind": "entrance", "name": "The Jetty" },
-        { "kind": "hall", "name": "The Tally Caves" },
-        { "kind": "trap", "name": "The Rigged Stair", "check": { "attribute": "luck" } },
-        { "kind": "elite", "name": "The Bilge Hall" },
-        { "kind": "vault", "name": "The Contraband Hold" },
-        { "kind": "boss", "name": "The Broker's Office" }
+        { "kind": "entrance", "name": "부두" },
+        { "kind": "hall", "name": "장부 동굴" },
+        { "kind": "trap", "name": "함정 계단", "check": { "attribute": "luck" } },
+        { "kind": "elite", "name": "배 밑바닥 전당" },
+        { "kind": "vault", "name": "밀수품 창고" },
+        { "kind": "boss", "name": "중개인 사무실" }
       ]
     },
     {
       "id": "gloomroot-grove",
-      "name": "Gloomroot Grove",
+      "name": "음울뿌리 숲",
       "region": "gloaming-isles",
       "races": ["treant", "spider", "insect"],
       "opensAt": 100,
       "banner": "ui/instances/gloomroot-grove.png",
       "card": "ui/instances/gloomroot-grove-fade.png",
       "scene": "ui/instances/gloomroot-grove-scene.png",
-      "alt": "A huge gnarled tree with a glowing face in its trunk stands in a drowned mangrove at twilight, its roots arching over black water, webs and fireflies.",
+      "alt": "황혼 무렵 물에 잠긴 맹그로브 숲에 선, 줄기에 빛나는 얼굴이 있는 거대한 옹이투성이 나무, 검은 물 위로 휘어진 뿌리, 거미줄과 반딧불",
       "map": { "x": 88, "y": 46 },
       "boss": "brackenmere",
       "elite": "lacewire",
@@ -302,24 +302,24 @@
       "vault": ["blightmoon-sickle"],
       "modifiers": ["thorny-elite", "swift-hall", "no-campfire"],
       "rooms": [
-        { "kind": "entrance", "name": "The Root Arches" },
-        { "kind": "hall", "name": "The Drowned Aisles" },
-        { "kind": "trap", "name": "The Spore Hollow", "check": { "attribute": "medicine" } },
-        { "kind": "elite", "name": "The Weaver's Loom" },
-        { "kind": "vault", "name": "The Seed Vault" },
-        { "kind": "boss", "name": "The Heartwood" }
+        { "kind": "entrance", "name": "뿌리 아치" },
+        { "kind": "hall", "name": "잠긴 통로" },
+        { "kind": "trap", "name": "포자 구덩이", "check": { "attribute": "medicine" } },
+        { "kind": "elite", "name": "직조자의 베틀" },
+        { "kind": "vault", "name": "씨앗 금고" },
+        { "kind": "boss", "name": "나무 심장" }
       ]
     },
     {
       "id": "brass-leviathan",
-      "name": "The Brass Leviathan",
+      "name": "황동 리바이어던",
       "region": "gloaming-isles",
       "races": ["golem", "elemental"],
       "opensAt": 116,
       "banner": "ui/instances/brass-leviathan.png",
       "card": "ui/instances/brass-leviathan-fade.png",
       "scene": "ui/instances/brass-leviathan-scene.png",
-      "alt": "A riveted brass whale wreck beached on a sunset sandbar, its flank torn open to glowing ribs, steam venting, a porthole eye burning and gulls above.",
+      "alt": "노을 진 모래톱에 얹힌 리벳 이음 황동 고래 잔해, 빛나는 갈비뼈가 드러난 찢긴 옆구리, 뿜어 나오는 증기, 불타는 현창 눈, 머리 위의 갈매기",
       "map": { "x": 150, "y": 108 },
       "boss": "hullgrind",
       "elite": "sparkwhirl",
@@ -328,24 +328,24 @@
       "vault": ["pale-duelists-coat"],
       "modifiers": ["armored-boss", "long-rests", "crowded-hall"],
       "rooms": [
-        { "kind": "entrance", "name": "The Torn Flank" },
-        { "kind": "hall", "name": "The Rib Galleries" },
-        { "kind": "puzzle", "name": "The Pressure Valves", "check": { "skill": "engineering" } },
-        { "kind": "elite", "name": "The Boiler Deck" },
-        { "kind": "vault", "name": "The Ballast Hold" },
-        { "kind": "boss", "name": "The Engine Heart" }
+        { "kind": "entrance", "name": "찢긴 옆구리" },
+        { "kind": "hall", "name": "갈비뼈 회랑" },
+        { "kind": "puzzle", "name": "압력 밸브", "check": { "skill": "engineering" } },
+        { "kind": "elite", "name": "보일러 갑판" },
+        { "kind": "vault", "name": "바닥짐 창고" },
+        { "kind": "boss", "name": "기관 심장" }
       ]
     },
     {
       "id": "moonwake-abbey",
-      "name": "Moonwake Abbey",
+      "name": "달깨움 수도원",
       "region": "gloaming-isles",
       "races": ["werewolf", "vampire", "ghost"],
       "opensAt": 134,
       "banner": "ui/instances/moonwake-abbey.png",
       "card": "ui/instances/moonwake-abbey-fade.png",
       "scene": "ui/instances/moonwake-abbey-scene.png",
-      "alt": "A gothic abbey with glowing stained glass on a sea cliff, its bell tower across a huge full moon, a wolf howling on the rocks below and bats.",
+      "alt": "바닷가 절벽 위 빛나는 스테인드글라스의 고딕 수도원, 거대한 보름달을 가로지르는 종탑, 아래 바위에서 울부짖는 늑대와 박쥐",
       "map": { "x": 160, "y": 52 },
       "boss": "abbess-morwen",
       "elite": "cantor-lisle",
@@ -354,24 +354,24 @@
       "vault": ["pale-duelists-coat", "moonwane-scepter", "veil-of-the-regent"],
       "modifiers": ["ethereal-boss", "enraged-rooms", "cunning-checks"],
       "rooms": [
-        { "kind": "entrance", "name": "The Cliff Gate" },
-        { "kind": "hall", "name": "The Cloister" },
-        { "kind": "puzzle", "name": "The Moon Window", "check": { "skill": "arcana" } },
-        { "kind": "elite", "name": "The Choir Loft" },
-        { "kind": "vault", "name": "The Reliquary" },
-        { "kind": "boss", "name": "The Bell Tower" }
+        { "kind": "entrance", "name": "절벽 관문" },
+        { "kind": "hall", "name": "회랑" },
+        { "kind": "puzzle", "name": "달 창문", "check": { "skill": "arcana" } },
+        { "kind": "elite", "name": "성가대석" },
+        { "kind": "vault", "name": "성물실" },
+        { "kind": "boss", "name": "종탑" }
       ]
     },
     {
       "id": "storm-anvil",
-      "name": "The Storm Anvil",
+      "name": "폭풍 모루",
       "region": "gloaming-isles",
       "races": ["ogre", "orc", "troll"],
       "opensAt": 154,
       "banner": "ui/instances/storm-anvil.png",
       "card": "ui/instances/storm-anvil-fade.png",
       "scene": "ui/instances/storm-anvil-scene.png",
-      "alt": "An anvil-shaped sea peak struck by lightning in a blue-violet storm, a forge cave glowing at its foot with an ogre smith, chains, sparks and rain.",
+      "alt": "청보랏빛 폭풍 속 번개 맞는 모루 모양의 바다 봉우리, 기슭에서 빛나는 대장간 동굴과 오우거 대장장이, 사슬과 불꽃, 비",
       "map": { "x": 200, "y": 84 },
       "boss": "thundergut",
       "elite": "varka-ironjaw",
@@ -380,24 +380,24 @@
       "vault": ["oathbreaker", "labyrinth-cleaver"],
       "modifiers": ["enraged-rooms", "regenerating-boss", "long-rests", "swift-hall"],
       "rooms": [
-        { "kind": "entrance", "name": "The Chain Road" },
-        { "kind": "hall", "name": "The Bellows Hall" },
-        { "kind": "trap", "name": "The Falling Sparks", "check": { "attribute": "strength" } },
-        { "kind": "elite", "name": "The Quench Pool" },
-        { "kind": "vault", "name": "The Ingot Racks" },
-        { "kind": "boss", "name": "The Anvil Top" }
+        { "kind": "entrance", "name": "사슬 길" },
+        { "kind": "hall", "name": "풀무 전당" },
+        { "kind": "trap", "name": "쏟아지는 불꽃", "check": { "attribute": "strength" } },
+        { "kind": "elite", "name": "담금질 웅덩이" },
+        { "kind": "vault", "name": "주괴 선반" },
+        { "kind": "boss", "name": "모루 꼭대기" }
       ]
     },
     {
       "id": "abyssal-gate",
-      "name": "The Abyssal Gate",
+      "name": "심연의 문",
       "region": "gloaming-isles",
       "races": ["dragon", "demon", "lizardfolk"],
       "opensAt": 176,
       "banner": "ui/instances/abyssal-gate.png",
       "card": "ui/instances/abyssal-gate-fade.png",
       "scene": "ui/instances/abyssal-gate-scene.png",
-      "alt": "A vast whirlpool in a dark ocean ringed by broken rune-carved pillars, sea-serpent coils below and one great amber eye glowing in the depths.",
+      "alt": "룬을 새긴 부서진 기둥에 둘러싸인 어두운 바다의 거대한 소용돌이, 그 아래 바다뱀의 똬리, 깊은 곳에서 빛나는 커다란 호박빛 눈 하나",
       "map": { "x": 226, "y": 32 },
       "boss": "nhalazor",
       "elite": "vashtiel",
@@ -406,12 +406,12 @@
       "vault": ["moonwane-scepter", "pale-duelists-coat"],
       "modifiers": ["ethereal-boss", "thorny-elite", "no-campfire", "crowded-hall"],
       "rooms": [
-        { "kind": "entrance", "name": "The Pillar Ring" },
-        { "kind": "hall", "name": "The Spiral Descent" },
-        { "kind": "puzzle", "name": "The Sealed Runes", "check": { "skill": "command" } },
-        { "kind": "elite", "name": "The Warden's Arch" },
-        { "kind": "vault", "name": "The Drowned Hoard" },
-        { "kind": "boss", "name": "The Eye of the Deep" }
+        { "kind": "entrance", "name": "기둥 고리" },
+        { "kind": "hall", "name": "나선 내리막" },
+        { "kind": "puzzle", "name": "봉인된 룬", "check": { "skill": "command" } },
+        { "kind": "elite", "name": "파수꾼의 아치" },
+        { "kind": "vault", "name": "잠긴 보물더미" },
+        { "kind": "boss", "name": "심연의 눈" }
       ]
     }
   ]

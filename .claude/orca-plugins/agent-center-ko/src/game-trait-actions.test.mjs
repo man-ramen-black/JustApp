@@ -66,7 +66,7 @@ test('a scroll is sent to another room of the world', async () => {
 
 test('a refused choice says why', async () => {
   const { actions } = setup()
-  await assert.rejects(actions.traitAction({ action: 'teach', roomId: ROOM, sessionId: 'first', traitId: 'stout-arm' }), /slot/)
+  await assert.rejects(actions.traitAction({ action: 'teach', roomId: ROOM, sessionId: 'first', traitId: 'stout-arm' }), /빈 특성 칸이 없습니다/)
   await assert.rejects(actions.traitAction({ action: 'sell', worldId: 'main', cityId: 'atlantis', roomId: ROOM, traitId: 'stout-arm' }),
     /unknown city/)
 })

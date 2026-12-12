@@ -97,14 +97,14 @@ test('a room moved to another world or out of the game leaves its instance, its 
   assert.deepEqual([room.wave, room.monster], [frozen.wave, frozen.monster])
   const out = assignProject(save, ROOM, null)
   assert.equal(roomOf(out).run, undefined)
-  assert.equal(engine.enterProblem(out, { projectId: OTHER, instanceId: 'sunken-crypt', tier: 1 }) !== 'another room is inside it', true)
+  assert.equal(engine.enterProblem(out, { projectId: OTHER, instanceId: 'sunken-crypt', tier: 1 }) !== '다른 방이 그 안에 있습니다', true)
 })
 
 test('a room left behind inside an instance frees it when its chest moves', () => {
   const save = inside()
   const moved = engine.moveProjectItems(save, { fromProjectId: ROOM, toProjectId: OTHER, now: START + 3_600_000 })
   assert.equal(moved.worlds.main.projects[ROOM], undefined)
-  assert.notEqual(engine.enterProblem(moved, { projectId: OTHER, instanceId: 'sunken-crypt', tier: 1 }), 'another room is inside it')
+  assert.notEqual(engine.enterProblem(moved, { projectId: OTHER, instanceId: 'sunken-crypt', tier: 1 }), '다른 방이 그 안에 있습니다')
 })
 
 test('the save stays small: a run adds well under a kilobyte and a half', () => {

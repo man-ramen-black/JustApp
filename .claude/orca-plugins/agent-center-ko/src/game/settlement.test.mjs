@@ -65,7 +65,7 @@ const saveWith = (upgrades) => ({ worlds: { main: { upgrades } } })
 test('news tells the highest tier a change reached, the new stage and new renovation stars', () => {
   const news = settlementNews(saveWith({}), saveWith({ campfire: hearth.tiers[2].from }), index)
   const tiers = news.filter((event) => event.kind === 'tier')
-  assert.deepEqual(tiers.map((event) => [event.buildingId, event.tier, event.name]), [['hearth', 3, 'Hearth hall']])
+  assert.deepEqual(tiers.map((event) => [event.buildingId, event.tier, event.name]), [['hearth', 3, '화덕 회관']])
   assert.ok(news.some((event) => event.kind === 'stage'))
   const last = stageFrom('citadel')
   const starred = settlementNews(saveWith({ campfire: last }), saveWith({ campfire: last + index.renovationEvery }), index)

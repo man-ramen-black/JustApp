@@ -6,8 +6,8 @@ import { REPOSITORY_URL } from './project-link.js'
 
 export const VIEWS = /** @type {const} */ (['list', 'gallery'])
 const VIEW_OPTIONS = [
-  ['list', 'List'],
-  ['gallery', 'Gallery']
+  ['list', '목록'],
+  ['gallery', '갤러리']
 ]
 
 /**
@@ -23,20 +23,20 @@ export function createHeader({ transport, extraActions = [], onViewChange, onRef
   const counts = el('div', 'ac-counts')
   const tools = el('div', 'ac-tools')
 
-  const themeSelect = select('ac-select', 'Default theme')
-  themeSelect.title = 'Theme for rooms that have not picked their own; Random gives each a different one'
+  const themeSelect = select('ac-select', '기본 테마')
+  themeSelect.title = '자기 테마를 고르지 않은 방의 테마입니다. 무작위는 방마다 다른 테마를 줍니다.'
   themeSelect.addEventListener('change', () => transport.setTheme(themeSelect.value))
 
-  const viewSelect = select('ac-select', 'View', VIEW_OPTIONS)
-  viewSelect.title = 'Gallery fits all rooms on screen; List scrolls'
+  const viewSelect = select('ac-select', '보기', VIEW_OPTIONS)
+  viewSelect.title = '갤러리는 모든 방을 한 화면에 맞추고, 목록은 스크롤합니다.'
   viewSelect.addEventListener('change', () => onViewChange(viewSelect.value))
 
   tools.append(themeSelect, viewSelect)
 
   if (transport.refresh) {
     tools.append(
-      button('Refresh', 'ac-button', {
-        title: 'Re-read the running agents from Orca',
+      button('새로 고침', 'ac-button', {
+        title: 'Orca에서 실행 중인 에이전트를 다시 읽기',
         onClick: async (event) => {
           const target = event.currentTarget
           target.disabled = true
@@ -58,7 +58,7 @@ export function createHeader({ transport, extraActions = [], onViewChange, onRef
   element.append(titleRow, tools)
 
   function addChip(count, label, tone) {
-    if (count) counts.append(el('span', `ac-chip ac-chip-${tone}`, `${count} ${label}`))
+    if (count) counts.append(el('span', `ac-chip ac-chip-${tone}`, `${label} ${count}`))
   }
 
   return {
@@ -78,10 +78,10 @@ export function createHeader({ transport, extraActions = [], onViewChange, onRef
       setOptions(themeSelect, defaultThemeOptions(state))
       themeSelect.value = state.theme
       counts.replaceChildren()
-      addChip(state.counts.working + state.counts.subs, 'working', 'working')
-      addChip(state.counts.waiting, 'waiting', 'wait')
-      addChip(state.counts.blocked, 'blocked', 'blocked')
-      addChip(state.counts.done, 'asleep', 'sleep')
+      addChip(state.counts.working + state.counts.subs, '작업 중', 'working')
+      addChip(state.counts.waiting, '대기 중', 'wait')
+      addChip(state.counts.blocked, '막힘', 'blocked')
+      addChip(state.counts.done, '잠듦', 'sleep')
     }
   }
 }

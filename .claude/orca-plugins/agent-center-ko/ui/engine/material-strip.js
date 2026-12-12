@@ -8,7 +8,7 @@ import { gameIcon } from './icon-view.js'
 import { ARSENAL, MATERIAL_LABEL, materialLabel, materialTileLabel } from './labels.js'
 
 /** The coins' name on their tile. */
-const COINS = 'Coins'
+const COINS = '코인'
 
 export function createMaterialStrip() {
   const element = el('ul', 'ac-game-strip')

@@ -48,7 +48,7 @@ export function withCityRanks(market, content) {
     /** Why a city's next charter cannot be bought now, or null. */
     charterProblem: (save, { worldId, cityId }) => {
       const world = Object.hasOwn(save.worlds, worldId) ? save.worlds[worldId] : null
-      return world ? charterProblem(world, cities, cityRanks, cityId) : 'there is no such world'
+      return world ? charterProblem(world, cities, cityRanks, cityId) : '그런 세계가 없습니다'
     },
     /** The city ranks a change raised, for the rooms and the journal to celebrate (city-ranks.mjs). */
     cityRankNews: (before, after) => cityRankNews(before, after, { cities, index: cityRanks })

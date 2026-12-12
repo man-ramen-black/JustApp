@@ -22,7 +22,7 @@ test('the Relics card lists the owned relics in order, marks the active one and 
   const card = relicsCard(game(), 'room')
   assert.deepEqual(card.owned.map((relic) => [relic.id, relic.isActive]), [['tidecall-conch', false], ['rimeheart', true]])
   assert.equal(card.active.id, 'rimeheart')
-  assert.equal(card.active.text, 'Monsters drain 5% less stamina')
+  assert.equal(card.active.text, '몬스터가 빼앗는 기력 5% 감소')
   assert.equal(card.count + card.emptySlots, RELIC_SLOTS_PER_ROW)
   assert.equal(card.total, 22)
 })
@@ -44,7 +44,7 @@ test('the active relic comes with its words, and none when nothing is active', (
 test('a legendary item finds its entry; a plain one has none', () => {
   assert.equal(itemLegendary(game(), { legendary: true, entryId: 'oathbreaker' }).name, 'Oathbreaker')
   assert.equal(itemLegendary(game(), { id: 'blade' }), null)
-  assert.equal(legendaryDetails(game(), { legendary: true, entryId: 'oathbreaker' }).text, '+4% critical chance for the wielder')
+  assert.equal(legendaryDetails(game(), { legendary: true, entryId: 'oathbreaker' }).text, '장착자 치명타 확률 +4%')
 })
 
 test('a stall\'s relic is the one the receiving room lacks, with the reason Buy is off', () => {

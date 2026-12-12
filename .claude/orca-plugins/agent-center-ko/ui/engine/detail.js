@@ -119,7 +119,7 @@ export function createDetail(transport, { onOpenWorkspace } = {}) {
 
       if (transport.openWorkspace && agent.workspaceId) {
         element.append(
-          button('Open workspace', 'ac-button ac-primary', {
+          button('워크스페이스 열기', 'ac-button ac-primary', {
             onClick: () => {
               transport.openWorkspace(agent.workspaceId, agent.id)
               onOpenWorkspace?.()

@@ -192,5 +192,5 @@ test('the day\'s journal keeps a week\'s goal reached as a highlight with the ev
   const { chronicle, chronicleView } = chronicleActions(content)
   const kept = chronicle(reached, { before: start, events: [kill()], at: WEDNESDAY, day: 20_000 }).save
   assert.deepEqual(kept.journal.highlights.map(({ kind, ref }) => [kind, ref]), [['weekly', 'gold-in-the-streams']])
-  assert.equal(chronicleView(kept, { day: 20_000 }).journal.highlights[0].name, 'Gold in the Streams')
+  assert.equal(chronicleView(kept, { day: 20_000 }).journal.highlights[0].name, '개울 속 황금')
 })

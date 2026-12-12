@@ -1,100 +1,110 @@
 // The words of legendary loot: what each effect does, worded from the effect itself (the same
 // data the engine plays by, so the two cannot drift apart), and the labels of the Relics card, a
 // legendary item's details, the agent card and the room. Never touches the DOM.
-import { CLASS_LABEL, SKILL_LABEL } from './labels.js'
+import { josa } from './korean.js'
+import { CLASS_LABEL, materialLabel, SKILL_LABEL } from './labels.js'
 
 const percent = (amount) => `${Math.round(amount * 1000) / 10}%`
-/** Hours as a person says them: "15 min" under an hour, "2 h" from one. */
-export const hoursText = (hours) => (hours < 1 ? `${Math.round(hours * 60)} min` : `${hours} h`)
+/** Hours as a person says them: "15분" under an hour, "2시간" from one. */
+export const hoursText = (hours) => (hours < 1 ? `${Math.round(hours * 60)}분` : `${hours}시간`)
 
-/** "ore", "crops and fish", "logs, hides and runes". */
+/** "광석", "작물과 생선", "통나무, 가죽과 룬". */
 export function listText(words) {
   if (words.length <= 1) return words.join('')
-  return `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`
+  return `${[...words.slice(0, -2), josa(words.at(-2), '과/와')].join(', ')} ${words.at(-1)}`
 }
+
+/** 효과에 종족 이름이 함께 오지 않으면 쓰는 종족 id별 한국어 이름(game/bestiary.json의 종족 이름과 같음) */
+const RACE_WORD = {
+  goblin: '고블린', orc: '오크', troll: '트롤', ogre: '오우거', human: '인간', skeleton: '해골', zombie: '좀비',
+  vampire: '흡혈귀', werewolf: '늑대인간', demon: '악마', ghost: '유령', golem: '골렘', elemental: '정령', insect: '곤충',
+  spider: '거미', dragon: '용', lizardfolk: '리자드맨', minotaur: '미노타우로스', slime: '슬라임', treant: '트렌트'
+}
+/** 종족 이름: 콘텐츠가 준 이름, 없으면 RACE_WORD, 그것도 없으면 id */
+export const raceWord = (id, raceNames = {}) => raceNames[id] ?? RACE_WORD[id] ?? id
+
+/** 피해 유형의 한국어 이름 */
+export const DAMAGE_WORD = { physical: '물리', magical: '마법' }
+const damageWord = (type) => (type ? `${DAMAGE_WORD[type] ?? type} ` : '')
 
 /** Monster ranks as an effect names them. */
 const RANK_WORDS = {
-  normal: 'plain monsters', veteran: 'veterans', elite: 'elites', champion: 'champions', boss: 'bosses',
-  legendary: 'legendary bosses'
+  normal: '일반 몬스터', veteran: '노련', elite: '정예', champion: '투사', boss: '보스',
+  legendary: '전설 보스'
 }
 /** Who a piece of equipment acts for, by slot. */
-const HOLDER_WORD = { weapon: 'wielder', outfit: 'wearer', tool: 'holder' }
-/** What a character does to gather a material: "while the holder mines". */
-const GATHER_VERB = { ore: 'mines', fish: 'fishes', crops: 'farms', logs: 'cuts wood', hides: 'hunts', runes: 'carves runes' }
+const HOLDER_WORD = { weapon: '장착자', outfit: '착용자', tool: '소지자' }
+/** What a character does to gather a material: "소지자가 채광할 때". */
+const GATHER_VERB = { ore: '채광할', fish: '낚시할', crops: '농사지을', logs: '벌목할', hides: '사냥할', runes: '룬을 새길' }
 
-/** A race id as a plural when no name is given: "skeletons", "lizardfolk". */
-const pluralRace = (id) => (id.endsWith('folk') ? id : `${id}s`)
 const ranksText = (ranks) => listText(ranks.map((rank) => RANK_WORDS[rank] ?? rank))
-const materialsText = (materials) => listText(materials)
+const materialsText = (materials) => listText(materials.map(materialLabel))
+const skillWord = (skill) => SKILL_LABEL[skill] ?? skill
 
 /** Each effect type's words: `party` for a relic, `holder` for equipment, given its amount and who. */
 const EFFECT_TEXT = {
   attackSpeed: {
-    party: (effect) => `+${percent(effect.amount)} attack speed for the party, past the Engineering limit`,
-    holder: (effect, who) => `+${percent(effect.amount)} attack speed for the ${who}`
+    party: (effect) => `파티 공격 속도 +${percent(effect.amount)}, 공학 한도 초과 적용`,
+    holder: (effect, who) => `${who} 공격 속도 +${percent(effect.amount)}`
   },
   damage: {
     party: (effect) => {
-      if (effect.ranks) return `+${percent(effect.amount)} damage against ${ranksText(effect.ranks)}`
-      const type = effect.damageType ? `${effect.damageType} ` : ''
-      return `+${percent(effect.amount)} ${type}damage for the whole party`
+      if (effect.ranks) return `${ranksText(effect.ranks)}에게 주는 피해 +${percent(effect.amount)}`
+      return `파티 전체 ${damageWord(effect.damageType)}피해 +${percent(effect.amount)}`
     },
-    holder: (effect, who) => `+${percent(effect.amount)} ${effect.damageType ? `${effect.damageType} ` : ''}damage from the ${who}`
+    holder: (effect, who) => `${who}의 ${damageWord(effect.damageType)}피해 +${percent(effect.amount)}`
   },
-  critChance: { holder: (effect, who) => `+${percent(effect.amount)} critical chance for the ${who}` },
-  critDamage: { party: (effect) => `Critical hits deal ${percent(effect.amount)} more damage` },
+  critChance: { holder: (effect, who) => `${who} 치명타 확률 +${percent(effect.amount)}` },
+  critDamage: { party: (effect) => `치명타 피해 +${percent(effect.amount)}` },
   staminaDrain: {
-    party: (effect) => `Monsters drain ${percent(effect.amount)} less stamina`,
-    holder: (effect, who) => `While the ${who} fights, monsters drain ${percent(effect.amount)} less stamina`
+    party: (effect) => `몬스터가 빼앗는 기력 ${percent(effect.amount)} 감소`,
+    holder: (effect, who) => `${josa(who, '이/가')} 싸우는 동안 몬스터가 빼앗는 기력 ${percent(effect.amount)} 감소`
   },
-  staminaPool: { party: (effect) => `+${percent(effect.amount)} party stamina pool` },
+  staminaPool: { party: (effect) => `파티 기력 총량 +${percent(effect.amount)}` },
   outfitStamina: {
-    holder: (effect, who) => `The ${who}'s outfit adds ${percent(effect.amount)} more to the party's stamina`
+    holder: (effect, who) => `${who}의 복장이 더하는 파티 기력 +${percent(effect.amount)}`
   },
-  restTime: { party: (effect) => `The party's rests last ${effect.amount} s less` },
-  staminaPerKill: { party: (effect) => `Each kill restores ${percent(effect.amount)} of the party's stamina` },
-  healing: { holder: (effect, who) => `+${percent(effect.amount)} healing from the ${who}` },
-  supportAura: { holder: (effect, who) => `The ${who}'s support aura is ${percent(effect.amount)} stronger` },
+  restTime: { party: (effect) => `파티 휴식 시간 ${effect.amount}초 단축` },
+  staminaPerKill: { party: (effect) => `처치할 때마다 파티 기력 ${percent(effect.amount)} 회복` },
+  healing: { holder: (effect, who) => `${who} 치유량 +${percent(effect.amount)}` },
+  supportAura: { holder: (effect, who) => `${who} 지원 오라 ${percent(effect.amount)} 강화` },
   affixWeakening: {
-    party: (effect) => `Affixes of elites, champions and legendary bosses are ${percent(effect.amount)} weaker`
+    party: (effect) => `정예, 투사, 전설 보스의 접사 ${percent(effect.amount)} 약화`
   },
-  thorns: { party: (effect) => `Thorns: monsters take ${percent(effect.amount)} of the stamina share they drain as damage` },
-  runeCircle: { party: (effect) => `The rune circle's health cut on each new monster is ${percent(effect.amount)} larger` },
-  itemDrop: { party: (effect) => `+${percent(effect.amount)} chance that a kill drops an item` },
+  thorns: { party: (effect) => `가시: 몬스터가 빼앗은 기력의 ${percent(effect.amount)}만큼 몬스터에게 피해` },
+  runeCircle: { party: (effect) => `새 몬스터마다 룬 원이 깎는 체력 ${percent(effect.amount)} 증가` },
+  itemDrop: { party: (effect) => `처치 시 아이템 획득 확률 +${percent(effect.amount)}` },
   killMaterials: {
     party: (effect) => (effect.materials
-      ? `Kills drop ${percent(effect.amount)} more ${materialsText(effect.materials)}`
-      : `Kills give ${percent(effect.amount)} more materials`)
+      ? `처치로 얻는 ${materialsText(effect.materials)} +${percent(effect.amount)}`
+      : `처치로 얻는 재료 +${percent(effect.amount)}`)
   },
   gatherYield: {
     party: (effect) => (effect.materials
-      ? `+${percent(effect.amount)} ${materialsText(effect.materials)} from gathering`
-      : `Idle characters gather ${percent(effect.amount)} more of every material`),
+      ? `채집으로 얻는 ${materialsText(effect.materials)} +${percent(effect.amount)}`
+      : `한가한 캐릭터가 채집하는 모든 재료 +${percent(effect.amount)}`),
     holder: (effect, who) => (effect.materials
-      ? `+${percent(effect.amount)} ${materialsText(effect.materials)} while the ${who} ${GATHER_VERB[effect.materials[0]] ?? 'gathers'}`
-      : `+${percent(effect.amount)} to what the ${who} gathers`)
+      ? `${josa(who, '이/가')} ${GATHER_VERB[effect.materials[0]] ?? '채집할'} 때 ${materialsText(effect.materials)} +${percent(effect.amount)}`
+      : `${josa(who, '이/가')} 채집하는 양 +${percent(effect.amount)}`)
   },
-  gatherHours: { party: (effect) => `Idle characters keep gathering ${hoursText(effect.amount)} longer after the last tokens` },
-  gatherXp: { party: (effect) => `+${percent(effect.amount)} experience to gathering skills` },
-  characterXp: { party: (effect) => `+${percent(effect.amount)} experience for every character in the room` },
+  gatherHours: { party: (effect) => `한가한 캐릭터가 마지막 토큰 뒤에도 ${hoursText(effect.amount)} 더 채집` },
+  gatherXp: { party: (effect) => `채집 기술 경험치 +${percent(effect.amount)}` },
+  characterXp: { party: (effect) => `방의 모든 캐릭터 경험치 +${percent(effect.amount)}` },
   skillXp: {
-    party: (effect) =>
-      `Every character's tokens give ${percent(effect.amount)} more ${(SKILL_LABEL[effect.skill] ?? effect.skill).toLowerCase()} experience`,
-    holder: (effect, who) =>
-      `The ${who}'s tokens give ${percent(effect.amount)} more ${(SKILL_LABEL[effect.skill] ?? effect.skill).toLowerCase()} experience`
+    party: (effect) => `모든 캐릭터의 토큰이 주는 ${skillWord(effect.skill)} 경험치 +${percent(effect.amount)}`,
+    holder: (effect, who) => `${who}의 토큰이 주는 ${skillWord(effect.skill)} 경험치 +${percent(effect.amount)}`
   },
-  upgradeCost: { party: (effect) => `Item upgrades cost ${percent(effect.amount)} fewer materials` },
+  upgradeCost: { party: (effect) => `아이템 강화에 드는 재료 ${percent(effect.amount)} 감소` },
   raceDamage: {
-    party: (effect, who, { raceNames = {} } = {}) => `+${percent(effect.amount)} damage against ` +
-      listText((effect.races ?? []).map((id) => (raceNames[id] ?? pluralRace(id)).toLowerCase())),
-    world: (effect, who, { raceNames = {} } = {}) => `+${percent(effect.amount)} damage against ` +
-      listText((effect.races ?? []).map((id) => (raceNames[id] ?? id).toLowerCase()))
+    party: (effect, who, { raceNames = {} } = {}) =>
+      `${listText((effect.races ?? []).map((id) => raceWord(id, raceNames)))}에게 주는 피해 +${percent(effect.amount)}`,
+    world: (effect, who, { raceNames = {} } = {}) =>
+      `${listText((effect.races ?? []).map((id) => raceWord(id, raceNames)))}에게 주는 피해 +${percent(effect.amount)}`
   },
   legendaryPity: {
-    world: (effect) => `+${percent(effect.amount)} to the extra legendary chance each boss without a drop adds`
+    world: (effect) => `보스가 전설을 떨어뜨리지 않을 때마다 쌓이는 추가 전설 확률 +${percent(effect.amount)}`
   },
-  marketFee: { world: (effect) => `The market's fee is ${percent(effect.amount)} lower` }
+  marketFee: { world: (effect) => `시장 수수료 ${percent(effect.amount)} 인하` }
 }
 /**
  * The party effects the bestiary gives a whole world (scope `world`) read as a relic's do: they act
@@ -107,8 +117,8 @@ const WORLD_AS_PARTY = [
 for (const type of WORLD_AS_PARTY) EFFECT_TEXT[type].world = EFFECT_TEXT[type].party
 
 /**
- * What an effect does, in words: "Monsters drain 5% less stamina", "+4% critical chance for the
- * wielder", "+3% damage against orcs". '' for an effect this version cannot word.
+ * What an effect does, in words: "몬스터가 빼앗는 기력 5% 감소", "장착자 치명타 확률 +4%",
+ * "오크에게 주는 피해 +3%". '' for an effect this version cannot word.
  *
  * @param {{ effect: string, scope: string, amount: number }} effect
  * @param {string} [slot] the equipment's slot, for who a holder effect acts for
@@ -117,75 +127,75 @@ for (const type of WORLD_AS_PARTY) EFFECT_TEXT[type].world = EFFECT_TEXT[type].p
  */
 export function effectText(effect, slot, context = {}) {
   const words = EFFECT_TEXT[effect?.effect]?.[effect.scope]
-  return words ? words(effect, HOLDER_WORD[slot] ?? 'holder', context) : ''
+  return words ? words(effect, HOLDER_WORD[slot] ?? '소지자', context) : ''
 }
 
 /** The effect types this module can word, for a test to compare with the engine's. */
 export const WORDED_EFFECTS = Object.fromEntries(Object.entries(EFFECT_TEXT).map(([type, scopes]) => [type, Object.keys(scopes)]))
 
 /** What each kind of legendary loot is called. */
-export const KIND_LABEL = { relic: 'Relic', 'boss-relic': 'Boss relic', equipment: 'Legendary', 'instance-relic': 'Instance relic' }
+export const KIND_LABEL = { relic: '유물', 'boss-relic': '보스 유물', equipment: '전설', 'instance-relic': '던전 유물' }
 
-/** Where an entry comes from, for its details: "Gorrath's own, never sold". */
+/** Where an entry comes from, for its details: "Gorrath의 고유품, 판매 안 함". */
 export function sourceText(entry) {
-  if (entry.instance) return `Won by clearing ${entry.instance.name} the first time, never sold`
-  if (entry.boss) return entry.kind === 'equipment' ? `Dropped by ${entry.boss.name}` : `${entry.boss.name}'s own, never sold`
-  return 'Dropped by legendary bosses'
+  if (entry.instance) return `${entry.instance.name} 첫 클리어 보상, 판매 안 함`
+  if (entry.boss) return entry.kind === 'equipment' ? `${josa(entry.boss.name, '이/가')} 떨어뜨림` : `${entry.boss.name}의 고유품, 판매 안 함`
+  return '전설 보스가 떨어뜨림'
 }
 
 /** Who gathers a trade, for a tool made for it. */
 const TRADE_WORKER = {
-  mining: 'a miner', fishing: 'an angler', farming: 'a farmer', woodcutting: 'a woodcutter', hunting: 'a hunter',
-  runecraft: 'a runecrafter'
+  mining: '광부', fishing: '낚시꾼', farming: '농부', woodcutting: '나무꾼', hunting: '사냥꾼',
+  runecraft: '룬 장인'
 }
 
-/** Who a piece of legendary equipment is made for: "Made for a Fighter", "Made for a miner". */
+/** Who a piece of legendary equipment is made for: "전사 전용", "광부 전용". */
 export function madeForText(entry) {
-  if (entry.trade) return `Made for ${TRADE_WORKER[entry.trade] ?? `whoever gathers ${SKILL_LABEL[entry.trade] ?? entry.trade}`}`
-  return entry.class ? `Made for a ${CLASS_LABEL[entry.class] ?? entry.class}` : ''
+  if (entry.trade) return `${TRADE_WORKER[entry.trade] ?? `${SKILL_LABEL[entry.trade] ?? entry.trade} 채집 캐릭터`} 전용`
+  return entry.class ? `${CLASS_LABEL[entry.class] ?? entry.class} 전용` : ''
 }
 
 export const RELICS = {
-  title: 'Relics',
-  active: 'Active relic',
-  noneActive: 'No relic is active. Pick one below.',
-  owned: (count, total) => `${count} of ${total} found`,
-  slots: 'Relics the room owns',
-  emptySlot: 'An empty relic slot: legendary bosses drop relics, and some bosses guard one of their own',
-  teaser: 'No relics yet. The first boss this room beats leaves one; legendary bosses drop more, and a ' +
-    'few bosses guard a relic of their own.',
-  hint: 'At most one relic is active at a time and helps the whole party. Pick one to make it active, ' +
-    'or "No active relic" for none.',
-  slotLabel: (name, text, isActive) => `${name}: ${text}${isActive ? '. Active' : '. Make it active'}`,
-  nowActive: (name) => `${name} is now the active relic.`,
+  title: '유물',
+  active: '활성 유물',
+  noneActive: '활성 유물이 없습니다. 아래에서 하나를 고르세요.',
+  owned: (count, total) => `${total}개 중 ${count}개 찾음`,
+  slots: '방이 가진 유물',
+  emptySlot: '빈 유물 칸: 전설 보스가 유물을 떨어뜨리고, 일부 보스는 고유 유물을 지킵니다',
+  teaser: '아직 유물이 없습니다. 이 방이 처음 물리친 보스가 유물 하나를 남기고, 전설 보스는 더 떨어뜨리며, ' +
+    '몇몇 보스는 고유 유물을 지킵니다.',
+  hint: '유물은 한 번에 하나만 활성화되며 파티 전체를 돕습니다. 하나를 골라 활성화하거나, ' +
+    '"활성 유물 없음"을 고르면 모두 끕니다.',
+  slotLabel: (name, text, isActive) => `${name}: ${text}${isActive ? '. 활성' : '. 활성화하기'}`,
+  nowActive: (name) => `${josa(name, '이/가')} 이제 활성 유물입니다.`,
   /** The control that leaves the room with no active relic. */
-  deactivate: 'No active relic',
-  deactivateLabel: (name) => `Put ${name} away: no relic is active`,
-  noneNow: 'No relic is active now.',
+  deactivate: '활성 유물 없음',
+  deactivateLabel: (name) => `${name} 넣어 두기: 활성 유물 없음`,
+  noneNow: '지금은 활성 유물이 없습니다.',
   pictureAlt: (name) => name
 }
 
 export const LEGENDARY_ITEM = {
-  buff: 'Buff',
-  source: 'Source',
-  madeFor: 'For',
-  heldOnly: 'Its buff works only while a character holds it.',
-  slotNote: 'legendary'
+  buff: '효과',
+  source: '출처',
+  madeFor: '전용',
+  heldOnly: '캐릭터가 지니고 있을 때만 효과가 있습니다.',
+  slotNote: '전설'
 }
 
 /** A relic on a city's stall. */
 export const STALL_RELIC = {
-  kicker: 'Relic',
-  ownsAll: 'A relic of this city is on offer, but the room it would go to owns them both.',
-  soldToday: 'Today\'s relic is sold. Another comes now and then.',
-  buyLabel: (name, price) => `Buy the relic ${name} for ${price}`
+  kicker: '유물',
+  ownsAll: '이 도시의 유물이 나와 있지만, 받을 방이 이미 둘 다 가지고 있습니다.',
+  soldToday: '오늘의 유물은 팔렸습니다. 가끔 다른 유물이 나옵니다.',
+  buyLabel: (name, price) => `유물 ${name}, ${price}에 구매`
 }
 
 export const LEGENDARY_EVENT = {
-  found: (name) => `Legendary! ${name}`
+  found: (name) => `전설! ${name}`
 }
 
-/** The agent card's line about the room's active relic: "Relic: Rimeheart · Monsters drain 5% less stamina". */
-export const relicLine = (name, text) => `Relic: ${name} · ${text}`
+/** The agent card's line about the room's active relic: "유물: Rimeheart · 몬스터가 빼앗는 기력 5% 감소". */
+export const relicLine = (name, text) => `유물: ${name} · ${text}`
 /** The band's mark of an active relic, as a tooltip and to a screen reader. */
-export const bandRelicLabel = (name, text) => `Active relic: ${name}. ${text}`
+export const bandRelicLabel = (name, text) => `활성 유물: ${name}. ${text}`

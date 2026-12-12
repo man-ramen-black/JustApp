@@ -73,7 +73,7 @@ test('a swap that would leave the holder with a weapon it cannot use is refused,
   // The mage cannot take the fighter's physical weapon at all.
   const fighterWeapon = fighter.equipment.weapon
   assert.equal(equipProblem(projectOf(save), { sessionId: mage.sessionId, slot: 'weapon', itemId: fighterWeapon }),
-    'that character cannot use that weapon')
+    '그 캐릭터는 그 무기를 쓸 수 없습니다')
   assert.equal(equip(save, mage.sessionId, 'weapon', fighterWeapon), save)
 })
 
@@ -92,7 +92,7 @@ test('a swap where the holder could not use what it gets back is refused', () =>
   const characters = { ...project.characters, [guardian.sessionId]: { ...guardian, equipment: { ...guardian.equipment, weapon: codex.id } } }
   save = { ...save, worlds: { main: { ...save.worlds.main, projects: { [ROOM]: { ...project, chest, characters } } } } }
   assert.equal(equipProblem(projectOf(save), { sessionId: guardian.sessionId, slot: 'weapon', itemId: fighter.equipment.weapon }),
-    'the one holding it cannot use what it would get in exchange')
+    '그 아이템을 가진 캐릭터가 대신 받을 장비를 쓸 수 없습니다')
 })
 
 test('a slot can be emptied, and stays empty', () => {
@@ -121,10 +121,10 @@ test('refusals: a stranger, an unknown slot or item, an item of another slot', (
   const save = room()
   const fighter = classOf(save, 'physical')
   const problem = (choice) => equipProblem(projectOf(save), { sessionId: fighter.sessionId, slot: 'weapon', itemId: null, ...choice })
-  assert.equal(problem({ sessionId: 'nobody' }), 'not a character of this room')
-  assert.equal(problem({ slot: 'ring' }), 'not an equipment slot')
-  assert.equal(problem({ itemId: 'made-up' }), 'not an item of this room\'s chest')
-  assert.equal(problem({ itemId: 'quilted-gambeson' }), 'that item does not go in the weapon slot')
+  assert.equal(problem({ sessionId: 'nobody' }), '이 방의 캐릭터가 아닙니다')
+  assert.equal(problem({ slot: 'ring' }), '장비 칸이 아닙니다')
+  assert.equal(problem({ itemId: 'made-up' }), '이 방 상자의 아이템이 아닙니다')
+  assert.equal(problem({ itemId: 'quilted-gambeson' }), '그 아이템은 무기 칸에 들어가지 않습니다')
   assert.equal(equip(save, 'nobody', 'weapon', null), save)
 })
 

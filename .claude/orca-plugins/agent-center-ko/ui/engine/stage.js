@@ -160,7 +160,7 @@ export async function mountStage(root, transport, options = {}) {
   function showEmptyMessage(visibleCount, hiddenCount) {
     roomsElement.querySelector('.ac-empty')?.remove()
     if (visibleCount > 0) return
-    const message = hiddenCount ? 'All rooms are hidden.' : 'No rooms yet. Open a project in Orca.'
+    const message = hiddenCount ? '모든 방이 숨겨져 있습니다.' : '아직 방이 없습니다. Orca에서 프로젝트를 여세요.'
     roomsElement.append(el('p', 'ac-empty', message))
   }
 

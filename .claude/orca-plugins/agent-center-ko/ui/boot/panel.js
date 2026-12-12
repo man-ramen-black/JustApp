@@ -24,7 +24,7 @@ try {
 } catch (error) {
   console.error('load the panel', error)
   const message = document.createElement('p')
-  message.textContent = 'Agent Center could not load. Close and open the panel again.'
+  message.textContent = 'Agent Center를 불러오지 못했습니다. 패널을 닫았다가 다시 여세요.'
   message.style.padding = '12px'
   document.getElementById('app')?.replaceChildren(message)
 }

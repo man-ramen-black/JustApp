@@ -25,14 +25,14 @@ export const TRAIT_ACTION_FIELDS = Object.freeze({
  * @returns {{ action: string } & Record<string, string | number>}
  */
 export function traitInputOf(input) {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('invalid trait action')
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('잘못된 특성 동작')
   const fields = Object.hasOwn(TRAIT_ACTION_FIELDS, input.action) ? TRAIT_ACTION_FIELDS[input.action] : null
-  if (!fields) throw refuse('unknown trait action', input.action)
+  if (!fields) throw refuse('알 수 없는 특성 동작', input.action)
   const checked = { action: input.action }
   for (const [field, kind] of Object.entries(fields)) {
     const value = input[field]
     const isText = typeof value === 'string' && value !== '' && value.length <= TEXT_LIMIT
-    if (kind === 'text' ? !isText : !Number.isInteger(value)) throw new Error(`invalid ${field}`)
+    if (kind === 'text' ? !isText : !Number.isInteger(value)) throw new Error(`잘못된 ${field}`)
     checked[field] = value
   }
   return checked
@@ -52,7 +52,7 @@ export function createTraitActions({ engine, change, joinedProject, requireSendi
   /** A room of the world that plays in it: what a bought scroll goes into, or a sold one comes from. */
   const requireRoomOf = (save, worldId, roomId) => {
     joinedProject(save, roomId)
-    if (!Object.hasOwn(save.worlds[worldId].projects, roomId)) throw refuse('not a room that plays in this world', roomId)
+    if (!Object.hasOwn(save.worlds[worldId].projects, roomId)) throw refuse('이 세계에서 게임하지 않는 방', roomId)
   }
   /** Runs a check that answers a reason, and refuses with it. */
   const unless = (problem) => {
@@ -102,7 +102,7 @@ export function createTraitActions({ engine, change, joinedProject, requireSendi
      * @param {{ action: string } & Record<string, string | number>} input checked by `traitInputOf`
      */
     async traitAction(input) {
-      if (!Object.hasOwn(run, input?.action)) throw refuse('unknown trait action', input?.action)
+      if (!Object.hasOwn(run, input?.action)) throw refuse('알 수 없는 특성 동작', input?.action)
       return change((save) => run[input.action](save, input))
     }
   }

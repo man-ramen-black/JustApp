@@ -1,222 +1,222 @@
 {
   "items": [
     {
-      "id": "whittled-cudgel", "name": "Whittled Cudgel",
+      "id": "whittled-cudgel", "name": "깎아 만든 곤봉",
       "slot": "weapon", "damageType": "physical", "tier": 1, "recipe": ["logs", "bars"]
     },
     {
-      "id": "iron-shod-quarterstaff", "name": "Iron-Shod Quarterstaff",
+      "id": "iron-shod-quarterstaff", "name": "쇠 덧댄 육척봉",
       "slot": "weapon", "damageType": "physical", "tier": 2, "recipe": ["logs", "ore"]
     },
     {
-      "id": "tempered-shortsword", "name": "Tempered Shortsword",
+      "id": "tempered-shortsword", "name": "담금질한 짧은 검",
       "slot": "weapon", "damageType": "physical", "tier": 3, "recipe": ["bars", "hides"]
     },
     {
-      "id": "bearded-hand-axe", "name": "Bearded Hand Axe",
+      "id": "bearded-hand-axe", "name": "수염날 손도끼",
       "slot": "weapon", "damageType": "physical", "tier": 4, "recipe": ["bars", "logs"]
     },
     {
-      "id": "riveted-warpick", "name": "Riveted Warpick",
+      "id": "riveted-warpick", "name": "리벳 이음 전투 곡괭이",
       "slot": "weapon", "damageType": "physical", "tier": 5, "recipe": ["bars", "ore"]
     },
     {
-      "id": "banded-war-maul", "name": "Banded War Maul",
+      "id": "banded-war-maul", "name": "쇠띠 두른 전쟁 망치",
       "slot": "weapon", "damageType": "physical", "tier": 6, "recipe": ["bars", "gears"]
     },
     {
-      "id": "thunder-tempered-glaive", "name": "Thunder-Tempered Glaive",
+      "id": "thunder-tempered-glaive", "name": "천둥 담금질 글레이브",
       "slot": "weapon", "damageType": "physical", "tier": 7, "recipe": ["bars", "gears"]
     },
     {
-      "id": "starforged-falchion", "name": "Starforged Falchion",
+      "id": "starforged-falchion", "name": "별에서 벼린 팔시온",
       "slot": "weapon", "damageType": "physical", "tier": 8, "recipe": ["ore", "seals"]
     },
     {
-      "id": "meteor-iron-greatblade", "name": "Meteor-Iron Greatblade",
+      "id": "meteor-iron-greatblade", "name": "운철 대검",
       "slot": "weapon", "damageType": "physical", "tier": 9, "recipe": ["ore", "crystals"]
     },
     {
-      "id": "dawnbreaker-greatsword", "name": "Dawnbreaker Greatsword",
+      "id": "dawnbreaker-greatsword", "name": "새벽가르개 대검",
       "slot": "weapon", "damageType": "physical", "tier": 10, "recipe": ["bars", "seals"]
     },
     {
-      "id": "ashwood-wand", "name": "Ashwood Wand",
+      "id": "ashwood-wand", "name": "물푸레 마법봉",
       "slot": "weapon", "damageType": "magical", "tier": 1, "recipe": ["logs", "crystals"]
     },
     {
-      "id": "etched-bone-wand", "name": "Etched Bone Wand",
+      "id": "etched-bone-wand", "name": "문양 새긴 뼈 마법봉",
       "slot": "weapon", "damageType": "magical", "tier": 2, "recipe": ["hides", "runes"]
     },
     {
-      "id": "inscribed-codex", "name": "Inscribed Codex",
+      "id": "inscribed-codex", "name": "글귀 새긴 고서",
       "slot": "weapon", "damageType": "magical", "tier": 3, "recipe": ["pages", "runes"]
     },
     {
-      "id": "runed-grimoire", "name": "Runed Grimoire",
+      "id": "runed-grimoire", "name": "룬 마도서",
       "slot": "weapon", "damageType": "magical", "tier": 4, "recipe": ["pages", "crystals"]
     },
     {
-      "id": "glimmer-orb", "name": "Glimmer Orb",
+      "id": "glimmer-orb", "name": "반짝이 보주",
       "slot": "weapon", "damageType": "magical", "tier": 5, "recipe": ["crystals", "runes"]
     },
     {
-      "id": "tidecaller-staff", "name": "Tidecaller Staff",
+      "id": "tidecaller-staff", "name": "물결 부름 지팡이",
       "slot": "weapon", "damageType": "magical", "tier": 6, "recipe": ["fish", "runes"]
     },
     {
-      "id": "brinesong-scepter", "name": "Brinesong Scepter",
+      "id": "brinesong-scepter", "name": "바닷노래 홀",
       "slot": "weapon", "damageType": "magical", "tier": 7, "recipe": ["crystals", "fish"]
     },
     {
-      "id": "astral-lens", "name": "Astral Lens",
+      "id": "astral-lens", "name": "별빛 렌즈",
       "slot": "weapon", "damageType": "magical", "tier": 8, "recipe": ["crystals", "seals"]
     },
     {
-      "id": "eclipse-sigil-staff", "name": "Eclipse Sigil Staff",
+      "id": "eclipse-sigil-staff", "name": "일식 인장 지팡이",
       "slot": "weapon", "damageType": "magical", "tier": 9, "recipe": ["runes", "seals"]
     },
     {
-      "id": "worldsong-orrery", "name": "Worldsong Orrery",
+      "id": "worldsong-orrery", "name": "세계노래 천구의",
       "slot": "weapon", "damageType": "magical", "tier": 10, "recipe": ["gears", "crystals"]
     },
     {
-      "id": "padded-jerkin", "name": "Padded Jerkin",
+      "id": "padded-jerkin", "name": "솜 덧댄 조끼",
       "slot": "outfit", "tier": 1, "recipe": ["hides", "crops"]
     },
     {
-      "id": "quilted-gambeson", "name": "Quilted Gambeson",
+      "id": "quilted-gambeson", "name": "누빔 솜옷",
       "slot": "outfit", "tier": 2, "recipe": ["crops", "hides"]
     },
     {
-      "id": "boiled-leather-cuirass", "name": "Boiled-Leather Cuirass",
+      "id": "boiled-leather-cuirass", "name": "끓인 가죽 흉갑",
       "slot": "outfit", "tier": 3, "recipe": ["hides", "logs"]
     },
     {
-      "id": "scaled-brigandine", "name": "Scaled Brigandine",
+      "id": "scaled-brigandine", "name": "비늘 브리건딘",
       "slot": "outfit", "tier": 4, "recipe": ["hides", "ore"]
     },
     {
-      "id": "chainmail-hauberk", "name": "Chainmail Hauberk",
+      "id": "chainmail-hauberk", "name": "사슬갑옷",
       "slot": "outfit", "tier": 5, "recipe": ["ore", "bars"]
     },
     {
-      "id": "runestitched-robe", "name": "Runestitched Robe",
+      "id": "runestitched-robe", "name": "룬 수놓은 로브",
       "slot": "outfit", "tier": 6, "recipe": ["runes", "pages"]
     },
     {
-      "id": "wardweave-mantle", "name": "Wardweave Mantle",
+      "id": "wardweave-mantle", "name": "결계 짠 망토",
       "slot": "outfit", "tier": 7, "recipe": ["pages", "seals"]
     },
     {
-      "id": "gilded-lamellar", "name": "Gilded Lamellar",
+      "id": "gilded-lamellar", "name": "금박 찰갑",
       "slot": "outfit", "tier": 8, "recipe": ["bars", "seals"]
     },
     {
-      "id": "starweave-vestments", "name": "Starweave Vestments",
+      "id": "starweave-vestments", "name": "별실로 짠 예복",
       "slot": "outfit", "tier": 9, "recipe": ["crystals", "pages"]
     },
     {
-      "id": "aurora-plate", "name": "Aurora Plate",
+      "id": "aurora-plate", "name": "오로라 판금 갑옷",
       "slot": "outfit", "tier": 10, "recipe": ["bars", "crystals"]
     },
     {
-      "id": "trusty-pocketknife", "name": "Trusty Pocketknife",
+      "id": "trusty-pocketknife", "name": "믿음직한 주머니칼",
       "slot": "tool", "tier": 1, "recipe": ["ore", "logs"]
     },
     {
-      "id": "foragers-basket", "name": "Forager's Wicker Basket",
+      "id": "foragers-basket", "name": "채집꾼의 고리버들 바구니",
       "slot": "tool", "tier": 2, "recipe": ["crops", "logs"]
     },
     {
-      "id": "sturdy-hatchet", "name": "Sturdy Hatchet",
+      "id": "sturdy-hatchet", "name": "튼튼한 자귀",
       "slot": "tool", "tier": 3, "recipe": ["logs", "ore"]
     },
     {
-      "id": "brass-multitool", "name": "Brass Multitool",
+      "id": "brass-multitool", "name": "황동 만능 공구",
       "slot": "tool", "tier": 4, "recipe": ["gears", "ore"]
     },
     {
-      "id": "lodestone-compass", "name": "Lodestone Compass",
+      "id": "lodestone-compass", "name": "자철석 나침반",
       "slot": "tool", "tier": 5, "recipe": ["ore", "crystals"]
     },
     {
-      "id": "tinkers-toolroll", "name": "Tinker's Toolroll",
+      "id": "tinkers-toolroll", "name": "땜장이의 공구 두루마리",
       "slot": "tool", "tier": 6, "recipe": ["gears", "hides"]
     },
     {
-      "id": "surveyors-kit", "name": "Surveyor's Kit",
+      "id": "surveyors-kit", "name": "측량사의 도구함",
       "slot": "tool", "tier": 7, "recipe": ["gears", "pages"]
     },
     {
-      "id": "alchemists-retort", "name": "Alchemist's Retort",
+      "id": "alchemists-retort", "name": "연금술사의 증류기",
       "slot": "tool", "tier": 8, "recipe": ["crystals", "runes"]
     },
     {
-      "id": "cartographers-astrolabe", "name": "Cartographer's Astrolabe",
+      "id": "cartographers-astrolabe", "name": "지도 제작자의 아스트롤라베",
       "slot": "tool", "tier": 9, "recipe": ["gears", "pages"]
     },
     {
-      "id": "clockwork-harvester", "name": "Clockwork Harvester",
+      "id": "clockwork-harvester", "name": "태엽 수확기",
       "slot": "tool", "tier": 10, "recipe": ["gears", "seals"]
     },
     {
-      "id": "clacking-keyboard", "name": "Clacking Mechanical Keyboard",
+      "id": "clacking-keyboard", "name": "딸깍이는 기계식 키보드",
       "slot": "weapon", "damageType": "physical", "tier": 4, "recipe": ["gears", "bars"],
       "themes": ["pixel-dark"]
     },
     {
-      "id": "prismatic-laser-pointer", "name": "Prismatic Laser Pointer",
+      "id": "prismatic-laser-pointer", "name": "무지갯빛 레이저 포인터",
       "slot": "weapon", "damageType": "magical", "tier": 4, "recipe": ["crystals", "gears"],
       "themes": ["pixel-dark"]
     },
     {
-      "id": "night-shift-hoodie", "name": "Night-Shift Hoodie",
+      "id": "night-shift-hoodie", "name": "야간 근무 후드티",
       "slot": "outfit", "tier": 3, "recipe": ["crops", "hides"],
       "themes": ["pixel-dark"]
     },
     {
-      "id": "cable-crimper", "name": "Cable Crimper",
+      "id": "cable-crimper", "name": "케이블 압착기",
       "slot": "tool", "tier": 3, "recipe": ["gears", "ore"],
       "themes": ["pixel-dark"]
     },
     {
-      "id": "cinder-forge-hammer", "name": "Cinder Forge Hammer",
+      "id": "cinder-forge-hammer", "name": "잿불 대장간 망치",
       "slot": "weapon", "damageType": "physical", "tier": 6, "recipe": ["bars", "logs"],
       "themes": ["guild-hall"]
     },
     {
-      "id": "rootbound-oak-staff", "name": "Rootbound Oak Staff",
+      "id": "rootbound-oak-staff", "name": "뿌리 감긴 참나무 지팡이",
       "slot": "weapon", "damageType": "magical", "tier": 6, "recipe": ["logs", "runes"],
       "themes": ["guild-hall"]
     },
     {
-      "id": "waxed-guild-tabard", "name": "Waxed Guild Tabard",
+      "id": "waxed-guild-tabard", "name": "밀랍 먹인 길드 휘장옷",
       "slot": "outfit", "tier": 5, "recipe": ["hides", "seals"],
       "themes": ["guild-hall"]
     },
     {
-      "id": "prospectors-pick", "name": "Prospector's Pick",
+      "id": "prospectors-pick", "name": "탐광꾼의 곡괭이",
       "slot": "tool", "tier": 5, "recipe": ["ore", "logs"],
       "themes": ["guild-hall"]
     },
     {
-      "id": "bone-hilted-ritual-blade", "name": "Bone-Hilted Ritual Blade",
+      "id": "bone-hilted-ritual-blade", "name": "뼈 손잡이 의식용 칼",
       "slot": "weapon", "damageType": "physical", "tier": 8, "recipe": ["bars", "hides"],
       "themes": ["gothic-dungeon"]
     },
     {
-      "id": "whispering-reliquary", "name": "Whispering Reliquary",
+      "id": "whispering-reliquary", "name": "속삭이는 성물함",
       "slot": "weapon", "damageType": "magical", "tier": 8, "recipe": ["seals", "runes"],
       "themes": ["gothic-dungeon"]
     },
     {
-      "id": "ossuary-keepers-shroud", "name": "Ossuary Keeper's Shroud",
+      "id": "ossuary-keepers-shroud", "name": "납골당지기의 수의",
       "slot": "outfit", "tier": 6, "recipe": ["hides", "runes"],
       "themes": ["gothic-dungeon"]
     },
     {
-      "id": "pale-crypt-lantern", "name": "Pale Crypt Lantern",
+      "id": "pale-crypt-lantern", "name": "창백한 묘실 등불",
       "slot": "tool", "tier": 6, "recipe": ["crystals", "logs"],
       "themes": ["gothic-dungeon"]
     }

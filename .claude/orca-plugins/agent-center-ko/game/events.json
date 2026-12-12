@@ -2,50 +2,50 @@
   "rewardKills": 30,
   "events": [
     {
-      "id": "howling-moon", "name": "The Howling Moon", "kind": "race", "race": "werewolf",
-      "flavour": "The moon hangs low and fat, and the packs run every night of it.",
+      "id": "howling-moon", "name": "울부짖는 달", "kind": "race", "race": "werewolf",
+      "flavour": "크고 둥근 달이 낮게 걸려 있고, 그 달이 뜬 밤마다 무리가 내달립니다.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["werewolf"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["hides", "seals"]
     },
     {
-      "id": "bone-tide", "name": "Bone Tide", "kind": "race", "race": "skeleton",
-      "flavour": "The old barrows empty themselves and the dead march for the river.",
+      "id": "bone-tide", "name": "뼈의 물결", "kind": "race", "race": "skeleton",
+      "flavour": "오래된 고분이 텅 비고, 죽은 자들이 강을 향해 행진합니다.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["skeleton"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["runes", "pages"]
     },
     {
-      "id": "goblin-scramble", "name": "The Goblin Scramble", "kind": "race", "race": "goblin",
-      "flavour": "Every goblin in the hills has heard there is loot to be had. Mostly they are wrong.",
+      "id": "goblin-scramble", "name": "고블린 쟁탈전", "kind": "race", "race": "goblin",
+      "flavour": "언덕의 고블린이 모두 전리품이 있다는 소문을 들었습니다. 대개는 헛소문입니다.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["goblin"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["ore", "gears"]
     },
     {
-      "id": "swarming-season", "name": "Swarming Season", "kind": "race", "race": "insect",
-      "flavour": "Warm rain and fallen fruit: the hives burst at the seams.",
+      "id": "swarming-season", "name": "벌레 떼의 계절", "kind": "race", "race": "insect",
+      "flavour": "따뜻한 비와 떨어진 열매에 벌집마다 터질 듯 붐빕니다.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["insect"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["crops", "crystals"]
     },
     {
-      "id": "cellar-thaw", "name": "The Cellar Thaw", "kind": "race", "race": "slime",
-      "flavour": "The deep cellars thaw, and something that glistens crawls up the stairs.",
+      "id": "cellar-thaw", "name": "지하실 해빙", "kind": "race", "race": "slime",
+      "flavour": "깊은 지하실이 녹자 번들거리는 무언가가 계단을 기어오릅니다.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["slime"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["fish", "crystals"]
     },
     {
-      "id": "smoke-on-the-peaks", "name": "Smoke on the Peaks", "kind": "race", "race": "dragon",
-      "flavour": "Something large has woken in the mountains. Keep the water buckets full.",
+      "id": "smoke-on-the-peaks", "name": "봉우리 위의 연기", "kind": "race", "race": "dragon",
+      "flavour": "산속에서 거대한 무언가가 깨어났습니다. 물동이를 가득 채워 두십시오.",
       "effects": [{ "effect": "raceDamage", "scope": "world", "amount": 0.03, "races": ["dragon"] }],
       "goal": { "kind": "race", "count": 9 },
       "reward": ["bars", "seals"]
     },
     {
-      "id": "harvest-fair", "name": "Goldmill Harvest Fair", "kind": "festival", "city": "goldmill",
-      "flavour": "Bunting on every barn, pies on every sill, and buyers for every basket.",
+      "id": "harvest-fair", "name": "황금방앗간 수확 장터", "kind": "festival", "city": "goldmill",
+      "flavour": "헛간마다 깃발이, 창턱마다 파이가, 바구니마다 살 사람이 있습니다.",
       "effects": [
         { "effect": "gatherYield", "scope": "world", "amount": 0.06, "materials": ["crops", "fish"] },
         { "effect": "killMaterials", "scope": "world", "amount": 0.05, "materials": ["crops", "fish"] }
@@ -54,8 +54,8 @@
       "reward": ["crops", "fish"]
     },
     {
-      "id": "founders-day", "name": "Deepforge Founders' Day", "kind": "festival", "city": "deepforge",
-      "flavour": "The great bellows roar all week in honour of the first smith, and every furnace is lit.",
+      "id": "founders-day", "name": "깊은용광로 창립 기념일", "kind": "festival", "city": "deepforge",
+      "flavour": "첫 대장장이를 기려 큰 풀무가 한 주 내내 울부짖고, 모든 화로에 불이 붙습니다.",
       "effects": [
         { "effect": "gatherYield", "scope": "world", "amount": 0.06, "materials": ["ore"] },
         { "effect": "killMaterials", "scope": "world", "amount": 0.05, "materials": ["ore", "bars", "gears"] }
@@ -64,8 +64,8 @@
       "reward": ["ore", "bars"]
     },
     {
-      "id": "night-of-lanterns", "name": "Runespire Night of Lanterns", "kind": "festival", "city": "runespire",
-      "flavour": "A thousand paper lanterns rise from the spire, each one carrying a written wish.",
+      "id": "night-of-lanterns", "name": "룬첨탑 등불의 밤", "kind": "festival", "city": "runespire",
+      "flavour": "첨탑에서 종이 등불 천 개가 떠오르고, 등불마다 소원이 적혀 있습니다.",
       "effects": [
         { "effect": "gatherYield", "scope": "world", "amount": 0.06, "materials": ["runes"] },
         { "effect": "killMaterials", "scope": "world", "amount": 0.05, "materials": ["runes", "crystals", "pages", "seals"] }
@@ -74,8 +74,8 @@
       "reward": ["runes", "pages"]
     },
     {
-      "id": "brinehaven-regatta", "name": "Brinehaven Regatta", "kind": "festival", "city": "brinehaven",
-      "flavour": "Sails of every colour race the harbour mouth, and the fish market never closes.",
+      "id": "brinehaven-regatta", "name": "소금항 범선 경주", "kind": "festival", "city": "brinehaven",
+      "flavour": "온갖 빛깔의 돛이 항구 어귀를 내달리고, 어시장은 문을 닫지 않습니다.",
       "effects": [
         { "effect": "gatherYield", "scope": "world", "amount": 0.06, "materials": ["fish", "hides"] },
         { "effect": "killMaterials", "scope": "world", "amount": 0.05, "materials": ["fish", "hides"] }
@@ -84,29 +84,29 @@
       "reward": ["fish", "hides"]
     },
     {
-      "id": "amberwood-sap", "name": "Amberwood Sap", "kind": "bloom",
-      "flavour": "The old trees weep amber and the timber is light as cork.",
+      "id": "amberwood-sap", "name": "호박나무 수액", "kind": "bloom",
+      "flavour": "늙은 나무가 호박빛 눈물을 흘리고, 목재는 코르크처럼 가볍습니다.",
       "effects": [{ "effect": "gatherYield", "scope": "world", "amount": 0.075, "materials": ["logs"] }],
       "goal": { "kind": "kills", "count": 80 },
       "reward": ["logs", "hides"]
     },
     {
-      "id": "ironroot-spring", "name": "Ironroot Spring", "kind": "bloom",
-      "flavour": "Meltwater has washed the hillsides bare and left the ore lying in the open.",
+      "id": "ironroot-spring", "name": "쇠뿌리 봄", "kind": "bloom",
+      "flavour": "눈 녹은 물이 산비탈을 씻어 내려 광석이 훤히 드러났습니다.",
       "effects": [{ "effect": "gatherYield", "scope": "world", "amount": 0.075, "materials": ["ore"] }],
       "goal": { "kind": "kills", "count": 80 },
       "reward": ["ore", "logs"]
     },
     {
-      "id": "glowcap-bloom", "name": "Glowcap Bloom", "kind": "bloom",
-      "flavour": "The caves glow blue with mushrooms whose spores settle into rune dust.",
+      "id": "glowcap-bloom", "name": "빛갓버섯 개화", "kind": "bloom",
+      "flavour": "동굴이 버섯으로 푸르게 빛나고, 그 포자가 룬 가루로 내려앉습니다.",
       "effects": [{ "effect": "gatherYield", "scope": "world", "amount": 0.075, "materials": ["runes"] }],
       "goal": { "kind": "kills", "count": 80 },
       "reward": ["runes", "crops"]
     },
     {
-      "id": "hunt-of-crowns", "name": "The Hunt of Crowns", "kind": "bosses",
-      "flavour": "Heralds post bounties on every crowned head in the land. Bring proof.",
+      "id": "hunt-of-crowns", "name": "왕관 사냥철", "kind": "bosses",
+      "flavour": "전령들이 이 땅의 왕관 쓴 머리마다 현상금을 내걸었습니다. 증거를 가져오십시오.",
       "effects": [
         { "effect": "damage", "scope": "world", "amount": 0.05, "ranks": ["boss", "legendary"] },
         { "effect": "legendaryPity", "scope": "world", "amount": 0.2 }
@@ -115,8 +115,8 @@
       "reward": ["bars", "crystals"]
     },
     {
-      "id": "red-banner-bounties", "name": "Red Banner Bounties", "kind": "bounty",
-      "flavour": "The guild hangs red banners at the gates: the toughest of every pack is wanted.",
+      "id": "red-banner-bounties", "name": "붉은 깃발 현상금", "kind": "bounty",
+      "flavour": "길드가 성문에 붉은 깃발을 걸었습니다. 무리마다 가장 강한 놈을 수배합니다.",
       "effects": [
         { "effect": "damage", "scope": "world", "amount": 0.05, "ranks": ["elite", "champion"] },
         { "effect": "itemDrop", "scope": "world", "amount": 0.05 }
@@ -125,8 +125,8 @@
       "reward": ["gears", "seals"]
     },
     {
-      "id": "quiet-week", "name": "A Quiet Week", "kind": "training",
-      "flavour": "Nothing much stirs on the roads, so the old hands drill the young ones.",
+      "id": "quiet-week", "name": "조용한 한 주", "kind": "training",
+      "flavour": "길에 별다른 기척이 없어 노련한 이들이 젊은이를 훈련시킵니다.",
       "effects": [
         { "effect": "characterXp", "scope": "world", "amount": 0.025 },
         { "effect": "gatherXp", "scope": "world", "amount": 0.05 }
@@ -135,8 +135,8 @@
       "reward": ["pages", "crops"]
     },
     {
-      "id": "scholars-week", "name": "The Scholars' Week", "kind": "training",
-      "flavour": "The libraries open their locked shelves for seven days, and the reading rooms are full.",
+      "id": "scholars-week", "name": "학자들의 주간", "kind": "training",
+      "flavour": "도서관이 이레 동안 잠긴 서가를 열고, 열람실은 사람으로 가득합니다.",
       "effects": [
         { "effect": "skillXp", "scope": "world", "amount": 0.04, "skill": "lore" },
         { "effect": "skillXp", "scope": "world", "amount": 0.04, "skill": "arcana" }
@@ -145,22 +145,22 @@
       "reward": ["pages", "crystals"]
     },
     {
-      "id": "gold-in-the-streams", "name": "Gold in the Streams", "kind": "gold",
-      "flavour": "A glint in every riverbed: half the valley has taken up a pan and a shovel.",
+      "id": "gold-in-the-streams", "name": "개울 속 황금", "kind": "gold",
+      "flavour": "강바닥마다 반짝임이 보여 골짜기 사람 절반이 사금 접시와 삽을 들었습니다.",
       "effects": [{ "effect": "killMaterials", "scope": "world", "amount": 0.05 }],
       "goal": { "kind": "kills", "count": 100 },
       "reward": ["bars", "gears"]
     },
     {
-      "id": "long-evenings", "name": "Long Summer Evenings", "kind": "season",
-      "flavour": "The light lingers until late, and nobody wants to go in yet.",
+      "id": "long-evenings", "name": "긴 여름 저녁", "kind": "season",
+      "flavour": "늦게까지 해가 남아 있어 아직 아무도 들어가려 하지 않습니다.",
       "effects": [{ "effect": "gatherHours", "scope": "world", "amount": 0.5 }],
       "goal": { "kind": "kills", "count": 80 },
       "reward": ["fish", "logs"]
     },
     {
-      "id": "clear-skies", "name": "Clear Skies", "kind": "season",
-      "flavour": "Dry roads and cool nights: a party rests well and wakes early.",
+      "id": "clear-skies", "name": "맑은 하늘", "kind": "season",
+      "flavour": "마른 길과 서늘한 밤 덕분에 파티가 푹 쉬고 일찍 일어납니다.",
       "effects": [
         { "effect": "restTime", "scope": "world", "amount": 3 },
         { "effect": "staminaPool", "scope": "world", "amount": 0.02 }

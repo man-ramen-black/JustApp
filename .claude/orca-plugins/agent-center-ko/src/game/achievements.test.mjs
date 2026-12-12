@@ -129,16 +129,16 @@ test('a brand-new save is back-filled with nothing, so its first achievements ar
 test('a room\'s party can wear a title it earned, and take it off', () => {
   const save = grant(saveWith({ kills: 10_000 })).save
   const titled = setPartyTitle(save, { projectId: ROOM, achievementId: 'monsters-4' }, index)
-  assert.deepEqual(achievementsView(titled, { content, index }).partyTitles[ROOM], { id: 'monsters-4', title: 'the Relentless' })
+  assert.deepEqual(achievementsView(titled, { content, index }).partyTitles[ROOM], { id: 'monsters-4', title: '끈질긴 자' })
   const bare = setPartyTitle(titled, { projectId: ROOM, achievementId: null }, index)
   assert.equal(achievementsView(bare, { content, index }).partyTitles[ROOM], undefined)
 })
 
 test('a title not earned, an achievement without a title, or a room that does not play is refused', () => {
   const save = grant(saveWith({ kills: 100 })).save
-  assert.equal(titleProblem(save, { projectId: ROOM, achievementId: 'monsters-4' }, index), 'that title has not been earned yet')
-  assert.equal(titleProblem(save, { projectId: ROOM, achievementId: 'monsters-1' }, index), 'that achievement grants no title')
-  assert.equal(titleProblem(save, { projectId: OTHER_ROOM, achievementId: null }, index), 'the room does not play')
+  assert.equal(titleProblem(save, { projectId: ROOM, achievementId: 'monsters-4' }, index), '그 칭호는 아직 얻지 않았습니다')
+  assert.equal(titleProblem(save, { projectId: ROOM, achievementId: 'monsters-1' }, index), '그 업적에는 칭호가 없습니다')
+  assert.equal(titleProblem(save, { projectId: OTHER_ROOM, achievementId: null }, index), '이 방은 게임에 참여하지 않습니다')
   assert.equal(setPartyTitle(save, { projectId: ROOM, achievementId: 'monsters-4' }, index), save)
 })
 

@@ -4,15 +4,15 @@ import { skillLabel } from './labels.js'
 
 /** The line under the work skills, by where the split comes from (skillSplit.from). */
 const SPLIT_FROM = {
-  tools: 'Split from your agents\' tools.',
-  activity: 'Split by what each agent is doing when its tokens are counted.',
+  tools: '에이전트들이 쓴 도구로 나눕니다.',
+  activity: '토큰을 셀 당시 각 에이전트가 하던 일로 나눕니다.',
   none: null
 }
 
 /** What the time no tool explains follows, by the world's mix (skillSplit.mix). */
 const MIX_FOLLOWED = {
-  observed: 'the tools your other agents were seen using',
-  default: 'a default mix for coding work'
+  observed: '다른 에이전트들이 쓰는 것으로 확인된 도구',
+  default: '코딩 작업의 기본 배합'
 }
 
 /**
@@ -28,12 +28,12 @@ export function splitSourceLine(skillSplit) {
   if (Object.hasOwn(SPLIT_FROM, from)) return SPLIT_FROM[from]
   const followed = MIX_FOLLOWED[skillSplit.mix] ?? MIX_FOLLOWED.default
   return from === 'mix'
-    ? `Estimated mix: tools are not visible for these agents, so their time follows ${followed}.`
-    : `Estimated mix: tools are not visible for some agents, so their time follows ${followed}.`
+    ? `추정 배합: 이 에이전트들은 도구가 보이지 않아 시간을 ${followed}에 맞춰 나눕니다.`
+    : `추정 배합: 일부 에이전트는 도구가 보이지 않아 시간을 ${followed}에 맞춰 나눕니다.`
 }
 
 /**
- * "Arcana 52 → 16, Forge 4 → 15, …" for the skills a rebalance changes, or null when it changes none.
+ * "비전 52 → 16, 단조 4 → 15, …" for the skills a rebalance changes, or null when it changes none.
  *
  * @param {{ skillId: string, from: number, to: number }[] | undefined} preview
  * @returns {string | null}
@@ -45,14 +45,14 @@ export function rebalanceChanges(preview) {
 }
 
 export const REBALANCE = {
-  title: 'Rebalance work skills',
-  note: 'Shares this world\'s work-skill experience again by the mix your agents\' time follows ' +
-    'now, for a world that grew lopsided. The world level stays the same.',
-  world: 'World to rebalance',
-  nothing: 'The work skills already follow the mix: a rebalance would change nothing.',
-  question: (worldId, changes) => `Rebalance the work skills of "${worldId}"? ${changes}. ` +
-    'The world level stays the same; experience beyond what that level holds is not kept, and ' +
-    'stars stay where they are. This cannot be undone.',
-  confirm: (worldId) => `Rebalance ${worldId}`,
-  mix: { observed: 'Mix: the tools your agents were seen using.', default: 'Mix: a default for coding work.' }
+  title: '작업 기술 재분배',
+  note: '이 세계의 작업 기술 경험치를 지금 에이전트들의 시간이 따르는 배합대로 다시 나눕니다. 한쪽으로 ' +
+    '치우친 세계를 위한 기능이며, 세계 레벨은 그대로입니다.',
+  world: '재분배할 세계',
+  nothing: '작업 기술이 이미 배합을 따르고 있어 재분배해도 바뀌는 것이 없습니다.',
+  question: (worldId, changes) => `"${worldId}"의 작업 기술을 재분배할까요? ${changes}. ` +
+    '세계 레벨은 그대로이고, 그 레벨이 담을 수 있는 것보다 많은 경험치는 사라지며, 별은 그대로 ' +
+    '남습니다. 되돌릴 수 없습니다.',
+  confirm: (worldId) => `${worldId} 재분배`,
+  mix: { observed: '배합: 에이전트들이 쓰는 것으로 확인된 도구.', default: '배합: 코딩 작업의 기본값.' }
 }

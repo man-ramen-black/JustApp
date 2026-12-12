@@ -37,10 +37,10 @@ export const REMATCH_CHAMPIONS = 2
 
 /** Why a rematch cannot be entered, as the actions and the Roadmap say it. */
 export const REMATCH_REFUSALS = Object.freeze({
-  rematch: 'not a rematch: they run from I to X',
-  notBeaten: 'beat its boss once before a rematch',
-  order: 'clear the rematch below it first',
-  level: 'the world\'s level is too low for this rematch'
+  rematch: '재대결이 아닙니다: 재대결은 I부터 X까지입니다',
+  notBeaten: '재대결 전에 보스를 한 번 쓰러뜨려야 합니다',
+  order: '아래 재대결을 먼저 이겨야 합니다',
+  level: '이 재대결을 하기에는 세계 레벨이 너무 낮습니다'
 })
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']

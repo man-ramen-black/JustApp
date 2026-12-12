@@ -25,7 +25,7 @@ const refuse = (what, value) => new Error(`${what}: ${String(value).slice(0, 80)
 
 /** A trade to gather, or null for none chosen (Auto). */
 function requireTrade(trade) {
-  if (trade !== null && !TRADE_CHOICES.includes(trade)) throw refuse('unknown trade', trade)
+  if (trade !== null && !TRADE_CHOICES.includes(trade)) throw refuse('알 수 없는 채집', trade)
 }
 
 /**
@@ -49,11 +49,11 @@ export function createGameActions(dependencies) {
   const { engine, data, commit, isRunning, canWriteSave, load, roomIds, setKeepTitlesSetting } = dependencies
   const { isLoaded, replaceGame, now } = dependencies
   function requireRunning() {
-    if (!isRunning()) throw new Error('the game is not running')
+    if (!isRunning()) throw new Error('게임이 실행 중이 아닙니다')
   }
 
   function requireWorld(save, worldId) {
-    if (typeof worldId !== 'string' || !Object.hasOwn(save.worlds, worldId)) throw refuse('unknown world', worldId)
+    if (typeof worldId !== 'string' || !Object.hasOwn(save.worlds, worldId)) throw refuse('알 수 없는 세계', worldId)
   }
 
   /** Applies a change to the save; answers whether it changed anything. */
@@ -68,36 +68,36 @@ export function createGameActions(dependencies) {
 
   /** A city of the content: the engine then checks that it is open to the world. */
   function requireCity(cityId) {
-    if (!engine.cityIds.includes(cityId)) throw refuse('unknown city', cityId)
+    if (!engine.cityIds.includes(cityId)) throw refuse('알 수 없는 도시', cityId)
   }
 
   function requireMaterial(materialId) {
-    if (!MATERIALS.includes(materialId)) throw refuse('unknown material', materialId)
+    if (!MATERIALS.includes(materialId)) throw refuse('알 수 없는 재료', materialId)
   }
 
   function requireAmount(amount) {
-    if (!Number.isInteger(amount) || amount < 1 || amount > MARKET_MAX_AMOUNT) throw refuse('not an amount', amount)
+    if (!Number.isInteger(amount) || amount < 1 || amount > MARKET_MAX_AMOUNT) throw refuse('올바르지 않은 수량', amount)
   }
 
   /** A room on screen or in the save, which plays in the world: what a stall's piece goes into. */
   function requireRoomOf(save, worldId, roomId) {
     requireRoom(save, roomId)
     if (worldIdOf(save, roomId) !== worldId || !Object.hasOwn(save.worlds[worldId].projects, roomId)) {
-      throw refuse('not a room that plays in this world', roomId)
+      throw refuse('이 세계에서 게임하지 않는 방', roomId)
     }
   }
 
   /** A room the store shows now or one that already plays: anything else is refused. */
   function requireRoom(save, roomId) {
     const plays = Object.values(save.worlds).some((world) => Object.hasOwn(world.projects, roomId))
-    if (typeof roomId !== 'string' || !(roomIds().includes(roomId) || plays)) throw refuse('unknown room', roomId)
+    if (typeof roomId !== 'string' || !(roomIds().includes(roomId) || plays)) throw refuse('알 수 없는 방', roomId)
   }
 
   /** The project of a room that plays in its own world: anything else is refused. */
   function joinedProject(save, roomId) {
     const worldId = typeof roomId === 'string' ? worldIdOf(save, roomId) : null
     const project = worldId === null ? null : save.worlds[worldId]?.projects[roomId]
-    if (!project) throw refuse('unknown room', roomId)
+    if (!project) throw refuse('알 수 없는 방', roomId)
     return project
   }
 
@@ -108,9 +108,9 @@ export function createGameActions(dependencies) {
   function requireSending(save, roomId, toRoomId) {
     joinedProject(save, roomId)
     joinedProject(save, toRoomId)
-    if (!roomIds().includes(toRoomId)) throw refuse('not a room on screen', toRoomId)
+    if (!roomIds().includes(toRoomId)) throw refuse('화면에 없는 방', toRoomId)
     if (roomId === toRoomId || worldIdOf(save, roomId) !== worldIdOf(save, toRoomId)) {
-      throw refuse('not another room of the same world', toRoomId)
+      throw refuse('같은 세계의 다른 방이 아님', toRoomId)
     }
     return { fromProjectId: roomId, toProjectId: toRoomId }
   }
@@ -120,7 +120,7 @@ export function createGameActions(dependencies) {
     async prestigeSkill({ worldId, skillId }) {
       return change((save) => {
         requireWorld(save, worldId)
-        if (!SKILL_IDS.has(skillId)) throw refuse('unknown skill', skillId)
+        if (!SKILL_IDS.has(skillId)) throw refuse('알 수 없는 기술', skillId)
         return engine.prestige(save, { worldId, skillId })
       })
     },
@@ -129,7 +129,7 @@ export function createGameActions(dependencies) {
     async upgradeItem({ roomId, itemId }) {
       return change((save) => {
         const project = joinedProject(save, roomId)
-        if (typeof itemId !== 'string' || !findItem(project.chest, itemId)) throw refuse('unknown item', itemId)
+        if (typeof itemId !== 'string' || !findItem(project.chest, itemId)) throw refuse('알 수 없는 아이템', itemId)
         return engine.upgradeItem(save, { projectId: roomId, itemId })
       })
     },
@@ -144,7 +144,7 @@ export function createGameActions(dependencies) {
     async buyGroupUpgrade({ worldId, upgradeId, useCoins = false }) {
       return change((save) => {
         requireWorld(save, worldId)
-        if (!GROUP_UPGRADE_IDS.includes(upgradeId)) throw refuse('unknown upgrade', upgradeId)
+        if (!GROUP_UPGRADE_IDS.includes(upgradeId)) throw refuse('알 수 없는 강화', upgradeId)
         const problem = engine.buildingProblem(save, { worldId, upgradeId, useCoins })
         if (problem) throw refuse(problem, upgradeId)
         return engine.buyGroupUpgrade(save, { worldId, upgradeId, useCoins })
@@ -162,8 +162,8 @@ export function createGameActions(dependencies) {
         if (worldId !== null) {
           const worlds = new Set([...Object.keys(save.worlds), ...Object.values(save.projectWorld).filter(Boolean)])
           const isKnown = worlds.has(worldId)
-          if (!isKnown && !isWorldId(worldId)) throw refuse('not a world name', worldId)
-          if (!isKnown && worlds.size >= MAX_WORLDS) throw new Error(`at most ${MAX_WORLDS} worlds`)
+          if (!isKnown && !isWorldId(worldId)) throw refuse('세계 이름으로 쓸 수 없음', worldId)
+          if (!isKnown && worlds.size >= MAX_WORLDS) throw new Error(`세계는 최대 ${MAX_WORLDS}개까지 만들 수 있습니다`)
         }
         if (worldIdOf(save, roomId) === worldId) return save
         return assignProject(save, roomId, worldId)
@@ -179,8 +179,8 @@ export function createGameActions(dependencies) {
       return change((save) => {
         const worldId = typeof roomId === 'string' ? worldIdOf(save, roomId) : null
         const project = worldId === null ? null : save.worlds[worldId]?.projects[roomId]
-        if (!project) throw refuse('unknown room', roomId)
-        if (relicId !== null && !legendaryOf(project).relics.includes(relicId)) throw refuse('not a relic the room owns', relicId)
+        if (!project) throw refuse('알 수 없는 방', roomId)
+        if (relicId !== null && !legendaryOf(project).relics.includes(relicId)) throw refuse('방이 가진 유물이 아님', relicId)
         return engine.setActiveRelic(save, { projectId: roomId, relicId })
       })
     },
@@ -222,10 +222,10 @@ export function createGameActions(dependencies) {
         const sourceWorldId = typeof fromRoomId === 'string'
           ? Object.keys(save.worlds).find((worldId) => Object.hasOwn(save.worlds[worldId].projects, fromRoomId))
           : undefined
-        if (!sourceWorldId || onScreen.includes(fromRoomId)) throw refuse('not a room left behind', fromRoomId)
+        if (!sourceWorldId || onScreen.includes(fromRoomId)) throw refuse('남겨진 방이 아님', fromRoomId)
         const plays = typeof toRoomId === 'string' && onScreen.includes(toRoomId) &&
           worldIdOf(save, toRoomId) === sourceWorldId && Object.hasOwn(save.worlds[sourceWorldId].projects, toRoomId)
-        if (!plays) throw refuse('not a room on screen in the same world', toRoomId)
+        if (!plays) throw refuse('같은 세계에서 화면에 있는 방이 아님', toRoomId)
         return engine.moveProjectItems(save, { fromProjectId: fromRoomId, toProjectId: toRoomId, now: now() })
       })
     },
@@ -245,9 +245,9 @@ export function createGameActions(dependencies) {
       const answer = change((save) => {
         const sending = requireSending(save, roomId, toRoomId)
         const chest = joinedProject(save, roomId).chest
-        if (!Array.isArray(itemIds)) throw refuse('not a list of items', itemIds)
+        if (!Array.isArray(itemIds)) throw refuse('아이템 목록이 아님', itemIds)
         for (const itemId of itemIds) {
-          if (typeof itemId !== 'string' || !findItem(chest, itemId)) throw refuse('unknown item', itemId)
+          if (typeof itemId !== 'string' || !findItem(chest, itemId)) throw refuse('알 수 없는 아이템', itemId)
         }
         const full = { ...sending, itemIds, confirmHeld: confirmHeld === true }
         const problem = engine.sendItemProblem(save, full)
@@ -288,9 +288,9 @@ export function createGameActions(dependencies) {
       const { save } = data()
       const sending = requireSending(save, roomId, toRoomId)
       const chest = joinedProject(save, roomId).chest
-      if (!Array.isArray(itemIds)) throw refuse('not a list of items', itemIds)
+      if (!Array.isArray(itemIds)) throw refuse('아이템 목록이 아님', itemIds)
       for (const itemId of itemIds) {
-        if (typeof itemId !== 'string' || !findItem(chest, itemId)) throw refuse('unknown item', itemId)
+        if (typeof itemId !== 'string' || !findItem(chest, itemId)) throw refuse('알 수 없는 아이템', itemId)
       }
       const forecast = engine.forecastSend(save, { ...sending, itemIds })
       if (forecast.problem) return { problem: forecast.problem, salvaged: [], materials: 0 }
@@ -313,7 +313,7 @@ export function createGameActions(dependencies) {
       let wasActive = false
       const answer = change((save) => {
         const sending = requireSending(save, roomId, toRoomId)
-        if (typeof relicId !== 'string') throw refuse('unknown relic', relicId)
+        if (typeof relicId !== 'string') throw refuse('알 수 없는 유물', relicId)
         const problem = engine.sendRelicProblem(save, { ...sending, relicId })
         if (problem) throw new Error(problem)
         wasActive = legendaryOf(joinedProject(save, roomId)).active === relicId
@@ -331,7 +331,7 @@ export function createGameActions(dependencies) {
       return change((save) => {
         const project = joinedProject(save, roomId)
         if (typeof sessionId !== 'string' || !Object.hasOwn(project.characters, sessionId)) {
-          throw refuse('unknown character', sessionId)
+          throw refuse('알 수 없는 캐릭터', sessionId)
         }
         requireTrade(trade)
         return engine.setCharacterTrade(save, { projectId: roomId, sessionId, trade })
@@ -348,10 +348,10 @@ export function createGameActions(dependencies) {
       return change((save) => {
         const project = joinedProject(save, roomId)
         if (typeof sessionId !== 'string' || !Object.hasOwn(project.characters, sessionId)) {
-          throw refuse('unknown character', sessionId)
+          throw refuse('알 수 없는 캐릭터', sessionId)
         }
-        if (!EQUIPMENT_SLOTS.includes(slot)) throw refuse('unknown slot', slot)
-        if (itemId !== null && typeof itemId !== 'string') throw refuse('unknown item', itemId)
+        if (!EQUIPMENT_SLOTS.includes(slot)) throw refuse('알 수 없는 칸', slot)
+        if (itemId !== null && typeof itemId !== 'string') throw refuse('알 수 없는 아이템', itemId)
         const problem = engine.equipProblem(project, { sessionId, slot, itemId })
         if (problem) throw new Error(problem)
         return engine.equipItem(save, { projectId: roomId, sessionId, slot, itemId })
@@ -424,8 +424,8 @@ export function createGameActions(dependencies) {
         requireWorld(save, worldId)
         requireCity(cityId)
         // The gear's offers, the relic's, then a ranked city's (city-rank-constants.mjs).
-        if (!Number.isInteger(offerIndex) || offerIndex < 0 || offerIndex > LAST_OFFER_INDEX) throw refuse('unknown offer', offerIndex)
-        if (typeof entryId !== 'string') throw refuse('unknown offer', entryId)
+        if (!Number.isInteger(offerIndex) || offerIndex < 0 || offerIndex > LAST_OFFER_INDEX) throw refuse('알 수 없는 상품', offerIndex)
+        if (typeof entryId !== 'string') throw refuse('알 수 없는 상품', entryId)
         requireRoomOf(save, worldId, roomId)
         return engine.buyStallOffer(save, { worldId, cityId, offerIndex, entryId, projectId: roomId })
       })
@@ -460,8 +460,8 @@ export function createGameActions(dependencies) {
      * baselines. It works whenever the save has been read, even before a round wrote anything.
      */
     async exportSave() {
-      if (!isLoaded()) throw new Error('the saved game has not been read yet')
-      if (!canWriteSave()) throw new Error('the saved game is from a newer version of the plugin')
+      if (!isLoaded()) throw new Error('저장된 게임을 아직 읽지 못했습니다')
+      if (!canWriteSave()) throw new Error('더 새로운 버전의 플러그인에서 저장한 게임입니다')
       const { save, bridge } = data()
       return buildSaveFile({ save, autoSpend: bridge.autoSpend, travel: bridge.travel, at: now() })
     },
@@ -474,7 +474,7 @@ export function createGameActions(dependencies) {
      */
     async importSave(file) {
       requireRunning()
-      if (!canWriteSave()) throw new Error('the saved game is from a newer version of the plugin')
+      if (!canWriteSave()) throw new Error('더 새로운 버전의 플러그인에서 저장한 게임입니다')
       const read = readSaveFile(file, { saveVersion: SAVE_VERSION, migrate, cleanSave: engine.cleanSave })
       if (!read.ok) throw new Error(read.reason)
       const { autoSpend, travel } = read

@@ -2,49 +2,49 @@
   "monsters": [
     {
       "id": "ink-slime",
-      "name": "Ink Slime",
+      "name": "잉크 슬라임",
       "kind": "common",
       "loot": { "pages": 2, "seals": 1 },
       "sprite": { "body": "blob", "accent": "#3B4A8C" }
     },
     {
       "id": "gnat-cloud",
-      "name": "Gnat Cloud",
+      "name": "각다귀 구름",
       "kind": "common",
       "loot": { "hides": 2, "logs": 1 },
       "sprite": { "body": "swarm", "accent": "#7A8B3C" }
     },
     {
       "id": "mossback-toad",
-      "name": "Mossback Toad",
+      "name": "이끼등 두꺼비",
       "kind": "common",
       "loot": { "fish": 1, "crops": 1, "logs": 1 },
       "sprite": { "body": "wide", "accent": "#4F7A3A" }
     },
     {
       "id": "rust-shell-beetle",
-      "name": "Rust-Shell Beetle",
+      "name": "녹껍질 딱정벌레",
       "kind": "armored",
       "loot": { "ore": 2, "gears": 1, "bars": 1 },
       "sprite": { "body": "wide", "accent": "#A0522D" }
     },
     {
       "id": "lantern-wisp",
-      "name": "Lantern Wisp",
+      "name": "등불 도깨비불",
       "kind": "ethereal",
       "loot": { "crystals": 2, "runes": 1 },
       "sprite": { "body": "floating", "accent": "#F2C14E" }
     },
     {
       "id": "thornroot-colossus",
-      "name": "Thornroot Colossus",
+      "name": "가시뿌리 거상",
       "kind": "boss",
       "loot": { "logs": 2, "seals": 2, "bars": 1 },
       "sprite": { "body": "tall", "accent": "#5C3A21" }
     },
     {
       "id": "backlog-heap",
-      "name": "Backlog Heap",
+      "name": "밀린 일 더미",
       "kind": "common",
       "loot": { "pages": 3, "seals": 1 },
       "sprite": { "body": "blob", "accent": "#C9C2A6" },
@@ -52,7 +52,7 @@
     },
     {
       "id": "flaky-test-swarm",
-      "name": "Flaky Test Swarm",
+      "name": "불안정한 테스트 떼",
       "kind": "common",
       "loot": { "gears": 2, "crystals": 1, "bars": 1 },
       "sprite": { "body": "swarm", "accent": "#E05D5D" },
@@ -60,7 +60,7 @@
     },
     {
       "id": "stale-ticket",
-      "name": "Stale Ticket",
+      "name": "묵은 티켓",
       "kind": "common",
       "loot": { "pages": 2, "gears": 1, "seals": 1 },
       "sprite": { "body": "tall", "accent": "#E8D45A" },
@@ -68,7 +68,7 @@
     },
     {
       "id": "merge-tangle",
-      "name": "Merge Tangle",
+      "name": "병합 엉킴",
       "kind": "armored",
       "loot": { "bars": 3, "gears": 2 },
       "sprite": { "body": "wide", "accent": "#E07A2E" },
@@ -76,7 +76,7 @@
     },
     {
       "id": "race-condition-wisp",
-      "name": "Race Condition Wisp",
+      "name": "경쟁 상태 도깨비불",
       "kind": "ethereal",
       "loot": { "crystals": 3, "runes": 1 },
       "sprite": { "body": "floating", "accent": "#5AD1E8" },
@@ -84,7 +84,7 @@
     },
     {
       "id": "legacy-monolith",
-      "name": "Legacy Monolith",
+      "name": "레거시 모놀리스",
       "kind": "boss",
       "loot": { "bars": 2, "pages": 2, "seals": 1 },
       "sprite": { "body": "tall", "accent": "#6B6F7A" },
@@ -92,7 +92,7 @@
     },
     {
       "id": "straw-sparring-dummy",
-      "name": "Straw Sparring Dummy",
+      "name": "짚 대련 인형",
       "kind": "common",
       "loot": { "crops": 2, "logs": 2 },
       "sprite": { "body": "tall", "accent": "#D9B45A" },
@@ -100,7 +100,7 @@
     },
     {
       "id": "pantry-rat-pack",
-      "name": "Pantry Rat Pack",
+      "name": "식료품실 쥐 떼",
       "kind": "common",
       "loot": { "hides": 2, "seals": 1 },
       "sprite": { "body": "swarm", "accent": "#8A7560" },
@@ -108,7 +108,7 @@
     },
     {
       "id": "iron-bound-dummy",
-      "name": "Iron-Bound Practice Dummy",
+      "name": "쇠 두른 연습 인형",
       "kind": "armored",
       "loot": { "ore": 3, "bars": 1 },
       "sprite": { "body": "wide", "accent": "#7D8590" },
@@ -116,7 +116,7 @@
     },
     {
       "id": "hearth-smoke-sprite",
-      "name": "Hearth Smoke Sprite",
+      "name": "화덕 연기 요정",
       "kind": "ethereal",
       "loot": { "crystals": 2, "logs": 1 },
       "sprite": { "body": "floating", "accent": "#B8B0A8" },
@@ -124,7 +124,7 @@
     },
     {
       "id": "rival-guildmaster",
-      "name": "Rival Guildmaster",
+      "name": "경쟁 길드장",
       "kind": "boss",
       "loot": { "seals": 2, "bars": 1, "hides": 1 },
       "sprite": { "body": "tall", "accent": "#8C2F39" },
@@ -132,7 +132,7 @@
     },
     {
       "id": "restless-bone-heap",
-      "name": "Restless Bone Heap",
+      "name": "잠 못 드는 뼈 무더기",
       "kind": "common",
       "loot": { "hides": 2, "ore": 1, "seals": 1 },
       "sprite": { "body": "blob", "accent": "#E6DFC8" },
@@ -140,7 +140,7 @@
     },
     {
       "id": "candle-mite-swarm",
-      "name": "Candle Mite Swarm",
+      "name": "촛불 진드기 떼",
       "kind": "common",
       "loot": { "runes": 2, "logs": 1 },
       "sprite": { "body": "swarm", "accent": "#F0A43A" },
@@ -148,7 +148,7 @@
     },
     {
       "id": "sarcophagus-crawler",
-      "name": "Sarcophagus Crawler",
+      "name": "석관 포복자",
       "kind": "armored",
       "loot": { "ore": 3, "bars": 1 },
       "sprite": { "body": "wide", "accent": "#5E5A4E" },
@@ -156,7 +156,7 @@
     },
     {
       "id": "crypt-shade",
-      "name": "Crypt Shade",
+      "name": "묘실 그림자",
       "kind": "ethereal",
       "loot": { "runes": 3, "crystals": 1 },
       "sprite": { "body": "floating", "accent": "#6A4C9C" },
@@ -164,7 +164,7 @@
     },
     {
       "id": "ossuary-warden",
-      "name": "Ossuary Warden",
+      "name": "납골당 파수꾼",
       "kind": "boss",
       "loot": { "runes": 2, "seals": 2, "ore": 1 },
       "sprite": { "body": "tall", "accent": "#9C2A2A" },

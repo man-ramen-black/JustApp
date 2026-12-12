@@ -22,33 +22,33 @@ test('an agent with no character, a subagent or a game that is off show nothing 
 
 test('a guest only says that it keeps no progress', () => {
   const guest = { sessionId: null, link: 'guest', guest: true, level: 1 }
-  assert.deepEqual(agentCharacter(stateWith(guest), AGENT), { kind: 'guest', text: 'Guest, keeps no progress' })
+  assert.deepEqual(agentCharacter(stateWith(guest), AGENT), { kind: 'guest', text: '손님, 진행이 남지 않음' })
 })
 
 test('a character shows its class, level, progress, seven attributes and three slots', () => {
   const card = agentCharacter(stateWith(MEMBER), AGENT)
-  assert.equal(card.facts, 'Healer · Lv 9')
+  assert.equal(card.facts, '치유사 · Lv 9')
   assert.equal(card.progressText, '42%')
   assert.deepEqual(card.attributes.map((entry) => `${entry.short} ${entry.value}`),
-    ['Str 1', 'Arc 2', 'Agi 3', 'Pre 4', 'Res 1', 'Med 12', 'Luck 5'])
+    ['힘 1', '마력 2', '민첩 3', '정밀 4', '강인 1', '의술 12', '행운 5'])
   assert.deepEqual(card.equipment.map((entry) => [entry.iconId, entry.name, entry.level]), [
     ['weapon-physical', 'Whittled Cudgel', '+3'],
-    ['outfit', 'nothing', ''],
-    ['tool', 'nothing', '']
+    ['outfit', '없음', ''],
+    ['tool', '없음', '']
   ])
-  assert.equal(card.equipment[0].label, 'Weapon: Whittled Cudgel, Tier 1, +3')
+  assert.equal(card.equipment[0].label, '무기: Whittled Cudgel, 1단계, +3')
   assert.equal(card.trade, null)
 })
 
 test('a character whose agent is done names the trade it gathers, and a Mage holds a magical weapon', () => {
   const card = agentCharacter(stateWith({ ...MEMBER, class: 'magical', state: 'idle' }), AGENT)
-  assert.equal(card.trade, 'Gathering Fishing')
+  assert.equal(card.trade, '낚시 중')
   assert.equal(card.equipment[0].iconId, 'weapon-magical')
 })
 
 test('an idle character names the trade it gathers now, a chosen one rather than the game\'s pick', () => {
   const chosen = { ...MEMBER, state: 'idle', trade: 'runecraft', tradeChoice: 'runecraft', autoTrade: 'fishing' }
-  assert.equal(agentCharacter(stateWith(chosen), AGENT).trade, 'Gathering Runecraft')
+  assert.equal(agentCharacter(stateWith(chosen), AGENT).trade, '룬 제작 중')
 })
 
 test('legendary gear names its picture, and the card shows the room\'s active relic and its buff', () => {
@@ -66,6 +66,6 @@ test('legendary gear names its picture, and the card shows the room\'s active re
   const card = agentCharacter(state, AGENT)
   assert.equal(card.equipment[0].legendaryId, 'oathbreaker')
   assert.equal(card.equipment[1].legendaryId, null)
-  assert.deepEqual(card.relic, { id: 'rimeheart', name: 'Rimeheart', text: 'Monsters drain 5% less stamina',
-    line: 'Relic: Rimeheart · Monsters drain 5% less stamina' })
+  assert.deepEqual(card.relic, { id: 'rimeheart', name: 'Rimeheart', text: '몬스터가 빼앗는 기력 5% 감소',
+    line: '유물: Rimeheart · 몬스터가 빼앗는 기력 5% 감소' })
 })

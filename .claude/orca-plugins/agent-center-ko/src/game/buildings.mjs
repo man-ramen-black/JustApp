@@ -32,9 +32,9 @@ export function buildingPrices(world, upgradeId, settlement) {
  */
 export function buildingProblem(save, { worldId, upgradeId, useCoins = false }, settlement) {
   const world = Object.hasOwn(save.worlds, worldId) ? save.worlds[worldId] : null
-  if (!world) return 'unknown world'
-  if (!isUpgradeOpen(world, upgradeId, settlement)) return 'not open at this stage of the settlement'
-  if (useCoins === true && !buildingPrices(world, upgradeId, settlement).withCoins) return 'takes no coins at this tier'
+  if (!world) return '알 수 없는 세계입니다'
+  if (!isUpgradeOpen(world, upgradeId, settlement)) return '정착지의 이 단계에서는 열리지 않았습니다'
+  if (useCoins === true && !buildingPrices(world, upgradeId, settlement).withCoins) return '이 단계에서는 코인으로 지을 수 없습니다'
   return null
 }
 

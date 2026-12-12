@@ -70,14 +70,14 @@ test('the arrow keys, Home and End move through the picker\'s options', () => {
 test('the picker\'s wording says the change, the swap and the pin', () => {
   assert.equal(powerChange(2), '+2')
   assert.equal(powerChange(-1), '−1')
-  assert.equal(powerChange(0), 'same')
-  assert.equal(takeText({ take: 'swap', holder: 'Onboarding' }), 'swap with Onboarding')
-  assert.match(takeText({ take: 'refused', holder: 'Docs' }), /^held by Docs: cannot swap/)
+  assert.equal(powerChange(0), '같음')
+  assert.equal(takeText({ take: 'swap', holder: 'Onboarding' }), 'Onboarding와 맞바꿈')
+  assert.match(takeText({ take: 'refused', holder: 'Docs' }), /^Docs 보유: 맞바꿀 수 없음/)
   assert.equal(slotButtonLabel('weapon', { name: 'Sword', tier: 3, level: 1 }, true),
-    'Weapon: Sword, Tier 3, +1, chosen by hand. Choose another')
-  assert.equal(slotButtonLabel('tool', null, false), 'Tool: nothing. Choose another')
+    '무기: Sword, 3단계, +1, 직접 고름. 다른 것 고르기')
+  assert.equal(slotButtonLabel('tool', null, false), '도구: 없음. 다른 것 고르기')
   assert.equal(choiceLabel({ item: { name: 'Sword', tier: 3, level: 1 }, change: 2, take: 'free' }),
-    'Sword, Tier 3, +1, power +2, free')
+    'Sword, 3단계, +1, 전투력 +2, 남는 아이템')
 })
 
 const legendaryState = {
@@ -100,12 +100,12 @@ test('a legendary weapon is offered to the class it is made for, with its buff, 
   const chest = [...room.chest, oathbreaker]
   const forFighter = legendaryChoices(fighter, chest).find((choice) => choice.item.id === 'oathbreaker')
   assert.equal(forFighter.take, 'free')
-  assert.equal(forFighter.legendary.text, '+4% critical chance for the wielder')
-  assert.match(choiceLabel(forFighter), /legendary: \+4% critical chance for the wielder/)
+  assert.equal(forFighter.legendary.text, '장착자 치명타 확률 +4%')
+  assert.match(choiceLabel(forFighter), /전설: 장착자 치명타 확률 \+4%/)
   const guardian = { sessionId: 's2', class: 'defense', equipment: { weapon: { id: 'axe' } } }
   const forGuardian = legendaryChoices(guardian, chest).find((choice) => choice.item.id === 'oathbreaker')
   assert.equal(forGuardian.take, 'unfit')
-  assert.equal(takeText(forGuardian), 'Made for a Fighter: this one cannot hold it')
+  assert.equal(takeText(forGuardian), '전사 전용: 이 캐릭터는 쓸 수 없음')
 })
 
 test('a swap that would hand a legendary weapon to a class it is not made for is refused', () => {

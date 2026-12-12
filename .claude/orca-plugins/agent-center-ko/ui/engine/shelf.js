@@ -14,11 +14,11 @@ export function createShelf(transport) {
       element.hidden = hiddenRooms.length === 0
       element.replaceChildren()
       if (hiddenRooms.length === 0) return
-      element.append(el('span', 'ac-muted', 'Hidden:'))
+      element.append(el('span', 'ac-muted', '숨긴 방:'))
       for (const room of hiddenRooms) {
         element.append(
           button(roomTitle(room), 'ac-link', {
-            title: 'Show this room again',
+            title: '이 방 다시 보기',
             onClick: () => transport.setRoomHidden(room.id, false)
           })
         )

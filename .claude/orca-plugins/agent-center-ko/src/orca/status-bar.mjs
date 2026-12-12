@@ -6,9 +6,9 @@
  */
 export function summarize(counts) {
   const active = counts.working + counts.subs
-  const parts = [`${active} active`]
-  if (counts.waiting) parts.push(`${counts.waiting} waiting`)
-  if (counts.blocked) parts.push(`${counts.blocked} blocked`)
+  const parts = [`작업 중 ${active}`]
+  if (counts.waiting) parts.push(`대기 중 ${counts.waiting}`)
+  if (counts.blocked) parts.push(`막힘 ${counts.blocked}`)
 
   // The most urgent state wins the colour.
   let tone = 'neutral'

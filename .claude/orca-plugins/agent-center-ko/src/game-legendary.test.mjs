@@ -71,9 +71,9 @@ test('the view state shows a room\'s relics, the active one, and the entries it 
   // The roadmap names the relic of every instance not under fog too, found or not: here the first.
   assert.deepEqual(Object.keys(view.legendary.entries).sort(), ['labyrinth-cleaver', 'rimeheart', 'tidecall-conch', 'tidewake-bell'])
   assert.deepEqual(view.legendary.entries.rimeheart.effect, { effect: 'staminaDrain', scope: 'party', amount: 0.05 })
-  assert.equal(view.legendary.entries['labyrinth-cleaver'].boss.name, 'Gorrath')
+  assert.equal(view.legendary.entries['labyrinth-cleaver'].boss.name, '고라스')
   const item = view.rooms[BANANA].chest.find((entry) => entry.legendary)
-  assert.deepEqual([item.entryId, item.name], ['labyrinth-cleaver', 'Labyrinth Cleaver'])
+  assert.deepEqual([item.entryId, item.name], ['labyrinth-cleaver', '미궁 가르개'])
 })
 
 test('choosing the active relic changes it and is saved; the same choice changes nothing', async () => {
@@ -89,11 +89,11 @@ test('choosing the active relic changes it and is saved; the same choice changes
 
 test('a relic the room does not own, a made-up room and a game that is off are refused', async () => {
   const { game } = await setup()
-  await assert.rejects(game.setActiveRelic({ roomId: BANANA, relicId: 'jawbone-lyre' }), /not a relic the room owns/)
-  await assert.rejects(game.setActiveRelic({ roomId: BANANA, relicId: 'labyrinth-cleaver' }), /not a relic the room owns/)
-  await assert.rejects(game.setActiveRelic({ roomId: 'local:/made-up', relicId: 'rimeheart' }), /unknown room/)
+  await assert.rejects(game.setActiveRelic({ roomId: BANANA, relicId: 'jawbone-lyre' }), /방이 가진 유물이 아님/)
+  await assert.rejects(game.setActiveRelic({ roomId: BANANA, relicId: 'labyrinth-cleaver' }), /방이 가진 유물이 아님/)
+  await assert.rejects(game.setActiveRelic({ roomId: 'local:/made-up', relicId: 'rimeheart' }), /알 수 없는 방/)
   const stopped = await setup({ settings: { gameMode: false } })
-  await assert.rejects(stopped.game.setActiveRelic({ roomId: BANANA, relicId: 'rimeheart' }), /not running/)
+  await assert.rejects(stopped.game.setActiveRelic({ roomId: BANANA, relicId: 'rimeheart' }), /실행 중이 아닙니다/)
 })
 
 test('a page on another machine sees the relics but no session id through a legendary item', async () => {

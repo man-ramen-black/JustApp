@@ -99,7 +99,7 @@ test('a charter needs the standing, then costs coins and the wanted materials, a
   assert.deepEqual(price.materials, { ore: Math.round(CHARTER_UNITS[1] * REWARD_GROWTH), bars: Math.round(CHARTER_UNITS[1] * REWARD_GROWTH) })
   assert.equal(charterPrice(goldmill, 6, 1), null)
   const unknown = richWorld()
-  assert.match(charterProblem(unknown, cities, index, 'goldmill'), /not traded enough/)
+  assert.match(charterProblem(unknown, cities, index, 'goldmill'), /충분히 거래하지 않았습니다/)
   assert.equal(buyCharter(unknown, cities, index, 'goldmill'), unknown)
   const ready = richWorld({ cityRanks: { goldmill: { rank: 1, standing: CITY_STANDING[1] } } })
   assert.equal(charterProblem(ready, cities, index, 'goldmill'), null)
@@ -108,13 +108,13 @@ test('a charter needs the standing, then costs coins and the wanted materials, a
   assert.equal(bought.coins, ready.coins - price.coins)
   assert.equal(bought.materials.ore, ready.materials.ore - price.materials.ore)
   const poor = richWorld({ coins: 0, cityRanks: ready.cityRanks })
-  assert.match(charterProblem(poor, cities, index, 'goldmill'), /coins/)
+  assert.match(charterProblem(poor, cities, index, 'goldmill'), /코인이 부족합니다/)
   const bare = richWorld({ amount: 0, cityRanks: ready.cityRanks })
-  assert.match(charterProblem(bare, cities, index, 'goldmill'), /materials/)
+  assert.match(charterProblem(bare, cities, index, 'goldmill'), /재료가 부족합니다/)
   const top = richWorld({ cityRanks: { goldmill: { rank: 5, standing: 1e9 } } })
-  assert.match(charterProblem(top, cities, index, 'goldmill'), /last rank/)
-  assert.match(charterProblem(ready, cities, index, 'runespire'), /does not trade/)
-  assert.match(charterProblem(ready, cities, null, 'goldmill'), /no ranks/)
+  assert.match(charterProblem(top, cities, index, 'goldmill'), /마지막 등급/)
+  assert.match(charterProblem(ready, cities, index, 'runespire'), /거래하지 않습니다/)
+  assert.match(charterProblem(ready, cities, null, 'goldmill'), /등급이 없습니다/)
 })
 
 test('the engine buys a charter for a world and says why it cannot', () => {
@@ -122,7 +122,7 @@ test('the engine buys a charter for a world and says why it cannot', () => {
   assert.equal(engine.charterProblem(save, { worldId: 'main', cityId: 'goldmill' }), null)
   assert.equal(engine.buyCharter(save, { worldId: 'main', cityId: 'goldmill' }).worlds.main.cityRanks.goldmill.rank, 2)
   assert.equal(engine.buyCharter(save, { worldId: 'elsewhere', cityId: 'goldmill' }), save)
-  assert.match(engine.charterProblem(save, { worldId: 'elsewhere', cityId: 'goldmill' }), /no such world/)
+  assert.match(engine.charterProblem(save, { worldId: 'elsewhere', cityId: 'goldmill' }), /그런 세계가 없습니다/)
 })
 
 test('a rank lowers the fee in its city only, never to nothing, and no round trip makes money', () => {

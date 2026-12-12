@@ -95,7 +95,7 @@ test('a charter is news for the rooms and a highlight of the journal, and nothin
   const after = engine.buyCharter(before, { worldId: 'main', cityId: 'goldmill' })
   const news = engine.cityRankNews(before, after)
   assert.deepEqual(news.map(({ type, cityId, rank, title }) => ({ type, cityId, rank, title })),
-    [{ type: 'city', cityId: 'goldmill', rank: 2, title: 'Town' }])
+    [{ type: 'city', cityId: 'goldmill', rank: 2, title: '읍' }])
   assert.equal(news[0].banner, 'ui/cities/goldmill-2.png')
   assert.deepEqual(cityRankHighlights(before, after, 5), [{ at: 5, kind: 'city', ref: 'goldmill', value: 2 }])
   assert.deepEqual(engine.cityRankNews(after, after), [])

@@ -12,20 +12,20 @@ import { withProjectIn, worldIdOf } from './worlds.mjs'
 
 /** Why a room cannot enter an instance, as the actions and the Roadmap say it. */
 export const INSTANCE_REFUSALS = Object.freeze({
-  noInstances: 'this game has no instances',
-  unknownInstance: 'unknown instance',
-  notPlaying: 'not a room that plays',
-  inside: 'the room is already inside an instance',
-  closed: 'the road to it is not cleared yet',
+  noInstances: '이 게임에는 던전이 없습니다',
+  unknownInstance: '알 수 없는 던전입니다',
+  notPlaying: '게임에 참여하는 방이 아닙니다',
+  inside: '이 방은 이미 던전 안에 있습니다',
+  closed: '그곳으로 가는 길을 아직 열지 못했습니다',
   regionLocked: REGION_LOCKED,
-  level: 'the world\'s level is too low',
-  tier: 'that tier is not open: clear the one below it first',
-  taken: 'another room is inside it',
-  noCharacters: 'the room has no characters',
-  cooldown: 'the party is still recovering from its last run there',
-  notInside: 'the room is not inside an instance',
-  notAtVault: 'the party is not at the vault',
-  unknownBoon: 'not a boon offered in this vault'
+  level: '세계 레벨이 너무 낮습니다',
+  tier: '그 단계는 열리지 않았습니다: 아래 단계를 먼저 공략하십시오',
+  taken: '다른 방이 그 안에 있습니다',
+  noCharacters: '이 방에는 캐릭터가 없습니다',
+  cooldown: '파티가 그곳의 지난 원정에서 아직 회복 중입니다',
+  notInside: '이 방은 던전 안에 있지 않습니다',
+  notAtVault: '파티가 보물고에 있지 않습니다',
+  unknownBoon: '이 보물고에서 고를 수 있는 축복이 아닙니다'
 })
 
 /** @typedef {{ runs: number, clears: number, bestTier: number, rematch?: number }} InstanceProgress */

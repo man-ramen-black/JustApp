@@ -492,7 +492,7 @@ export function createGameMode(dependencies) {
 export function createUnavailableGame(status) {
   const view = { status, tokenSource: null, autoSpend: false, travel: false, keepTitles: false }
   const refuse = async () => {
-    throw new Error('the game is not available')
+    throw new Error('게임을 쓸 수 없습니다')
   }
   return {
     round: async () => {},

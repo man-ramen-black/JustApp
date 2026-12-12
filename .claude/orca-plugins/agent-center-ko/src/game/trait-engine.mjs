@@ -115,10 +115,10 @@ export function traitActions(content) {
     swapProblem: (save, swap) => swapProblem(save, swap, index),
     buyTraitScroll: (save, { worldId, ...purchase }) => inWorld(save, worldId, (world) => buyScroll(world, context(worldId), purchase)),
     buyScrollProblem: (save, { worldId, ...purchase }) => (Object.hasOwn(save.worlds, worldId)
-      ? buyScrollProblem(save.worlds[worldId], context(worldId), purchase) : 'unknown world'),
+      ? buyScrollProblem(save.worlds[worldId], context(worldId), purchase) : '알 수 없는 세계입니다'),
     sellTraitScroll: (save, { worldId, ...sale }) => inWorld(save, worldId, (world) => sellScroll(world, context(worldId), sale)),
     sellScrollProblem: (save, { worldId, ...sale }) => (Object.hasOwn(save.worlds, worldId)
-      ? sellScrollProblem(save.worlds[worldId], context(worldId), sale) : 'unknown world'),
+      ? sellScrollProblem(save.worlds[worldId], context(worldId), sale) : '알 수 없는 세계입니다'),
     sendScroll,
     sendScrollProblem,
     /** The world's collections brought up to date: run after an advance, which may drop scrolls. */

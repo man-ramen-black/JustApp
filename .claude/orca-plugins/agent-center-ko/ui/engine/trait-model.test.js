@@ -25,7 +25,7 @@ test('every effect type a trait may have is worded, and every shipped trait read
 })
 
 test('a double-edged trait says its drawback', () => {
-  assert.match(traitEffectText(entries.get('hothead')), /^\+3% damage, but monsters drain 1\.5% more stamina/)
+  assert.match(traitEffectText(entries.get('hothead')), /^피해 \+3%, 단 싸우는 동안 몬스터가 빼앗는 기력 1\.5% 증가/)
 })
 
 test('a character\'s slots are its traits, then its free slots, then the slots it earns later', () => {
@@ -52,7 +52,7 @@ test('a swap\'s fee comes from the world, and says whether the world can pay', (
 
 test('the agent card shows the traits a character carries, nothing for a guest', () => {
   const state = { game: { ...game, characters: { ...game.characters, guest: { guest: true } } } }
-  assert.deepEqual(agentTraits(state, { id: 'agent' }).map((entry) => entry.name), ['Stout Arm'])
+  assert.deepEqual(agentTraits(state, { id: 'agent' }).map((entry) => entry.name), ['굳센 팔'])
   assert.equal(agentTraits(state, { id: 'guest' }), null)
 })
 
@@ -66,5 +66,5 @@ test('a kill that drops a trait scroll tells its room, by the trait\'s name', as
   const state = { game: { traits: catalogue, rooms: { room: { joined: true, chest: [] } }, worlds: [] } }
   const event = { type: 'kill', roomId: 'room', wave: 3, materials: {}, scroll: 'whirlwind' }
   const effects = gameEffects({ events: [event], arrivals: [], hits: [] }, state)
-  assert.ok(effects.some((effect) => effect.text === 'Trait scroll: Whirlwind!' && effect.target === 'room'))
+  assert.ok(effects.some((effect) => effect.text === `특성 두루마리: ${entries.get('whirlwind').name}!` && effect.target === 'room'))
 })

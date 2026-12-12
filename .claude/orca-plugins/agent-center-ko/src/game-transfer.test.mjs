@@ -90,7 +90,7 @@ test('an export holds the save, auto-spend and travel, never the token baselines
 
 test('an export works once the save was read, even with the game off and nothing written', async () => {
   const { game } = setup({ settings: {} })
-  await assert.rejects(game.exportSave(), /not been read/)
+  await assert.rejects(game.exportSave(), /아직 읽지 못했습니다/)
   await game.round()
   const file = await game.exportSave()
   assert.deepEqual(file.save, emptySave())
@@ -184,12 +184,12 @@ test('an import is refused while the game is off, and over a save from a newer p
   const file = await game.exportSave()
   const off = setup({ settings: {} })
   await off.game.round()
-  await assert.rejects(off.game.importSave(file), /not running/)
+  await assert.rejects(off.game.importSave(file), /실행 중이 아닙니다/)
   const storage = new Map([[GAME_STORAGE_KEY, { version: STORED_VERSION + 1, save: {}, bridge: {} }]])
   const newer = setup({ storage })
   await newer.game.round()
-  await assert.rejects(newer.game.importSave(file), /not running|newer version/)
-  await assert.rejects(newer.game.exportSave(), /newer version/)
+  await assert.rejects(newer.game.importSave(file), /실행 중이 아닙니다|더 새로운 버전/)
+  await assert.rejects(newer.game.exportSave(), /더 새로운 버전/)
   assert.equal(storage.get(GAME_STORAGE_KEY).version, STORED_VERSION + 1)
 })
 
@@ -198,13 +198,13 @@ test('a refused import changes nothing', async () => {
   const before = await storedSave(played)
   const file = await played.game.exportSave()
   const damaged = { ...file, save: { ...file.save, worlds: { main: { ...file.save.worlds.main, materials: { gold: 5 } } } } }
-  await assert.rejects(played.game.importSave(damaged), /damaged: worlds\.main\.materials\.gold/)
+  await assert.rejects(played.game.importSave(damaged), /손상되었습니다: worlds\.main\.materials\.gold/)
   assert.deepEqual(await storedSave(played), before)
 })
 
 test('a value that is not a save file is refused', () => {
   for (const value of [null, 'text', [], {}, { format: 'something-else', save: emptySave() }]) {
-    assert.deepEqual(readSaveFile(value, reading), { ok: false, reason: 'this is not an Agent Center save file' })
+    assert.deepEqual(readSaveFile(value, reading), { ok: false, reason: '이 파일은 Agent Center 저장 파일이 아닙니다' })
   }
   const noSave = readSaveFile({ format: SAVE_FILE_FORMAT, version: 1 }, reading)
   assert.equal(noSave.ok, false)
@@ -214,19 +214,19 @@ test('a save file from a newer plugin is refused, by its own version or its save
   const file = buildSaveFile({ save: emptySave(), autoSpend: false, at: 0 })
   const newerFile = readSaveFile({ ...file, version: STORED_VERSION + 1 }, reading)
   const newerSave = readSaveFile({ ...file, save: { ...file.save, version: SAVE_VERSION + 1 } }, reading)
-  assert.match(newerFile.reason, /newer version/)
-  assert.match(newerSave.reason, /newer version/)
+  assert.match(newerFile.reason, /더 새로운 버전/)
+  assert.match(newerSave.reason, /더 새로운 버전/)
 })
 
 test('a save file larger than the plugin can keep is refused', () => {
   const file = buildSaveFile({ save: emptySave(), autoSpend: false, at: 0 })
   const read = readSaveFile({ ...file, padding: 'x'.repeat(2_000) }, { ...reading, maxBytes: 1_000 })
-  assert.deepEqual(read, { ok: false, reason: 'the save file is larger than the plugin can keep' })
+  assert.deepEqual(read, { ok: false, reason: '저장 파일이 플러그인이 보관할 수 있는 크기보다 큽니다' })
 })
 
 test('a save of a version this plugin has no way up from is refused instead of emptying the game', () => {
   const file = buildSaveFile({ save: { version: 0, worlds: { main: {} } }, autoSpend: false, at: 0 })
-  assert.match(readSaveFile(file, reading).reason, /cannot read/)
+  assert.match(readSaveFile(file, reading).reason, /읽을 수 없는/)
 })
 
 test('made-up fields are not kept, and made-up values refuse the file', () => {

@@ -1,10 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
-  "id": "agent-center",
-  "name": "Agent Center: Tavern & Auto-Battler",
-  "version": "0.4.1",
-  "description": "A tavern per project where your agents are characters acting out their work. Just watch them, or turn on the idle auto-battler: levels and loot, a settlement and cities that grow, traits, achievements, daily quests, a bestiary and boss dungeons.",
+  "id": "agent-center-ko",
+  "name": "Agent Center: 선술집과 오토 배틀러",
+  "version": "0.4.1-ko.1",
+  "description": "프로젝트마다 선술집 하나를 두고, 에이전트가 캐릭터가 되어 하는 일을 몸짓으로 보여 줍니다. 지켜보기만 해도 되고, 방치형 오토 배틀러를 켜면 레벨과 전리품, 자라는 정착지와 도시, 특성, 업적, 일일 퀘스트, 도감, 보스 던전이 열립니다.",
   "license": "MIT",
   "author": {
     "name": "klausbegnis",
@@ -15,32 +15,32 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Six project rooms in game mode: parties fight their monsters, and one room is inside a boss dungeon"
+    "alt": "게임 모드의 프로젝트 방 여섯 개: 파티가 몬스터와 싸우고, 방 하나는 보스 던전에 들어가 있음"
   },
   "screenshots": [
     {
       "path": "assets/screenshot-gallery.png",
-      "alt": "Six project rooms in Gallery view on three themes"
+      "alt": "갤러리 보기로 본 프로젝트 방 여섯 개, 테마 세 가지"
     },
     {
       "path": "assets/screenshot-game.png",
-      "alt": "Game mode: the camp as a settlement in pixel art, at the Village stage"
+      "alt": "게임 모드: 마을 단계에 이른 정착지를 그린 픽셀 아트"
     },
     {
       "path": "assets/screenshot-bestiary.png",
-      "alt": "Game mode's named bosses, each with its own fixed look"
+      "alt": "게임 모드의 이름 있는 보스들, 저마다 정해진 모습"
     },
     {
       "path": "assets/screenshot-pixel-dark.png",
-      "alt": "The Pixel Dark theme: a developer office with agents at their desks"
+      "alt": "픽셀 다크 테마: 에이전트가 책상에 앉아 있는 개발자 사무실"
     },
     {
       "path": "assets/screenshot-guild-hall.png",
-      "alt": "The Guild Hall theme: agents by the fireplace, one with a familiar"
+      "alt": "길드 홀 테마: 벽난로 곁의 에이전트들, 한 명은 사역마를 데리고 있음"
     },
     {
       "path": "assets/screenshot-gothic-dungeon.png",
-      "alt": "The Gothic Dungeon theme: an agent with three familiars"
+      "alt": "고딕 던전 테마: 사역마 셋을 데리고 있는 에이전트"
     }
   ],
   "engines": {
@@ -79,11 +79,11 @@
     "commands": [
       {
         "id": "agentCenter.toggle",
-        "title": "Agent Center: Show or Hide the Panel"
+        "title": "Agent Center: 패널 보이기 또는 숨기기"
       },
       {
         "id": "agentCenter.url",
-        "title": "Agent Center: External View Address"
+        "title": "Agent Center: 외부 보기 주소"
       }
     ],
     "events": [
@@ -108,8 +108,8 @@
     "settings": [
       {
         "key": "port",
-        "title": "External view port",
-        "description": "Local port the external view (detached window, fullscreen, mini) is served on. 0 turns it off.",
+        "title": "외부 보기 포트",
+        "description": "외부 보기(분리된 창, 전체 화면, 미니)를 제공하는 로컬 포트입니다. 0이면 끕니다.",
         "type": "integer",
         "default": 47600,
         "minimum": 0,
@@ -117,15 +117,15 @@
       },
       {
         "key": "lan",
-        "title": "Open to the local network",
-        "description": "Lets another device on the same network, such as a tablet, open the external view. No password: anyone on the network can see your project and agent names and change themes. The game can only be watched from there; it is played on this computer.",
+        "title": "로컬 네트워크에 열기",
+        "description": "태블릿처럼 같은 네트워크의 다른 기기에서 외부 보기를 열 수 있게 합니다. 비밀번호가 없어 네트워크의 누구나 프로젝트와 에이전트 이름을 보고 테마를 바꿀 수 있습니다. 그곳에서는 게임을 지켜볼 수만 있고, 게임은 이 컴퓨터에서 합니다.",
         "type": "boolean",
         "default": false
       },
       {
         "key": "sleepMinutes",
-        "title": "Minutes until a finished agent leaves",
-        "description": "Only used when the Orca CLI is unavailable. With it, an agent leaves when its terminal closes.",
+        "title": "끝난 에이전트가 떠나기까지 걸리는 분",
+        "description": "Orca CLI를 쓸 수 없을 때만 씁니다. CLI가 있으면 에이전트는 터미널이 닫힐 때 떠납니다.",
         "type": "integer",
         "default": 30,
         "minimum": 1,
@@ -133,15 +133,15 @@
       },
       {
         "key": "gameMode",
-        "title": "Game mode",
-        "description": "Turns the work your agents do into progress: levels, monsters to fight, materials and upgrades. Progress is estimated from working time and tool calls, not measured: this version of the plugin does not read Orca's session token totals.",
+        "title": "게임 모드",
+        "description": "에이전트가 하는 일을 레벨, 싸울 몬스터, 재료, 강화 같은 진행도로 바꿉니다. 진행도는 실제로 잰 값이 아니라 작업 시간과 도구 호출로 추정합니다. 이 버전의 플러그인은 Orca 세션의 토큰 합계를 읽지 않습니다.",
         "type": "boolean",
         "default": false
       },
       {
         "key": "gameKeepTitles",
-        "title": "Game mode: keep conversation titles",
-        "description": "Keeps a finished session's conversation title on its retired character. Off: titles are never stored, and turning it off forgets the ones kept.",
+        "title": "게임 모드: 대화 제목 남기기",
+        "description": "끝난 세션의 대화 제목을 은퇴한 캐릭터에 남깁니다. 끄면 제목을 저장하지 않고, 끄는 순간 이미 남긴 제목도 지웁니다.",
         "type": "boolean",
         "default": false
       }
@@ -149,7 +149,7 @@
     "statusBarItems": [
       {
         "id": "summary",
-        "text": "Agents",
+        "text": "에이전트",
         "icon": "bot",
         "tooltip": "Agent Center",
         "command": "agentCenter.toggle"

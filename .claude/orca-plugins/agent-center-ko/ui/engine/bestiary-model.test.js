@@ -6,10 +6,10 @@ import { prestigeTitle, romanNumeral } from './bestiary-labels.js'
 const look = { rig: 'humanoid-medium', parts: {}, colours: {} }
 const content = {
   races: [
-    { id: 'goblin', name: 'Goblins', title: 'Goblin-bane', look },
-    { id: 'orc', name: 'Orcs', title: 'Orc-bane', look },
-    { id: 'slime', name: 'Slimes', title: 'Slime-scourer', look },
-    { id: 'troll', name: 'Trolls', title: 'Troll-bane', look }
+    { id: 'goblin', name: '고블린', title: 'Goblin-bane', look },
+    { id: 'orc', name: '오크', title: 'Orc-bane', look },
+    { id: 'slime', name: '슬라임', title: 'Slime-scourer', look },
+    { id: 'troll', name: '트롤', title: 'Troll-bane', look }
   ],
   bosses: [
     { id: 'skrix', name: 'Skrix', epithet: 'the Lantern Thief', race: 'goblin', look, item: 'pilfered-lantern' },
@@ -52,20 +52,20 @@ const card = (id, options) => bestiaryModel(game, world, options).creatures.find
 
 test('the header counts what the world discovered and beat, and shows its hunter rank', () => {
   const model = bestiaryModel(game, world)
-  assert.equal(model.racesText, '3 of 4 races')
-  assert.equal(model.bossesText, '1 of 3 bosses')
-  assert.equal(model.rank.rankText, 'Rank 3')
-  assert.equal(model.rank.progressText, '90 / 115 points')
+  assert.equal(model.racesText, '4종 중 3종')
+  assert.equal(model.bossesText, '3마리 중 1마리')
+  assert.equal(model.rank.rankText, '3등급')
+  assert.equal(model.rank.progressText, '90 / 115점')
   assert.ok(Math.abs(model.rank.share - 14 / 39) < 1e-9)
-  assert.deepEqual(model.rank.now, ['Kills give 0.3% more materials'])
-  assert.equal(model.hunter.levelText, 'Level 1 of 5')
-  assert.equal(model.hunter.progressText, '1 of 5 bosses')
+  assert.deepEqual(model.rank.now, ['처치로 얻는 재료 +0.3%'])
+  assert.equal(model.hunter.levelText, '레벨 1 / 5')
+  assert.equal(model.hunter.progressText, '보스 5마리 중 1마리')
 })
 
 test('the world\'s bonuses read as a short list: race damage summed up in one line', () => {
   assert.deepEqual(bestiaryModel(game, world).bonuses, [
-    '+0.8% to +1.8% damage against 2 races mastered',
-    'Kills give 0.4% more materials'
+    '숙련한 종족 2종에게 주는 피해 +0.8%~+1.8%',
+    '처치로 얻는 재료 +0.4%'
   ])
 })
 
@@ -86,16 +86,16 @@ test('an unknown race is a silhouette named ???, with no level, bonus or details
 test('a known race shows its level, points to the next, and its bonus now and next, always', () => {
   const orc = card('orc')
   assert.equal(orc.levelText, 'Lv 4')
-  assert.equal(orc.progressText, '17 / 18 points')
+  assert.equal(orc.progressText, '17 / 18점')
   assert.ok(Math.abs(orc.share - 4 / 5) < 1e-9)
-  assert.equal(orc.nowText, '+0.8% damage')
-  assert.equal(orc.nextText, 'Next: +1% and a perk')
-  assert.equal(card('troll').nextText, 'Next: +0.4%')
-  assert.equal(orc.label, 'Orcs: level 4, 17 / 18 points, 12 kills')
-  assert.deepEqual(orc.details.now, ['+0.8% damage against orcs'])
-  assert.deepEqual(orc.details.next, { at: 'At level 5 (18 points)', lines: ['+1% damage against orcs', 'Kills give 0.4% more materials'] })
-  assert.deepEqual(orc.details.ranks.slice(0, 3).map((rank) => [rank.name, rank.count]), [['Plain', 10], ['Veteran', 1], ['Elite', 1]])
-  assert.equal(orc.details.ranks[2].title, 'Elite, 5 points each')
+  assert.equal(orc.nowText, '피해 +0.8%')
+  assert.equal(orc.nextText, '다음: +1%, 혜택 추가')
+  assert.equal(card('troll').nextText, '다음: +0.4%')
+  assert.equal(orc.label, '오크: 레벨 4, 17 / 18점, 처치 12회')
+  assert.deepEqual(orc.details.now, ['오크에게 주는 피해 +0.8%'])
+  assert.deepEqual(orc.details.next, { at: '5레벨 달성 시 (18점)', lines: ['오크에게 주는 피해 +1%', '처치로 얻는 재료 +0.4%'] })
+  assert.deepEqual(orc.details.ranks.slice(0, 3).map((rank) => [rank.name, rank.count]), [['일반', 10], ['노련', 1], ['정예', 1]])
+  assert.equal(orc.details.ranks[2].title, '정예, 처치당 5점')
 })
 
 test('past its last powered level a race carries a title, and its next step is the next title', () => {
@@ -103,9 +103,9 @@ test('past its last powered level a race carries a title, and its next step is t
   const mastered = { ...world, bestiary: { ...world.bestiary, races: [top] } }
   const slime = bestiaryModel(game, mastered).creatures.find((entry) => entry.id === 'slime')
   assert.equal(slime.title, 'Slime-scourer II')
-  assert.equal(slime.nextText, 'Next: Slime-scourer III')
+  assert.equal(slime.nextText, '다음: Slime-scourer III')
   assert.equal(slime.prestige, 2)
-  assert.equal(slime.details.next.at, 'Next: the title Slime-scourer III')
+  assert.equal(slime.details.next.at, '다음: 칭호 Slime-scourer III')
 })
 
 test('prestige titles count in Roman numerals from the second rank', () => {
@@ -124,7 +124,7 @@ test('bosses show their name once beaten, their wins and their item\'s hint', ()
 })
 
 test('the others are a line of their own, and a world without a bestiary has no model', () => {
-  assert.equal(bestiaryModel(game, world).others, 'Others, the rooms\' own creatures: 7 kills')
+  assert.equal(bestiaryModel(game, world).others, '그 밖에 방 고유 생물: 처치 7회')
   assert.equal(bestiaryModel({}, world), null)
   assert.equal(bestiaryModel(game, { id: 'main' }), null)
 })

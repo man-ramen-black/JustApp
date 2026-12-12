@@ -45,8 +45,8 @@ export function mayHold(character, item, index) {
 export function legendaryMisfit(character, item, index) {
   if (!item.legendary || fitsCharacter(index?.byId.get(item.entryId), character)) return null
   return index?.byId.get(item.entryId)?.slot === 'tool'
-    ? 'that legendary tool is made for another trade'
-    : 'that legendary item is made for another class'
+    ? '그 전설 도구는 다른 채집용입니다'
+    : '그 전설 아이템은 다른 직업용입니다'
 }
 
 /** Swaps one item a character holds for another (or none), in the chest. */

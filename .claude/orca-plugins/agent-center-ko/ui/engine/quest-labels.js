@@ -3,55 +3,55 @@
 // DOM.
 import { formatAmount } from './game-format.js'
 import { materialLabel } from './labels.js'
+import { listText, raceWord } from './legendary-labels.js'
 
 const HOUR_MS = 3_600_000
 
 export const QUESTS = {
-  open: 'Daily quests',
-  openNew: 'Daily quests: something new to see',
-  title: 'Daily quests',
-  close: 'Close',
-  viewOnly: 'You are viewing this game from another computer.',
-  slots: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  done: 'Done, reward paid',
-  reward: (text) => `Reward: ${text}`,
-  bonusTitle: 'All three done',
-  bonusPaid: (text) => `Paid: ${text}`,
-  bonusOpen: (text) => `Bonus: ${text}`,
-  streak: (days, best) => (days ? `Streak: ${days} day${days === 1 ? '' : 's'} (best ${best})` : `No streak yet (best ${best})`),
-  streakNote: 'Each day in a row with all three done makes the bonus larger, up to a week. A day without work does not break it.',
-  nextDay: (left) => `New quests in ${left}`,
-  /** The button's label: "Daily quests: 1 of 3 done, new quests in 5 h". */
-  button: (doneCount, total, left) => `Daily quests: ${doneCount} of ${total} done, new quests in ${left}`,
-  roomDone: (text) => `Quest done: ${text}!`,
-  roomDay: (streak) => `All daily quests done!${streak > 1 ? ` Streak ${streak}` : ''}`
+  open: '일일 퀘스트',
+  openNew: '일일 퀘스트: 새로 볼 것 있음',
+  title: '일일 퀘스트',
+  close: '닫기',
+  viewOnly: '다른 컴퓨터에서 이 게임을 보고 있습니다.',
+  slots: { easy: '쉬움', medium: '보통', hard: '어려움' },
+  done: '완료, 보상 지급됨',
+  reward: (text) => `보상: ${text}`,
+  bonusTitle: '세 개 모두 완료',
+  bonusPaid: (text) => `지급됨: ${text}`,
+  bonusOpen: (text) => `보너스: ${text}`,
+  streak: (days, best) => (days ? `연속 달성: ${days}일 (최고 ${best}일)` : `아직 연속 달성 없음 (최고 ${best}일)`),
+  streakNote: '세 개를 모두 끝낸 날이 이어질수록 보너스가 커지며, 최대 일주일까지 늘어납니다. 작업하지 않은 날은 연속 달성을 끊지 않습니다.',
+  nextDay: (left) => `${left} 뒤 새 퀘스트`,
+  /** The button's label: "일일 퀘스트: 3개 중 1개 완료, 5시간 뒤 새 퀘스트". */
+  button: (doneCount, total, left) => `일일 퀘스트: ${total}개 중 ${doneCount}개 완료, ${left} 뒤 새 퀘스트`,
+  roomDone: (text) => `퀘스트 완료: ${text}!`,
+  roomDay: (streak) => `일일 퀘스트 모두 완료!${streak > 1 ? ` ${streak}일 연속` : ''}`
 }
 
 /**
- * What a quest asks, in words: "Defeat 40 goblins", "Collect 1,200 ore".
+ * What a quest asks, in words: "고블린 40마리 처치", "광석 1,200 모으기".
  *
  * @param {{ kind: string, target: number, raceName?: string, material?: string }} quest
  */
 export function questText(quest) {
   const count = formatAmount(quest.target)
-  const plural = (one, many) => (quest.target === 1 ? one : many)
   switch (quest.kind) {
-    case 'kills': return `Defeat ${count} ${plural('monster', 'monsters')}`
+    case 'kills': return `몬스터 ${count}마리 처치`
     case 'race': {
-      // A race's name is plural ("Skeletons"); its id is the singular ("skeleton", "lizardfolk").
-      const race = quest.target === 1 ? (quest.race ?? quest.raceName ?? 'monster') : (quest.raceName ?? quest.race ?? 'monsters')
-      return `Defeat ${count} ${race.toLowerCase()}`
+      // 한국어는 단수·복수 구분이 없어 콘텐츠의 종족 이름을 그대로 사용
+      const race = quest.raceName ?? (quest.race ? raceWord(quest.race) : '몬스터')
+      return `${race} ${count}마리 처치`
     }
-    case 'elites': return `Defeat ${count} ${plural('elite or champion', 'elites or champions')}`
-    case 'boss': return `Defeat ${count} ${plural('boss', 'bosses')}`
-    case 'collect': return `Collect ${count} ${materialLabel(quest.material).toLowerCase()}`
-    case 'coins': return `Earn ${count} coins`
-    case 'trade': return 'Sell or trade at a market city'
-    case 'instance': return 'Clear an instance on the roadmap'
-    case 'rematch': return 'Win a boss rematch'
-    case 'weekly': return `Bring the weekly goal ${count} closer`
-    case 'levels': return `Level up characters ${count} ${plural('time', 'times')}`
-    case 'skills': return `Gain ${count} skill ${plural('level', 'levels')}`
+    case 'elites': return `정예 또는 투사 ${count}마리 처치`
+    case 'boss': return `보스 ${count}마리 처치`
+    case 'collect': return `${materialLabel(quest.material)} ${count} 모으기`
+    case 'coins': return `코인 ${count} 벌기`
+    case 'trade': return '시장 도시에서 판매나 거래'
+    case 'instance': return '지도의 던전 하나 클리어'
+    case 'rematch': return '보스 재대결 승리'
+    case 'weekly': return `주간 목표 ${count} 진행`
+    case 'levels': return `캐릭터 레벨 업 ${count}회`
+    case 'skills': return `기술 레벨 ${count} 올리기`
     default: return quest.kind
   }
 }
@@ -62,19 +62,17 @@ export const QUEST_ICON = {
   instance: 'tab-dungeon', rematch: 'tab-dungeon', weekly: 'star', levels: 'tab-party', skills: 'lore'
 }
 
-/** The time left until the next day, short: "5 h 12 min", "40 min". */
+/** The time left until the next day, short: "5시간 12분", "40분". */
 export function nextDayText(ms) {
-  if (!(ms > 0)) return 'a moment'
+  if (!(ms > 0)) return '잠시'
   const hours = Math.floor(ms / HOUR_MS)
   const minutes = Math.floor((ms - hours * HOUR_MS) / 60_000)
-  if (hours === 0) return `${Math.max(1, minutes)} min`
-  return minutes ? `${hours} h ${minutes} min` : `${hours} h`
+  if (hours === 0) return `${Math.max(1, minutes)}분`
+  return minutes ? `${hours}시간 ${minutes}분` : `${hours}시간`
 }
 
-/** A reward's materials: "1,200 ore and 980 fish". */
+/** A reward's materials: "광석 1,200과 생선 980". */
 export function rewardText(reward) {
-  const parts = Object.entries(reward ?? {}).filter(([, amount]) => amount > 0)
-    .map(([material, amount]) => `${formatAmount(amount)} ${materialLabel(material).toLowerCase()}`)
-  if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+  return listText(Object.entries(reward ?? {}).filter(([, amount]) => amount > 0)
+    .map(([material, amount]) => `${materialLabel(material)} ${formatAmount(amount)}`))
 }

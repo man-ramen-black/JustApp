@@ -2,8 +2,8 @@
   "cities": [
     {
       "id": "goldmill",
-      "name": "Goldmill",
-      "tagline": "Wheat fields and windmills",
+      "name": "황금방앗간",
+      "tagline": "밀밭과 풍차",
       "opensAt": 1,
       "produces": [
         "crops",
@@ -14,34 +14,34 @@
         "bars"
       ],
       "banner": "ui/cities/goldmill.png",
-      "bannerAlt": "Golden wheat fields at sunset, with windmills turning on a green hill",
+      "bannerAlt": "해 질 녘 황금빛 밀밭, 푸른 언덕 위에서 도는 풍차",
       "ranks": {
         "banners": [
           {
             "banner": "ui/cities/goldmill-1.png",
-            "alt": "A few farms and windmills on a green hill above golden wheat fields at sunset"
+            "alt": "해 질 녘 황금빛 밀밭 위 푸른 언덕에 자리한 농가 몇 채와 풍차"
           },
           {
             "banner": "ui/cities/goldmill-2.png",
-            "alt": "A market street of thatched houses along the road below the windmills"
+            "alt": "풍차 아래 길을 따라 초가집이 늘어선 시장 거리"
           },
           {
             "banner": "ui/cities/goldmill-3.png",
-            "alt": "A walled town with red towers, flags and a bell tower among the windmills"
+            "alt": "풍차 사이로 붉은 탑과 깃발, 종탑이 선 성벽 도시"
           },
           {
             "banner": "ui/cities/goldmill-4.png",
-            "alt": "A river port with barges, more towers and a great mill by the hill"
+            "alt": "거룻배가 오가는 강 항구, 늘어난 탑, 언덕 옆의 큰 방앗간"
           },
           {
             "banner": "ui/cities/goldmill-5.png",
-            "alt": "A golden capital: a great mill-hall, a cathedral spire, terraced fields and festival lights"
+            "alt": "황금빛 수도: 거대한 방앗간 회관, 대성당 첨탑, 계단식 밭, 축제 불빛"
           }
         ],
         "charters": [
           {
-            "name": "Millers' Charter",
-            "perk": "Millers' Bread",
+            "name": "방앗간 헌장",
+            "perk": "방앗간 빵",
             "effect": {
               "effect": "gatherHours",
               "scope": "world",
@@ -49,8 +49,8 @@
             }
           },
           {
-            "name": "Harvest Guild Charter",
-            "perk": "Harvest Lore",
+            "name": "수확 길드 헌장",
+            "perk": "수확의 지혜",
             "effect": {
               "effect": "gatherXp",
               "scope": "world",
@@ -58,8 +58,8 @@
             }
           },
           {
-            "name": "Granary Charter",
-            "perk": "Full Granaries",
+            "name": "곡물 창고 헌장",
+            "perk": "가득 찬 곡물 창고",
             "effect": {
               "effect": "staminaPool",
               "scope": "world",
@@ -67,8 +67,8 @@
             }
           },
           {
-            "name": "Golden Sheaf Charter",
-            "perk": "Golden Sheaf",
+            "name": "황금 볏단 헌장",
+            "perk": "황금 볏단",
             "effect": {
               "effect": "killMaterials",
               "scope": "world",
@@ -84,8 +84,8 @@
     },
     {
       "id": "deepforge",
-      "name": "Deepforge",
-      "tagline": "The dwarven mine and foundry",
+      "name": "깊은용광로",
+      "tagline": "드워프의 광산과 주조소",
       "opensAt": 5,
       "produces": [
         "ore",
@@ -97,34 +97,34 @@
         "logs"
       ],
       "banner": "ui/cities/deepforge.png",
-      "bannerAlt": "Smoking foundry chimneys and a glowing dwarven gate carved into a night mountain",
+      "bannerAlt": "연기 나는 주조소 굴뚝과 밤의 산에 새긴 빛나는 드워프 관문",
       "ranks": {
         "banners": [
           {
             "banner": "ui/cities/deepforge-1.png",
-            "alt": "A timbered mine entrance and one smoking smelter at the foot of a night mountain"
+            "alt": "밤의 산기슭에 있는 나무로 받친 광산 입구와 연기 나는 제련로 하나"
           },
           {
             "banner": "ui/cities/deepforge-2.png",
-            "alt": "Smoking foundry chimneys and a glowing dwarven gate carved into a night mountain"
+            "alt": "연기 나는 주조소 굴뚝과 밤의 산에 새긴 빛나는 드워프 관문"
           },
           {
             "banner": "ui/cities/deepforge-3.png",
-            "alt": "A walled foundry with fire pots, banners on the gate and mine carts on the rails"
+            "alt": "불 항아리가 놓인 성벽 주조소, 관문의 깃발, 선로 위의 광차"
           },
           {
             "banner": "ui/cities/deepforge-4.png",
-            "alt": "Lit halls carved in the cliff, towers with flags and molten metal pouring into a great forge"
+            "alt": "절벽에 새긴 불 밝힌 전당, 깃발 단 탑, 큰 용광로로 쏟아지는 쇳물"
           },
           {
             "banner": "ui/cities/deepforge-5.png",
-            "alt": "A mountain hold: crowned stone kings beside a golden gate, many lit windows and fireworks"
+            "alt": "산속 요새: 황금 관문 옆 왕관 쓴 돌 왕상, 불 밝힌 수많은 창, 불꽃놀이"
           }
         ],
         "charters": [
           {
-            "name": "Smelters' Charter",
-            "perk": "Dwarven Whetstones",
+            "name": "제련공 헌장",
+            "perk": "드워프 숫돌",
             "effect": {
               "effect": "upgradeCost",
               "scope": "world",
@@ -132,8 +132,8 @@
             }
           },
           {
-            "name": "Foundry Charter",
-            "perk": "Foundry Edges",
+            "name": "주조소 헌장",
+            "perk": "주조소 칼날",
             "effect": {
               "effect": "critDamage",
               "scope": "world",
@@ -141,8 +141,8 @@
             }
           },
           {
-            "name": "Deep Hold Charter",
-            "perk": "Spiked Plate",
+            "name": "깊은 요새 헌장",
+            "perk": "가시 판금",
             "effect": {
               "effect": "thorns",
               "scope": "world",
@@ -150,8 +150,8 @@
             }
           },
           {
-            "name": "Kings' Anvil Charter",
-            "perk": "Kings' Anvil",
+            "name": "왕들의 모루 헌장",
+            "perk": "왕들의 모루",
             "effect": {
               "effect": "upgradeCost",
               "scope": "world",
@@ -167,8 +167,8 @@
     },
     {
       "id": "brinehaven",
-      "name": "Brinehaven",
-      "tagline": "Harbour of fishers and traders",
+      "name": "소금항",
+      "tagline": "어부와 상인의 항구",
       "opensAt": 10,
       "produces": [
         "fish",
@@ -179,34 +179,34 @@
         "seals"
       ],
       "banner": "ui/cities/brinehaven.png",
-      "bannerAlt": "A harbour at dusk: a sailing ship, a red and white lighthouse and houses along the quay",
+      "bannerAlt": "해 질 녘 항구: 범선 한 척, 붉고 흰 등대, 부두를 따라 늘어선 집",
       "ranks": {
         "banners": [
           {
             "banner": "ui/cities/brinehaven-1.png",
-            "alt": "A fishing hamlet with huts, net racks, rowing boats and a timber beacon at dusk"
+            "alt": "해 질 녘 오두막과 그물 걸이, 노 젓는 배, 나무 봉화대가 있는 어촌"
           },
           {
             "banner": "ui/cities/brinehaven-2.png",
-            "alt": "A stone quay with rows of houses, a lighthouse and a small ship offshore"
+            "alt": "집들이 늘어선 돌 부두, 등대, 앞바다의 작은 배"
           },
           {
             "banner": "ui/cities/brinehaven-3.png",
-            "alt": "A harbour town on the hill with a sailing ship, market awnings and a red and white lighthouse"
+            "alt": "범선과 시장 차양, 붉고 흰 등대가 있는 언덕 위 항구 도시"
           },
           {
             "banner": "ui/cities/brinehaven-4.png",
-            "alt": "A walled port with round towers, warehouses, a crane and two great ships"
+            "alt": "둥근 탑과 창고, 기중기, 큰 배 두 척이 있는 성벽 항구"
           },
           {
             "banner": "ui/cities/brinehaven-5.png",
-            "alt": "A grand harbour: a tall lighthouse beam, a fleet under sail and a gold-domed guild hall"
+            "alt": "웅장한 항구: 높이 뻗은 등대 불빛, 돛을 올린 선단, 금빛 돔의 길드 회관"
           }
         ],
         "charters": [
           {
-            "name": "Fishers' Charter",
-            "perk": "Tide Tables",
+            "name": "어부 헌장",
+            "perk": "물때표",
             "effect": {
               "effect": "gatherHours",
               "scope": "world",
@@ -214,8 +214,8 @@
             }
           },
           {
-            "name": "Salvage Charter",
-            "perk": "Salvage Rights",
+            "name": "인양 헌장",
+            "perk": "인양권",
             "effect": {
               "effect": "itemDrop",
               "scope": "world",
@@ -223,8 +223,8 @@
             }
           },
           {
-            "name": "Harbour Charter",
-            "perk": "Ship's Biscuit",
+            "name": "항구 헌장",
+            "perk": "선원 비스킷",
             "effect": {
               "effect": "staminaPool",
               "scope": "world",
@@ -232,8 +232,8 @@
             }
           },
           {
-            "name": "Merchant Fleet Charter",
-            "perk": "Merchant Fleet",
+            "name": "상선단 헌장",
+            "perk": "상선단",
             "effect": {
               "effect": "itemDrop",
               "scope": "world",
@@ -249,8 +249,8 @@
     },
     {
       "id": "tallwood",
-      "name": "Tallwood",
-      "tagline": "Tree houses, sawmill and hunters",
+      "name": "높은숲",
+      "tagline": "나무 위 집, 제재소, 사냥꾼",
       "opensAt": 15,
       "produces": [
         "logs",
@@ -261,34 +261,34 @@
         "pages"
       ],
       "banner": "ui/cities/tallwood.png",
-      "bannerAlt": "Tree houses joined by rope bridges in a sunlit forest, a waterfall and a sawmill wheel",
+      "bannerAlt": "햇살 드는 숲속 밧줄 다리로 이어진 나무 위 집, 폭포, 제재소 물레바퀴",
       "ranks": {
         "banners": [
           {
             "banner": "ui/cities/tallwood-1.png",
-            "alt": "A hunters' camp in a sunlit forest: a lean-to, a campfire and one tree platform"
+            "alt": "햇살 드는 숲속 사냥꾼 야영지: 차양 오두막, 모닥불, 나무 위 발판 하나"
           },
           {
             "banner": "ui/cities/tallwood-2.png",
-            "alt": "Tree houses joined by rope bridges in a sunlit forest, a waterfall and a sawmill wheel"
+            "alt": "햇살 드는 숲속 밧줄 다리로 이어진 나무 위 집, 폭포, 제재소 물레바퀴"
           },
           {
             "banner": "ui/cities/tallwood-3.png",
-            "alt": "More tree houses, lanterns on the bridges, a lookout with a flag and a log raft"
+            "alt": "늘어난 나무 위 집, 다리에 걸린 등불, 깃발 단 망대, 통나무 뗏목"
           },
           {
             "banner": "ui/cities/tallwood-4.png",
-            "alt": "A tree town with a great hall and banners, and a bigger sawmill with stacked logs"
+            "alt": "큰 회관과 깃발이 있는 나무 위 마을, 통나무를 쌓아 둔 더 큰 제재소"
           },
           {
             "banner": "ui/cities/tallwood-5.png",
-            "alt": "A canopy city: a golden palace crowning the giant tree, lanterns and fireflies"
+            "alt": "우듬지 도시: 거대한 나무 꼭대기의 황금 궁전, 등불과 반딧불"
           }
         ],
         "charters": [
           {
-            "name": "Hunters' Charter",
-            "perk": "Hunters' Lodge",
+            "name": "사냥꾼 헌장",
+            "perk": "사냥꾼 오두막",
             "effect": {
               "effect": "gatherHours",
               "scope": "world",
@@ -296,8 +296,8 @@
             }
           },
           {
-            "name": "Woodcraft Charter",
-            "perk": "Woodcraft Lessons",
+            "name": "목공 헌장",
+            "perk": "목공 수업",
             "effect": {
               "effect": "gatherXp",
               "scope": "world",
@@ -305,8 +305,8 @@
             }
           },
           {
-            "name": "Sawmill Charter",
-            "perk": "Long Summer Days",
+            "name": "제재소 헌장",
+            "perk": "긴 여름날",
             "effect": {
               "effect": "gatherHours",
               "scope": "world",
@@ -314,8 +314,8 @@
             }
           },
           {
-            "name": "Canopy Charter",
-            "perk": "Canopy Wardens",
+            "name": "우듬지 헌장",
+            "perk": "우듬지 파수꾼",
             "effect": {
               "effect": "thorns",
               "scope": "world",
@@ -331,8 +331,8 @@
     },
     {
       "id": "runespire",
-      "name": "Runespire",
-      "tagline": "City of scribes, crystals and seals",
+      "name": "룬첨탑",
+      "tagline": "필경사와 수정, 인장의 도시",
       "opensAt": 25,
       "produces": [
         "runes",
@@ -345,34 +345,34 @@
         "fish"
       ],
       "banner": "ui/cities/runespire.png",
-      "bannerAlt": "Violet towers under a green aurora, a beam of light rising from the tallest spire",
+      "bannerAlt": "초록 오로라 아래 보랏빛 탑, 가장 높은 첨탑에서 솟는 빛줄기",
       "ranks": {
         "banners": [
           {
             "banner": "ui/cities/runespire-1.png",
-            "alt": "A lone scribes' tower with a small crystal and a few huts under a green aurora"
+            "alt": "초록 오로라 아래 작은 수정과 오두막 몇 채가 있는 외딴 필경사의 탑"
           },
           {
             "banner": "ui/cities/runespire-2.png",
-            "alt": "Violet towers under a green aurora, a beam of light rising from the tallest spire"
+            "alt": "초록 오로라 아래 보랏빛 탑, 가장 높은 첨탑에서 솟는 빛줄기"
           },
           {
             "banner": "ui/cities/runespire-3.png",
-            "alt": "More towers behind a wall of glowing rune gates, and floating crystal islands"
+            "alt": "빛나는 룬 관문의 성벽 뒤로 늘어난 탑과 떠다니는 수정 섬"
           },
           {
             "banner": "ui/cities/runespire-4.png",
-            "alt": "A walled arcane city with bridges between towers, a second spire and a floating rune ring"
+            "alt": "탑 사이를 잇는 다리, 두 번째 첨탑, 떠 있는 룬 고리가 있는 성벽 비전 도시"
           },
           {
             "banner": "ui/cities/runespire-5.png",
-            "alt": "A grand arcane capital: a spire crowned with crystals, floating towers and rune circles"
+            "alt": "웅장한 비전 수도: 수정 관을 쓴 첨탑, 떠다니는 탑, 룬 원"
           }
         ],
         "charters": [
           {
-            "name": "Scribes' Charter",
-            "perk": "Scribed Wards",
+            "name": "필경사 헌장",
+            "perk": "새긴 결계",
             "effect": {
               "effect": "runeCircle",
               "scope": "world",
@@ -380,8 +380,8 @@
             }
           },
           {
-            "name": "Lamplight Charter",
-            "perk": "Lamplight Archive",
+            "name": "등불 헌장",
+            "perk": "등불 서고",
             "effect": {
               "effect": "gatherHours",
               "scope": "world",
@@ -389,8 +389,8 @@
             }
           },
           {
-            "name": "Seers' Charter",
-            "perk": "Seers' Insight",
+            "name": "예언자 헌장",
+            "perk": "예언자의 통찰",
             "effect": {
               "effect": "critDamage",
               "scope": "world",
@@ -398,8 +398,8 @@
             }
           },
           {
-            "name": "Spire Charter",
-            "perk": "Spire Light",
+            "name": "첨탑 헌장",
+            "perk": "첨탑의 빛",
             "effect": {
               "effect": "runeCircle",
               "scope": "world",
@@ -415,10 +415,10 @@
     }
   ],
   "rankTitles": [
-    "Hamlet",
-    "Town",
-    "City",
-    "Capital",
-    "Golden age"
+    "촌락",
+    "읍",
+    "도시",
+    "수도",
+    "황금기"
   ]
 }

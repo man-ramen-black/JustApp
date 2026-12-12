@@ -84,8 +84,8 @@ test('a theme that has not loaded yet shows the placeholder until it has', () =>
 })
 
 test('a placeholder says why in its tooltip', () => {
-  assert.match(PORTRAIT.placeholder('Search filters', 'hidden'), /not on screen: its room is hidden/)
-  assert.match(PORTRAIT.placeholder('Search filters', 'off-screen'), /not on screen/)
-  assert.match(PORTRAIT.placeholder('Search filters', 'loading'), /loading/)
-  assert.equal(PORTRAIT.show('Search filters'), 'Search filters: show in the room')
+  assert.match(PORTRAIT.placeholder('Search filters', 'hidden'), /방이 숨겨져 있어 화면에 없습니다/)
+  assert.match(PORTRAIT.placeholder('Search filters', 'off-screen'), /화면에 없습니다/)
+  assert.match(PORTRAIT.placeholder('Search filters', 'loading'), /불러오는 중/)
+  assert.equal(PORTRAIT.show('Search filters'), 'Search filters: 방에서 보기')
 })

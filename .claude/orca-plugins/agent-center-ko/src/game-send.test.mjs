@@ -101,7 +101,7 @@ test('a preview names the sent item the target would salvage and the materials, 
   const preview = await game.previewSendItem({ roomId: BANANA, toRoomId: PANCAKE, itemIds: ['brass-multitool'] })
   assert.equal(preview.problem, null)
   assert.deepEqual(preview.salvaged.map(({ level, isSent }) => [level, isSent]), [[2, true]])
-  assert.match(preview.salvaged[0].name, /Multitool/)
+  assert.match(preview.salvaged[0].name, /만능 공구/)
   assert.ok(preview.materials > 0)
   assert.equal(JSON.stringify(storage.get(GAME_STORAGE_KEY)), before)
   assert.ok(chestIds(game, BANANA).includes('brass-multitool'))
@@ -110,7 +110,7 @@ test('a preview names the sent item the target would salvage and the materials, 
 test('a preview of a legendary item the target owns gives the refusal, so it is never sent to be destroyed', async () => {
   const { game } = await setup({ pancakeChest: [legendaryItemFor(index.byId.get('labyrinth-cleaver'), 3)] })
   const preview = await game.previewSendItem({ roomId: BANANA, toRoomId: PANCAKE, itemIds: ['labyrinth-cleaver'] })
-  assert.match(preview.problem, /already owns this legendary item/)
+  assert.match(preview.problem, /이미 이 전설 아이템을 가지고 있습니다/)
 })
 
 test('after a send, the answer names each item salvaged and whether it was a sent one', async () => {
@@ -157,23 +157,23 @@ test('the active relic can be sent: the answer says it was active and the room k
 test('a legendary item the target owns already is refused with its reason', async () => {
   const { game } = await setup({ pancakeChest: [legendaryItemFor(index.byId.get('labyrinth-cleaver'), 3)] })
   await assert.rejects(game.sendItem({ roomId: BANANA, toRoomId: PANCAKE, itemIds: ['labyrinth-cleaver'] }),
-    /already owns this legendary item/)
+    /이미 이 전설 아이템을 가지고 있습니다/)
   assert.ok(chestIds(game, BANANA).includes('labyrinth-cleaver'))
 })
 
 test('a room of another world, a room left behind, the same room or a made-up one is refused', async () => {
   const { game } = await setup()
   const send = (toRoomId) => game.sendItem({ roomId: BANANA, toRoomId, itemIds: ['brass-multitool'] })
-  await assert.rejects(send(LLAMA), /same world/)
-  await assert.rejects(send(GONE), /not a room on screen/)
-  await assert.rejects(send(BANANA), /same world/)
-  await assert.rejects(send('local:/made-up'), /unknown room/)
+  await assert.rejects(send(LLAMA), /같은 세계/)
+  await assert.rejects(send(GONE), /화면에 없는 방/)
+  await assert.rejects(send(BANANA), /같은 세계/)
+  await assert.rejects(send('local:/made-up'), /알 수 없는 방/)
 })
 
 test('an item that is not in the chest is refused, and nothing is stored for it', async () => {
   const { game } = await setup()
-  await assert.rejects(game.sendItem({ roomId: BANANA, toRoomId: PANCAKE, itemIds: ['made-up'] }), /unknown item/)
-  await assert.rejects(game.sendRelic({ roomId: BANANA, toRoomId: PANCAKE, relicId: 'made-up' }), /does not own/)
+  await assert.rejects(game.sendItem({ roomId: BANANA, toRoomId: PANCAKE, itemIds: ['made-up'] }), /알 수 없는 아이템/)
+  await assert.rejects(game.sendRelic({ roomId: BANANA, toRoomId: PANCAKE, relicId: 'made-up' }), /가지고 있지 않습니다/)
   assert.deepEqual(chestIds(game, PANCAKE), [])
 })
 
@@ -191,8 +191,8 @@ test('a held item goes only when confirmed, and the answer names what its holder
     sessionId: 's1'
   })
   const sending = { roomId: BANANA, toRoomId: PANCAKE, itemIds: ['brass-multitool'] }
-  await assert.rejects(game.sendItem(sending), /confirm to take it/)
+  await assert.rejects(game.sendItem(sending), /회수해서 보내려면 확인하십시오/)
   const answer = await game.sendItem({ ...sending, confirmHeld: true })
-  assert.deepEqual(answer.repicks, [{ sessionId: 's1', slot: 'tool', itemName: 'Trusty Pocketknife' }])
+  assert.deepEqual(answer.repicks, [{ sessionId: 's1', slot: 'tool', itemName: '믿음직한 주머니칼' }])
   assert.deepEqual(chestIds(game, PANCAKE), ['brass-multitool'])
 })

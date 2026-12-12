@@ -22,25 +22,25 @@ test('a party\'s title is the one its room wears, and none for another room', ()
   assert.equal(partyTitleOf(undefined, ROOM), null)
 })
 
-test('a title that starts with "the" follows the name; any other follows a comma', () => {
-  assert.equal(withTitle('Pip', 'the Relentless'), 'Pip the Relentless')
-  assert.equal(withTitle('Pip', 'Bane of Trolls'), 'Pip, Bane of Trolls')
+test('칭호는 이름 앞에 붙음', () => {
+  assert.equal(withTitle('Pip', '불굴의'), '불굴의 Pip')
+  assert.equal(withTitle('Pip', '트롤의 재앙'), '트롤의 재앙 Pip')
   assert.equal(withTitle('Pip', null), 'Pip')
 })
 
 test('an achievement in progress shows its value of its target, an earned one its date', () => {
   const going = achievementRow({ id: 'a', points: 10, name: 'Warming Up', description: 'd', share: 0.5, value: 50, target: 100 })
-  assert.equal(going.progressText, '50 of 100')
+  assert.equal(going.progressText, '50 / 100')
   assert.equal(going.isEarned, false)
   const done = achievementRow({ id: 'b', points: 5, name: 'First Blood', description: 'd', share: 1, earnedAt: Date.UTC(2026, 0, 5) })
   assert.equal(done.isEarned, true)
-  assert.match(done.progressText, /^Earned /)
+  assert.match(done.progressText, / 달성$/)
 })
 
 test('a hidden achievement not earned yet is shown as a secret', () => {
   const secret = achievementRow({ id: 'c', points: 100, hidden: true, share: 0 })
   assert.equal(secret.isSecret, true)
-  assert.equal(secret.name, 'Hidden achievement')
+  assert.equal(secret.name, '숨겨진 업적')
 })
 
 test('a group counts its earned achievements and keeps the catalogue\'s order', () => {
@@ -55,18 +55,18 @@ test('a group counts its earned achievements and keeps the catalogue\'s order', 
 
 test('the title picker offers no title, then every title earned', () => {
   assert.deepEqual(titleOptions({ titles: [{ id: 'monsters-4', title: 'the Relentless' }] }),
-    [['', 'No title'], ['monsters-4', 'the Relentless']])
+    [['', '칭호 없음'], ['monsters-4', 'the Relentless']])
 })
 
 test('the summary says only what happened, with a singular for one', () => {
   const lines = summaryLines({ kills: 1, bosses: 0, coins: 12_500, cleared: 2 })
-  assert.deepEqual(lines.map((line) => line.text), ['1 monster defeated', '12 k coins earned', '2 instances cleared'])
+  assert.deepEqual(lines.map((line) => line.text), ['몬스터 1마리 처치', '코인 12 k 획득', '던전 2곳 클리어'])
 })
 
 test('a highlight is a line with its name, or its id when the content lost it', () => {
   assert.equal(highlightText({ kind: 'instance', ref: 'sunken-crypt', name: 'The Sunken Crypt', value: 2 }),
-    'Cleared The Sunken Crypt at tier 2')
-  assert.equal(highlightText({ kind: 'boss', ref: 'skrix', name: null }), 'First win over skrix')
+    'The Sunken Crypt 2단계 클리어')
+  assert.equal(highlightText({ kind: 'boss', ref: 'skrix', name: null }), '첫 승리: skrix')
 })
 
 test('the strip\'s bars are shares of the busiest day, an empty day at zero', () => {
@@ -81,5 +81,5 @@ test('an achievement is celebrated in every room that plays; the back-fill once'
   assert.equal(earned[0].tone, 'achievement')
   const backfill = achievementEffects([{ type: 'achievement', kind: 'backfill', count: 8 }], game)
   assert.equal(backfill.length, 1)
-  assert.match(backfill[0].text, /^8 achievements already earned/)
+  assert.match(backfill[0].text, /^이미 달성한 업적 8개/)
 })

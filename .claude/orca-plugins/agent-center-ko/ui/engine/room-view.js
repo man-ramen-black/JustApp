@@ -36,23 +36,23 @@ export function createRoomView({ room, theme, variant, transport, emotePace, onS
   const eventMarker = createEventMarker({ base: transport.base ?? '' })
   head.append(title, eventMarker.element, meta)
 
-  const pin = button('pin', 'ac-link ac-room-control ac-pin', {
-    title: 'Show this room large, with the others in a strip (Gallery view)',
+  const pin = button('고정', 'ac-link ac-room-control ac-pin', {
+    title: '이 방을 크게 보고 나머지 방은 띠로 보기(갤러리 보기)',
     onClick: () => onTogglePin(room.id)
   })
   head.append(pin)
 
   let themePicker = null
   if (transport.setRoomTheme) {
-    themePicker = select('ac-select ac-room-control', `Theme for the ${room.name} room`)
-    themePicker.title = 'Theme for this room'
+    themePicker = select('ac-select ac-room-control', `${room.name} 방의 테마`)
+    themePicker.title = '이 방의 테마'
     themePicker.addEventListener('change', () => transport.setRoomTheme(room.id, themePicker.value || null))
     head.append(themePicker)
   }
   if (transport.setRoomHidden) {
     head.append(
-      button('hide', 'ac-link ac-room-control', {
-        title: `Hide the ${room.name} room`,
+      button('숨기기', 'ac-link ac-room-control', {
+        title: `${room.name} 방 숨기기`,
         onClick: () => transport.setRoomHidden(room.id, true)
       })
     )
@@ -209,7 +209,7 @@ export function createRoomView({ room, theme, variant, transport, emotePace, onS
      */
     update(current, state, { selectedAgentId, isPinned, now }) {
       meta.textContent = occupancy(current.agents)
-      pin.textContent = isPinned ? 'unpin' : 'pin'
+      pin.textContent = isPinned ? '고정 해제' : '고정'
       section.classList.toggle('ac-room-pinned', isPinned)
       updateThemePicker(state)
       const cast = updateActors(current.agents, selectedAgentId)

@@ -100,7 +100,7 @@ test('the view gives an open city its rank, banner, fee, charter and what the ne
   const view = engine.view(savedWith({ goldmill: { rank: 2, standing: CITY_STANDING[2] } }))
   const goldmill = view.worlds[0].market.cities.find((city) => city.id === 'goldmill')
   assert.equal(goldmill.banner, 'ui/cities/goldmill-2.png')
-  assert.equal(goldmill.rank.title, 'Town')
+  assert.equal(goldmill.rank.title, '읍')
   assert.equal(goldmill.fee, goldmill.rank.fee)
   assert.equal(goldmill.rank.perks.length, 1)
   assert.equal(goldmill.rank.next.rank, 3)

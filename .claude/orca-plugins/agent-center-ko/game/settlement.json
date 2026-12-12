@@ -2,115 +2,115 @@
   "buildings": [
     {
       "id": "hearth",
-      "name": "Hearth",
+      "name": "화덕",
       "upgrade": "campfire",
       "opensAt": "camp",
       "tiers": [
-        { "name": "Hearth", "from": 1, "art": "ui/settlement/building-hearth-1.png" },
-        { "name": "Cooking hearth", "from": 5, "art": "ui/settlement/building-hearth-2.png" },
-        { "name": "Hearth hall", "from": 15, "art": "ui/settlement/building-hearth-3.png" }
+        { "name": "화덕", "from": 1, "art": "ui/settlement/building-hearth-1.png" },
+        { "name": "조리 화덕", "from": 5, "art": "ui/settlement/building-hearth-2.png" },
+        { "name": "화덕 회관", "from": 15, "art": "ui/settlement/building-hearth-3.png" }
       ]
     },
     {
       "id": "workshop",
-      "name": "Workshop",
+      "name": "작업장",
       "upgrade": "workbench",
       "opensAt": "camp",
       "tiers": [
-        { "name": "Workbench", "from": 1, "art": "ui/settlement/building-workshop-1.png" },
-        { "name": "Smithy", "from": 5, "art": "ui/settlement/building-workshop-2.png" },
-        { "name": "Great forge", "from": 15, "art": "ui/settlement/building-workshop-3.png" }
+        { "name": "작업대", "from": 1, "art": "ui/settlement/building-workshop-1.png" },
+        { "name": "대장간", "from": 5, "art": "ui/settlement/building-workshop-2.png" },
+        { "name": "대용광로", "from": 15, "art": "ui/settlement/building-workshop-3.png" }
       ]
     },
     {
       "id": "sanctum",
-      "name": "Sanctum",
+      "name": "성소",
       "upgrade": "runeCircle",
       "opensAt": "camp",
       "tiers": [
-        { "name": "Rune circle", "from": 1, "art": "ui/settlement/building-rune-circle-1.png" },
-        { "name": "Rune shrine", "from": 5, "art": "ui/settlement/building-rune-circle-2.png" },
-        { "name": "Sanctum", "from": 15, "art": "ui/settlement/building-rune-circle-3.png" }
+        { "name": "룬 원", "from": 1, "art": "ui/settlement/building-rune-circle-1.png" },
+        { "name": "룬 사당", "from": 5, "art": "ui/settlement/building-rune-circle-2.png" },
+        { "name": "성소", "from": 15, "art": "ui/settlement/building-rune-circle-3.png" }
       ]
     },
     {
       "id": "storehouse",
-      "name": "Storehouse",
+      "name": "창고",
       "upgrade": "storehouse",
       "opensAt": "outpost",
       "tiers": [
-        { "name": "Supply shed", "from": 1, "art": "ui/settlement/building-storehouse-1.png" },
-        { "name": "Storehouse", "from": 5, "art": "ui/settlement/building-storehouse-2.png" },
-        { "name": "Trading house", "from": 15, "art": "ui/settlement/building-storehouse-3.png" }
+        { "name": "보급 창고", "from": 1, "art": "ui/settlement/building-storehouse-1.png" },
+        { "name": "창고", "from": 5, "art": "ui/settlement/building-storehouse-2.png" },
+        { "name": "무역관", "from": 15, "art": "ui/settlement/building-storehouse-3.png" }
       ]
     },
     {
       "id": "defences",
-      "name": "Defences",
+      "name": "방어 시설",
       "upgrade": "defences",
       "opensAt": "hamlet",
       "tiers": [
-        { "name": "Palisade", "from": 1, "art": "ui/settlement/building-defences-1.png" },
-        { "name": "Watchtower", "from": 5, "art": "ui/settlement/building-defences-2.png" },
-        { "name": "Gatehouse", "from": 15, "art": "ui/settlement/building-defences-3.png" }
+        { "name": "목책", "from": 1, "art": "ui/settlement/building-defences-1.png" },
+        { "name": "망루", "from": 5, "art": "ui/settlement/building-defences-2.png" },
+        { "name": "성문루", "from": 15, "art": "ui/settlement/building-defences-3.png" }
       ]
     }
   ],
   "stages": [
     {
       "id": "camp",
-      "name": "Camp",
+      "name": "야영지",
       "from": 0,
       "art": "ui/settlement/stage-1-camp.png",
-      "alt": "Two tents and a campfire in a forest clearing by a river, under a dawn sky",
+      "alt": "새벽하늘 아래 강가 숲속 빈터에 친 천막 두 개와 모닥불",
       "bonus": []
     },
     {
       "id": "outpost",
-      "name": "Outpost",
+      "name": "전초기지",
       "from": 1,
       "art": "ui/settlement/stage-2-outpost.png",
-      "alt": "The clearing with a log cabin, a supply shed and a wooden watchtower by the river",
+      "alt": "강가 빈터에 선 통나무 오두막, 보급 창고, 나무 망루",
       "bonus": [{ "effect": "gatherHours", "scope": "world", "amount": 0.25 }]
     },
     {
       "id": "hamlet",
-      "name": "Hamlet",
+      "name": "촌락",
       "from": 5,
       "art": "ui/settlement/stage-3-hamlet.png",
-      "alt": "A few thatched houses inside a wooden palisade, a rune shrine on the knoll and a field by the river",
+      "alt": "나무 목책 안의 초가집 몇 채, 둔덕 위의 룬 사당, 강가의 밭",
       "bonus": [{ "effect": "staminaPool", "scope": "world", "amount": 0.01 }]
     },
     {
       "id": "village",
-      "name": "Village",
+      "name": "마을",
       "from": 30,
       "art": "ui/settlement/stage-4-village.png",
-      "alt": "A village of thatched and red-roofed houses behind a palisade, with a shrine, a watchtower and fields",
+      "alt": "목책 뒤로 초가와 붉은 지붕 집이 모인 마을, 사당과 망루, 밭",
       "bonus": [{ "effect": "runeCircle", "scope": "world", "amount": 0.02 }]
     },
     {
       "id": "town",
-      "name": "Town",
+      "name": "읍",
       "from": 60,
       "art": "ui/settlement/stage-5-town.png",
-      "alt": "A walled town of red roofs with a stone tower on the hill, a windmill and a temple by the river",
+      "alt": "언덕 위 돌탑과 풍차, 강가 신전이 있는 붉은 지붕의 성벽 읍",
       "bonus": [{ "effect": "thorns", "scope": "world", "amount": 0.01 }]
     },
     {
       "id": "stronghold",
-      "name": "Stronghold",
+      "name": "요새",
       "from": 200,
       "art": "ui/settlement/stage-6-stronghold.png",
-      "alt": "A stronghold with a stone keep on the hill, thick walls, smoking forges and a crystal spire",
+      "alt": "언덕 위 돌 성채, 두꺼운 성벽, 연기 나는 대장간, 수정 첨탑이 있는 요새",
       "bonus": [{ "effect": "staminaPool", "scope": "world", "amount": 0.01 }]
     },
     {
       "id": "citadel",
-      "name": "Citadel",
+      "name": "성채",
       "from": 500,
       "art": "ui/settlement/stage-7-citadel.png",
-      "alt": "A citadel at night: castle towers with lit windows, a glowing crystal spire and fireworks over the walls",
+      "alt": "밤의 성채: 창마다 불 밝힌 성탑, 빛나는 수정 첨탑, 성벽 위 불꽃놀이",
       "bonus": [{ "effect": "restTime", "scope": "world", "amount": 5 }]
     }
   ],

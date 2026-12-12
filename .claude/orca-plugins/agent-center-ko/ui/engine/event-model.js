@@ -58,7 +58,7 @@ export function thisWeekModel(world) {
 export function markerModel(world) {
   const week = thisWeekModel(world)
   if (!week) return null
-  const goal = week.goal.done ? 'goal reached' : `${week.goal.progress} of ${week.goal.count}`
+  const goal = week.goal.done ? '목표 달성' : `목표 ${week.goal.progress}/${week.goal.count}`
   return { kind: week.kind, label: `${EVENTS.marker(week.name, week.timeLeft)}; ${goal}` }
 }
 

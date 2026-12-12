@@ -109,7 +109,7 @@ export function confirmButton(options) {
     }
   })
   yes.dataset.key = `${key}:yes`
-  const no = button('Cancel', 'ac-button', { onClick: () => show(false, true) })
+  const no = button('취소', 'ac-button', { onClick: () => show(false, true) })
   no.dataset.key = `${key}:no`
   const actions = el('div', 'ac-game-row')
   actions.append(yes, no)

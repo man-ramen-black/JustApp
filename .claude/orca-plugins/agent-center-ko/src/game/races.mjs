@@ -38,7 +38,7 @@ export const EXTRAS_MAX = 2
  * same build. It is named for it ("Chimeric Orc Brute") so the odd look reads as meant.
  */
 export const CHIMERA_ONE_IN = 30
-export const CHIMERA_WORD = 'Chimeric'
+export const CHIMERA_WORD = '키메라'
 /** The part id that draws nothing, so a list can make a bare head or empty hands likely. */
 export const NO_PART = 'none'
 

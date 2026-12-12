@@ -17,6 +17,7 @@ import {
   classLabel,
   foeState,
   foeTag,
+  gatheringTrade,
   GUEST_MARK,
   HEALTH_NAME,
   healthText,
@@ -26,7 +27,6 @@ import {
   noMonsterLabel,
   partyLabel,
   partyReason,
-  skillLabel,
   STAMINA_NAME,
   waveKillsLabel,
   waveLabel
@@ -265,7 +265,7 @@ export function createRoomGame({ scene, theme, roomId, mirrored, base = '' }) {
   function badgeTitle(badge) {
     if (badge.kind !== 'member') return GUEST_MARK
     const base = `${levelShort(badge.level)} ${classLabel(badge.classId)}`
-    return badge.isGathering ? `${base}, gathering ${skillLabel(badge.trade)}` : base
+    return badge.isGathering ? `${base}, ${gatheringTrade(badge.trade)}` : base
   }
 
   /** Puts a character's mark on it, or takes it off. The mark sits on the sprite's lower corner. */

@@ -1,16 +1,16 @@
 {
   "palettes": {
     "cloth": [
-      { "id": "crimson", "word": "Crimson", "colour": "#8c2f39" },
-      { "id": "moss", "word": "Moss", "colour": "#4f6b3a" },
-      { "id": "indigo", "word": "Indigo", "colour": "#3b4a8c" },
-      { "id": "ochre", "word": "Ochre", "colour": "#b8862e" },
-      { "id": "ashen", "word": "Ashen", "colour": "#6b6f7a" },
-      { "id": "plum", "word": "Plum", "colour": "#6a3d6e" },
-      { "id": "teal", "word": "Teal", "colour": "#2f7a78" },
-      { "id": "rust", "word": "Rust", "colour": "#9a4a24" },
-      { "id": "pale", "word": "Pale", "colour": "#cfc6ae" },
-      { "id": "sable", "word": "Sable", "colour": "#34303a" }
+      { "id": "crimson", "word": "진홍", "colour": "#8c2f39" },
+      { "id": "moss", "word": "이끼", "colour": "#4f6b3a" },
+      { "id": "indigo", "word": "쪽빛", "colour": "#3b4a8c" },
+      { "id": "ochre", "word": "황토", "colour": "#b8862e" },
+      { "id": "ashen", "word": "잿빛", "colour": "#6b6f7a" },
+      { "id": "plum", "word": "자줏빛", "colour": "#6a3d6e" },
+      { "id": "teal", "word": "청록", "colour": "#2f7a78" },
+      { "id": "rust", "word": "녹빛", "colour": "#9a4a24" },
+      { "id": "pale", "word": "창백한", "colour": "#cfc6ae" },
+      { "id": "sable", "word": "칠흑", "colour": "#34303a" }
     ],
     "metal": [
       { "id": "iron", "colour": "#8e959e" },
@@ -59,16 +59,16 @@
   "races": [
     {
       "id": "goblin",
-      "noun": "Goblin",
+      "noun": "고블린",
       "rig": "humanoid",
       "build": "small",
       "palettes": {
         "skin": [
-          { "id": "bog", "word": "Bog", "colour": "#6f8f3a" },
-          { "id": "cave", "word": "Cave", "colour": "#8f9a62" },
-          { "id": "ash", "word": "Ash", "colour": "#7c8a7a" },
-          { "id": "rust", "word": "Rust", "colour": "#a0743a" },
-          { "id": "sallow", "word": "Sallow", "colour": "#a8a84e" }
+          { "id": "bog", "word": "늪", "colour": "#6f8f3a" },
+          { "id": "cave", "word": "동굴", "colour": "#8f9a62" },
+          { "id": "ash", "word": "잿빛", "colour": "#7c8a7a" },
+          { "id": "rust", "word": "녹빛", "colour": "#a0743a" },
+          { "id": "sallow", "word": "누런", "colour": "#a8a84e" }
         ]
       },
       "parts": {
@@ -83,52 +83,52 @@
       "roles": [
         {
           "id": "sneak",
-          "word": "Sneak",
+          "word": "잠입자",
           "held": ["dagger"],
           "headgear": ["hood", "bandana", "none"]
         },
         {
           "id": "archer",
-          "word": "Archer",
+          "word": "궁수",
           "held": ["bow"]
         },
         {
           "id": "spearman",
-          "word": "Spearman",
+          "word": "창병",
           "held": ["spear"]
         },
         {
           "id": "thug",
-          "word": "Thug",
+          "word": "불한당",
           "held": ["club"]
         },
         {
           "id": "firebug",
-          "word": "Firebug",
+          "word": "방화범",
           "held": ["torch"]
         },
         {
           "id": "shaman",
-          "word": "Shaman",
+          "word": "주술사",
           "held": ["staff"],
           "outfit": ["bone-armour", "furs"],
           "headgear": ["feathers", "skull-mask"]
         }
       ],
-      "marks": ["Sly", "Grim"]
+      "marks": ["교활한", "음산한"]
     },
     {
       "id": "orc",
-      "noun": "Orc",
+      "noun": "오크",
       "rig": "humanoid",
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "bog", "word": "Bog", "colour": "#5f8a35" },
-          { "id": "ashen", "word": "Ashen", "colour": "#6f7a66" },
-          { "id": "ochre", "word": "Ochre", "colour": "#a08a4a" },
-          { "id": "moss", "word": "Moss", "colour": "#4a7a4a" },
-          { "id": "blood", "word": "Blood", "colour": "#8a5038" }
+          { "id": "bog", "word": "늪", "colour": "#5f8a35" },
+          { "id": "ashen", "word": "잿빛", "colour": "#6f7a66" },
+          { "id": "ochre", "word": "황토", "colour": "#a08a4a" },
+          { "id": "moss", "word": "이끼", "colour": "#4a7a4a" },
+          { "id": "blood", "word": "핏빛", "colour": "#8a5038" }
         ]
       },
       "parts": {
@@ -143,53 +143,53 @@
       "roles": [
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "held": ["club", "hammer"]
         },
         {
           "id": "raider",
-          "word": "Raider",
+          "word": "약탈자",
           "held": ["axe"]
         },
         {
           "id": "archer",
-          "word": "Archer",
+          "word": "궁수",
           "held": ["bow"],
           "outfit": ["leather", "furs", "rags"]
         },
         {
           "id": "warrior",
-          "word": "Warrior",
+          "word": "전사",
           "held": ["sword", "mace-shield"],
           "outfit": ["chain", "plate", "leather"]
         },
         {
           "id": "skirmisher",
-          "word": "Skirmisher",
+          "word": "척후병",
           "held": ["spear"]
         },
         {
           "id": "shaman",
-          "word": "Shaman",
+          "word": "주술사",
           "held": ["staff"],
           "outfit": ["furs", "bone-armour"],
           "headgear": ["skull-mask", "feathers"]
         }
       ],
-      "marks": ["Dread", "Iron-Tusk"]
+      "marks": ["공포의", "무쇠엄니"]
     },
     {
       "id": "troll",
-      "noun": "Troll",
+      "noun": "트롤",
       "rig": "humanoid",
       "build": "large",
       "palettes": {
         "skin": [
-          { "id": "bog", "word": "Bog", "colour": "#4f7a5a" },
-          { "id": "cave", "word": "Cave", "colour": "#6a7a7a" },
-          { "id": "frost", "word": "Frost", "colour": "#8ab0b8" },
-          { "id": "moss", "word": "Moss", "colour": "#5a8a3a" },
-          { "id": "stone", "word": "Stone", "colour": "#7a7468" }
+          { "id": "bog", "word": "늪", "colour": "#4f7a5a" },
+          { "id": "cave", "word": "동굴", "colour": "#6a7a7a" },
+          { "id": "frost", "word": "서리", "colour": "#8ab0b8" },
+          { "id": "moss", "word": "이끼", "colour": "#5a8a3a" },
+          { "id": "stone", "word": "바위", "colour": "#7a7468" }
         ]
       },
       "parts": {
@@ -204,40 +204,40 @@
       "roles": [
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "held": ["club", "hammer"]
         },
         {
           "id": "hunter",
-          "word": "Hunter",
+          "word": "사냥꾼",
           "held": ["spear"]
         },
         {
           "id": "mauler",
-          "word": "Mauler",
+          "word": "분쇄자",
           "held": ["axe"]
         },
         {
           "id": "shaman",
-          "word": "Shaman",
+          "word": "주술사",
           "held": ["staff"],
           "outfit": ["bone-armour", "furs"],
           "headgear": ["skull-mask"]
         }
       ],
-      "marks": ["Elder", "Savage"]
+      "marks": ["장로", "흉포한"]
     },
     {
       "id": "ogre",
-      "noun": "Ogre",
+      "noun": "오우거",
       "rig": "humanoid",
       "build": "large",
       "palettes": {
         "skin": [
-          { "id": "dun", "word": "Dun", "colour": "#b0906a" },
-          { "id": "grey", "word": "Grey", "colour": "#8a8478" },
-          { "id": "swamp", "word": "Swamp", "colour": "#7a8a5a" },
-          { "id": "ruddy", "word": "Ruddy", "colour": "#b07a5a" }
+          { "id": "dun", "word": "흙빛", "colour": "#b0906a" },
+          { "id": "grey", "word": "회색", "colour": "#8a8478" },
+          { "id": "swamp", "word": "수렁", "colour": "#7a8a5a" },
+          { "id": "ruddy", "word": "불그레한", "colour": "#b07a5a" }
         ]
       },
       "parts": {
@@ -252,28 +252,28 @@
       "roles": [
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "held": ["club"]
         },
         {
           "id": "smasher",
-          "word": "Smasher",
+          "word": "파괴자",
           "held": ["hammer"]
         },
         {
           "id": "butcher",
-          "word": "Butcher",
+          "word": "도살자",
           "held": ["axe"],
           "outfit": ["leather", "rags"]
         },
         {
           "id": "bruiser",
-          "word": "Bruiser",
+          "word": "싸움꾼",
           "held": ["mace-shield"],
           "outfit": ["chain", "leather"]
         }
       ],
-      "marks": ["Hulking", "Grim"]
+      "marks": ["육중한", "음산한"]
     },
     {
       "id": "human",
@@ -302,61 +302,61 @@
       "roles": [
         {
           "id": "bandit",
-          "word": "Bandit",
+          "word": "산적",
           "held": ["dagger", "axe", "bow"],
           "outfit": ["leather", "rags"],
           "headgear": ["bandana", "hood", "none"]
         },
         {
           "id": "cultist",
-          "word": "Cultist",
+          "word": "광신도",
           "held": ["staff", "dagger", "torch"],
           "outfit": ["cultist-robe"],
           "headgear": ["cowl", "hood"]
         },
         {
           "id": "knight",
-          "word": "Knight",
+          "word": "기사",
           "held": ["sword", "mace-shield", "hammer"],
           "outfit": ["plate", "tabard", "chain"],
           "headgear": ["helm", "none"]
         },
         {
           "id": "hedge-mage",
-          "word": "Hedge Mage",
+          "word": "떠돌이 마법사",
           "held": ["staff"],
           "outfit": ["robe"],
           "headgear": ["pointed-hat", "hood"]
         },
         {
           "id": "poacher",
-          "word": "Poacher",
+          "word": "밀렵꾼",
           "held": ["bow", "spear"],
           "outfit": ["leather"],
           "headgear": ["hood", "none"]
         },
         {
           "id": "duelist",
-          "word": "Duelist",
+          "word": "결투가",
           "held": ["sword", "dagger"],
           "outfit": ["noble-coat"],
           "headgear": ["none"]
         }
       ],
-      "marks": ["Notorious", "Sworn"]
+      "marks": ["악명 높은", "맹세한"]
     },
     {
       "id": "skeleton",
-      "noun": "Skeleton",
+      "noun": "해골",
       "rig": "humanoid",
       "build": "medium",
       "themes": ["gothic-dungeon"],
       "palettes": {
         "skin": [
-          { "id": "ashen", "word": "Ashen", "colour": "#d8d0b8" },
-          { "id": "yellowed", "word": "Yellowed", "colour": "#d0bf86" },
-          { "id": "blackened", "word": "Blackened", "colour": "#6e6862" },
-          { "id": "grave", "word": "Grave", "colour": "#b4b6a6" }
+          { "id": "ashen", "word": "잿빛", "colour": "#d8d0b8" },
+          { "id": "yellowed", "word": "누렇게 바랜", "colour": "#d0bf86" },
+          { "id": "blackened", "word": "그을린", "colour": "#6e6862" },
+          { "id": "grave", "word": "무덤", "colour": "#b4b6a6" }
         ]
       },
       "parts": {
@@ -371,48 +371,48 @@
       "roles": [
         {
           "id": "warrior",
-          "word": "Warrior",
+          "word": "전사",
           "held": ["sword", "mace-shield", "axe"]
         },
         {
           "id": "archer",
-          "word": "Archer",
+          "word": "궁수",
           "held": ["bow"]
         },
         {
           "id": "spearman",
-          "word": "Spearman",
+          "word": "창병",
           "held": ["spear"]
         },
         {
           "id": "reaper",
-          "word": "Reaper",
+          "word": "사신",
           "held": ["scythe"],
           "outfit": ["robe", "rags"],
           "headgear": ["hood"]
         },
         {
           "id": "mage",
-          "word": "Mage",
+          "word": "마법사",
           "held": ["staff"],
           "outfit": ["robe"],
           "headgear": ["hood", "none"]
         }
       ],
-      "marks": ["Ancient", "Dread"]
+      "marks": ["태고의", "공포의"]
     },
     {
       "id": "zombie",
-      "noun": "Zombie",
+      "noun": "좀비",
       "rig": "humanoid",
       "build": "medium",
       "themes": ["gothic-dungeon"],
       "palettes": {
         "skin": [
-          { "id": "grave", "word": "Grave", "colour": "#8a9a6a" },
-          { "id": "bloated", "word": "Bloated", "colour": "#9aa58a" },
-          { "id": "rotting", "word": "Rotting", "colour": "#7a8a52" },
-          { "id": "pallid", "word": "Pallid", "colour": "#b0b8a0" }
+          { "id": "grave", "word": "무덤", "colour": "#8a9a6a" },
+          { "id": "bloated", "word": "부푼", "colour": "#9aa58a" },
+          { "id": "rotting", "word": "썩어 가는", "colour": "#7a8a52" },
+          { "id": "pallid", "word": "파리한", "colour": "#b0b8a0" }
         ]
       },
       "parts": {
@@ -427,45 +427,45 @@
       "roles": [
         {
           "id": "shambler",
-          "word": "Shambler",
+          "word": "배회자",
           "held": ["none"]
         },
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "held": ["club"]
         },
         {
           "id": "hewer",
-          "word": "Hewer",
+          "word": "도끼꾼",
           "held": ["axe"]
         },
         {
           "id": "torchbearer",
-          "word": "Torchbearer",
+          "word": "횃불잡이",
           "held": ["torch"]
         },
         {
           "id": "harvester",
-          "word": "Harvester",
+          "word": "수확자",
           "held": ["scythe"],
           "outfit": ["rags"]
         }
       ],
-      "marks": ["Ravenous", "Dread"]
+      "marks": ["굶주린", "공포의"]
     },
     {
       "id": "vampire",
-      "noun": "Vampire",
+      "noun": "흡혈귀",
       "rig": "humanoid",
       "build": "medium",
       "themes": ["gothic-dungeon"],
       "palettes": {
         "skin": [
-          { "id": "pallid", "word": "Pallid", "colour": "#d8d4d0" },
-          { "id": "ashen", "word": "Ashen", "colour": "#b8b4b8" },
-          { "id": "moonlit", "word": "Moonlit", "colour": "#c0c8d8" },
-          { "id": "bloodless", "word": "Bloodless", "colour": "#e0d8d0" }
+          { "id": "pallid", "word": "파리한", "colour": "#d8d4d0" },
+          { "id": "ashen", "word": "잿빛", "colour": "#b8b4b8" },
+          { "id": "moonlit", "word": "달빛", "colour": "#c0c8d8" },
+          { "id": "bloodless", "word": "핏기 없는", "colour": "#e0d8d0" }
         ],
         "hair": [
           { "id": "black", "colour": "#262028" },
@@ -477,10 +477,10 @@
           { "id": "gold", "colour": "#f0c040" }
         ],
         "cloth": [
-          { "id": "crimson", "word": "Crimson", "colour": "#8c2f39" },
-          { "id": "sable", "word": "Sable", "colour": "#34303a" },
-          { "id": "plum", "word": "Plum", "colour": "#6a3d6e" },
-          { "id": "midnight", "word": "Midnight", "colour": "#2c3458" }
+          { "id": "crimson", "word": "진홍", "colour": "#8c2f39" },
+          { "id": "sable", "word": "칠흑", "colour": "#34303a" },
+          { "id": "plum", "word": "자줏빛", "colour": "#6a3d6e" },
+          { "id": "midnight", "word": "한밤", "colour": "#2c3458" }
         ]
       },
       "parts": {
@@ -495,33 +495,33 @@
       "roles": [
         {
           "id": "noble",
-          "word": "Noble",
+          "word": "귀족",
           "held": ["sword", "none"],
           "outfit": ["noble-coat"]
         },
         {
           "id": "duelist",
-          "word": "Duelist",
+          "word": "결투가",
           "held": ["sword", "dagger"]
         },
         {
           "id": "blood-mage",
-          "word": "Blood Mage",
+          "word": "혈마법사",
           "held": ["staff"],
           "outfit": ["robe", "cultist-robe"]
         },
         {
           "id": "thrall",
-          "word": "Thrall",
+          "word": "하수인",
           "held": ["dagger"],
           "outfit": ["robe", "noble-coat"]
         }
       ],
-      "marks": ["Elder", "Ancient"]
+      "marks": ["장로", "태고의"]
     },
     {
       "id": "werewolf",
-      "noun": "Werewolf",
+      "noun": "늑대인간",
       "rig": "humanoid",
       "build": "large",
       "descriptor": "hair",
@@ -532,11 +532,11 @@
           { "id": "pale", "colour": "#d0c4b4" }
         ],
         "hair": [
-          { "id": "grey", "word": "Grey", "colour": "#7a7a78" },
-          { "id": "black", "word": "Black", "colour": "#3a3634" },
-          { "id": "russet", "word": "Russet", "colour": "#8a4a2a" },
-          { "id": "silver", "word": "Silver", "colour": "#b8b8c0" },
-          { "id": "brown", "word": "Brown", "colour": "#6a4a30" }
+          { "id": "grey", "word": "회색", "colour": "#7a7a78" },
+          { "id": "black", "word": "검은", "colour": "#3a3634" },
+          { "id": "russet", "word": "적갈색", "colour": "#8a4a2a" },
+          { "id": "silver", "word": "은빛", "colour": "#b8b8c0" },
+          { "id": "brown", "word": "갈색", "colour": "#6a4a30" }
         ]
       },
       "parts": {
@@ -551,34 +551,34 @@
       "roles": [
         {
           "id": "prowler",
-          "word": "Prowler",
+          "word": "잠행자",
           "held": ["none"]
         },
         {
           "id": "hunter",
-          "word": "Hunter",
+          "word": "사냥꾼",
           "held": ["none"]
         },
         {
           "id": "ravager",
-          "word": "Ravager",
+          "word": "유린자",
           "held": ["axe", "club"]
         }
       ],
-      "marks": ["Moon-Mad", "Elder"]
+      "marks": ["달에 홀린", "장로"]
     },
     {
       "id": "demon",
-      "noun": "Demon",
+      "noun": "악마",
       "rig": "humanoid",
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "ember", "word": "Ember", "colour": "#a8342a" },
-          { "id": "ashen", "word": "Ashen", "colour": "#5e4e5e" },
-          { "id": "brimstone", "word": "Brimstone", "colour": "#b86a2a" },
-          { "id": "abyssal", "word": "Abyssal", "colour": "#3c3c70" },
-          { "id": "bile", "word": "Bile", "colour": "#6a8a3a" }
+          { "id": "ember", "word": "불씨", "colour": "#a8342a" },
+          { "id": "ashen", "word": "잿빛", "colour": "#5e4e5e" },
+          { "id": "brimstone", "word": "유황", "colour": "#b86a2a" },
+          { "id": "abyssal", "word": "심연", "colour": "#3c3c70" },
+          { "id": "bile", "word": "담즙", "colour": "#6a8a3a" }
         ],
         "eye": [
           { "id": "yellow", "colour": "#f0d040" },
@@ -598,47 +598,47 @@
       "roles": [
         {
           "id": "fiend",
-          "word": "Fiend",
+          "word": "마귀",
           "held": ["none"]
         },
         {
           "id": "reaver",
-          "word": "Reaver",
+          "word": "도륙자",
           "held": ["scythe", "axe"]
         },
         {
           "id": "warlock",
-          "word": "Warlock",
+          "word": "흑마법사",
           "held": ["staff"],
           "outfit": ["cultist-robe", "loincloth"]
         },
         {
           "id": "tormentor",
-          "word": "Tormentor",
+          "word": "고문자",
           "held": ["torch"],
           "outfit": ["loincloth", "bone-armour"]
         },
         {
           "id": "knight",
-          "word": "Knight",
+          "word": "기사",
           "held": ["sword"],
           "outfit": ["plate"]
         }
       ],
-      "marks": ["Infernal", "Dread"]
+      "marks": ["지옥의", "공포의"]
     },
     {
       "id": "lizardfolk",
-      "noun": "Lizard",
+      "noun": "리자드맨",
       "rig": "humanoid",
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "marsh", "word": "Marsh", "colour": "#4a8a5a" },
-          { "id": "sand", "word": "Sand", "colour": "#b0a05a" },
-          { "id": "jade", "word": "Jade", "colour": "#3a9a7a" },
-          { "id": "ochre", "word": "Ochre", "colour": "#a07a3a" },
-          { "id": "ember", "word": "Ember", "colour": "#b05a3a" }
+          { "id": "marsh", "word": "습지", "colour": "#4a8a5a" },
+          { "id": "sand", "word": "모래", "colour": "#b0a05a" },
+          { "id": "jade", "word": "비취", "colour": "#3a9a7a" },
+          { "id": "ochre", "word": "황토", "colour": "#a07a3a" },
+          { "id": "ember", "word": "불씨", "colour": "#b05a3a" }
         ]
       },
       "parts": {
@@ -654,46 +654,46 @@
       "roles": [
         {
           "id": "hunter",
-          "word": "Hunter",
+          "word": "사냥꾼",
           "held": ["spear"]
         },
         {
           "id": "archer",
-          "word": "Archer",
+          "word": "궁수",
           "held": ["bow"]
         },
         {
           "id": "shaman",
-          "word": "Shaman",
+          "word": "주술사",
           "held": ["staff"],
           "headgear": ["feathers", "skull-mask"],
           "outfit": ["bone-armour", "loincloth"]
         },
         {
           "id": "warrior",
-          "word": "Warrior",
+          "word": "전사",
           "held": ["mace-shield", "club"]
         },
         {
           "id": "stalker",
-          "word": "Stalker",
+          "word": "추적자",
           "held": ["dagger"]
         }
       ],
-      "marks": ["Elder", "Venom-Fang"]
+      "marks": ["장로", "독니"]
     },
     {
       "id": "minotaur",
-      "noun": "Minotaur",
+      "noun": "미노타우로스",
       "rig": "humanoid",
       "build": "large",
       "palettes": {
         "skin": [
-          { "id": "russet", "word": "Russet", "colour": "#8a4a2a" },
-          { "id": "dun", "word": "Dun", "colour": "#a08060" },
-          { "id": "black", "word": "Black", "colour": "#4a3e3a" },
-          { "id": "pale", "word": "Pale", "colour": "#c0b0a0" },
-          { "id": "brindle", "word": "Brindle", "colour": "#6a4a3a" }
+          { "id": "russet", "word": "적갈색", "colour": "#8a4a2a" },
+          { "id": "dun", "word": "흙빛", "colour": "#a08060" },
+          { "id": "black", "word": "검은", "colour": "#4a3e3a" },
+          { "id": "pale", "word": "창백한", "colour": "#c0b0a0" },
+          { "id": "brindle", "word": "얼룩", "colour": "#6a4a3a" }
         ]
       },
       "parts": {
@@ -708,21 +708,21 @@
       "roles": [
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "held": ["club", "hammer"]
         },
         {
           "id": "axeman",
-          "word": "Axeman",
+          "word": "도끼잡이",
           "held": ["axe"]
         },
         {
           "id": "lancer",
-          "word": "Lancer",
+          "word": "창기병",
           "held": ["spear"]
         }
       ],
-      "marks": ["Raging", "Elder"]
+      "marks": ["날뛰는", "장로"]
     },
     {
       "id": "dragon",
@@ -731,12 +731,12 @@
       "build": "large",
       "palettes": {
         "skin": [
-          { "id": "ember", "word": "Ember", "colour": "#b03a2a" },
-          { "id": "jade", "word": "Jade", "colour": "#3a8a4a" },
-          { "id": "azure", "word": "Azure", "colour": "#3a5aa8" },
-          { "id": "obsidian", "word": "Obsidian", "colour": "#3a3842" },
-          { "id": "gilded", "word": "Gilded", "colour": "#c0a040" },
-          { "id": "amethyst", "word": "Amethyst", "colour": "#7a4a8a" }
+          { "id": "ember", "word": "불씨", "colour": "#b03a2a" },
+          { "id": "jade", "word": "비취", "colour": "#3a8a4a" },
+          { "id": "azure", "word": "하늘빛", "colour": "#3a5aa8" },
+          { "id": "obsidian", "word": "흑요석", "colour": "#3a3842" },
+          { "id": "gilded", "word": "황금", "colour": "#c0a040" },
+          { "id": "amethyst", "word": "자수정", "colour": "#7a4a8a" }
         ],
         "accent": [
           { "id": "gold", "colour": "#d8a03a" },
@@ -756,35 +756,35 @@
       "roles": [
         {
           "id": "drake",
-          "word": "Drake",
+          "word": "비룡",
           "body": ["dragon-body-crouched", "dragon-body-stout"]
         },
         {
           "id": "dragon",
-          "word": "Dragon",
+          "word": "용",
           "body": ["dragon-body-rearing"]
         },
         {
           "id": "whelp",
-          "word": "Whelp",
+          "word": "새끼용",
           "body": ["dragon-body-stout"],
           "wings": ["dragon-wings-folded"]
         }
       ],
-      "marks": ["Elder", "Ancient"]
+      "marks": ["장로", "태고의"]
     },
     {
       "id": "spider",
-      "noun": "Spider",
+      "noun": "거미",
       "rig": "spider",
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "cave", "word": "Cave", "colour": "#3e3448" },
-          { "id": "ash", "word": "Ash", "colour": "#5c5c60" },
-          { "id": "bog", "word": "Bog", "colour": "#4a5a2a" },
-          { "id": "tawny", "word": "Tawny", "colour": "#7a5a2a" },
-          { "id": "pale", "word": "Pale", "colour": "#a8a0a0" }
+          { "id": "cave", "word": "동굴", "colour": "#3e3448" },
+          { "id": "ash", "word": "잿빛", "colour": "#5c5c60" },
+          { "id": "bog", "word": "늪", "colour": "#4a5a2a" },
+          { "id": "tawny", "word": "황갈색", "colour": "#7a5a2a" },
+          { "id": "pale", "word": "창백한", "colour": "#a8a0a0" }
         ],
         "accent": [
           { "id": "red", "colour": "#c83a30" },
@@ -802,20 +802,20 @@
       "roles": [
         {
           "id": "weaver",
-          "word": "Weaver",
+          "word": "직조자",
           "extras": ["spider-web"]
         },
         {
           "id": "stalker",
-          "word": "Stalker"
+          "word": "추적자"
         },
         {
           "id": "lurker",
-          "word": "Lurker",
+          "word": "매복자",
           "legs": ["spider-legs-hairy"]
         }
       ],
-      "marks": ["Brood-Mother", "Elder"]
+      "marks": ["어미", "장로"]
     },
     {
       "id": "insect",
@@ -824,11 +824,11 @@
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "ink", "word": "Ink", "colour": "#2e2e40" },
-          { "id": "rust", "word": "Rust", "colour": "#6e2e2a" },
-          { "id": "amber", "word": "Amber", "colour": "#8a5a1a" },
-          { "id": "jade", "word": "Jade", "colour": "#3a7a3a" },
-          { "id": "sand", "word": "Sand", "colour": "#9a8a4a" }
+          { "id": "ink", "word": "먹빛", "colour": "#2e2e40" },
+          { "id": "rust", "word": "녹빛", "colour": "#6e2e2a" },
+          { "id": "amber", "word": "호박색", "colour": "#8a5a1a" },
+          { "id": "jade", "word": "비취", "colour": "#3a7a3a" },
+          { "id": "sand", "word": "모래", "colour": "#9a8a4a" }
         ],
         "accent": [
           { "id": "blue", "colour": "#4a7a9a" },
@@ -853,7 +853,7 @@
       "roles": [
         {
           "id": "beetle",
-          "word": "Beetle",
+          "word": "딱정벌레",
           "head": ["insect-head-beetle"],
           "thorax": ["insect-thorax-plated"],
           "abdomen": ["insect-abdomen-shell"],
@@ -862,7 +862,7 @@
         },
         {
           "id": "wasp",
-          "word": "Wasp",
+          "word": "말벌",
           "head": ["insect-head-wasp"],
           "thorax": ["insect-thorax-slender", "insect-thorax-plated"],
           "abdomen": ["insect-abdomen-stinger"],
@@ -871,7 +871,7 @@
         },
         {
           "id": "mantis",
-          "word": "Mantis",
+          "word": "사마귀",
           "head": ["insect-head-mantis"],
           "thorax": ["insect-thorax-raptor"],
           "abdomen": ["insect-abdomen-long"],
@@ -879,7 +879,7 @@
           "extras": ["insect-sheen", "insect-glow"]
         }
       ],
-      "marks": ["Giant", "Elder"]
+      "marks": ["거대한", "장로"]
     },
     {
       "id": "slime",
@@ -888,12 +888,12 @@
       "build": "small",
       "palettes": {
         "skin": [
-          { "id": "moss", "word": "Moss", "colour": "#5ab04a" },
-          { "id": "tide", "word": "Tide", "colour": "#4a8ad0" },
-          { "id": "rose", "word": "Rose", "colour": "#c04a8a" },
-          { "id": "amber", "word": "Amber", "colour": "#d0a030" },
-          { "id": "ink", "word": "Ink", "colour": "#545478" },
-          { "id": "acid", "word": "Acid", "colour": "#a0c030" }
+          { "id": "moss", "word": "이끼", "colour": "#5ab04a" },
+          { "id": "tide", "word": "물결", "colour": "#4a8ad0" },
+          { "id": "rose", "word": "장밋빛", "colour": "#c04a8a" },
+          { "id": "amber", "word": "호박색", "colour": "#d0a030" },
+          { "id": "ink", "word": "먹빛", "colour": "#545478" },
+          { "id": "acid", "word": "산성", "colour": "#a0c030" }
         ]
       },
       "parts": {
@@ -904,41 +904,41 @@
       "roles": [
         {
           "id": "slime",
-          "word": "Slime",
+          "word": "슬라임",
           "body": ["slime-dome"]
         },
         {
           "id": "ooze",
-          "word": "Ooze",
+          "word": "점액",
           "body": ["slime-drippy"]
         },
         {
           "id": "jelly",
-          "word": "Jelly",
+          "word": "젤리",
           "body": ["slime-stack"]
         }
       ],
-      "marks": ["Gorged", "Elder"]
+      "marks": ["포식한", "장로"]
     },
     {
       "id": "elemental",
-      "noun": "Elemental",
+      "noun": "정령",
       "rig": "elemental",
       "build": "medium",
       "palettes": {
         "skin": [
-          { "id": "ember", "word": "Ember", "colour": "#e06a2a" },
-          { "id": "blaze", "word": "Blaze", "colour": "#d84030" },
-          { "id": "tide", "word": "Tide", "colour": "#3a7ad0" },
-          { "id": "brine", "word": "Brine", "colour": "#3a9aa0" },
-          { "id": "boulder", "word": "Boulder", "colour": "#8a6a4a" },
-          { "id": "clay", "word": "Clay", "colour": "#a0704a" },
-          { "id": "gale", "word": "Gale", "colour": "#b8e0e8" },
-          { "id": "mist", "word": "Mist", "colour": "#c8ccd8" },
-          { "id": "cinder", "word": "Cinder", "colour": "#c84a1a" },
-          { "id": "deep", "word": "Deep", "colour": "#2a5a9a" },
-          { "id": "granite", "word": "Granite", "colour": "#7a7068" },
-          { "id": "storm", "word": "Storm", "colour": "#9aa8c0" }
+          { "id": "ember", "word": "불씨", "colour": "#e06a2a" },
+          { "id": "blaze", "word": "불길", "colour": "#d84030" },
+          { "id": "tide", "word": "물결", "colour": "#3a7ad0" },
+          { "id": "brine", "word": "소금물", "colour": "#3a9aa0" },
+          { "id": "boulder", "word": "바위", "colour": "#8a6a4a" },
+          { "id": "clay", "word": "진흙", "colour": "#a0704a" },
+          { "id": "gale", "word": "돌풍", "colour": "#b8e0e8" },
+          { "id": "mist", "word": "안개", "colour": "#c8ccd8" },
+          { "id": "cinder", "word": "잿불", "colour": "#c84a1a" },
+          { "id": "deep", "word": "심해", "colour": "#2a5a9a" },
+          { "id": "granite", "word": "화강암", "colour": "#7a7068" },
+          { "id": "storm", "word": "폭풍", "colour": "#9aa8c0" }
         ],
         "eye": [
           { "id": "gold", "colour": "#ffe060" },
@@ -989,21 +989,21 @@
           "extras": ["elemental-gusts"]
         }
       ],
-      "marks": ["Elder", "Raging"]
+      "marks": ["장로", "날뛰는"]
     },
     {
       "id": "golem",
-      "noun": "Golem",
+      "noun": "골렘",
       "rig": "golem",
       "build": "large",
       "palettes": {
         "skin": [
-          { "id": "granite", "word": "Granite", "colour": "#8a8a8a" },
-          { "id": "clay", "word": "Clay", "colour": "#a06a4a" },
-          { "id": "iron", "word": "Iron", "colour": "#5e6474" },
-          { "id": "sandstone", "word": "Sandstone", "colour": "#c0a080" },
-          { "id": "obsidian", "word": "Obsidian", "colour": "#40384a" },
-          { "id": "marble", "word": "Marble", "colour": "#d0ccc4" }
+          { "id": "granite", "word": "화강암", "colour": "#8a8a8a" },
+          { "id": "clay", "word": "진흙", "colour": "#a06a4a" },
+          { "id": "iron", "word": "무쇠", "colour": "#5e6474" },
+          { "id": "sandstone", "word": "사암", "colour": "#c0a080" },
+          { "id": "obsidian", "word": "흑요석", "colour": "#40384a" },
+          { "id": "marble", "word": "대리석", "colour": "#d0ccc4" }
         ],
         "eye": [
           { "id": "cyan", "colour": "#60e0f0" },
@@ -1022,21 +1022,21 @@
       "roles": [
         {
           "id": "sentinel",
-          "word": "Sentinel"
+          "word": "파수꾼"
         },
         {
           "id": "guardian",
-          "word": "Guardian",
+          "word": "수호자",
           "arms": ["golem-arms-slabs"]
         },
         {
           "id": "brute",
-          "word": "Brute",
+          "word": "야수",
           "arms": ["golem-arms-fists"],
           "torso": ["golem-torso-hunched", "golem-torso-block"]
         }
       ],
-      "marks": ["Ancient", "Runebound"]
+      "marks": ["태고의", "룬에 묶인"]
     },
     {
       "id": "ghost",
@@ -1046,15 +1046,15 @@
       "themes": ["gothic-dungeon"],
       "palettes": {
         "skin": [
-          { "id": "pale", "word": "Pale", "colour": "#c8d8e8" },
-          { "id": "mist", "word": "Misty", "colour": "#a8c8b8" },
-          { "id": "wan", "word": "Wan", "colour": "#d0c8e8" },
-          { "id": "grave", "word": "Grave", "colour": "#a8aea4" }
+          { "id": "pale", "word": "창백한", "colour": "#c8d8e8" },
+          { "id": "mist", "word": "안개 낀", "colour": "#a8c8b8" },
+          { "id": "wan", "word": "희미한", "colour": "#d0c8e8" },
+          { "id": "grave", "word": "무덤", "colour": "#a8aea4" }
         ],
         "cloth": [
-          { "id": "sable", "word": "Sable", "colour": "#34303a" },
-          { "id": "ashen", "word": "Ashen", "colour": "#5a5a66" },
-          { "id": "grave", "word": "Grave", "colour": "#3a4a40" }
+          { "id": "sable", "word": "칠흑", "colour": "#34303a" },
+          { "id": "ashen", "word": "잿빛", "colour": "#5a5a66" },
+          { "id": "grave", "word": "무덤", "colour": "#3a4a40" }
         ],
         "eye": [
           { "id": "blue", "colour": "#64c8f4" },
@@ -1071,29 +1071,29 @@
       "roles": [
         {
           "id": "spirit",
-          "word": "Spirit",
+          "word": "혼령",
           "body": ["ghost-sheet"],
           "face": ["ghost-face-hollow", "ghost-face-glare", "ghost-face-wail"]
         },
         {
           "id": "phantom",
-          "word": "Phantom",
+          "word": "환영",
           "body": ["ghost-wisp"],
           "face": ["ghost-face-hollow", "ghost-face-glare", "ghost-face-wail"]
         },
         {
           "id": "wraith",
-          "word": "Wraith",
+          "word": "망령",
           "body": ["ghost-wraith"],
           "face": ["ghost-face-hooded"],
           "descriptor": "cloth"
         }
       ],
-      "marks": ["Wailing", "Ancient"]
+      "marks": ["울부짖는", "태고의"]
     },
     {
       "id": "treant",
-      "noun": "Wood Warden",
+      "noun": "숲지기",
       "rig": "treant",
       "build": "large",
       "descriptor": "hair",
@@ -1108,11 +1108,11 @@
           { "id": "elder", "colour": "#5a4a3a" }
         ],
         "hair": [
-          { "id": "spring", "word": "Spring", "colour": "#4f8a3a" },
-          { "id": "autumn", "word": "Autumn", "colour": "#c07030" },
-          { "id": "summer", "word": "Summer", "colour": "#2f6a40" },
-          { "id": "blossom", "word": "Blossom", "colour": "#c05a8a" },
-          { "id": "withered", "word": "Withered", "colour": "#8a7a4a" }
+          { "id": "spring", "word": "봄", "colour": "#4f8a3a" },
+          { "id": "autumn", "word": "가을", "colour": "#c07030" },
+          { "id": "summer", "word": "여름", "colour": "#2f6a40" },
+          { "id": "blossom", "word": "꽃핀", "colour": "#c05a8a" },
+          { "id": "withered", "word": "시든", "colour": "#8a7a4a" }
         ],
         "accent": [
           { "id": "pink", "colour": "#e8a0c0" },
@@ -1132,14 +1132,14 @@
           "id": "warden",
           "word": "",
           "crown": ["treant-crown-leafy", "treant-crown-pine"],
-          "noun": "Wood Warden"
+          "noun": "숲지기"
         },
         {
           "id": "grove-keeper",
           "word": "",
           "crown": ["treant-crown-leafy"],
           "extras": ["treant-fireflies", "treant-blossoms"],
-          "noun": "Grove Keeper"
+          "noun": "수풀지기"
         },
         {
           "id": "deadwood",
@@ -1149,10 +1149,10 @@
             "hair": ["withered"]
           },
           "extras": ["treant-moss", "treant-mushrooms"],
-          "noun": "Deadwood"
+          "noun": "고사목"
         }
       ],
-      "marks": ["Elder", "Ancient"]
+      "marks": ["장로", "태고의"]
     }
   ]
 }

@@ -22,8 +22,8 @@ const goalOf = (eventId) => content.events.events.find((event) => event.id === e
 
 test('a world\'s view has its event, what it does, its goal, the time left and next week\'s event', () => {
   const view = weeklyView(world(weekly('howling-moon')), content)
-  assert.equal(view.name, 'The Howling Moon')
-  assert.equal(view.raceName, 'Werewolves')
+  assert.equal(view.name, '울부짖는 달')
+  assert.equal(view.raceName, '늑대인간')
   assert.deepEqual(view.goal, { ...goalOf('howling-moon'), progress: 5, done: false })
   assert.equal(view.msLeft, weekOfKey('2026-W47').endsAt - WEDNESDAY)
   assert.ok(view.effects.length > 0)
@@ -46,7 +46,7 @@ test('the calendar\'s coming weeks follow on from this one, each with its event,
 })
 
 test('a festival names its city', () => {
-  assert.equal(weeklyView(world(weekly('harvest-fair')), content).cityName, 'Goldmill')
+  assert.equal(weeklyView(world(weekly('harvest-fair')), content).cityName, '황금방앗간')
 })
 
 test('no view before the first advance, for an event the content lost, or without weekly events', () => {

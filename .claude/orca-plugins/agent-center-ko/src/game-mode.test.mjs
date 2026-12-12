@@ -197,14 +197,14 @@ test('an agent on another computer shows as a guest', async () => {
 test('actions are refused while the game is off and for ids that do not exist', async () => {
   const off = setup({ settings: {} })
   await off.game.round()
-  await assert.rejects(off.game.setAutoSpend(true), /not running/)
+  await assert.rejects(off.game.setAutoSpend(true), /실행 중이 아닙니다/)
   const { game } = setup()
   await game.round()
-  await assert.rejects(game.prestigeSkill({ worldId: 'main', skillId: 'forge' }), /unknown world/)
-  await assert.rejects(game.assignRoom({ roomId: 'made-up', worldId: 'main' }), /unknown room/)
-  await assert.rejects(game.assignRoom({ roomId: BANANA, worldId: 'Not A Name' }), /not a world name/)
-  await assert.rejects(game.upgradeItem({ roomId: BANANA, itemId: 'x' }), /unknown room/)
-  await assert.rejects(game.buyGroupUpgrade({ worldId: 'nowhere', upgradeId: 'campfire' }), /unknown world/)
+  await assert.rejects(game.prestigeSkill({ worldId: 'main', skillId: 'forge' }), /알 수 없는 세계/)
+  await assert.rejects(game.assignRoom({ roomId: 'made-up', worldId: 'main' }), /알 수 없는 방/)
+  await assert.rejects(game.assignRoom({ roomId: BANANA, worldId: 'Not A Name' }), /세계 이름으로 쓸 수 없음/)
+  await assert.rejects(game.upgradeItem({ roomId: BANANA, itemId: 'x' }), /알 수 없는 방/)
+  await assert.rejects(game.buyGroupUpgrade({ worldId: 'nowhere', upgradeId: 'campfire' }), /알 수 없는 세계/)
 })
 
 test('a room can be put in another world or out of the game', async () => {

@@ -25,18 +25,19 @@ function game(extra = {}) {
 }
 
 test('each kind of quest in words', () => {
-  assert.equal(questText({ kind: 'kills', target: 40 }), 'Defeat 40 monsters')
-  assert.equal(questText({ kind: 'race', target: 6, raceName: 'Goblins' }), 'Defeat 6 goblins')
-  assert.equal(questText({ kind: 'race', target: 1, race: 'skeleton', raceName: 'Skeletons' }), 'Defeat 1 skeleton')
-  assert.equal(questText({ kind: 'race', target: 40, race: 'skeleton', raceName: 'Skeletons' }), 'Defeat 40 skeletons')
-  assert.equal(questText({ kind: 'levels', target: 3 }), 'Level up characters 3 times')
-  assert.equal(questText({ kind: 'boss', target: 1 }), 'Defeat 1 boss')
-  assert.equal(questText({ kind: 'collect', target: 1200, material: 'ore' }), 'Collect 1,200 ore')
-  assert.equal(questText({ kind: 'trade', target: 1 }), 'Sell or trade at a market city')
-  assert.equal(questText({ kind: 'levels', target: 1 }), 'Level up characters 1 time')
-  assert.equal(nextDayText(5 * HOUR + 12 * 60_000), '5 h 12 min')
-  assert.equal(nextDayText(40 * 60_000), '40 min')
-  assert.equal(rewardText({ ore: 12, fish: 9 }), '12 ore and 9 fish')
+  assert.equal(questText({ kind: 'kills', target: 40 }), '몬스터 40마리 처치')
+  assert.equal(questText({ kind: 'race', target: 6, raceName: '고블린' }), '고블린 6마리 처치')
+  assert.equal(questText({ kind: 'race', target: 1, race: 'skeleton', raceName: '해골' }), '해골 1마리 처치')
+  assert.equal(questText({ kind: 'race', target: 40, race: 'skeleton', raceName: '해골' }), '해골 40마리 처치')
+  assert.equal(questText({ kind: 'race', target: 2, race: 'lizardfolk' }), '리자드맨 2마리 처치')
+  assert.equal(questText({ kind: 'levels', target: 3 }), '캐릭터 레벨 업 3회')
+  assert.equal(questText({ kind: 'boss', target: 1 }), '보스 1마리 처치')
+  assert.equal(questText({ kind: 'collect', target: 1200, material: 'ore' }), '광석 1,200 모으기')
+  assert.equal(questText({ kind: 'trade', target: 1 }), '시장 도시에서 판매나 거래')
+  assert.equal(questText({ kind: 'levels', target: 1 }), '캐릭터 레벨 업 1회')
+  assert.equal(nextDayText(5 * HOUR + 12 * 60_000), '5시간 12분')
+  assert.equal(nextDayText(40 * 60_000), '40분')
+  assert.equal(rewardText({ ore: 12, fish: 9 }), '광석 12와 생선 9')
 })
 
 test('the button counts the quests done and shows a dot until the card has seen them', () => {
@@ -44,22 +45,22 @@ test('the button counts the quests done and shows a dot until the card has seen 
   assert.equal(model.done, 1)
   assert.equal(model.total, 3)
   assert.equal(model.isNew, true)
-  assert.equal(model.label, 'Daily quests: 1 of 3 done, new quests in 5 h 12 min')
+  assert.equal(model.label, '일일 퀘스트: 3개 중 1개 완료, 5시간 12분 뒤 새 퀘스트')
   assert.equal(questButtonModel(game(), 'main', doneKey(game(), 'main')).isNew, false)
   assert.equal(questButtonModel(game(), 'other', null), null)
 })
 
 test('the card shows each quest with its progress and reward, the bonus and the streak', () => {
   const card = questCardModel(game(), 'main')
-  assert.equal(card.quests[0].text, 'Defeat 40 monsters')
+  assert.equal(card.quests[0].text, '몬스터 40마리 처치')
   assert.equal(card.quests[0].share, 0.25)
-  assert.equal(card.quests[0].reward, 'Reward: 12 ore and 9 fish')
-  assert.equal(card.quests[1].reward, 'Done, reward paid')
+  assert.equal(card.quests[0].reward, '보상: 광석 12와 생선 9')
+  assert.equal(card.quests[1].reward, '완료, 보상 지급됨')
   assert.equal(card.quests[2].icon, 'ore')
-  assert.equal(card.bonus.text, 'Bonus: 30 gears')
-  assert.equal(card.streak, 'Streak: 2 days (best 5)')
-  assert.equal(card.nextDay, 'New quests in 5 h 12 min')
-  assert.equal(questCardModel(game({ bonus: { paid: true, reward: { gears: 30 } } }), 'main').bonus.text, 'Paid: 30 gears')
+  assert.equal(card.bonus.text, '보너스: 톱니 30')
+  assert.equal(card.streak, '연속 달성: 2일 (최고 5일)')
+  assert.equal(card.nextDay, '5시간 12분 뒤 새 퀘스트')
+  assert.equal(questCardModel(game({ bonus: { paid: true, reward: { gears: 30 } } }), 'main').bonus.text, '지급됨: 톱니 30')
 })
 
 test('a quest done is told in the rooms of its world that play, the day done a little louder', () => {
@@ -70,7 +71,7 @@ test('a quest done is told in the rooms of its world that play, the day done a l
   ]
   const effects = questEffects(events, game())
   assert.deepEqual(effects.map((effect) => [effect.roomId, effect.text, effect.tone]), [
-    ['a', 'Quest done: Defeat 40 monsters!', 'purchase'],
-    ['a', 'All daily quests done! Streak 3', 'achievement']
+    ['a', '퀘스트 완료: 몬스터 40마리 처치!', 'purchase'],
+    ['a', '일일 퀘스트 모두 완료! 3일 연속', 'achievement']
   ])
 })

@@ -76,7 +76,7 @@ export function createChestSender({ actions, status, ask }) {
       yes.dataset.key = 'send:ask:yes'
       row.append(yes)
     }
-    const no = button(onYes ? 'Cancel' : 'OK', 'ac-button', { onClick: () => clearAsk() })
+    const no = button(onYes ? '취소' : '확인', 'ac-button', { onClick: () => clearAsk() })
     no.dataset.key = 'send:ask:no'
     // The focus lands here: a screen reader reads the question with it.
     no.setAttribute('aria-describedby', ASK_WORDS_ID)

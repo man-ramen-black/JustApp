@@ -125,13 +125,13 @@ export function charterPrice(city, rank, level) {
 
 /** Why a city's next charter cannot be bought now, as a word the UI turns into text. */
 const PROBLEMS = Object.freeze({
-  unknown: 'there is no such city',
-  closed: 'the city does not trade with this world yet',
-  noRanks: 'the city has no ranks',
-  top: 'the city is at its last rank',
-  standing: 'the world has not traded enough there yet',
-  coins: 'the world has not enough coins',
-  materials: 'the world has not enough of the materials'
+  unknown: '그런 도시가 없습니다',
+  closed: '그 도시는 아직 이 세계와 거래하지 않습니다',
+  noRanks: '그 도시에는 등급이 없습니다',
+  top: '그 도시는 이미 마지막 등급입니다',
+  standing: '이 세계는 아직 그 도시와 충분히 거래하지 않았습니다',
+  coins: '세계의 코인이 부족합니다',
+  materials: '세계의 재료가 부족합니다'
 })
 
 /** The city, its next charter and the reason it cannot be bought, or none. */

@@ -1,46 +1,43 @@
 // The words of traits: what each trait's effect does, worded from the effect itself (the same data
 // the engine plays by), and the labels of the Party tab's trait slots, the agent card, the Chest
 // tab's scrolls and a city's trait broker. Never touches the DOM.
+import { josa } from './korean.js'
 import { coinsText } from './market-labels.js'
-import { SKILL_LABEL } from './labels.js'
+import { materialLabel, SKILL_LABEL } from './labels.js'
+import { DAMAGE_WORD, listText, raceWord } from './legendary-labels.js'
 
 const percent = (amount) => `${Math.round(Math.abs(amount) * 1000) / 10}%`
 const signed = (amount) => `${amount < 0 ? '−' : '+'}${percent(amount)}`
-/** A race id as a plural: "goblins", "lizardfolk". */
-const pluralRace = (id) => (id.endsWith('folk') ? id : `${id}s`)
-/** "a", "a and b", "a, b and c". */
-const listText = (words) => (words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
-const RANK_WORDS = { elite: 'elites', champion: 'champions', boss: 'bosses', legendary: 'legendary bosses', veteran: 'veterans', normal: 'plain monsters' }
+const RANK_WORDS = { elite: '정예', champion: '투사', boss: '보스', legendary: '전설 보스', veteran: '노련', normal: '일반 몬스터' }
+const racesText = (races) => listText(races.map((id) => raceWord(id)))
 
 /** Each effect type's words, for the character carrying the trait (or its party, or its world). */
 const EFFECT_WORDS = {
   damage: (effect) => {
-    const type = effect.damageType ? `${effect.damageType} ` : ''
-    const against = effect.ranks ? ` against ${listText(effect.ranks.map((rank) => RANK_WORDS[rank] ?? rank))}` : ''
-    return `${signed(effect.amount)} ${type}damage${against}`
+    const type = effect.damageType ? `${DAMAGE_WORD[effect.damageType] ?? effect.damageType} ` : ''
+    const against = effect.ranks ? `${listText(effect.ranks.map((rank) => RANK_WORDS[rank] ?? rank))}에게 주는 ` : ''
+    return `${against}${type}피해 ${signed(effect.amount)}`
   },
-  attackSpeed: (effect) => `${signed(effect.amount)} attack speed`,
-  critChance: (effect) => `${signed(effect.amount)} critical chance`,
-  staminaDrain: (effect) => `monsters drain ${percent(effect.amount)} ${effect.amount < 0 ? 'more' : 'less'} stamina while it fights`,
-  outfitStamina: (effect) => `its outfit adds ${percent(effect.amount)} more to the party's stamina`,
-  healing: (effect) => `${signed(effect.amount)} healing`,
-  supportAura: (effect) => `its support aura is ${percent(effect.amount)} stronger`,
+  attackSpeed: (effect) => `공격 속도 ${signed(effect.amount)}`,
+  critChance: (effect) => `치명타 확률 ${signed(effect.amount)}`,
+  staminaDrain: (effect) => `싸우는 동안 몬스터가 빼앗는 기력 ${percent(effect.amount)} ${effect.amount < 0 ? '증가' : '감소'}`,
+  outfitStamina: (effect) => `복장이 더하는 파티 기력 +${percent(effect.amount)}`,
+  healing: (effect) => `치유량 ${signed(effect.amount)}`,
+  supportAura: (effect) => `지원 오라 ${percent(effect.amount)} 강화`,
   gatherYield: (effect) => (effect.materials
-    ? `${signed(effect.amount)} ${listText(effect.materials)} gathered`
-    : `${signed(effect.amount)} to everything it gathers`),
-  skillXp: (effect) => `${signed(effect.amount)} ${(SKILL_LABEL[effect.skill] ?? effect.skill).toLowerCase()} experience from its tokens`,
-  characterXp: (effect) => `${signed(effect.amount)} character experience`,
-  raceDamage: (effect) => `${signed(effect.amount)} damage against ${listText(effect.races.map(pluralRace))}`,
-  raceDrop: (effect) => `the party finds items ${percent(effect.amount)} more often on ${listText(effect.races.map(pluralRace))}`,
-  scrollFind: (effect) => `the party finds trait scrolls ${percent(effect.amount)} more often`,
-  brokerDiscount: (effect) => `trait brokers charge the world ${percent(effect.amount)} less`
+    ? `채집하는 ${listText(effect.materials.map(materialLabel))} ${signed(effect.amount)}`
+    : `채집하는 모든 것 ${signed(effect.amount)}`),
+  skillXp: (effect) => `토큰으로 얻는 ${SKILL_LABEL[effect.skill] ?? effect.skill} 경험치 ${signed(effect.amount)}`,
+  characterXp: (effect) => `캐릭터 경험치 ${signed(effect.amount)}`,
+  raceDamage: (effect) => `${racesText(effect.races)}에게 주는 피해 ${signed(effect.amount)}`,
+  raceDrop: (effect) => `파티가 ${racesText(effect.races)}에게서 아이템을 찾는 빈도 ${percent(effect.amount)} 증가`,
+  scrollFind: (effect) => `파티가 특성 두루마리를 찾는 빈도 ${percent(effect.amount)} 증가`,
+  brokerDiscount: (effect) => `특성 중개인 가격 ${percent(effect.amount)} 할인`
 }
 
-const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
-
 /**
- * What a trait does, in one line: "+1% damage", "+6% arcana experience from its tokens, but −3%
- * to everything it gathers". '' for an effect this version cannot word.
+ * What a trait does, in one line: "피해 +1%", "토큰으로 얻는 비전 경험치 +6%, 단 채집하는
+ * 모든 것 −3%". '' for an effect this version cannot word.
  *
  * @param {{ effect: object, drawback?: object }} entry a trait of the catalogue
  */
@@ -48,75 +45,77 @@ export function traitEffectText(entry) {
   const main = EFFECT_WORDS[entry?.effect?.effect]?.(entry.effect) ?? ''
   if (!main) return ''
   const drawback = entry.drawback ? EFFECT_WORDS[entry.drawback.effect]?.(entry.drawback) : ''
-  return capitalised(drawback ? `${main}, but ${drawback}` : main)
+  return drawback ? `${main}, 단 ${drawback}` : main
 }
 
 /** The effect types this module can word, for a test to compare with the engine's. */
 export const WORDED_TRAIT_EFFECTS = Object.keys(EFFECT_WORDS)
 
-/** "Stout Arm (Common): +1% damage". */
+/** "Stout Arm (흔함): 피해 +1%". */
 export const traitSummary = (entry, tierName) => `${entry.name} (${tierName}): ${traitEffectText(entry)}`
 
 export const TRAITS = {
-  title: 'Traits',
-  slotsLabel: (name) => `${name}'s traits`,
-  freeSlot: 'Free slot',
-  freeSlotLabel: (name) => `A free trait slot of ${name}: teach it a scroll`,
+  title: '특성',
+  slotsLabel: (name) => `${name}의 특성`,
+  freeSlot: '빈 칸',
+  freeSlotLabel: (name) => `${name}의 빈 특성 칸: 두루마리로 가르치기`,
   lockedSlot: (level) => `Lv ${level}`,
-  lockedSlotLabel: (level) => `Another trait slot opens at level ${level}`,
-  badgeLabel: (summary, canChange) => (canChange ? `${summary}. Swap it for a scroll` : summary),
-  born: 'Born with it',
-  doubleEdged: 'Double-edged',
-  close: 'Close',
-  teachTitle: (name) => `Teach ${name} a trait from the chest`,
-  teach: (traitName) => `Teach ${traitName}`,
-  teachLabel: (traitName, text) => `Teach ${traitName}: ${text}`,
-  swapTitle: (traitName, fee) => `Swap ${traitName} for a scroll. It goes back to the chest as a scroll for ${coinsText(fee)}.`,
-  swap: (traitName) => `Take ${traitName}`,
-  swapLabel: (oldName, traitName, text, fee) => `Swap ${oldName} for ${traitName} (${text}) for ${coinsText(fee)}`,
-  noScrolls: 'No trait scrolls in this room\'s chest. Elites and bosses drop them, and city brokers sell them.',
-  noNewScrolls: 'Every scroll in the chest is a trait this character already carries.',
-  cannotPay: (fee) => `The world needs ${coinsText(fee)} for the swap.`,
-  taught: (name, traitName) => `${name} learned ${traitName}.`,
-  swapped: (name, traitName, oldName) => `${name} learned ${traitName}; ${oldName} went back to the chest as a scroll.`,
-  viewOnly: 'This page only watches: traits are taught from the computer that runs Orca.',
-  collection: (known, total) => `Collection: ${known} of ${total} traits`
+  lockedSlotLabel: (level) => `레벨 ${level}에 특성 칸이 하나 더 열림`,
+  badgeLabel: (summary, canChange) => (canChange ? `${summary}. 두루마리 특성으로 바꾸기` : summary),
+  born: '타고남',
+  doubleEdged: '양날의 검',
+  close: '닫기',
+  teachTitle: (name) => `상자의 특성을 ${name}에게 가르치기`,
+  teach: (traitName) => `${traitName} 가르치기`,
+  teachLabel: (traitName, text) => `${traitName} 가르치기: ${text}`,
+  swapTitle: (traitName, fee) => `${josa(traitName, '을/를')} 두루마리 특성으로 바꾸기. ${josa(traitName, '은/는')} ` +
+    `두루마리가 되어 상자로 돌아가며, 비용은 ${coinsText(fee)}입니다.`,
+  swap: (traitName) => `${traitName} 배우기`,
+  swapLabel: (oldName, traitName, text, fee) => `${oldName} 대신 ${traitName} (${text}) 배우기, 비용 ${coinsText(fee)}`,
+  noScrolls: '이 방의 상자에 특성 두루마리가 없습니다. 정예와 보스가 떨어뜨리고, 도시 중개인도 팝니다.',
+  noNewScrolls: '상자의 두루마리는 모두 이 캐릭터가 이미 가진 특성입니다.',
+  cannotPay: (fee) => `바꾸려면 ${josa(coinsText(fee), '이/가')} 필요합니다.`,
+  taught: (name, traitName) => `${josa(name, '이/가')} ${josa(traitName, '을/를')} 배웠습니다.`,
+  swapped: (name, traitName, oldName) =>
+    `${josa(name, '이/가')} ${josa(traitName, '을/를')} 배웠습니다. ${josa(oldName, '은/는')} 두루마리가 되어 상자로 돌아갔습니다.`,
+  viewOnly: '보기 전용 페이지입니다. 특성은 Orca를 실행하는 컴퓨터에서 가르칩니다.',
+  collection: (known, total) => `수집: 특성 ${total}개 중 ${known}개`
 }
 
 export const SCROLLS = {
-  title: 'Trait scrolls',
-  none: 'No trait scrolls yet. Elites and bosses drop them now and then, and every city\'s broker sells a few a day.',
-  hint: 'Teach a scroll to a character from the Party tab.',
+  title: '특성 두루마리',
+  none: '아직 특성 두루마리가 없습니다. 정예와 보스가 가끔 떨어뜨리고, 도시마다 중개인이 하루에 몇 개씩 팝니다.',
+  hint: '파티 탭에서 캐릭터에게 두루마리를 가르칩니다.',
   count: (count) => `×${count}`,
-  scrollLabel: (summary, count) => `${summary}. ${count} in the chest`,
-  send: 'Send a scroll',
-  sendButton: 'Send',
-  scrollPicker: 'Scroll to send',
-  roomPicker: 'Room to send the scroll to',
-  sendLabel: 'Send the chosen scroll to the chosen room',
-  noScrollPick: 'No scroll to send',
-  noRoomPick: 'No other room',
-  noRoom: 'No other room in this world plays yet.',
-  sent: (traitName, roomName) => `A scroll of ${traitName} went to ${roomName}.`,
+  scrollLabel: (summary, count) => `${summary}. 상자에 ${count}개`,
+  send: '두루마리 보내기',
+  sendButton: '보내기',
+  scrollPicker: '보낼 두루마리',
+  roomPicker: '두루마리를 보낼 방',
+  sendLabel: '고른 두루마리를 고른 방으로 보내기',
+  noScrollPick: '보낼 두루마리 없음',
+  noRoomPick: '다른 방 없음',
+  noRoom: '이 세계에서 아직 플레이하는 다른 방이 없습니다.',
+  sent: (traitName, roomName) => `${traitName} 두루마리를 ${roomName}에 보냈습니다.`,
   /** The room's line when a kill drops a scroll. */
-  found: (traitName) => `Trait scroll: ${traitName}!`
+  found: (traitName) => `특성 두루마리: ${traitName}!`
 }
 
 export const BROKER = {
-  title: 'Trait broker',
-  intro: 'Scrolls of this city\'s traits, new every game day. A scroll goes into the chosen room\'s chest.',
-  discount: (share) => `Your characters' trading traits take ${percent(share)} off.`,
-  buy: (price) => `Buy for ${coinsText(price)}`,
-  buyLabel: (traitName, text, price) => `Buy a scroll of ${traitName} (${text}) for ${coinsText(price)}`,
-  sold: 'Sold today',
-  cannotPay: 'Not enough coins',
-  sellTitle: 'Sell a scroll',
-  sellHint: 'The broker pays a quarter of a scroll\'s price.',
-  sellPicker: 'Scroll to sell',
-  noSell: 'No scroll in the room\'s chest',
-  sell: (price) => `Sell for ${coinsText(price)}`,
-  sellLabel: (price) => `Sell the chosen scroll for ${coinsText(price)}`,
-  swapHint: 'To swap a trait a character carries for a scroll, open its trait in the Party tab.',
-  bought: (traitName) => `A scroll of ${traitName} is in the chest.`,
-  soldOne: (traitName, price) => `Sold a scroll of ${traitName} for ${coinsText(price)}.`
+  title: '특성 중개인',
+  intro: '이 도시 특성의 두루마리로, 게임 날짜마다 새로 나옵니다. 두루마리는 고른 방의 상자로 갑니다.',
+  discount: (share) => `캐릭터들의 거래 특성으로 ${percent(share)} 할인됩니다.`,
+  buy: (price) => `${coinsText(price)}에 구매`,
+  buyLabel: (traitName, text, price) => `${traitName} 두루마리 (${text}), ${coinsText(price)}에 구매`,
+  sold: '오늘 팔림',
+  cannotPay: '코인 부족',
+  sellTitle: '두루마리 팔기',
+  sellHint: '중개인은 두루마리 가격의 4분의 1을 줍니다.',
+  sellPicker: '팔 두루마리',
+  noSell: '방 상자에 두루마리 없음',
+  sell: (price) => `${coinsText(price)}에 판매`,
+  sellLabel: (price) => `고른 두루마리를 ${coinsText(price)}에 판매`,
+  swapHint: '캐릭터가 가진 특성을 두루마리와 바꾸려면 파티 탭에서 그 특성을 여세요.',
+  bought: (traitName) => `${traitName} 두루마리가 상자에 들어갔습니다.`,
+  soldOne: (traitName, price) => `${traitName} 두루마리를 ${coinsText(price)}에 팔았습니다.`
 }

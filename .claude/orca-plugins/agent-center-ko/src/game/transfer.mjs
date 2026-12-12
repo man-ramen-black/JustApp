@@ -15,18 +15,18 @@ export const MAX_ITEMS_SENT = 60
 
 /** Why a sending is refused, in words a person can act on. */
 export const TRANSFER_REFUSALS = Object.freeze({
-  sameRoom: 'it is already in that room',
-  otherWorld: 'the two rooms do not play in the same world',
-  noItem: 'that item is not in this chest',
-  noItems: 'no item was chosen',
-  tooMany: `at most ${MAX_ITEMS_SENT} items go at once`,
-  twice: 'the same item was chosen twice',
-  heldUnconfirmed: 'a character holds that item: confirm to take it from them and send it',
-  holderGone: 'that item is held by nobody here',
-  legendaryOwned: 'that room already owns this legendary item',
-  legendaryTwice: 'two copies of one legendary item cannot go to one room',
-  noRelic: 'this room does not own that relic',
-  relicOwned: 'that room already owns this relic'
+  sameRoom: '이미 그 방에 있습니다',
+  otherWorld: '두 방이 같은 세계에서 게임하지 않습니다',
+  noItem: '그 아이템은 이 상자에 없습니다',
+  noItems: '고른 아이템이 없습니다',
+  tooMany: `한 번에 아이템을 최대 ${MAX_ITEMS_SENT}개까지 보낼 수 있습니다`,
+  twice: '같은 아이템을 두 번 골랐습니다',
+  heldUnconfirmed: '캐릭터가 그 아이템을 쓰고 있습니다: 회수해서 보내려면 확인하십시오',
+  holderGone: '그 아이템을 가진 캐릭터가 이곳에 없습니다',
+  legendaryOwned: '그 방은 이미 이 전설 아이템을 가지고 있습니다',
+  legendaryTwice: '같은 전설 아이템 두 개를 한 방에 보낼 수 없습니다',
+  noRelic: '이 방은 그 유물을 가지고 있지 않습니다',
+  relicOwned: '그 방은 이미 이 유물을 가지고 있습니다'
 })
 
 /** The two projects of one world, or the reason they are not. */

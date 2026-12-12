@@ -15,18 +15,18 @@ const BOTH = { setCharacterTrade: async () => true, setRoomTrade: async () => tr
 
 test('the room\'s picker offers Auto, what is scarcest, then the six trades by name', () => {
   assert.deepEqual(roomTradeOptions(), [
-    [NO_CHOICE, 'Auto: each their own'],
-    ['scarcest', 'Auto: what is scarcest'],
-    ['mining', 'Mining'], ['fishing', 'Fishing'], ['farming', 'Farming'],
-    ['woodcutting', 'Woodcutting'], ['hunting', 'Hunting'], ['runecraft', 'Runecraft']
+    [NO_CHOICE, '자동: 각자 알아서'],
+    ['scarcest', '자동: 가장 부족한 것'],
+    ['mining', '채광'], ['fishing', '낚시'], ['farming', '농사'],
+    ['woodcutting', '벌목'], ['hunting', '사냥'], ['runecraft', '룬 제작']
   ])
 })
 
 test('a character\'s "no choice" names the trade it falls back to: the room\'s, else the game\'s pick', () => {
-  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, null)[0], [NO_CHOICE, 'Auto: Mining'])
-  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, 'fishing')[0], [NO_CHOICE, 'Room\'s: Fishing'])
-  assert.deepEqual(characterTradeOptions({ autoTrade: null }, 'gold')[0], [NO_CHOICE, 'Auto'])
-  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, 'scarcest')[0], [NO_CHOICE, 'Room\'s: what is scarcest'])
+  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, null)[0], [NO_CHOICE, '자동: 채광'])
+  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, 'fishing')[0], [NO_CHOICE, '방 설정: 낚시'])
+  assert.deepEqual(characterTradeOptions({ autoTrade: null }, 'gold')[0], [NO_CHOICE, '자동'])
+  assert.deepEqual(characterTradeOptions({ autoTrade: 'mining' }, 'scarcest')[0], [NO_CHOICE, '방 설정: 가장 부족한 것'])
   assert.equal(characterTradeOptions({ autoTrade: 'mining' }, null).length, TRADES.length + 2)
 })
 
@@ -42,9 +42,9 @@ test('a picker shows a trade as itself and no choice as the empty value, and sen
 })
 
 test('a character on what is scarcest says what it gathers now and why; others say nothing', () => {
-  assert.equal(scarcestLine({ trade: 'hunting', tradeReason: 'scarcest' }), 'Gathering Hides: scarcest in the world now')
+  assert.equal(scarcestLine({ trade: 'hunting', tradeReason: 'scarcest' }), '가죽 채집 중: 지금 세계에서 가장 부족함')
   assert.equal(scarcestLine({ trade: 'hunting', tradeReason: 'own' }), '')
-  assert.equal(scarcestLine({ trade: null, tradeReason: 'scarcest' }), 'Picks what is scarcest at the next round')
+  assert.equal(scarcestLine({ trade: null, tradeReason: 'scarcest' }), '다음 차례에 가장 부족한 것을 고릅니다')
 })
 
 test('the pickers are offered only where both choices can be sent and the page is not view only', () => {

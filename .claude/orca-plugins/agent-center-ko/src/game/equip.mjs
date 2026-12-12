@@ -13,6 +13,12 @@ export { weaponTypeOf }
 
 /** The equipment slots, in the order they are shown. */
 export const EQUIPMENT_SLOTS = Object.freeze(['weapon', 'outfit', 'tool'])
+/**
+ * 거부 사유에 쓰는 장비 칸 이름
+ *
+ * 화면의 칸 이름(ui/engine/labels.js의 SLOT_LABEL)과 같은 말을 씀.
+ */
+const SLOT_NAMES = Object.freeze({ weapon: '무기', outfit: '복장', tool: '도구' })
 /** The choice that hands a slot back to the automatic pick. */
 export const AUTO = 'auto'
 
@@ -96,20 +102,20 @@ export function autoPick(chest, character, slots, { index = null, project = {} }
 export function equipProblem(project, { sessionId, slot, itemId }, index = null) {
   const rule = { index, project }
   const character = Object.hasOwn(project.characters, sessionId) ? project.characters[sessionId] : null
-  if (!character) return 'not a character of this room'
-  if (!EQUIPMENT_SLOTS.includes(slot)) return 'not an equipment slot'
+  if (!character) return '이 방의 캐릭터가 아닙니다'
+  if (!EQUIPMENT_SLOTS.includes(slot)) return '장비 칸이 아닙니다'
   if (itemId === null || itemId === AUTO) return null
   const item = findItem(project.chest, itemId)
-  if (!item) return 'not an item of this room\'s chest'
-  if (item.slot !== slot) return `that item does not go in the ${slot} slot`
+  if (!item) return '이 방 상자의 아이템이 아닙니다'
+  if (item.slot !== slot) return `그 아이템은 ${SLOT_NAMES[slot]} 칸에 들어가지 않습니다`
   const misfit = legendaryMisfit(asPicker(character, project), item, index)
   if (misfit) return misfit
-  if (!canUse(character, item, rule)) return 'that character cannot use that weapon'
+  if (!canUse(character, item, rule)) return '그 캐릭터는 그 무기를 쓸 수 없습니다'
   const holder = item.heldBy && item.heldBy !== sessionId ? project.characters[item.heldBy] : null
-  if (item.heldBy && item.heldBy !== sessionId && !holder) return 'that item is held by nobody here'
+  if (item.heldBy && item.heldBy !== sessionId && !holder) return '그 아이템을 가진 캐릭터가 이곳에 없습니다'
   const given = character.equipment?.[slot] ? findItem(project.chest, character.equipment[slot]) : null
   if (holder && given && !canUse(holder, given, rule)) {
-    return 'the one holding it cannot use what it would get in exchange'
+    return '그 아이템을 가진 캐릭터가 대신 받을 장비를 쓸 수 없습니다'
   }
   return null
 }

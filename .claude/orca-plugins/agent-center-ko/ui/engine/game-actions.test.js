@@ -21,7 +21,7 @@ test('a refused action says so in a short message and does not reject', async ()
     console.error = original
   }
   assert.equal(messages.length, 1)
-  assert.match(messages[0], /did not go through/)
+  assert.match(messages[0], /처리되지 않았습니다/)
 })
 
 test('an upgrade the worker could not make is reported, a switch set to its own value is not', async () => {
@@ -62,7 +62,7 @@ test('a refused import says the worker\'s reason', async () => {
     console.error = original
   }
   assert.deepEqual(messages, [
-    'The import did not go through: the save file is damaged: worlds.main.materials.gold is not one the game knows.'
+    '가져오기가 처리되지 않았습니다: the save file is damaged: worlds.main.materials.gold is not one the game knows.'
   ])
 })
 

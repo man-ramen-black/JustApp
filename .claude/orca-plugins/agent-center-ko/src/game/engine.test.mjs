@@ -307,7 +307,7 @@ test('the view shows each world\'s skills and each project\'s fight and party', 
 test('the view gives the length of a fight\'s tick and the name of every item a kill can drop', () => {
   const view = engine.view(emptySave())
   assert.equal(view.tickSeconds, TICK_SECONDS)
-  assert.equal(view.itemEntries['whittled-cudgel'].name, 'Whittled Cudgel')
+  assert.equal(view.itemEntries['whittled-cudgel'].name, '깎아 만든 곤봉')
 })
 
 test('the view shows the party\'s attack speed from the world\'s Engineering', () => {

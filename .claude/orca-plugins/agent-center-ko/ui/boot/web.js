@@ -123,18 +123,18 @@ async function toggleMini() {
 
 const actions = [
   {
-    label: 'Fullscreen',
-    title: 'Fills this whole monitor',
+    label: '전체 화면',
+    title: '이 모니터 전체를 채웁니다',
     onClick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
   },
   {
-    label: 'Mini',
-    title: pipSupported ? 'Small always-on-top window you can drag around' : 'Separate small window (not always on top in this browser)',
+    label: '미니',
+    title: pipSupported ? '항상 위에 떠 있고 끌어서 옮길 수 있는 작은 창' : '따로 뜨는 작은 창(이 브라우저에서는 항상 위에 있지 않음)',
     onClick: toggleMini
   },
   {
-    label: 'Window',
-    title: 'Opens in a detached window, without tabs',
+    label: '창',
+    title: '탭 없이 분리된 창으로 엽니다',
     onClick: () => window.open(location.href, 'agent-center-window', 'popup,width=460,height=680')
   }
 ]

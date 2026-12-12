@@ -96,13 +96,13 @@ test('a project left behind shows in its world, and its items and retirees move 
 
 test('a move is refused unless it is from a room left behind to a room on screen in its world', async () => {
   const { game } = await gameWithOrphan()
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: BANANA, toRoomId: BANANA }), /not a room left behind/)
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: 'local:/made-up', toRoomId: BANANA }), /not a room left behind/)
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: 'local:/made-up' }), /same world/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: BANANA, toRoomId: BANANA }), /남겨진 방이 아님/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: 'local:/made-up', toRoomId: BANANA }), /남겨진 방이 아님/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: 'local:/made-up' }), /같은 세계/)
   // On screen, but it has not joined the game yet.
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: WAFFLE }), /same world/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: WAFFLE }), /같은 세계/)
   await game.assignRoom({ roomId: BANANA, worldId: 'side-projects' })
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /same world/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /같은 세계/)
   assert.equal(game.getView().worlds.find((world) => world.id === 'main').orphans.length, 1)
 })
 
@@ -111,11 +111,11 @@ test('a project left behind in a world no room on screen plays in still shows, a
   const archive = game.getView().worlds.find((world) => world.id === 'archive')
   assert.equal(archive.orphans.length, 1)
   assert.deepEqual(archive.roomIds, [])
-  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /same world/)
+  await assert.rejects(game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /같은 세계/)
 })
 
 test('a move is refused while the game is off', async () => {
   const off = setup({ settings: {} })
   await off.game.round()
-  await assert.rejects(off.game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /not running/)
+  await assert.rejects(off.game.moveOrphanItems({ fromRoomId: ANVIL, toRoomId: BANANA }), /실행 중이 아닙니다/)
 })

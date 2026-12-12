@@ -30,7 +30,7 @@ function progressBar(quest) {
   track.setAttribute('aria-valuemin', '0')
   track.setAttribute('aria-valuemax', String(quest.target))
   track.setAttribute('aria-valuenow', String(quest.progress))
-  track.setAttribute('aria-label', `${quest.text}: ${quest.progress} of ${quest.target}`)
+  track.setAttribute('aria-label', `${quest.text}: ${quest.progress}/${quest.target}`)
   const fill = el('span', 'ac-quest-progress-fill')
   fill.style.width = `${Math.round(quest.share * 100)}%`
   track.append(fill)
