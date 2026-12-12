@@ -17,21 +17,21 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 const HOME = homedir();
-const SAFE_BG = "#14191e"; // config.json safeBackground — quadrant 셀 배경으로 직접 칠한다.
+const SAFE_BG = "#18181b"; // config.json safeBackground — quadrant 셀 배경으로 직접 칠한다.
 const STATE_DIR = path.join(HOME, ".claude/plugins/claude-code-mascot-statusline/state");
 const HUD = path.join(HOME, ".claude/plugins/marketplaces/claude-hud/dist/index.js");
 // 로그인 계정 출처. statusline 입력 JSON에는 계정 정보가 없다(실측 덤프: session_id/model/workspace/
 // version/output_style/cost/context_window/effort/fast_mode/thinking/rate_limits뿐)이라 이 파일에서 직접 읽는다.
 const CLAUDE_CONFIG = path.join(HOME, ".claude.json");
 
-// ── 팔레트 (pack.yaml clawd 기준) ──
+// ── 팔레트 (pack.yaml clawd 색의 채도·밝기를 낮춘 값) ──
 // body(몸 오렌지)는 heat target — context% 높을 때 빨강으로 보간된다.
 const PALETTE = {
-  body: "#d77757", // 몸 오렌지 (HEAT TARGET)
-  gold: "#f3c969", // 골드 (반짝/물음)
-  blue: "#7db8ff", // 파랑 (땀/서브에이전트)
-  red: "#ff5555", // 빨강 (permission 경고)
-  dust: "#999999", // 트릭 먼지·그림자 (Claude Code 테마 inactive)
+  body: "#bc745c", // 몸 오렌지 (HEAT TARGET)
+  gold: "#d5b56d", // 골드 (반짝/물음)
+  blue: "#79a4d8", // 파랑 (땀/서브에이전트)
+  red: "#ce5555", // 빨강 (permission 경고)
+  dust: "#808080", // 트릭 먼지·그림자 (Claude Code 테마 inactive)
 };
 
 // ── 타이밍 (pack.yaml clawd timing) ──
@@ -71,7 +71,7 @@ const DONE_VISIBLE_MS = 10000;
 // ── heat (renderer.ts applyContextHeatPalette 이식) ──
 const HEAT_THRESHOLD = 60; // 이하면 보간 안 함
 const HEAT_MAX = 85; // 이상은 최대값으로 saturate
-const HEAT_TARGET = [0xff, 0x44, 0x44]; // #ff4444
+const HEAT_TARGET = [0xc9, 0x45, 0x45]; // #c94545
 
 // ── ANSI 색 ──
 const hexToRgb = (hex) => [
