@@ -11,6 +11,12 @@
       "source": "./whats-agent-doing-ko",
       "description": "whats-agent-doing 0.4.3의 고정 문구를 한국어로 바꾼 로컬 사본",
       "category": "productivity"
+    },
+    {
+      "name": "conclaude-ko",
+      "source": "./conclaude-ko",
+      "description": "conClaude 0.2.0을 한국어로 바꾸고 이어서 버튼을 더한 요청 목록 창 로컬 사본",
+      "category": "productivity"
     }
   ]
 }

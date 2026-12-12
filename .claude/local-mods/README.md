@@ -1,6 +1,11 @@
-# 로컬 모드 (whats-agent-doing-ko)
+# 로컬 모드
 
-프롬프트 위 상자에 Claude가 지금 하는 일, 도는 백그라운드 작업, 지난 동작을 한국어로 보여 주는 모드(`whats-agent-doing-ko`)의 사본과 설치기다. [tzafrir/whats-agent-doing](https://github.com/tzafrir/whats-agent-doing) 0.4.3을 복사해 고친 것이며, 바꾼 곳과 더한 기능(백그라운드 셸·모니터 표시, 세션 요약 세 줄)은 `whats-agent-doing-ko/README.md`에 있다.
+여러 PC에 옮겨 쓰는 Claude Code 모드의 사본과 설치기다. 모드마다 바꾼 곳과 더한 기능은 그 폴더의 `README.md`에 있다.
+
+| 모드 | 하는 일 | 원본 |
+|---|---|---|
+| `whats-agent-doing-ko` | 프롬프트 위 상자에 Claude가 지금 하는 일, 도는 백그라운드 작업, 지난 동작을 한국어로 보여 줌 | [tzafrir/whats-agent-doing](https://github.com/tzafrir/whats-agent-doing) 0.4.3 |
+| `conclaude-ko` | 대화 옆 창에 이 세션에서 보낸 요청과 답변 한 줄 요약을 모으고, 누르면 그 요청 위치로 스크롤, `이어서`로 그 요청을 붙인 초안을 입력창에 넣음(`/conClaude`) | [walangstudio/conclaude](https://github.com/walangstudio/conclaude) 0.2.0 |
 
 모드는 사용자 레벨(`~/.claude`) 플러그인이라 모든 프로젝트에 적용된다. 이 폴더는 각 PC의 `~/.claude/local-mods`(폴더 마켓플레이스 `local-mods`)를 다른 PC에 똑같이 옮기기 위한 사본이다.
 
@@ -9,7 +14,7 @@
 | 파일 | 역할 |
 |---|---|
 | `.claude-plugin/marketplace.json` | 폴더 마켓플레이스 매니페스트. `~/.claude/local-mods/.claude-plugin/marketplace.json`과 같은 파일 |
-| `whats-agent-doing-ko/` | 모드 본체. `~/.claude/local-mods/whats-agent-doing-ko/`와 같은 폴더 |
+| `whats-agent-doing-ko/`, `conclaude-ko/` | 모드 본체. `~/.claude/local-mods/<모드 이름>/`과 같은 폴더 |
 | `install.mjs` | 사용자 레벨 설치기 |
 
 ## 새 PC 설치
@@ -19,7 +24,7 @@
    ```
    node .claude/local-mods/install.mjs
    ```
-   - 모드 폴더와 매니페스트 복사, `local-mods` 마켓플레이스 등록, 모드 설치(버전이 바뀌었으면 갱신), 원본 `whats-agent-doing@tzafrir` 비활성을 한 번에 한다.
+   - 모드 폴더와 매니페스트 복사, `local-mods` 마켓플레이스 등록, 매니페스트에 적힌 모드 모두 설치(버전이 바뀌었으면 갱신), 원본 `whats-agent-doing@tzafrir` 비활성을 한 번에 한다.
    - 등록과 설치는 `claude plugin` 명령으로 하므로 `claude`가 PATH에 있어야 한다. 실패한 단계가 있으면 Claude Code 안에서 실행할 `/plugin` 명령을 알려 준다.
    - 기존 모드 폴더가 저장소 사본과 다르면 `~/.claude/local-mods.bak/<모드 이름>`으로 옮긴 뒤 복사한다. 백업은 직전 것 하나만 남는다.
    - 여러 번 실행해도 결과가 같다.
@@ -40,6 +45,7 @@
   ```
   claude plugin validate .claude/local-mods
   claude plugin test .claude/local-mods/whats-agent-doing-ko
+  claude plugin test .claude/local-mods/conclaude-ko
   ```
 - 새 모드를 더할 때는 이 폴더에 모드 폴더를 두고 `marketplace.json`의 `plugins`에 항목을 추가한다. 설치기는 매니페스트에 적힌 모드를 모두 설치하며, 원본 플러그인을 대체하는 모드는 `install.mjs`의 `REPLACES`에 원본 id를 적는다.
-- 세션 요약은 모드 저장소(`~/.claude/plugins/store/`)에 PC마다 따로 쌓이며, 이 폴더로 옮기지 않는다.
+- `whats-agent-doing-ko`의 세션 요약(`~/.claude/plugins/store/`)과 `conclaude-ko`의 요청 목록(`~/.conclaude/sessions/`)은 PC마다 따로 쌓이며, 이 폴더로 옮기지 않는다.

@@ -1,126 +1,90 @@
-# conClaude
+# 요청 목록 (conclaude-ko)
 
-![tests](https://img.shields.io/badge/tests-81%20passing-brightgreen) ![version](https://img.shields.io/badge/version-0.2.0-blue)
+한 세션에서 보낸 요청을 대화 옆 창에 모아 보여 주는 모드다. 요청마다 답변 한 줄 요약이 붙고, 요청을 누르면 대화가 그 요청 위치로 스크롤되며, `이어서`를 누르면 그 요청을 붙인 초안이 입력창에 들어간다.
 
-conClaude is a list of every prompt you sent Claude, with the TL;DR of each answer.
-
-It's for people who type the next prompt before Claude finished the last one. Three prompts later you've lost track of what you asked and what came back. conClaude sits in a pane next to your session and keeps that list for you. Press a prompt and the transcript scrolls back to it. In Claude Desktop, the prompt opens in the pane with Claude's full answer.
-
-It's a mod: a plugin built on Claude Code's function hooks.
+[walangstudio/conclaude](https://github.com/walangstudio/conclaude) 0.2.0(커밋 `d4a740b`, MIT)을 복사해 고친 로컬 사본이다. 플러그인 이름과 `$.state` 키는 `conclaude-ko`로 바꿨고, 명령은 원본과 같은 `/conClaude`다.
 
 ```
-conClaude        13 prompts · 2 pending
-Find  Saved  Clear  Close
+요청 목록                      요청 3개 · 진행 중 1개
+찾기  저장된 세션  지우기  닫기
 ────────────────────────────────────────
-10 why is CI red
-   ✓ Two flaky tests failed; retry passed
-   after pinning Node. · 13:41 · 2m 5s
-11 rename Foo to Bar across the repo
-   ↳ …summarizing
-12 add retries to the uploader
-   ↳ …working
-13 bump deps
-   ↳ queued
+1 로그인 버그 고쳐줘                 이어서
+  ✓ 인증의 null 확인을 고침. · 13:41 · 2분 5초
+2 테스트 돌려줘                      이어서
+  ↳ …요약 중
+3 배포 스크립트 정리해줘             이어서
+  ↳ …작업 중
 ```
 
-## Requirements
+## 쓰는 법
 
-- Claude Code 2.1.292 or later in the terminal. In Claude Desktop, its bundled Claude Code 2.1.326 or later. Older builds are untested.
-- Mods turned on. They're still early access. Add this to the `env` block of `~/.claude/settings.json`:
-
-  ```json
-  "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1"
+- `/conClaude`: 창 열기, 열려 있으면 닫기
+- `/conClaude 12`: 대화를 12번 요청 위치로 스크롤
+- 요청 줄을 누르면(또는 Tab으로 옮겨 Enter) 대화가 그 요청 위치로 스크롤된다. 대화 스크롤은 `"tui": "fullscreen"`에서만 된다.
+- `이어서`를 누르면 입력창에 아래 초안이 들어간다. 입력창에 쓰던 내용이 있으면 넣지 않는다.
   ```
+  이전 요청에 이어서 진행:
+  - 이전 요청: <요청 한 줄, 300자까지>
+  - 그때 답변 요약: <끝난 요청일 때만>
+  - 추가 요청:
+  ```
+  - 창이 키보드를 쥐고 있으면 Esc로 입력창에 돌려준 뒤 추가 요청을 쓰고 Enter를 누른다. Esc는 창을 닫지 않는다.
+- 창 안의 키(창이 키보드를 쥐었을 때)
+  - `f` 찾기: 요청 내용, 번호(`#12`), 보낸 시각(`14:`)
+  - `v` 이 세션과 저장된 세션 전환
+  - `x` 이 세션 목록 지우기(먼저 묻는다)
+  - `q` 창 닫기
+  - 저장된 세션 안: `b` 목록으로, `c` `claude --resume` 명령 복사, `d` 세션 지우기
 
-## Install
+터미널 폭이 110칸 이상이면 창이 대화 오른쪽에 붙고, 좁으면 입력창 위에 놓인다.
 
-```
-/plugin marketplace add walangstudio/marketplace
-/plugin install conclaude@walangstudio
-```
+## 목록에 오르는 요청과 상태
 
-Restart Claude Code, then `/conClaude`.
+- 사람이 입력창이나 원격 제어로 보낸 요청만 오른다. 슬래시 명령, `claude -p`, 다른 플러그인이 보낸 요청은 오르지 않는다.
+- Orca가 입력창으로 넣는 알림(`You have N orchestration message...`, `Orca restarted, so your previous reply was cut off...`)은 오르지 않는다.
+- 상태 표시
+  - `대기`: Claude가 아직 시작하지 않음
+  - `…작업 중`: Claude가 답하는 중
+  - `…요약 중`: 답변이 끝나 한 줄 요약을 만드는 중
+  - `✓ <요약>`: 끝남. 뒤의 `· 13:41 · 2분 5초`는 보낸 시각과 답을 기다린 시간(대기열 시간 포함)
+  - `(중단됨)`은 노란색, API 오류는 빨간색
 
-Working from a checkout instead: `claude --plugin-dir path/to/conclaude`, or put the folder in `CLAUDE_CODE_PLUGIN_DIRS` in the `env` block of `~/.claude/settings.json`.
+## 한 줄 요약과 비용
 
-## Commands
+- 답변에 `TL;DR:` 줄이 있으면 그 줄을 쓰고, 120자 이하 한 줄 답변은 답변 자체를 쓴다. 둘 다 아니면 Claude Haiku(effort low)를 답변마다 한 번 불러 답변과 같은 언어로 한 문장을 받는다. 호출이 실패하면 답변 앞부분을 쓴다.
+- 모드가 켜진 모든 세션(워커 세션 포함)에서 요약한다.
 
-| Command | Does |
-| --- | --- |
-| `/conClaude` | Open the pane, or close it if it's open |
-| `/conClaude 12` | Scroll the transcript to prompt 12. In Claude Desktop, open it in the pane |
+## 저장 위치
 
-It runs at once, even while Claude is mid-reply.
+- 세션마다 `~/.conclaude/sessions/<sessionId>.json`(요청과 요약)과 `<sessionId>.answers.json`(답변 원문)에 저장한다. `claude --resume`으로 세션을 이으면 목록이 돌아온다.
+- 세션당 최근 요청 200개를 남긴다. 답변은 하나에 2만 자까지, 세션당 최근 답변을 80만 자까지 남긴다.
+- 모드를 설치한 뒤 보낸 요청부터 오른다.
 
-In fullscreen the pane docks beside the transcript from 110 columns. Narrower than that, it sits above the prompt.
+## 원본에서 바꾼 곳
 
-## The pane
+- `.claude-plugin/plugin.json`, `types/index.d.ts`: 이름 `conclaude-ko`, 버전 `0.2.0-ko.N`, 상태 계약 키
+- `hooks/register.tsx`
+  - 창 제목(`요청 목록`), 버튼, 상태, 토스트, 날짜(`오늘`·`어제`·`10월 2일`), 걸린 시간(`2분 5초`) 문구를 한국어로 바꿈
+  - 조작 방법만 알려 주던 안내 줄을 뺌
+  - Haiku 요약 지시에 답변과 같은 언어로 쓰라는 조건을 더함
+  - `이어서` 버튼(`continueDraft`, `continueFrom`), 데스크톱 상세 화면에도 같은 버튼
+  - 터미널 요청 줄을 한글 두 칸 기준으로 자름(`oneLineCells`), 원본은 글자 수로 잘라 한글 요청이 줄을 넘침
+  - 창을 열 때 `closeOnEscape`를 빼서 Esc가 키보드만 입력창에 돌려줌
+  - Orca 알림을 목록과 대화 행 연결에서 뺌(`isOrcaNotice`)
+- `tests/conclaude.test.tsx`: 바뀐 문구에 맞춘 기대값, 더한 기능의 테스트
 
-Each prompt gets a number, and the newest is at the bottom. Under it is the whole TL;DR of Claude's answer, behind a green ✓, or where the answer is at:
+## 설치와 확인
 
-- `queued`: Claude hasn't started on it.
-- `…working`: Claude is answering.
-- `…summarizing`: the answer is done and the TL;DR is being written.
-- `(interrupted)` in yellow, or an API error in red.
-
-The dim tail on each TL;DR, `· 14:02 · 1m 4s`, is when you sent the prompt and how long you waited for the answer. The wait includes time spent in the queue. Prompts from an earlier day show the date too.
-
-Press a prompt to jump to it, or Tab to it and press Enter.
-
-## In Claude Desktop
-
-The desktop app gets its own layout. Each prompt is a card: a small blue number and the prompt as its label, then the full TL;DR as the headline, then a green ✓ and when you sent it. The TL;DR is the point of the list; open a prompt only when you want the whole answer. A prompt that isn't done says so in a colored word instead of the ✓: Queued, Working, Summarizing, Interrupted, No reply, Error, or Restored. The search field is always there; Enter opens the match. Clear is a quiet link and asks first, naming how many prompts go.
-
-The app doesn't let plugins scroll its transcript, so pressing a prompt opens it in the pane instead (with a terminal attached to the same session, it jumps there as in the terminal): your full prompt, then Claude's full answer as Markdown. Long answers open at about 6,000 characters, with a button for the rest. Previous and Next (`p`, `n`) step through the list, `b` goes back to the list, on the prompt you were reading, `c` copies the answer.
-
-Minimized to a widget, the pane shows the prompt count and the newest TL;DR.
-
-Answers are saved too, so this works for saved sessions. Each answer keeps up to 20,000 characters, marked where cut, and a session keeps as many of its newest answers as fit 800,000 characters. Prompts saved before 0.2.0 have no answer to show.
-
-## Keys
-
-With the pane focused. Esc hands the keyboard back to the prompt.
-
-| Key | Does |
-| --- | --- |
-| `f` | Find a prompt by its text, its number (`#12`) or the time you sent it (`14:` or `9:4`). Enter jumps when there's one match. Terminal only: the desktop search field is always shown |
-| `v` | Switch between this session and saved sessions |
-| `x` | Clear this session's list (asks first) |
-| `q` | Close the pane. Terminal only: the desktop pane has its own close button |
-
-In a saved session:
-
-| Key | Does |
-| --- | --- |
-| `b` | Back to the list |
-| `c` | Copy its `claude --resume` command |
-| `d` | Delete it (asks first) |
-
-## Saved sessions
-
-Every session saves itself to `~/.conclaude/sessions/<sessionId>.json`, one file per session, with its answers beside it in `<sessionId>.answers.json`. That folder is outside anything Claude Code cleans up. Resume a session with `claude --resume` and its list comes back, TL;DRs included.
-
-Press `v` to browse older sessions by date, prompt count and folder. A session keeps its last 200 prompts.
-
-Slash commands aren't listed, and neither are prompts sent through `claude -p`.
-
-## Cost
-
-When an answer has its own `TL;DR:` line (the last one outside code blocks and quotes; one in a list item counts), that line is the TL;DR, with no call. Otherwise it comes from Claude Haiku at low effort, through your normal Claude Code login: one short call per answer. A one-line answer up to 120 characters is its own TL;DR, with no call. When a call fails, the TL;DR is the start of the answer instead.
-
-conClaude writes its own TL;DRs. It doesn't need anything in your CLAUDE.md.
-
-## Develop
+설치는 상위 폴더의 설치기로 한다(`.claude/local-mods/README.md`).
 
 ```
-claude plugin validate .
-claude plugin test .
+node .claude/local-mods/install.mjs
+claude plugin validate .claude/local-mods/conclaude-ko
+claude plugin test .claude/local-mods/conclaude-ko
 ```
 
-For type-checking, load the mod once (`--plugin-dir` or `CLAUDE_CODE_PLUGIN_DIRS`) so Claude Code writes `.claude-plugin/types/`, then run `npx -y -p typescript@5 tsc -p .`.
+설치한 뒤 실행 중인 세션에서는 `/reload-plugins`를 실행해야 창이 뜬다. Claude Code 2.1.346에서 확인했다.
 
-Everything lives in `hooks/register.tsx`. Its pure helpers are exported, and `tests/conclaude.test.tsx` covers them along with the hooks.
+## 라이선스
 
-## License
-
-MIT, © walangstudio.
+원본과 같은 MIT, © walangstudio. 원문은 `LICENSE`에 있다.
