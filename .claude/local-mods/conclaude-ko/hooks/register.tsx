@@ -627,8 +627,8 @@ export const stateOf = (one: Asked) =>
   : { word: '완료', note: one.tldr }
 
 const FOLLOW_UP_LABEL = '후속 요청'
-// 후속 요청 버튼이 터미널 행 끝에서 차지하는 칸(앞 공백 1 + 대괄호 2 + 한글 4자 8 + 사이 공백 1)
-const FOLLOW_UP_CELLS = 12
+// 후속 요청 버튼이 터미널 행 끝에서 차지하는 칸(요청 줄과 띄우는 공백 2 + 대괄호 2 + 한글 4자 8 + 사이 공백 1)
+const FOLLOW_UP_CELLS = 13
 const FOLLOW_UP_TEXT = 300
 
 /**
@@ -663,7 +663,6 @@ export const INK = {
   soft: '#a1a1aa',
   dim: '#71717a',
   faint: '#52525b',
-  line: '#3f3f46',
   body: '#bc745c',
   gold: '#d5b56d',
   blue: '#79a4d8',
@@ -923,7 +922,7 @@ export const register: Register = on => {
     const width = Math.max(1, e.props.bodyColumns)
     const gap = e.props.placement === 'dock' ? 1 : 0
     const isDesktop = e.surface === 'desktop'
-    const rule = isDesktop ? null : <Text color={INK.line}>{'─'.repeat(width)}</Text>
+    const rule = isDesktop ? null : <Text color={INK.faint}>{'─'.repeat(width)}</Text>
     const action = (key: string, hotkey: string, label: string, onPress: OnPress, isFocused?: boolean) => isDesktop
       ? <Button key={key} hotkey={hotkey} variant="secondary" label={label} autoFocus={isFocused || undefined} onPress={onPress} />
       : <Button key={key} hotkey={hotkey} plain dimColor label={label} autoFocus={isFocused || undefined} onPress={onPress} />
@@ -1016,12 +1015,12 @@ export const register: Register = on => {
                   </Button>
                   : <Text color={INK.text}>{label}</Text>}
               </Box>
-              {/* 대괄호로 감싸 누를 수 있는 곳임을 보이고, 왼쪽 요청 줄과는 FOLLOW_UP_CELLS에 넣은 한 칸으로 떨어짐 */}
+              {/* 대괄호로 감싸 누를 수 있는 곳임을 보이고, 왼쪽 요청 줄과는 FOLLOW_UP_CELLS에 넣은 두 칸 이상 떨어짐 */}
               {isButton && (
                 <Button key={`follow-up-${one.id}`} plain label={FOLLOW_UP_LABEL} onPress={() => void followUpFrom(one)}>
-                  <Text color={INK.faint}>[</Text>
+                  <Text color={INK.dim}>[</Text>
                   <Text color={INK.blue}>{FOLLOW_UP_LABEL}</Text>
-                  <Text color={INK.faint}>]</Text>
+                  <Text color={INK.dim}>]</Text>
                 </Button>
               )}
             </Box>

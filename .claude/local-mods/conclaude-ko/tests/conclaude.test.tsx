@@ -1145,7 +1145,7 @@ test('후속 요청 버튼은 빈 입력창에 이전 요청과 답변 요약을
   await $.prompt.submit({ text: '가'.repeat(30), wait: false, origin: COMPOSER })
   await clock.advance(1000)
   const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
-  // 40칸 창: 번호 1칸, 공백 1칸, 후속 요청 버튼 12칸을 뺀 26칸
+  // 40칸 창: 번호 1칸, 공백 1칸, 후속 요청 버튼 13칸을 뺀 25칸
   expect(await ui.find({ type: 'Button', key: 'jump-2', text: new RegExp(`^${'가'.repeat(12)}…$`) })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'follow-up-2', text: /^\[후속 요청\]$/ })).toBeDefined()
 
