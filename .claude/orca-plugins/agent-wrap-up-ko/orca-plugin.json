@@ -1,0 +1,125 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-wrap-up",
+  "name": "会话收尾（Wrap-Up）",
+  "version": "0.4.9",
+  "description": "A finished turn pops a native answer sheet — the whole last reply, a box for the follow-up, and 续发 / 归档 — plus a panel card, a status-bar count and a desktop notification. Recovers by itself when Orca updates underneath it.",
+  "license": "MIT",
+  "repository": "https://github.com/zjarlin/orca-agent-wrap-up",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "agent-wrap-up",
+        "title": "会话收尾",
+        "icon": "check",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "commands": [
+      {
+        "id": "toggle",
+        "title": "会话收尾：打开或收起",
+        "action": "sidebar.right.toggle"
+      },
+      {
+        "id": "refresh",
+        "title": "会话收尾：重新读取会话"
+      },
+      {
+        "id": "popup",
+        "title": "会话收尾：为最新一个会话弹出收尾窗口"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "toggle",
+        "key": "Mod+Alt+U"
+      },
+      {
+        "command": "popup",
+        "key": "Mod+Alt+Shift+U"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "pending",
+        "text": "收尾",
+        "icon": "check",
+        "tone": "neutral",
+        "tooltip": "点击查看刚结束、等你决定的会话",
+        "command": "toggle"
+      }
+    ],
+    "settings": [
+      {
+        "key": "notify",
+        "title": "新卡片桌面通知",
+        "description": "有会话刚结束时弹一条系统通知：正文取自回复的结尾，末尾一行告诉你「续发还是归档」在哪里点。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "popup",
+        "title": "回合结束时弹原生收尾窗口",
+        "description": "会合一结束就弹一个原生窗口：全文回复 + 续发输入框 + 归档/续发两个按钮，答完即走。只在 macOS 上可用（首次会编译窗口，约几秒），关掉就只留面板、状态栏和通知。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "ignoreExisting",
+        "title": "忽略插件启动前已结束的会话",
+        "description": "开启后只有新结束的回合会进队列，历史会话不会一次性涌入。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "previewChars",
+        "title": "回复预览字数",
+        "description": "列表摘要保留多少字；完整回复由 agent read 补齐，不受这里限制。",
+        "type": "number",
+        "default": 700,
+        "minimum": 120,
+        "maximum": 4000
+      },
+      {
+        "key": "hiddenWorkspaces",
+        "title": "忽略的工作区",
+        "description": "按工作区名称包含匹配，多个用逗号分隔。",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ]
+}
