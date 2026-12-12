@@ -52,6 +52,8 @@ import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.ToolScreenScaffold
 import com.black.core.ui.component.TopBarIconButton
 import com.black.core.ui.component.containerBox
+import com.black.core.ui.component.keyPressHaptics
+import com.black.core.ui.component.rememberKeyPressHaptics
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.PermissionHelper
@@ -417,7 +419,7 @@ private fun ConnectionSettings(
 /**
  * 누르면 전송, 길게 누르면 홈 화면 바로가기 고정을 요청하는 아이콘 버튼
  *
- * 누르고 있는 동안 배경을 밝히고 살짝 줄여 눌림을 표시.
+ * 하드웨어 리모컨처럼 손가락이 닿을 때와 뗄 때 짧게 진동하고, 누르고 있는 동안 배경을 밝히고 살짝 줄여 눌림을 표시.
  * 스크린 리더는 아이콘 설명으로 버튼 이름([TvRemoteButton.labelResId])을 읽음.
  */
 @Composable
@@ -435,8 +437,10 @@ private fun RemoteKey(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(targetValue = if (pressed) PRESSED_SCALE else 1f, label = "remoteKeyScale")
+    val haptics = rememberKeyPressHaptics()
     Box(
         modifier = modifier
+            .keyPressHaptics(haptics, enabled)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

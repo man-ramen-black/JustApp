@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.black.core.ui.component.rememberKeyPressHaptics
 import com.black.core.ui.theme.AppColors
 import com.black.feature.tvremote.R
 import com.black.feature.tvremote.model.TvRemoteButton
@@ -78,6 +79,7 @@ fun isInsideTouchPad(x: Float, y: Float, width: Float, height: Float): Boolean =
  * 스와이프 방향으로 위·아래·왼쪽·오른쪽, 탭으로 확인을 보냄.
  * 고리를 눌러도 방향 버튼이 아니라 탭(확인)이며, 원 밖 모서리에서 시작한 터치는 무시.
  * 길게 끌어도 손을 뗄 때 한 번만 보내고, 보낸 입력의 방향 호나 가운데 원을 잠깐 밝힘.
+ * 하드웨어 리모컨처럼 손가락이 닿을 때와 뗄 때 짧게 진동.
  * 이동을 모두 소비해 화면의 세로 스크롤이 함께 움직이지 않음.
  */
 @Composable
@@ -90,6 +92,7 @@ fun TvRemoteTouchPad(
     val currentOnInput by rememberUpdatedState(onInput)
     val description = stringResource(R.string.tv_remote_touch_pad)
     val scope = rememberCoroutineScope()
+    val haptics = rememberKeyPressHaptics()
     var pressed by remember { mutableStateOf(false) }
     var flashTarget by remember { mutableStateOf<TvRemoteButton?>(null) }
     val flash = remember { Animatable(0f) }
@@ -98,7 +101,7 @@ fun TvRemoteTouchPad(
             .alpha(if (enabled) 1f else 0.4f)
             .drawBehind { drawTouchPad(pressed, flashTarget, flash.value) }
             .semantics { contentDescription = description }
-            .pointerInput(enabled, thresholdPx) {
+            .pointerInput(enabled, thresholdPx, haptics) {
                 if (!enabled) {
                     return@pointerInput
                 }
@@ -108,6 +111,7 @@ fun TvRemoteTouchPad(
                         return@awaitEachGesture
                     }
                     pressed = true
+                    haptics.press()
                     var last: Offset = down.position
                     // 손을 뗄 때까지 마지막 위치 추적, 제스처가 취소돼도 눌림 표시를 끔
                     try {
@@ -125,7 +129,8 @@ fun TvRemoteTouchPad(
                     val drag = last - down.position
                     val input = resolveTouchPadInput(drag.x, drag.y, thresholdPx)
 
-                    // 보낸 입력 자리를 밝혔다가 서서히 끔
+                    // 뗌 진동과 함께 보낸 입력 자리를 밝혔다가 서서히 끔
+                    haptics.release()
                     flashTarget = input
                     scope.launch {
                         flash.snapTo(1f)
