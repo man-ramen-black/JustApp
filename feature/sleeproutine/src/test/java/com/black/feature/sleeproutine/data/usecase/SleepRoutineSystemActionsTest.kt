@@ -243,6 +243,44 @@ class SleepRoutineSystemActionsTest : BaseTest() {
         assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
+    /**
+     * 수면 기록 Intent가 매번 다른 인텐트인지 검증
+     *
+     * 이전 수면 루틴이 연 Sleep as Android 태스크에 수면 기록 결과 화면이 남아 있으면 같은 인텐트로는 결과 화면만 앞으로 오고 기록이 시작되지 않으므로 서로 달라야 함.
+     *
+     * Given: 없음
+     * When: createSleepTrackingIntent를 두 번 호출
+     * Then: 두 인텐트의 filterEquals가 false, 식별자가 있음
+     */
+    @Test
+    fun test_11_sleepTrackingIntentDiffersEachTime() = runTest {
+        /** Given / When **/
+        val first = SleepRoutineSystemActions.createSleepTrackingIntent()
+        val second = SleepRoutineSystemActions.createSleepTrackingIntent()
+
+        /** Then **/
+        assertFalse(first.filterEquals(second))
+        assertNotNull(first.identifier)
+    }
+
+    /**
+     * Android 10 미만에서 수면 기록 Intent가 새 태스크로 기존 태스크를 비우고 여는지 검증
+     *
+     * Given: Android 9(API 28)
+     * When: createSleepTrackingIntent 호출
+     * Then: FLAG_ACTIVITY_NEW_TASK, FLAG_ACTIVITY_CLEAR_TASK 모두 포함
+     */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.P])
+    fun test_12_sleepTrackingIntentClearsTaskBelowQ() = runTest {
+        /** Given / When **/
+        val intent = SleepRoutineSystemActions.createSleepTrackingIntent()
+
+        /** Then **/
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
+    }
+
     /** [intent]를 해석 가능한 Activity가 있는 것으로 등록 */
     private fun registerResolvable(application: Application, intent: Intent) {
         val resolveInfo = ResolveInfo().apply {
