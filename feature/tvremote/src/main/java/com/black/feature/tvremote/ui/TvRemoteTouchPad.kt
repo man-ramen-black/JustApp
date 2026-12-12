@@ -1,17 +1,24 @@
 package com.black.feature.tvremote.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -21,11 +28,25 @@ import androidx.compose.ui.unit.dp
 import com.black.core.ui.theme.AppColors
 import com.black.feature.tvremote.R
 import com.black.feature.tvremote.model.TvRemoteButton
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.min
 
 /** 스와이프로 보는 최소 이동 거리 */
 private val SWIPE_THRESHOLD = 48.dp
+
+/** 가운데 원(확인 자리) 반지름의 터치 패드 반지름 대비 비율 */
+private const val CENTER_RADIUS_RATIO = 0.4f
+
+/** 판정한 입력 자리를 밝혔다가 끄는 시간 */
+private const val FLASH_MILLIS = 350
+
+/** 판정한 입력 자리를 밝히는 색의 처음 불투명도 */
+private const val FLASH_ALPHA = 0.18f
+
+/** 방향 호 사이를 띄우는 각도 */
+private const val ARC_GAP_DEGREES = 6f
 
 /**
  * 손을 뗄 때까지의 이동량([dragX], [dragY])으로 터치 패드 입력 판정
@@ -44,9 +65,19 @@ fun resolveTouchPadInput(dragX: Float, dragY: Float, thresholdPx: Float): TvRemo
 }
 
 /**
- * 스와이프 방향으로 위·아래·왼쪽·오른쪽, 탭으로 확인을 보내는 터치 패드
+ * 터치 위치([x], [y])가 [width]×[height] 영역에 내접한 원 안인지
  *
- * 길게 끌어도 손을 뗄 때 한 번만 보냄.
+ * 원 밖 네 모서리에서 시작한 터치는 입력으로 보지 않고 화면 스크롤로 넘기기 위함.
+ */
+fun isInsideTouchPad(x: Float, y: Float, width: Float, height: Float): Boolean =
+    hypot(x - width / 2, y - height / 2) <= min(width, height) / 2
+
+/**
+ * 미박스 리모컨 방향 패드 모양(바깥 고리와 가운데 원)의 원형 터치 패드
+ *
+ * 스와이프 방향으로 위·아래·왼쪽·오른쪽, 탭으로 확인을 보냄.
+ * 고리를 눌러도 방향 버튼이 아니라 탭(확인)이며, 원 밖 모서리에서 시작한 터치는 무시.
+ * 길게 끌어도 손을 뗄 때 한 번만 보내고, 보낸 입력의 방향 호나 가운데 원을 잠깐 밝힘.
  * 이동을 모두 소비해 화면의 세로 스크롤이 함께 움직이지 않음.
  */
 @Composable
@@ -57,13 +88,15 @@ fun TvRemoteTouchPad(
 ) {
     val thresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
     val currentOnInput by rememberUpdatedState(onInput)
-    val shape = RoundedCornerShape(16.dp)
     val description = stringResource(R.string.tv_remote_touch_pad)
+    val scope = rememberCoroutineScope()
+    var pressed by remember { mutableStateOf(false) }
+    var flashTarget by remember { mutableStateOf<TvRemoteButton?>(null) }
+    val flash = remember { Animatable(0f) }
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
-            .background(AppColors.ContainerBackground, shape)
-            .border(1.dp, AppColors.ContainerBorder, shape)
+            .drawBehind { drawTouchPad(pressed, flashTarget, flash.value) }
             .semantics { contentDescription = description }
             .pointerInput(enabled, thresholdPx) {
                 if (!enabled) {
@@ -71,19 +104,77 @@ fun TvRemoteTouchPad(
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    if (!isInsideTouchPad(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat())) {
+                        return@awaitEachGesture
+                    }
+                    pressed = true
                     var last: Offset = down.position
-                    // 손을 뗄 때까지 마지막 위치 추적
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        last = change.position
-                        change.consume()
-                        if (!change.pressed) {
-                            break
+                    // 손을 뗄 때까지 마지막 위치 추적, 제스처가 취소돼도 눌림 표시를 끔
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            last = change.position
+                            change.consume()
+                            if (!change.pressed) {
+                                break
+                            }
                         }
+                    } finally {
+                        pressed = false
                     }
                     val drag = last - down.position
-                    currentOnInput(resolveTouchPadInput(drag.x, drag.y, thresholdPx))
+                    val input = resolveTouchPadInput(drag.x, drag.y, thresholdPx)
+
+                    // 보낸 입력 자리를 밝혔다가 서서히 끔
+                    flashTarget = input
+                    scope.launch {
+                        flash.snapTo(1f)
+                        flash.animateTo(0f, tween(FLASH_MILLIS))
+                    }
+                    currentOnInput(input)
                 }
             },
     )
+}
+
+/** 바깥 고리, 판정한 입력 자리 강조, 가운데 원 순서로 터치 패드 그리기 */
+private fun DrawScope.drawTouchPad(pressed: Boolean, flashTarget: TvRemoteButton?, flash: Float) {
+    val radius = size.minDimension / 2
+    val centerRadius = radius * CENTER_RADIUS_RATIO
+    val borderWidth = 1.dp.toPx()
+    val background = if (pressed) AppColors.ContainerPressed else AppColors.ContainerBackground
+    val highlight = AppColors.Title.copy(alpha = FLASH_ALPHA * flash)
+
+    // 바깥 고리
+    drawCircle(background, radius)
+    drawCircle(AppColors.ContainerBorder, radius - borderWidth / 2, style = Stroke(borderWidth))
+
+    // 방향 입력이면 고리의 그 방향 호 강조
+    val arcCenterAngle = when (flashTarget) {
+        TvRemoteButton.RIGHT -> 0f
+        TvRemoteButton.DOWN -> 90f
+        TvRemoteButton.LEFT -> 180f
+        TvRemoteButton.UP -> 270f
+        else -> null
+    }
+    if (arcCenterAngle != null && flash > 0f) {
+        val ringWidth = radius - centerRadius
+        val arcRadius = (radius + centerRadius) / 2
+        drawArc(
+            color = highlight,
+            startAngle = arcCenterAngle - 45f + ARC_GAP_DEGREES,
+            sweepAngle = 90f - ARC_GAP_DEGREES * 2,
+            useCenter = false,
+            topLeft = center - Offset(arcRadius, arcRadius),
+            size = Size(arcRadius * 2, arcRadius * 2),
+            style = Stroke(ringWidth - borderWidth * 8),
+        )
+    }
+
+    // 가운데 원(확인 자리), 확인 입력이면 강조
+    drawCircle(background, centerRadius)
+    if (flashTarget == TvRemoteButton.OK && flash > 0f) {
+        drawCircle(highlight, centerRadius)
+    }
+    drawCircle(AppColors.ContainerBorder, centerRadius, style = Stroke(borderWidth))
 }

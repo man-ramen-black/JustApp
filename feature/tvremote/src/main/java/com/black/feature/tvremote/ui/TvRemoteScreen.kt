@@ -5,28 +5,40 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -39,6 +51,7 @@ import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.ToolScreenScaffold
 import com.black.core.ui.component.TopBarIconButton
+import com.black.core.ui.component.containerBox
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.PermissionHelper
@@ -74,15 +87,32 @@ object TvRemoteTestTags {
     const val TOUCH_PAD = "tv_remote_touch_pad"
 }
 
-/** 터치 패드 위 버튼 줄 */
-private val TOP_BUTTONS = listOf(TvRemoteButton.POWER, TvRemoteButton.WAKE_UP, TvRemoteButton.SLEEP)
+/** 리모컨 전체의 최대 너비, 태블릿에서도 한 손 리모컨 비율 유지 */
+private val REMOTE_MAX_WIDTH = 340.dp
 
-/** 터치 패드 아래 버튼 줄 */
-private val BOTTOM_BUTTON_ROWS = listOf(
-    listOf(TvRemoteButton.BACK, TvRemoteButton.HOME, TvRemoteButton.MENU),
-    listOf(TvRemoteButton.VOLUME_DOWN, TvRemoteButton.MUTE, TvRemoteButton.VOLUME_UP),
-    listOf(TvRemoteButton.PLAY_PAUSE),
-)
+/** 원형 버튼 지름 */
+private val ROUND_KEY_SIZE = 56.dp
+
+/** 전원 양옆 켜기·끄기 버튼 지름 */
+private val SMALL_KEY_SIZE = 48.dp
+
+/** 버튼 아이콘 크기, 작은 버튼과 알약 버튼은 [SMALL_ICON_SIZE] */
+private val KEY_ICON_SIZE = 24.dp
+private val SMALL_ICON_SIZE = 20.dp
+
+/** 알약 버튼(음소거·재생) 크기 */
+private val PILL_KEY_WIDTH = 88.dp
+private val PILL_KEY_HEIGHT = 44.dp
+
+/** 볼륨 버튼 너비와 크게·작게 각각의 높이 */
+private val VOLUME_KEY_WIDTH = 60.dp
+private val VOLUME_KEY_HEIGHT = 64.dp
+
+/** 터치 패드 지름의 리모컨 너비 대비 비율 */
+private const val TOUCH_PAD_WIDTH_FRACTION = 0.75f
+
+/** 누르고 있는 동안 버튼 크기 비율 */
+private const val PRESSED_SCALE = 0.94f
 
 /** TV 리모컨 화면 */
 @Composable
@@ -203,18 +233,101 @@ fun TvRemoteContent(
         if (uiState.settingsExpanded) {
             SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
         }
-        RemoteButtonRow(TOP_BUTTONS, uiState.remoteEnabled, onPress, onLongPress)
-        TvRemoteTouchPad(
+        RemoteControl(
             enabled = uiState.remoteEnabled,
-            onInput = onPress,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .height(220.dp)
-                .testTag(TvRemoteTestTags.TOUCH_PAD),
+            onPress = onPress,
+            onLongPress = onLongPress,
         )
-        BOTTOM_BUTTON_ROWS.forEach { buttons ->
-            RemoteButtonRow(buttons, uiState.remoteEnabled, onPress, onLongPress)
+    }
+}
+
+/**
+ * 미박스 리모컨(XMRM-006) 배치를 따른 리모컨
+ *
+ * 위에서부터 전원, 원형 터치 패드(방향 패드 자리), 메뉴·뒤로·홈, 알약 버튼 두 개(넷플릭스·라이브 자리), 세로 볼륨 버튼.
+ * 미박스에 없는 켜기·끄기는 전원 양옆에, 음소거·재생은 앱 바로가기 알약 자리에 둠.
+ */
+@Composable
+private fun RemoteControl(
+    enabled: Boolean,
+    onPress: (TvRemoteButton) -> Unit,
+    onLongPress: (TvRemoteButton) -> Unit,
+) {
+    // 모든 버튼에 같은 활성 여부와 입력 콜백 전달
+    @Composable
+    fun Key(
+        button: TvRemoteButton,
+        @DrawableRes iconResId: Int,
+        modifier: Modifier,
+        shape: Shape = CircleShape,
+        iconSize: Dp = KEY_ICON_SIZE,
+        iconTint: Color = AppColors.Icon,
+    ) {
+        RemoteKey(button, iconResId, enabled, onPress, onLongPress, modifier, shape, iconSize, iconTint)
+    }
+
+    val roundKey = Modifier.size(ROUND_KEY_SIZE)
+    val smallKey = Modifier.size(SMALL_KEY_SIZE)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = REMOTE_MAX_WIDTH)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // 전원 줄
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Key(TvRemoteButton.WAKE_UP, R.drawable.ic_tv_remote_wake_up, smallKey, iconSize = SMALL_ICON_SIZE)
+                Key(TvRemoteButton.POWER, R.drawable.ic_tv_remote_power, roundKey, iconTint = AppColors.PowerButton)
+                Key(TvRemoteButton.SLEEP, R.drawable.ic_tv_remote_sleep, smallKey, iconSize = SMALL_ICON_SIZE)
+            }
+
+            // 방향 패드 자리의 원형 터치 패드
+            TvRemoteTouchPad(
+                enabled = enabled,
+                onInput = onPress,
+                modifier = Modifier
+                    .padding(top = 28.dp)
+                    .fillMaxWidth(TOUCH_PAD_WIDTH_FRACTION)
+                    .aspectRatio(1f)
+                    .testTag(TvRemoteTestTags.TOUCH_PAD),
+            )
+
+            // 메뉴·뒤로·홈 줄
+            Row(
+                modifier = Modifier.padding(top = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+            ) {
+                Key(TvRemoteButton.MENU, R.drawable.ic_tv_remote_menu, roundKey)
+                Key(TvRemoteButton.BACK, R.drawable.ic_arrow_back, roundKey)
+                Key(TvRemoteButton.HOME, R.drawable.ic_tv_remote_home, roundKey)
+            }
+
+            // 음소거·재생 알약 줄
+            val pillKey = Modifier.size(PILL_KEY_WIDTH, PILL_KEY_HEIGHT)
+            val pillShape = RoundedCornerShape(percent = 50)
+            Row(
+                modifier = Modifier.padding(top = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Key(TvRemoteButton.MUTE, R.drawable.ic_tv_remote_mute, pillKey, pillShape, SMALL_ICON_SIZE)
+                Key(TvRemoteButton.PLAY_PAUSE, R.drawable.ic_tv_remote_play_pause, pillKey, pillShape, SMALL_ICON_SIZE)
+            }
+
+            // 위아래로 이어 붙인 볼륨 크게·작게
+            val volumeKey = Modifier.size(VOLUME_KEY_WIDTH, VOLUME_KEY_HEIGHT)
+            Column(modifier = Modifier.padding(top = 24.dp)) {
+                Key(TvRemoteButton.VOLUME_UP, R.drawable.ic_add, volumeKey, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50))
+                Key(TvRemoteButton.VOLUME_DOWN, R.drawable.ic_remove, volumeKey, RoundedCornerShape(bottomStartPercent = 50, bottomEndPercent = 50))
+            }
         }
     }
 }
@@ -301,49 +414,42 @@ private fun ConnectionSettings(
     )
 }
 
-/** 같은 너비로 나눈 리모컨 버튼 한 줄 */
+/**
+ * 누르면 전송, 길게 누르면 홈 화면 바로가기 고정을 요청하는 아이콘 버튼
+ *
+ * 누르고 있는 동안 배경을 밝히고 살짝 줄여 눌림을 표시.
+ * 스크린 리더는 아이콘 설명으로 버튼 이름([TvRemoteButton.labelResId])을 읽음.
+ */
 @Composable
-private fun RemoteButtonRow(
-    buttons: List<TvRemoteButton>,
-    enabled: Boolean,
-    onPress: (TvRemoteButton) -> Unit,
-    onLongPress: (TvRemoteButton) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        buttons.forEach { button ->
-            RemoteButton(
-                button = button,
-                enabled = enabled,
-                onPress = onPress,
-                onLongPress = onLongPress,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-/** 누르면 전송, 길게 누르면 홈 화면 바로가기 고정 요청 */
-@Composable
-private fun RemoteButton(
+private fun RemoteKey(
     button: TvRemoteButton,
+    @DrawableRes iconResId: Int,
     enabled: Boolean,
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = CircleShape,
+    iconSize: Dp = KEY_ICON_SIZE,
+    iconTint: Color = AppColors.Icon,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(targetValue = if (pressed) PRESSED_SCALE else 1f, label = "remoteKeyScale")
     Box(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .alpha(if (enabled) 1f else 0.4f)
-            .background(AppColors.ContainerBackground, shape)
-            .border(1.dp, AppColors.ContainerBorder, shape)
+            .containerBox(
+                shape = shape,
+                background = if (pressed) AppColors.ContainerPressed else AppColors.ContainerBackground,
+                clip = true,
+            )
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
                 enabled = enabled,
                 role = Role.Button,
                 onLongClick = { onLongPress(button) },
@@ -352,7 +458,12 @@ private fun RemoteButton(
             .testTag(TvRemoteTestTags.BUTTON_PREFIX + button.broadcastName),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = stringResource(button.labelResId), style = AppTypography.Body)
+        Icon(
+            painter = painterResource(iconResId),
+            contentDescription = stringResource(button.labelResId),
+            modifier = Modifier.size(iconSize),
+            tint = iconTint,
+        )
     }
 }
 

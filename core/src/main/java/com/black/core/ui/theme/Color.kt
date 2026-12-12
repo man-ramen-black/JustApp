@@ -23,6 +23,10 @@ object AppColors {
     val SubText = Color(0xFFBBBBBB)
     val ContainerBackground = Color(0xFF131316)
     val ContainerBorder = Color(0xFF222226)
+    /** 누르고 있는 동안의 컨테이너 배경(TV 리모컨 버튼·터치 패드) */
+    val ContainerPressed = Color(0xFF26262C)
+    /** TV 리모컨 전원 버튼 아이콘 색, 미박스 리모컨 전원 버튼처럼 주황 계열이며 컨테이너 배경 대비 6.7:1 */
+    val PowerButton = Color(0xFFFF6E40)
     val Arrow = Color(0xFF43464D)
     /** 꺼진 스위치 손잡이·테두리, 트랙(ContainerBackground) 대비 4.6:1로 UI 요소 권장 대비 3:1 이상 */
     val UncheckedControl = Color(0xFF7A7F88)
