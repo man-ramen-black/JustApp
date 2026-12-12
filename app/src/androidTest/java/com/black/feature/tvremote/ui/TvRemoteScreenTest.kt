@@ -1,8 +1,12 @@
 package com.black.feature.tvremote.ui
 
+import android.view.HapticFeedbackConstants
+import android.view.ViewGroup
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpOffset
 import com.black.app.testutil.BaseUiTest
+import com.black.app.testutil.HapticRecordingView
 import com.black.core.bluetooth.HidRemoteState
 import com.black.core.ui.theme.BlackTheme
 import com.black.feature.tvremote.model.PairedDevice
@@ -60,6 +65,7 @@ class TvRemoteScreenTest : BaseUiTest() {
     private var connectCount = 0
     private var pairCount = 0
     private var toggleSettingsCount = 0
+    private lateinit var hapticView: HapticRecordingView
 
     /** TvRemoteScreen을 HiltTestActivity에 setContent로 호스팅 */
     private fun hostTvRemoteScreen() {
@@ -72,25 +78,38 @@ class TvRemoteScreenTest : BaseUiTest() {
         }
     }
 
-    /** [contentUiState]를 주입하고 입력을 기록하는 TvRemoteContent를 HiltTestActivity에 setContent로 호스팅 */
-    private fun hostTvRemoteContent() {
+    /**
+     * [contentUiState]를 주입하고 입력을 기록하는 TvRemoteContent를 HiltTestActivity에 setContent로 호스팅
+     *
+     * [recordHaptics]가 true면 화면 View 대신 [hapticView]가 진동 요청을 받아 기록.
+     * 리플이 LocalView의 부모 ViewGroup에 그려지므로 [hapticView]를 화면 콘텐츠 영역에 붙임
+     */
+    private fun hostTvRemoteContent(recordHaptics: Boolean = false) {
         onHostActivity { activity ->
+            hapticView = HapticRecordingView(activity)
             activity.setContent {
-                BlackTheme {
-                    TvRemoteContent(
-                        uiState = contentUiState.value,
-                        onNavigateUp = {},
-                        onToggleSettings = { toggleSettingsCount++ },
-                        onClickPermission = {},
-                        onClickBluetooth = {},
-                        onClickBatteryOptimization = {},
-                        onConnect = { connectCount++ },
-                        onSelectDevice = { selected += it },
-                        onPair = { pairCount++ },
-                        onPress = { pressed += it },
-                        onLongPress = { longPressed += it },
-                    )
+                val view = if (recordHaptics) hapticView else LocalView.current
+                CompositionLocalProvider(LocalView provides view) {
+                    BlackTheme {
+                        TvRemoteContent(
+                            uiState = contentUiState.value,
+                            onNavigateUp = {},
+                            onToggleSettings = { toggleSettingsCount++ },
+                            onClickPermission = {},
+                            onClickBluetooth = {},
+                            onClickBatteryOptimization = {},
+                            onConnect = { connectCount++ },
+                            onSelectDevice = { selected += it },
+                            onPair = { pairCount++ },
+                            onPress = { pressed += it },
+                            onLongPress = { longPressed += it },
+                        )
+                    }
                 }
+            }
+            // setContent가 콘텐츠 영역을 비우므로 그 뒤에 붙임
+            if (recordHaptics) {
+                activity.addContentView(hapticView, ViewGroup.LayoutParams(0, 0))
             }
         }
     }
@@ -431,6 +450,33 @@ class TvRemoteScreenTest : BaseUiTest() {
             assertTrue("가운데 좌표 $row", row.all { abs((it.y - row.first().y).value) < 1f })
             assertTrue("가운데 좌표 $row", row.zipWithNext().all { (left, right) -> left.x < right.x })
         }
+    }
+
+    /**
+     * 리모컨 버튼과 터치 패드가 누를 때와 뗄 때 진동을 요청하는지 검증
+     *
+     * Given:
+     * - 진동 요청을 기록하는 View로 콘텐츠 호스팅
+     * When:
+     * - 홈 버튼 탭, 터치 패드 가운데 탭
+     * Then:
+     * - 진동 [VIRTUAL_KEY, VIRTUAL_KEY_RELEASE, VIRTUAL_KEY, VIRTUAL_KEY_RELEASE]
+     * - pressed [HOME, OK]
+     */
+    @Test
+    fun test_14_keysVibrateOnPressAndRelease() {
+        /** Given **/
+        hostTvRemoteContent(recordHaptics = true)
+
+        /** When **/
+        clickTag(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName, scrollTo = true)
+        composeRule.onNodeWithTag(TvRemoteTestTags.TOUCH_PAD).performScrollTo().performTouchInput { click() }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        val keyPress = listOf(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.VIRTUAL_KEY_RELEASE)
+        assertEquals(keyPress + keyPress, hapticView.feedbacks)
+        assertEquals(listOf(TvRemoteButton.HOME, TvRemoteButton.OK), pressed)
     }
 
     /** [button] 리모컨 버튼의 루트 기준 가운데 좌표 */
