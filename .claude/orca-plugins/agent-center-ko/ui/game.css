@@ -286,6 +286,12 @@
   line-height: 1.2;
   color: var(--ac-label);
 }
+/* Office view lays the room's nameplate over the band's top-left corner (stage.css): the band's
+   words start below it, and the band keeps its bottom edge, clear of the characters' heads. The
+   mini view shows no nameplate. */
+.ac-office:not(.ac-mini) .ac-game-band {
+  padding-top: calc(var(--ac-plate-inset) + var(--ac-plate-height) + 1cqw);
+}
 .ac-game-pill {
   display: flex;
   flex-direction: column;

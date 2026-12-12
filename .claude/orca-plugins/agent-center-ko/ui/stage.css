@@ -225,6 +225,100 @@ body {
   white-space: nowrap;
 }
 .ac-room-meta { flex: none; white-space: nowrap; }
+/* Office view: Gallery with the rooms touching, like one floor of a big office. The root keeps
+   .ac-gallery, so the rules above about fitting and pinning hold; the engine makes the grid's
+   tracks exactly as large as the rooms and centres the floor in the space. The nameplate scales
+   with its room's width, like the labels in a scene: each room is a size container, and a scene
+   is as wide as its room, so the band inside it reads the same height. */
+.ac-root.ac-office {
+  --ac-plate-height: clamp(15px, 4.8cqw, 22px);
+  --ac-plate-inset: 4px;
+}
+.ac-root.ac-office .ac-rooms {
+  gap: 0;
+  align-content: center;
+  justify-content: center;
+}
+.ac-office .ac-room {
+  position: relative;
+  container-type: inline-size;
+  width: var(--ac-room-size, 100%);
+  justify-self: center;
+  align-self: center;
+}
+.ac-office .ac-scene {
+  border: 0;
+  border-radius: 0;
+}
+/* The pinned room is the large one on top; a ring round it would lie over its neighbours. */
+.ac-office .ac-room-pinned .ac-scene { box-shadow: none; }
+/* The title row becomes a dark nameplate over the scene's top-left corner, in the band above the
+   characters' heads, so it takes no height. Characters walk in front of it; hovered or focused,
+   it comes to the front with its controls. */
+.ac-office .ac-room-head {
+  position: absolute;
+  top: var(--ac-plate-inset);
+  left: var(--ac-plate-inset);
+  z-index: 2;
+  width: auto;
+  max-width: calc(100% - 2 * var(--ac-plate-inset));
+  height: var(--ac-plate-height);
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.6em;
+  gap: 0.5em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ac-label-shadow) 88%, transparent);
+  color: var(--ac-label);
+  font-family: var(--ac-font);
+  font-size: clamp(9px, 2.6cqw, 12px);
+}
+.ac-office .ac-room-head:hover,
+.ac-office .ac-room-head:focus-within { z-index: 9998; }
+/* On a small room the name keeps its place: the count gives way first, cut with an ellipsis, and
+   the name is cut only when it alone is wider than the nameplate. */
+.ac-office .ac-room-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-size: inherit;
+  font-weight: 700;
+}
+.ac-office .ac-room-head .ac-room-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-office .ac-room-head .ac-room-host,
+.ac-office .ac-room-head .ac-room-meta,
+.ac-office .ac-room-head .ac-link {
+  color: color-mix(in srgb, var(--ac-label) 72%, transparent);
+  font-size: inherit;
+}
+.ac-office .ac-room-head .ac-link:hover { color: var(--ac-label); }
+.ac-office .ac-room-head .ac-select {
+  height: calc(var(--ac-plate-height) - 2px);
+  font-size: inherit;
+}
+.ac-office .ac-room-head .ac-event-marker-icon {
+  width: calc(var(--ac-plate-height) - 6px);
+  height: calc(var(--ac-plate-height) - 6px);
+}
+/* The controls show while the nameplate is hovered or holds the focus, in place of the count.
+   Out of sight they stay in the tab order, so the keyboard reaches them through the nameplate. */
+.ac-office .ac-room .ac-room-control {
+  display: inline-block;
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ac-office .ac-room .ac-room-meta { display: inline; }
+.ac-office .ac-room-head:hover .ac-room-control,
+.ac-office .ac-room-head:focus-within .ac-room-control {
+  position: static;
+  clip-path: none;
+}
+.ac-office .ac-room-head:hover .ac-room-meta,
+.ac-office .ac-room-head:focus-within .ac-room-meta { display: none; }
 .ac-shelf {
   display: flex;
   flex-wrap: wrap;

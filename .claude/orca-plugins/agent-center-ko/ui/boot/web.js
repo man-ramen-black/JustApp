@@ -7,7 +7,7 @@ const app = document.getElementById('app')
 const listeners = new Set()
 
 // Address options, handy for a wall display or a tablet:
-//   ?view=gallery|list   start in that view
+//   ?view=gallery|office|list   start in that view
 //   ?only=<text>         show only the rooms whose name or host contains the text
 //   ?emotes=fast|off     characters emote every few seconds (to preview a theme's emotes), or never
 //   ?tab=rooms|party|chest|camp|skills|market|world|roadmap   open that tab of game mode; the old

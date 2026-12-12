@@ -4,17 +4,18 @@ import { defaultThemeOptions, STAR_LINK_LABEL } from './labels.js'
 import { pixelPath, STAR_MARK } from './pixel-art.js'
 import { REPOSITORY_URL } from './project-link.js'
 
-export const VIEWS = /** @type {const} */ (['list', 'gallery'])
+export const VIEWS = /** @type {const} */ (['list', 'gallery', 'office'])
 const VIEW_OPTIONS = [
   ['list', '목록'],
-  ['gallery', '갤러리']
+  ['gallery', '갤러리'],
+  ['office', '사무실']
 ]
 
 /**
  * @param {{
  *   transport: object,
  *   extraActions?: { label: string, title?: string, onClick: (event: Event) => void }[],
- *   onViewChange: (view: 'list' | 'gallery') => void,
+ *   onViewChange: (view: 'list' | 'gallery' | 'office') => void,
  *   onRefreshed: (state: object) => void
  * }} options
  */
@@ -28,7 +29,11 @@ export function createHeader({ transport, extraActions = [], onViewChange, onRef
   themeSelect.addEventListener('change', () => transport.setTheme(themeSelect.value))
 
   const viewSelect = select('ac-select', '보기', VIEW_OPTIONS)
-  viewSelect.title = '갤러리는 모든 방을 한 화면에 맞추고, 목록은 스크롤합니다.'
+  viewSelect.title = [
+    '목록은 방을 차례로 늘어놓고 스크롤합니다.',
+    '갤러리는 모든 방을 한 화면에 맞춥니다.',
+    '사무실은 모든 방을 틈 없이 붙여 한 층처럼 한 화면에 맞춥니다.'
+  ].join('\n')
   viewSelect.addEventListener('change', () => onViewChange(viewSelect.value))
 
   tools.append(themeSelect, viewSelect)

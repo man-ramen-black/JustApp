@@ -1,7 +1,7 @@
 // The set of rooms on screen: creates and removes room views as rooms come and go, swaps a
 // room's view when its theme changes (a travelling room's next scene included), and sizes them
 // for the current view.
-import { evenGrid, GALLERY_GAP, pinnedGrid } from './gallery.js'
+import { evenGrid, GALLERY_GAP, OFFICE_SPACING, pinnedGrid } from './gallery.js'
 import { roomThemeIds } from './room-themes.js'
 import { createRoomView } from './room-view.js'
 import { LEAVING_SCENE_MS, swapRoomView } from './scene-swap.js'
@@ -109,15 +109,24 @@ export function createRoomList(options) {
     for (const view of views.values()) {
       view.section.style.removeProperty('--ac-room-size')
       view.section.style.gridColumn = ''
+      view.section.style.gridRow = ''
     }
   }
 
-  /** Sizes the rooms for Gallery view, or clears the sizes for List view. */
-  function layout({ gallery, pinnedRoomId }) {
+  /**
+   * Sizes the rooms for Gallery or Office view, or clears the sizes for List view.
+   *
+   * @param {{ view: 'list' | 'gallery' | 'office', pinnedRoomId: string | null }} options
+   */
+  function layout({ view: name, pinnedRoomId }) {
     clearSizes()
-    if (!gallery || views.size === 0) return
+    if (name === 'list' || views.size === 0) return
     const { width, height } = container.getBoundingClientRect()
     const pinned = pinnedRoomId ? views.get(pinnedRoomId) : null
+    if (name === 'office') {
+      layoutOffice(width, height, pinned)
+      return
+    }
 
     if (!pinned) {
       const grid = evenGrid(views.size, width, height, ROOM_ASPECT)
@@ -140,6 +149,41 @@ export function createRoomList(options) {
       if (isPinned) view.section.style.gridColumn = '1 / -1'
     }
     if (container.firstElementChild !== pinned.section) container.prepend(pinned.section)
+  }
+
+  /**
+   * Office view: the rooms touch, as one floor in the middle of the space. The tracks are exactly
+   * as large as the rooms, so no cell leaves a gap round its room.
+   */
+  function layoutOffice(width, height, pinned) {
+    if (!pinned) {
+      const grid = evenGrid(views.size, width, height, ROOM_ASPECT, OFFICE_SPACING)
+      container.style.gridTemplateColumns = `repeat(${grid.columns}, ${grid.size}px)`
+      container.style.gridTemplateRows = `repeat(${grid.rows}, auto)`
+      for (const view of views.values()) view.section.style.setProperty('--ac-room-size', `${grid.size}px`)
+      return
+    }
+
+    // The pinned room spans the floor on top; the strip sits under it in the middle columns,
+    // which the empty columns on either side keep centred under the pinned room.
+    const others = views.size - 1
+    const grid = pinnedGrid(others, width, height, ROOM_ASPECT, OFFICE_SPACING)
+    container.style.gridTemplateColumns = others
+      ? `minmax(0, 1fr) repeat(${others}, ${grid.stripSize}px) minmax(0, 1fr)`
+      : 'minmax(0, 1fr)'
+    container.style.gridTemplateRows = others ? 'auto auto' : 'auto'
+    pinned.section.style.setProperty('--ac-room-size', `${grid.pinnedSize}px`)
+    pinned.section.style.gridColumn = '1 / -1'
+    pinned.section.style.gridRow = '1'
+    if (container.firstElementChild !== pinned.section) container.prepend(pinned.section)
+    // The strip keeps the rooms' order on the page.
+    const sections = new Set([...views.values()].map((view) => view.section))
+    const strip = [...container.children].filter((child) => child !== pinned.section && sections.has(child))
+    strip.forEach((section, index) => {
+      section.style.setProperty('--ac-room-size', `${grid.stripSize}px`)
+      section.style.gridColumn = String(index + 2)
+      section.style.gridRow = '2'
+    })
   }
 
   /** Moves the emotes of every room on to `now`. */

@@ -154,8 +154,11 @@ export async function mountStage(root, transport, options = {}) {
 
   function layout() {
     header.setView(view)
-    root.classList.toggle('ac-gallery', view === 'gallery')
-    roomList.layout({ gallery: view === 'gallery', pinnedRoomId: roomList.has(pinnedRoomId) ? pinnedRoomId : null })
+    // Office view is Gallery with the rooms touching: it keeps ac-gallery, so every rule about
+    // fitting without scrolling and pinning (the game's tabs and panels included) holds for it.
+    root.classList.toggle('ac-gallery', view === 'gallery' || view === 'office')
+    root.classList.toggle('ac-office', view === 'office')
+    roomList.layout({ view, pinnedRoomId: roomList.has(pinnedRoomId) ? pinnedRoomId : null })
   }
 
   function showEmptyMessage(visibleCount, hiddenCount) {

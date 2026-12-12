@@ -37,7 +37,7 @@ export function createRoomView({ room, theme, variant, transport, emotePace, onS
   head.append(title, eventMarker.element, meta)
 
   const pin = button('고정', 'ac-link ac-room-control ac-pin', {
-    title: '이 방을 크게 보고 나머지 방은 띠로 보기(갤러리 보기)',
+    title: '이 방을 크게 보고 나머지 방은 띠로 보기(갤러리, 사무실 보기)',
     onClick: () => onTogglePin(room.id)
   })
   head.append(pin)
