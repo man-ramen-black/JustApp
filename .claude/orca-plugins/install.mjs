@@ -29,9 +29,8 @@ const GENERATED = new Set([".orca", "node_modules", ".DS_Store"]);
 // 사본이 대체하는 원본 플러그인 키(사본 manifest id 기준, 둘 다 켜지면 같은 패널·알림이 두 번 뜸)
 const REPLACES = {
   "agent-center-ko": ["klausbegnis.agent-center"],
-  "agent-wrap-up-ko": ["zjarlin.agent-wrap-up"],
   "office-tycoon-ko": ["palulabs.office-tycoon"],
-  "thread-card-ko": ["thes1ngularity.thread-card", "chrisluo5311.claude-trajectory"],
+  "subagent-graph-ko": ["chandraliuswanto.subagent-graph", "chrisluo5311.claude-trajectory"],
 };
 
 const ok = (message) => console.log(`  \x1b[32m✓\x1b[0m ${message}`);
