@@ -11,6 +11,8 @@ export type Row = {
   created_at: string
   completed_at: string | null
   title: string | null
+  /** 작업의 한 줄 결과(worker_done 제목), 끝나지 않았거나 보고가 없으면 null */
+  result?: string | null
   agent: string | null
   model: string | null
   worker_state: string | null
@@ -35,6 +37,8 @@ export type Node = {
   taskId: string | null
   workspace: string | null
   title: string
+  /** 가장 최근 디스패치의 한 줄 결과 */
+  result: string | null
   agent: string | null
   model: string | null
   phase: Phase
@@ -176,6 +180,7 @@ export function buildRuns(rows: Row[], open: (row: Row) => boolean | undefined =
         taskId: row.task_id,
         workspace: row.workspace,
         title: row.title || row.id,
+        result: row.result ?? null,
         agent: row.agent,
         model: row.model,
         phase,
@@ -199,6 +204,8 @@ export function buildRuns(rows: Row[], open: (row: Row) => boolean | undefined =
       node.completedAt = row.completed_at
       node.terminal = row.terminal_handle ?? node.terminal
       if (row.title) node.title = row.title
+      // 후속 요청이 진행 중이면 이전 결과를 지워 작업 중임이 드러나게 함
+      node.result = row.result ?? null
     }
     const rk = k(row.host, row.run_id)
     if (!runs.has(rk)) {

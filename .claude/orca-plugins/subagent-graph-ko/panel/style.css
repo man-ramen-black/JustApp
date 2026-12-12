@@ -101,6 +101,8 @@ select { background: var(--card); color: var(--fg); border: 1px solid var(--bord
 .ctx > .card { opacity: .55; }
 .txt { min-width: 0; flex: 1; }
 .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 작업의 한 줄 결과(worker_done 제목), 넘치면 말줄임하고 전체는 툴팁과 상세에 표시 */
+.res { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub .ph { color: var(--fg); }
 .failed > .card .sub .ph { color: var(--failed); }

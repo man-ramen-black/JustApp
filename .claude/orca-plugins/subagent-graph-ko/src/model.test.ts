@@ -268,3 +268,20 @@ test('chip adds (partial) and the suffix survives a long project list within 256
   const noLive = chip(snapWith([hs('a', { partial: true }), hs('b')], [row({})]))
   assert.deepEqual(noLive, { visible: false })
 })
+
+test('node result: the newest dispatch decides, a running follow-up clears the earlier result', () => {
+  const done = buildRuns([row({ id: 'ctx_a', result: '로그 복구' })], () => false, 0)
+  assert.equal(done.runs[0].roots[0].result, '로그 복구')
+  const none = buildRuns([row({ id: 'ctx_a' })], () => false, 0)
+  assert.equal(none.runs[0].roots[0].result, null)
+  const followUp = buildRuns([
+    row({ id: 'ctx_a', result: '첫 결과', created_at: '2026-11-08 10:00:00' }),
+    row({ id: 'ctx_b', follow_up_of_dispatch_id: 'ctx_a', status: 'dispatched', result: null, created_at: '2026-11-08 10:05:00' })
+  ], () => false, 0)
+  assert.equal(followUp.runs[0].roots[0].result, null)
+  const settled = buildRuns([
+    row({ id: 'ctx_a', result: '첫 결과', created_at: '2026-11-08 10:00:00' }),
+    row({ id: 'ctx_b', follow_up_of_dispatch_id: 'ctx_a', result: '후속 결과', created_at: '2026-11-08 10:05:00' })
+  ], () => false, 0)
+  assert.equal(settled.runs[0].roots[0].result, '후속 결과')
+})

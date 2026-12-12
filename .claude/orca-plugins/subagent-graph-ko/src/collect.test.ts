@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Collector } from './collect.ts'
+import { Collector, resultSubject } from './collect.ts'
 import type { DetailStoreLike } from './collect.ts'
 import type { Entry } from './store.ts'
 import type { Level } from './model.ts'
@@ -327,4 +327,40 @@ test('failed shows back off for 30s and preserve prior open state', async () => 
   const r = await f.collector.rows('local', count); assert.equal(r.rows[0].release_state, 'open')
   f.calls.length = 0; await f.collector.rows('local', count); assert.deepEqual(f.shows(), [])
   f.advance(30001); await f.collector.rows('local', count); assert.deepEqual(f.shows(), ['1'])
+})
+
+test('task-list --full: title from task_title, result subject read once after the worker settles', async () => {
+  let state = 'dispatched'
+  const task = () => ({ id: 't1', task_title: '요청 제목', status: state === 'dispatched' ? 'dispatched' : 'completed',
+    result: state === 'dispatched' ? null : JSON.stringify({ outcome: 'succeeded', subject: '깃 패널 Log 복구', body: '본문' }) })
+  const workers = () => [worker('1', { dispatchStatus: state })]
+  const f = fixture([], { response(args) {
+    if (args[1] === 'worker-list') return wl(workers())
+    if (args[1] === 'task-list') return { tasks: [task()] }
+  } })
+  const lists = () => f.calls.filter(a => a[1] === 'task-list')
+  const first = await f.collector.rows('local', live)
+  assert.deepEqual(lists()[0], ['orchestration', 'task-list', '--run', 'r', '--full'])
+  assert.equal(first.rows[0].title, '요청 제목')
+  assert.equal(first.rows[0].result, null)
+  state = 'completed'
+  const second = await f.collector.rows('local', live)
+  assert.equal(lists().length, 2)
+  assert.equal(second.rows[0].result, '깃 패널 Log 복구')
+  await f.collector.rows('local', live)
+  assert.equal(lists().length, 2)
+})
+
+test('a settled worker whose task has no report is read once, not on every pass', async () => {
+  const f = fixture([worker('1')], { response(args) { if (args[1] === 'task-list') return { tasks: [{ id: 't1', task_title: 'T', status: 'failed', result: null }] } } })
+  await f.collector.rows('local', live)
+  await f.collector.rows('local', live)
+  assert.equal(f.calls.filter(a => a[1] === 'task-list').length, 1)
+})
+
+test('resultSubject: subject, else the first body line, else empty', () => {
+  assert.equal(resultSubject(JSON.stringify({ subject: ' 제목 ', body: 'x' })), '제목')
+  assert.equal(resultSubject({ subject: '', body: '\n첫 줄\n둘째 줄' }), '첫 줄')
+  assert.equal(resultSubject('not json'), '')
+  assert.equal(resultSubject(null), '')
 })

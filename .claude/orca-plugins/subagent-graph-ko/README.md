@@ -1,6 +1,7 @@
 # 워커 그래프 (Subagent Graph 한국어 사본)
 
 Orca 커뮤니티 플러그인 Subagent Graph 0.4.2의 화면을 한국어로 바꾼 사본입니다.
+원본에 없는 기능으로 워커 카드에 그 작업의 한 줄 결과(`worker_done` 제목)를 표시합니다.
 오케스트레이션 워커를 탭 종류(터미널·채팅)와 상관없이 보여 주므로, 터미널 탭만 쓰는 환경에서 Claude Trajectory·스레드 카드 대신 씁니다.
 폴더에서 설치하면 설치 키가 `local.subagent-graph-ko`가 되며 원본 `chandraliuswanto.subagent-graph`와 Claude Trajectory(`chrisluo5311.claude-trajectory`)를 대체합니다.
 
@@ -31,6 +32,19 @@ Orca 커뮤니티 플러그인 Subagent Graph 0.4.2의 화면을 한국어로 �
 - 데이터는 모두 `orca orchestration worker-list`·`worker-show`·`task-list`·`run-list`로 읽어 Windows·macOS·Linux에서 같게 동작
     - 오케스트레이션 기록을 읽으므로 워커가 터미널 탭이든 채팅 탭이든 상관없음
 - 실행 프로필은 `trusted-worker`, 권한은 `settings:own`·`storage:own`(원본과 같음)
+
+## 추가 기능: 카드의 한 줄 결과
+
+- 워커 카드의 작업 제목 아래에 그 작업의 한 줄 결과를 표시
+    - 결과는 워커가 `worker_done`으로 보낸 제목(`--subject`), 제목이 비면 본문 첫 줄
+    - 넘치면 말줄임하고, 전체 문구는 카드 툴팁과 펼친 상세의 `결과` 줄에 표시
+    - 같은 워커에 보낸 후속 요청이 진행 중이면 이전 결과를 지우고, 끝나면 새 결과를 표시
+    - 검색어가 결과 문구와도 맞으면 그 카드를 보여 줌
+- 읽는 방법
+    - 작업 제목을 읽던 `task-list --run <실행>`에 `--full`을 붙여 작업의 `result`(JSON)를 함께 읽음
+    - `--full` 출력은 제목 필드가 `task_title`이라 `title`, `task_title`, `display_name` 순으로 읽음
+    - 워커가 끝난 뒤 그 실행을 한 번만 다시 읽음(보고 없이 끝난 작업을 매 패스 다시 읽지 않음)
+- 바꾼 파일: `src/collect.ts`(`resultSubject`, 결과 읽기), `src/model.ts`(`Row.result`, `Node.result`), `panel/graph.js`, `panel/app.js`, `panel/index.html`, `panel/style.css`, 테스트 `src/collect.test.ts`·`src/model.test.ts`
 
 ## 상태 표기
 

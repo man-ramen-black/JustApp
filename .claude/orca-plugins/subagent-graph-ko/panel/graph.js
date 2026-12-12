@@ -142,6 +142,7 @@
       ['걸린 시간', n.loading ? '불러오는 중…' : esc(duration(nodeMs(n)) || '—')],
       ['후속 요청', esc(n.followUps || 0)]
     ]
+    if (n.result) rows.splice(2, 0, ['결과', esc(n.result)])
     if (n.host && n.host !== 'local') rows.push(['호스트', esc(n.host)])
     var dl = h('dl')
     rows.forEach(function (r) { dl.innerHTML += '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>' })
@@ -177,8 +178,9 @@
       if (n.model) bits.push(esc(n.model))
     }
     if (n.followUps) bits.push('후속 요청 ' + esc(n.followUps) + '개')
-    card.innerHTML = glyph(n.phase) + '<div class="txt"><div class="title">' + esc(n.title) + '</div><div class="sub">' + bits.join(' · ') + '</div></div>'
-    card.title = n.title + '\n' + n.id + '\n상태: ' + phaseLabel(n.phase) + ' (' + n.status + ')\n' +
+    var result = n.result ? '<div class="res">' + esc(n.result) + '</div>' : ''
+    card.innerHTML = glyph(n.phase) + '<div class="txt"><div class="title">' + esc(n.title) + '</div>' + result + '<div class="sub">' + bits.join(' · ') + '</div></div>'
+    card.title = n.title + (n.result ? '\n결과: ' + n.result : '') + '\n' + n.id + '\n상태: ' + phaseLabel(n.phase) + ' (' + n.status + ')\n' +
       (n.phase === 'running' ? ago(n.createdAt) + ' 시작' : (n.completedAt ? ago(n.completedAt) + ' 끝남' : ago(n.createdAt) + ' 시작'))
     function toggle() { opts.toggle(key) }
     card.addEventListener('click', toggle)

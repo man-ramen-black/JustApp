@@ -20,6 +20,10 @@ export class Collector {
   private closed = new Map<string, Closed>()
   private missing = new Map<string, number>()
   private titles = new Map<string, Map<string, string>>()
+  // 작업별 한 줄 결과(worker_done 제목), 실행 키 -> 작업 id -> 제목
+  private results = new Map<string, Map<string, string>>()
+  // 끝난 뒤 task-list로 결과를 한 번 읽은 디스패치(결과가 없는 작업을 매 패스 다시 읽지 않도록)
+  private resultChecked = new Set<string>()
   private objectives = new Map<string, string>()
   private runCreated = new Map<string, string>()
   private lastOpen = new Set<string>()
@@ -36,6 +40,7 @@ export class Collector {
   clear(): void {
     this.epoch++
     this.statics.clear(); this.settledTried.clear(); this.closed.clear(); this.missing.clear(); this.titles.clear()
+    this.results.clear(); this.resultChecked.clear()
     this.objectives.clear(); this.runCreated.clear(); this.lastOpen.clear(); this.backoff.clear(); this.runListAt.clear()
   }
 
@@ -82,6 +87,7 @@ export class Collector {
         creator_dispatch_id: s?.cr ?? null, follow_up_of_dispatch_id: s?.fu ?? null,
         created_at: s?.c ?? '', completed_at: s?.d ?? null,
         title: this.titles.get(key(w.runId))?.get(w.taskId) || null,
+        result: this.results.get(key(w.runId))?.get(w.taskId) || null,
         agent: s?.a ?? null, model: s?.m ?? null, worker_state: w.workerState ?? null,
         release_state: trusted(w, i) || release === 'released' ? 'released' : this.lastOpen.has(k) ? 'open' : release,
         terminal_handle: handleOf(w) ?? null, objective: this.objectives.get(key(w.runId)) ?? null,
@@ -198,20 +204,52 @@ export class Collector {
     await lanes(extras.map(w => ({ w, needs: 'level' as const })), width, async item => { if (wanted()) await probe(item.w) })
     if (!alive()) return empty()
     invalidate()
-    const stale = [...selected].filter(id => workers.some(w => w.runId === id && !this.titles.get(key(id))?.has(w.taskId)))
+    // 제목을 모르는 작업, 또는 끝났는데 결과를 아직 읽지 않은 워커가 있는 실행만 다시 읽음
+    const unread = (w: any) => !active(w) && !this.resultChecked.has(key(w.dispatchId)) && !this.results.get(key(w.runId))?.has(w.taskId)
+    const stale = [...selected].filter(id => workers.some(w => w.runId === id && (!this.titles.get(key(id))?.has(w.taskId) || unread(w))))
     await lanes(stale, width, async id => {
       if (!wanted()) return
-      const res = await call(['task-list', '--run', id]).catch(() => null)
+      // --full: 작업 결과(result) 포함, 이때 제목 필드는 task_title
+      const res = await call(['task-list', '--run', id, '--full']).catch(() => null)
       if (!alive()) return
       const known = new Map(this.titles.get(key(id)) ?? [])
-      for (const t of res?.tasks ?? []) known.set(t.id, t.title)
+      const results = new Map(this.results.get(key(id)) ?? [])
+      for (const t of res?.tasks ?? []) {
+        known.set(t.id, t.title ?? t.task_title ?? t.display_name ?? '')
+        const subject = resultSubject(t.result)
+        if (subject) results.set(t.id, subject)
+        else results.delete(t.id)
+      }
       for (const w of workers) if (w.runId === id && !known.has(w.taskId)) known.set(w.taskId, '')
       this.titles.set(key(id), known)
+      this.results.set(key(id), results)
+      if (res) for (const w of workers) if (w.runId === id && !active(w)) this.resultChecked.add(key(w.dispatchId))
       publish()
     })
     if (!alive()) return empty()
     return { rows: mapRows(), partial }
   }
+}
+
+/** 작업 result(JSON 문자열 또는 객체)의 worker_done 제목, 제목이 없으면 본문 첫 줄 */
+export function resultSubject(raw: unknown): string {
+  let value: any = raw
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return ''
+    }
+  }
+  if (!value || typeof value !== 'object') {
+    return ''
+  }
+  const subject = typeof value.subject === 'string' ? value.subject.trim() : ''
+  if (subject) {
+    return subject
+  }
+  const body = typeof value.body === 'string' ? value.body : ''
+  return (body.split(/\r?\n/).find((line: string) => line.trim()) ?? '').trim().slice(0, 200)
 }
 
 function workspaceOf(w: any): string | null {

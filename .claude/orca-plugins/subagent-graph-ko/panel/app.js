@@ -208,7 +208,7 @@
       p.runs.forEach(function (run) {
         var runHit = !q || textHit(run.objective, q) || textHit(p.label, q) || textHit(run.id, q)
         var bySearch = runHit ? run.roots : filterNodes(run.roots, function (n) {
-          return textHit(n.title, q) || textHit(n.model, q) || textHit(n.id, q)
+          return textHit(n.title, q) || textHit(n.result, q) || textHit(n.model, q) || textHit(n.id, q)
         })
         walk(bySearch, function (n) { if (!n.ctx) { counts[n.phase]++; total++ } })
         var roots = view.status === 'all' ? bySearch : filterNodes(bySearch, function (n) { return !n.ctx && n.phase === view.status })
