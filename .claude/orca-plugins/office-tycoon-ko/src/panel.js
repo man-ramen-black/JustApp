@@ -67,6 +67,7 @@ import {
   walkGrid,
   walkerShown
 } from './walking.js'
+import { doneAgo, elapsedLabel } from './elapsed.js'
 
 const POLL_MS = 3000
 const FRAME_MS = 125
@@ -285,12 +286,7 @@ let scenePrimed = false
 let primed = false
 
 function since(ms) {
-  if (!ms) return ''
-  const s = Math.max(0, Math.round((Date.now() - ms) / 1000))
-  if (s < 60) return `${s}초`
-  const m = Math.round(s / 60)
-  if (m < 60) return `${m}분`
-  return `${Math.round(m / 60)}시간`
+  return elapsedLabel(ms, Date.now())
 }
 
 /** What a seat's nameplate reads: the worker picks it from the conversation and workspace names. */
@@ -1591,7 +1587,8 @@ function bubbleAnchor(key) {
   return loft() ? loftGeometry.seatAnchor(seat) : { x: seat.x + SEAT_W / 2, y: seat.y }
 }
 
-function drawBubble(anchor, text, kind = 'speech') {
+/** 말풍선이 차지할 자리(CSS 픽셀)와 줄인 문구: [drawBubble]과 완료 경과 시간 표시가 함께 사용 */
+function bubbleBox(anchor, text) {
   const s = layout.scale
   cssTransform()
   ctx.font = `500 12px ui-monospace, 'SF Mono', Menlo, monospace`
@@ -1604,6 +1601,14 @@ function drawBubble(anchor, text, kind = 'speech') {
   let x = Math.round(cx - w / 2)
   x = Math.max(6, Math.min(x, layout.artW * s - w - 6))
   const y = Math.max(4, Math.round(anchor.y * s - h - 2))
+  artTransform()
+  return { x, y, w, h, cx, label }
+}
+
+function drawBubble(anchor, text, kind = 'speech') {
+  const { x, y, w, h, cx, label } = bubbleBox(anchor, text)
+  cssTransform()
+  ctx.font = `500 12px ui-monospace, 'SF Mono', Menlo, monospace`
 
   if (kind === 'waiting') {
     ctx.fillStyle = '#fff9e6'
@@ -1641,6 +1646,90 @@ function drawBubble(anchor, text, kind = 'speech') {
   ctx.textBaseline = 'middle'
   ctx.fillText(label, x + 7, y + h / 2 + 1)
   artTransform()
+}
+
+// 완료 경과 시간 문구 캐시: 초가 바뀌거나 새 스냅숏이 오면 다시 계산
+const doneTimes = new Map() // 자리·봇 키 -> 경과 시간 문구
+let doneTimesSecond = null
+
+/** 지금 완료 상태인 자리·봇의 경과 시간 문구 */
+function doneTimesNow() {
+  const now = Date.now()
+  const second = Math.floor(now / 1000)
+  if (second === doneTimesSecond) return doneTimes
+  doneTimesSecond = second
+  doneTimes.clear()
+  for (const seat of layout.seats) {
+    const text = doneAgo(seat.staff.state, seat.staff.since, doneAt.get(seat.key), now)
+    if (text) doneTimes.set(seat.key, text)
+  }
+  for (const bot of shownBots) {
+    const text = doneAgo(bot.state, bot.since, undefined, now)
+    if (text) doneTimes.set(botKey(bot), text)
+  }
+  return doneTimes
+}
+
+/**
+ * 완료 캐릭터 머리 위 경과 시간 표시
+ *
+ * 위치는 [bubbleAnchor]로 정해 휴게 공간으로 걷거나 책상에서 졸 때도 캐릭터를 따라감. 말풍선이 있으면
+ * 말풍선 위, 위에 자리가 없으면 말풍선 옆. `bubbles`는 이번 프레임에 그릴 말풍선 자리(키 -> [bubbleBox]).
+ * 말풍선보다 먼저 그려 다른 캐릭터의 말풍선이 이 표시를 덮음.
+ */
+function drawDoneTimes(bubbles) {
+  // 휴게 공간 소파처럼 붙어 앉은 캐릭터끼리 표가 겹치지 않도록 이미 그린 표와 말풍선 자리 기록
+  const taken = [...bubbles.values()].map((b) => [b.x, b.y, b.w, b.h])
+  for (const [key, text] of doneTimesNow()) {
+    const anchor = bubbleAnchor(key)
+    if (anchor) taken.push(drawDoneTime(anchor, text, bubbles.get(key), taken))
+  }
+}
+
+/**
+ * 경과 시간 표 하나: 완료 말풍선과 같은 색의 작은 둥근 표
+ *
+ * `taken`(CSS 픽셀 상자)과 겹치면 최대 두 줄까지 위로 올림. 그린 자리를 반환.
+ */
+function drawDoneTime(anchor, text, bubble, taken) {
+  const s = layout.scale
+  cssTransform()
+  const size = Math.max(10, Math.min(11, Math.round(s * 3)))
+  ctx.font = `600 ${size}px ui-monospace, 'SF Mono', Menlo, monospace`
+  const w = Math.ceil(ctx.measureText(text).width) + 8
+  const h = size + 5
+  const right = layout.artW * s
+  let x
+  let y
+  if (!bubble) {
+    // 졸 때 머리 오른쪽 위로 올라가는 z를 가리지 않도록 머리 중심에서 왼쪽으로 치우친 위치
+    x = (anchor.x + 2) * s - w
+    y = anchor.y * s - h - 2
+  } else if (bubble.y - h - 2 >= 0) {
+    x = bubble.x + (bubble.w - w) / 2
+    y = bubble.y - h - 2
+  } else {
+    // 말풍선이 맨 위에 붙어 위에 자리가 없을 때: 오른쪽, 넘치면 왼쪽
+    x = bubble.x + bubble.w + 3 + w <= right ? bubble.x + bubble.w + 3 : bubble.x - 3 - w
+    y = bubble.y + (bubble.h - h) / 2
+  }
+  x = Math.round(Math.max(2, Math.min(x, right - w - 2)))
+  y = Math.round(Math.max(2, y))
+  for (let lift = 0; lift < 2 && y - h - 1 >= 2 && taken.some((box) => overlaps(box, [x, y, w, h])); lift++) y -= h + 1
+  ctx.fillStyle = '#e9fbef'
+  ctx.strokeStyle = '#3a8f5c'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 4)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#2f6b47'
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1)
+  ctx.textAlign = 'left'
+  artTransform()
+  return [x, y, w, h]
 }
 
 /** Everyone up and about, in the loft: each with where to draw them and the row of their feet. */
@@ -1873,9 +1962,11 @@ function drawSelection() {
   }
 
   const now = Date.now()
+  // 그릴 말풍선 모으기: 완료 경과 시간 표시를 먼저 그리고 말풍선을 그 위에 그리기 위함
+  const said = [] // [key, anchor, text, kind]
   for (const seat of layout.seats) {
     const b = bubbles.get(seat.key)
-    if (seat.key !== selected && b && b.until > now) drawBubble(bubbleAnchor(seat.key), b.text, b.kind)
+    if (seat.key !== selected && b && b.until > now) said.push([seat.key, bubbleAnchor(seat.key), b.text, b.kind])
   }
   for (const bot of shownBots) {
     const key = botKey(bot)
@@ -1884,12 +1975,15 @@ function drawSelection() {
     const b = bubbles.get(key)
     // out on its round it says what it is checking; else a bubble when it finished or needs you
     const k = layout.coordinator
-    if (k && k.bot.id === bot.id && chief?.say) drawBubble(anchor, chief.say)
-    else if (b && b.until > now) drawBubble(anchor, b.text, b.kind)
+    if (k && k.bot.id === bot.id && chief?.say) said.push([key, anchor, chief.say])
+    else if (b && b.until > now) said.push([key, anchor, b.text, b.kind])
   }
   const anchor = selected && bubbleAnchor(selected)
   const waiting = pickBot ? pickBot.state === 'waiting' : !visitors.has(selected) && seatOf(selected)?.staff?.state === 'waiting'
-  if (anchor) drawBubble(anchor, sayingOf(selected), waiting ? 'waiting' : 'speech')
+  if (anchor) said.push([selected, anchor, sayingOf(selected), waiting ? 'waiting' : 'speech'])
+  // 완료 경과 시간 표시, 그다음 말풍선
+  drawDoneTimes(new Map(said.map(([key, at, text]) => [key, bubbleBox(at, text)])))
+  for (const [, at, text, kind] of said) drawBubble(at, text, kind)
 }
 
 // ---- side text ---------------------------------------------------------------------------------
@@ -2085,6 +2179,7 @@ function noteChanges() {
 
 function apply(next) {
   received = next
+  doneTimesSecond = null
   snapshot = shown(next)
   shownBots = botsOnFloor(snapshot)
   botPalette = botColors(shownBots)
