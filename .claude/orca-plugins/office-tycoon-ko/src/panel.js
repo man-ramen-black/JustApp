@@ -287,15 +287,15 @@ let primed = false
 function since(ms) {
   if (!ms) return ''
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000))
-  if (s < 60) return `${s}s`
+  if (s < 60) return `${s}초`
   const m = Math.round(s / 60)
-  if (m < 60) return `${m}m`
-  return `${Math.round(m / 60)}h`
+  if (m < 60) return `${m}분`
+  return `${Math.round(m / 60)}시간`
 }
 
 /** What a seat's nameplate reads: the worker picks it from the conversation and workspace names. */
 function nameplate(seat) {
-  return seat.staff.label || seat.desk.name.split(/[\s/]+/)[0] || 'workspace'
+  return seat.staff.label || seat.desk.name.split(/[\s/]+/)[0] || '워크스페이스'
 }
 
 // ---- layout ----------------------------------------------------------------------------------
@@ -551,7 +551,7 @@ function computeLayout(cssW, scale, corridor = GAP) {
       door: { x: room.x + COORD_DOOR_X, w: COORD_DOOR_W },
       stops: rooms
         .filter((r) => r.head)
-        .map((r) => ({ at: { x: r.head.x + 2, y: r.head.y + SEAT_H + LABEL_H - 4 }, say: `Checking on ${r.head.bot.name}` }))
+        .map((r) => ({ at: { x: r.head.x + 2, y: r.head.y + SEAT_H + LABEL_H - 4 }, say: `${r.head.bot.name} 상황 확인 중입니다` }))
     }
   }
   const y = Math.max(bottom.bottom, bandY + bandH + corridor + below) - corridor + MARGIN
@@ -1452,7 +1452,7 @@ let chief = null
 function chiefRound(plan) {
   const needYou = layout.seats
     .filter((s) => (s.staff.state === 'waiting' || s.staff.state === 'blocked') && !walkers.has(s.key))
-    .map((s) => ({ at: homeOf(s), say: `How is ${nameplate(s)} doing?` }))
+    .map((s) => ({ at: homeOf(s), say: `${nameplate(s)} 잘 되고 있나요?` }))
   return [...needYou, ...plan.stops].slice(0, CHIEF_STOPS)
 }
 
@@ -1901,7 +1901,7 @@ function el(tag, className, text) {
   return node
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const plural = (n, word, unit = '개') => `${word} ${n}${unit}`
 
 function renderStats() {
   let busy = 0
@@ -1914,11 +1914,11 @@ function renderStats() {
   }
   // a bot that waits for you, or is stuck, needs you like anyone
   for (const bot of shownBots) if (bot.state === 'waiting' || bot.state === 'blocked') needYou++
-  const parts = [plural(layout.teamCount ?? layout.rooms.length, 'team')]
-  if (shownBots.length) parts.push(plural(shownBots.length, 'bot'))
-  parts.push(`${layout.seats.length} staff`, `${busy} busy`)
-  if (specialists) parts.push(plural(specialists, 'specialist'))
-  if (needYou) parts.push(`${needYou} need you`)
+  const parts = [plural(layout.teamCount ?? layout.rooms.length, '팀')]
+  if (shownBots.length) parts.push(plural(shownBots.length, '봇'))
+  parts.push(`직원 ${layout.seats.length}명`, `작업 중 ${busy}명`)
+  if (specialists) parts.push(plural(specialists, '전문가', '명'))
+  if (needYou) parts.push(`응답 대기 ${needYou}명`)
   const text = parts.join(' · ')
   const stats = document.getElementById('stats')
   if (stats.textContent !== text) stats.textContent = text
@@ -1939,48 +1939,48 @@ async function openInOrca(seat) {
     outcome = { ok: false, error: error?.message ?? String(error) }
   }
   if (opening?.key !== seat.key) return
-  opening = outcome.ok ? null : { key: seat.key, text: `Could not open it in Orca: ${outcome.error}`, busy: false }
+  opening = outcome.ok ? null : { key: seat.key, text: `Orca에서 열지 못했습니다: ${outcome.error}`, busy: false }
   renderDetail()
 }
 
 function stateLabel(state) {
-  return STATE_LABEL[state] ?? state ?? 'unknown'
+  return STATE_LABEL[state] ?? state ?? '알 수 없음'
 }
 
 /** An agent's state and how long it has been in it, when the worker knows. */
 function stateFor(staff) {
   const label = stateLabel(staff.state)
   const how = since(staff.since)
-  return how ? `${label} for ${how}` : label
+  return how ? `${label} ${how}째` : label
 }
 
 /** What a seat's agent is up to, line by line: shared by the detail panel and the hover card. */
 function seatFacts(seat) {
   const { desk: d, staff } = seat
-  const facts = [`${staff.agent ?? 'agent'} · ${stateFor(staff)}`]
+  const facts = [`${staff.agent ?? '에이전트'} · ${stateFor(staff)}`]
   if (staff.task && staff.task !== d.name) facts.push(staff.task)
-  if (staff.tool && staff.state === 'working') facts.push(`using ${staff.tool}`)
+  if (staff.tool && staff.state === 'working') facts.push(`${staff.tool} 사용 중`)
   for (const sp of activeSpecialists(staff)) {
-    facts.push(`${sp.role ?? 'specialist'}: ${sp.task ?? ''} (${stateLabel(sp.state)})`)
+    facts.push(`${sp.role ?? '전문가'}: ${sp.task ?? ''} (${stateLabel(sp.state)})`)
   }
   return facts
 }
 
 /** "Bot", or "Coordinator" for the one picked in the header. */
-const botRole = (bot) => (bot.id === coordinatorId() ? 'Coordinator' : 'Bot')
+const botRole = (bot) => (bot.id === coordinatorId() ? '코디네이터' : '봇')
 
 /** A bot's state and how long it has been in it. */
 function botStateFor(bot) {
   const label = stateLabel(bot.state)
   const how = bot.state === 'asleep' || bot.state === 'watching' ? '' : since(bot.since)
-  return how ? `${label} for ${how}` : label
+  return how ? `${label} ${how}째` : label
 }
 
 /** Who made a desk, when a bot runs it or an automation made it. */
 function deskOrigin(d) {
   const out = []
-  if (d.bot) out.push(`Run by ${(snapshot?.bots ?? []).find((b) => b.id === d.bot)?.name ?? 'a bot'}`)
-  if (d.automation) out.push(d.automation.name ? `Made by the ${d.automation.name} automation` : 'Made by an automation')
+  if (d.bot) out.push(`운영 봇: ${(snapshot?.bots ?? []).find((b) => b.id === d.bot)?.name ?? '알 수 없음'}`)
+  if (d.automation) out.push(d.automation.name ? `생성한 자동화: ${d.automation.name}` : '자동화로 생성됨')
   return out
 }
 
@@ -1992,17 +1992,17 @@ const BOT_DESK_ROWS = 8
  */
 function botDetail(bot) {
   const lines = [el('div', '', bot.name), el('div', 'row', botRole(bot))]
-  if (bot.host) lines.push(el('div', 'row', `on ${bot.host}`))
+  if (bot.host) lines.push(el('div', 'row', `서버: ${bot.host}`))
   lines.push(el('div', 'row', botStateFor(bot)))
   if (bot.task) lines.push(el('div', 'row', bot.task))
-  if (!bot.homeId) lines.push(el('div', 'row', "Its home isn't showing in Orca right now"))
+  if (!bot.homeId) lines.push(el('div', 'row', '지금 Orca에 이 봇의 홈 폴더가 보이지 않습니다'))
   if (bot.desks.length) {
-    lines.push(el('div', '', `Running ${plural(bot.desks.length, 'desk')}`))
+    lines.push(el('div', '', `${plural(bot.desks.length, '책상')} 운영 중`))
     for (const d of bot.desks.slice(0, BOT_DESK_ROWS)) {
-      const state = d.staff[0] ? stateLabel(d.staff[0].state) : 'asleep'
+      const state = d.staff[0] ? stateLabel(d.staff[0].state) : stateLabel('asleep')
       lines.push(el('div', 'row', `${d.staff[0]?.label || d.label} · ${projectOf(d)} · ${state}`))
     }
-    if (bot.desks.length > BOT_DESK_ROWS) lines.push(el('div', 'row', `and ${bot.desks.length - BOT_DESK_ROWS} more`))
+    if (bot.desks.length > BOT_DESK_ROWS) lines.push(el('div', 'row', `외 ${bot.desks.length - BOT_DESK_ROWS}개`))
   }
   return lines
 }
@@ -2022,12 +2022,12 @@ function renderDetail() {
   }
   const { desk: d, staff } = seat
   const lines = [el('div', '', d.name)]
-  if (d.host) lines.push(el('div', 'row', `on ${d.host}`))
+  if (d.host) lines.push(el('div', 'row', `서버: ${d.host}`))
   for (const fact of seatFacts(seat)) lines.push(el('div', 'row', fact))
   for (const fact of deskOrigin(d)) lines.push(el('div', 'row', fact))
   if (staff.id) {
     const state = opening?.key === seat.key ? opening : null
-    const button = el('button', 'open', state?.busy ? 'Opening...' : 'Open in Orca')
+    const button = el('button', 'open', state?.busy ? '여는 중...' : 'Orca에서 열기')
     button.type = 'button'
     button.disabled = Boolean(state?.busy)
     button.addEventListener('click', () => openInOrca(seat))
@@ -2054,9 +2054,9 @@ function noteChanges() {
     const state = seat.staff.state
     if (primed && prev && prev !== state) {
       let text = null
-      if (state === 'done') text = seat.staff.said ?? 'Done!'
-      else if (state === 'waiting') text = 'Need you!'
-      else if (state === 'blocked') text = 'Stuck!'
+      if (state === 'done') text = seat.staff.said ?? '끝났습니다!'
+      else if (state === 'waiting') text = '응답이 필요합니다!'
+      else if (state === 'blocked') text = '막혔습니다!'
       if (text) bubbles.set(seat.key, { text, until: now + BUBBLE_MS, kind: state === 'waiting' ? 'waiting' : 'speech' })
       // Finished at its desk: it stays there a while. One that finished out on a break (it was
       // waiting on a background job) is not called back to its desk only to leave again.
@@ -2072,7 +2072,7 @@ function noteChanges() {
     const key = botKey(bot)
     const prev = lastState.get(key)
     if (primed && prev && prev !== bot.state) {
-      const text = bot.state === 'done' ? bot.said ?? 'Done!' : bot.state === 'waiting' ? 'Need you!' : bot.state === 'blocked' ? 'Stuck!' : null
+      const text = bot.state === 'done' ? bot.said ?? '끝났습니다!' : bot.state === 'waiting' ? '응답이 필요합니다!' : bot.state === 'blocked' ? '막혔습니다!' : null
       if (text) bubbles.set(key, { text, until: now + BUBBLE_MS, kind: bot.state === 'waiting' ? 'waiting' : 'speech' })
     }
     lastState.set(key, bot.state)
@@ -2096,7 +2096,7 @@ function apply(next) {
   renderStats()
   renderDetail()
   if (layout.seats.length === 0 && shownBots.length === 0) {
-    showMessage(next.error ? `Could not read the agents: ${next.error}` : 'The office is empty. Start an agent and it gets a desk.')
+    showMessage(next.error ? `에이전트 목록을 읽지 못했습니다: ${next.error}` : '사무실이 비어 있습니다.\n에이전트를 시작하면 책상이 생깁니다.')
   } else showMessage(null)
   resize(false)
   noteChanges()
@@ -2128,7 +2128,7 @@ function sayingOf(key) {
   const bot = botOf(key)
   if (bot) return bot.line
   const v = visitors.get(key)
-  if (v) return v.spec.task ?? `${v.spec.role ?? 'specialist'}, on it`
+  if (v) return v.spec.task ?? `${v.spec.role ?? '전문가'}, 작업 중입니다`
   const staff = seatOf(key)?.staff
   return staff ? staff.line ?? staff.said ?? STATE_LABEL[staff.state] : ''
 }
@@ -2178,26 +2178,26 @@ function cardAt(ax, ay) {
     const host = seatOf(key)
     const lines = [stateLabel(spec.state)]
     if (spec.task) lines.push(spec.task)
-    if (host) lines.push(`helping ${nameplate(host)}`)
-    return { key, title: spec.role ?? 'specialist', lines }
+    if (host) lines.push(`${nameplate(host)} 돕는 중`)
+    return { key, title: spec.role ?? '전문가', lines }
   }
   const bot = key && botOf(key)
   if (bot) {
     const lines = [`${botRole(bot)} · ${botStateFor(bot)}`]
-    if (bot.desks.length) lines.push(`Running ${plural(bot.desks.length, 'desk')}`)
-    if (bot.host) lines.push(`On ${bot.host}`)
+    if (bot.desks.length) lines.push(`${plural(bot.desks.length, '책상')} 운영 중`)
+    if (bot.host) lines.push(`서버: ${bot.host}`)
     lines.push(bot.line)
     return { key, title: bot.name, lines }
   }
   const seat = key && seatOf(key)
   if (seat) {
     const { desk: d, staff } = seat
-    const where = [seat.room?.bot ? projectOf(d) : seat.room?.name, d.branch || d.name, d.host && `on ${d.host}`].filter(Boolean).join(' · ')
+    const where = [seat.room?.bot ? projectOf(d) : seat.room?.name, d.branch || d.name, d.host && `서버: ${d.host}`].filter(Boolean).join(' · ')
     const lines = [where, ...seatFacts(seat), ...deskOrigin(d)]
     if (staff.said) lines.push(`"${staff.said}"`)
     return { key, title: staff.name || staff.label || d.name, lines }
   }
-  if (onPalu(ax, ay)) return { key: 'palu', title: 'Palú', lines: ['The office dog. A pat wakes him up.'] }
+  if (onPalu(ax, ay)) return { key: 'palu', title: 'Palú', lines: ['사무실 강아지입니다.', '쓰다듬으면 깨어납니다.'] }
   return null
 }
 
@@ -2331,15 +2331,15 @@ function renderThemes() {
   if (darkButton) {
     darkButton.setAttribute('aria-pressed', String(dark))
     darkButton.textContent = dark ? '☾' : '☀'
-    darkButton.setAttribute('aria-label', dark ? 'Use light appearance' : 'Use dark appearance')
-    darkButton.setAttribute('title', dark ? 'Use light appearance' : 'Use dark appearance')
+    darkButton.setAttribute('aria-label', dark ? '밝은 화면 사용' : '어두운 화면 사용')
+    darkButton.setAttribute('title', dark ? '밝은 화면 사용' : '어두운 화면 사용')
   }
   const sleepingBox = document.getElementById('hide-sleeping')
   if (sleepingBox) {
     // Brick only ever seats agents at work, so there is nothing to hide there
     sleepingBox.hidden = !loft()
     const button = sleepingBox.querySelector('button')
-    const hint = hideSleeping ? 'Desks with no agent are hidden. Click to show them.' : 'Hide desks with no agent, as Orca hides sleeping workspaces.'
+    const hint = hideSleeping ? '에이전트가 없는 책상을 숨기는 중입니다.' : '에이전트가 없는 책상을 숨깁니다.\nOrca 사이드바의 잠든 워크스페이스 숨기기와 같습니다.'
     button?.setAttribute('aria-pressed', String(hideSleeping))
     button?.setAttribute('title', hint)
   }
@@ -2348,8 +2348,8 @@ function renderThemes() {
     const label = deskStayLabel(deskStay)
     const hint =
       deskStay > 0
-        ? `A finished agent stays at its desk for ${label} before its break. Click to change.`
-        : 'A finished agent leaves its desk for its break at once. Click to change.'
+        ? `완료한 에이전트가 휴식 전 ${label} 동안 책상에 머뭅니다.`
+        : '완료한 에이전트가 바로 휴식하러 갑니다.'
     stayButton.textContent = `⏱ ${label}`
     stayButton.setAttribute('aria-label', hint)
     stayButton.setAttribute('title', hint)
@@ -2367,7 +2367,7 @@ function renderCoordinator() {
   coordinatorBox.hidden = bots.length === 0
   const label = document.getElementById('coordinator-label')
   if (label) label.hidden = bots.length === 0
-  const options = [['', 'None'], ...bots.map((b) => [b.id, b.host ? `${b.name} on ${b.host}` : b.name])]
+  const options = [['', '없음'], ...bots.map((b) => [b.id, b.host ? `${b.name} (${b.host})` : b.name])]
   const sig = JSON.stringify(options)
   if (sig !== coordinatorSig) {
     coordinatorSig = sig
@@ -2405,7 +2405,7 @@ async function poll() {
     try {
       apply(await orca.plugin.request('office.snapshot', undefined, { timeoutMs: 15000 }))
     } catch (error) {
-      if (layout.seats.length === 0) showMessage(`The worker did not answer: ${error?.message ?? error}`)
+      if (layout.seats.length === 0) showMessage(`워커가 응답하지 않았습니다: ${error?.message ?? error}`)
     }
   }
   setTimeout(poll, POLL_MS)
@@ -2442,5 +2442,5 @@ office.addEventListener(
   { passive: true }
 )
 
-showMessage('Opening the office...')
+showMessage('사무실 여는 중...')
 poll()

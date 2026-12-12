@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
-  "id": "office-tycoon",
-  "name": "Office Tycoon for Orca",
-  "version": "0.2.14",
-  "description": "Every agent on your Orca host as a little pixel worker in a tycoon-style office.",
+  "id": "office-tycoon-ko",
+  "name": "오피스 타이쿤",
+  "version": "0.2.14-ko.1",
+  "description": "Orca 호스트의 모든 에이전트를 타이쿤 게임 같은 사무실의 작은 픽셀 직원으로 보여 줍니다.",
   "author": {
     "name": "Palu Labs",
     "url": "https://github.com/palulabs"
@@ -13,28 +13,28 @@
   "icon": "docs/catalog/icon.png",
   "cover": {
     "path": "docs/catalog/cover.png",
-    "alt": "The hangout in the Loft: agents chatting at a round white table, one on the sofa on a pink rug, a coffee counter and foosball"
+    "alt": "로프트의 휴게 공간: 둥근 흰 테이블에서 이야기하는 에이전트들, 분홍 러그 위 소파에 앉은 에이전트, 커피 카운터와 테이블 축구"
   },
   "screenshots": [
     {
       "path": "docs/catalog/office.png",
-      "alt": "The whole office in the Loft: five teams at islands of desks behind navy curtains under tall windows onto the street, and the hangout along the bottom"
+      "alt": "로프트의 사무실 전체: 거리로 난 높은 창 아래 남색 커튼 뒤 책상 섬에 앉은 다섯 팀과 아래쪽의 휴게 공간"
     },
     {
       "path": "docs/catalog/commons.png",
-      "alt": "A team at its island of six desks, nameplates on the monitors, and a speech bubble from an agent that just finished"
+      "alt": "책상 여섯 개짜리 섬에 앉은 한 팀, 모니터의 명패, 방금 완료한 에이전트의 말풍선"
     },
     {
       "path": "docs/catalog/desks.png",
-      "alt": "Two small teams sharing a room: a red screen for blocked, specialists on stools beside their agent, a dimmed sleeping desk"
+      "alt": "방 하나를 나눠 쓰는 작은 두 팀: 막힘을 뜻하는 빨간 화면, 에이전트 옆 스툴에 앉은 전문가, 어둡게 표시된 잠든 책상"
     },
     {
       "path": "docs/catalog/bots.png",
-      "alt": "Bots in their own rooms, each at a desk of its own at the head of the desks it runs, and the coordinator asking how DAT-11 is doing"
+      "alt": "자기 방에 있는 봇들: 각자 운영하는 책상들의 맨 앞 자기 책상에 앉은 봇과 DAT-11의 진행 상황을 묻는 코디네이터"
     },
     {
       "path": "docs/catalog/coordinator.png",
-      "alt": "The coordinator's own room beside the hangout, curtained off from the lounge, with its desk and the floor map"
+      "alt": "휴게 공간 옆 커튼으로 라운지와 나뉜 코디네이터 전용 방, 코디네이터 책상과 사무실 지도"
     }
   ],
   "engines": {
@@ -47,7 +47,7 @@
     "panels": [
       {
         "id": "office",
-        "title": "Office Tycoon",
+        "title": "오피스 타이쿤",
         "icon": "bot",
         "entry": "src/panel.html",
         "ui": "html"

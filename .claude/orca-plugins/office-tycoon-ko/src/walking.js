@@ -490,7 +490,7 @@ export function deskStayOf(saved) {
 export const nextDeskStay = (stay) => DESK_STAYS[(DESK_STAYS.indexOf(stay) + 1) % DESK_STAYS.length]
 
 /** A stay as the button reads it: `0s`, `30s`, `1m`. */
-export const deskStayLabel = (stay) => (stay % 60 === 0 && stay > 0 ? `${stay / 60}m` : `${stay}s`)
+export const deskStayLabel = (stay) => (stay % 60 === 0 && stay > 0 ? `${stay / 60}분` : `${stay}초`)
 
 /**
  * Whether an agent that finished at `doneAt` is still at its desk at `now`. `doneAt` is when the

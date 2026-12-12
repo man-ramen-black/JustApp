@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="ko">
   <head>
     <meta charset="utf-8" />
     <style>
@@ -219,35 +219,36 @@
       .error {
         color: var(--panel-muted, var(--orca-muted-foreground, #9a97a8));
         padding: 16px 0;
+        white-space: pre-line;
       }
     </style>
   </head>
   <body>
     <header>
-      <h1>OFFICE TYCOON</h1>
+      <h1>오피스 타이쿤</h1>
       <span class="stats" id="stats"></span>
-      <span class="control-label">Layout</span>
-      <div class="themes" id="themes" role="group" aria-label="Layout">
-        <button type="button" data-layout="brick">Brick</button>
-        <button type="button" data-layout="loft">Loft</button>
+      <span class="control-label">배치</span>
+      <div class="themes" id="themes" role="group" aria-label="배치">
+        <button type="button" data-layout="brick">벽돌</button>
+        <button type="button" data-layout="loft">로프트</button>
       </div>
-      <div class="themes icon-toggle" id="dark-toggle" role="group" aria-label="Appearance">
-        <button type="button" aria-pressed="false" aria-label="Use dark appearance" title="Use dark appearance">☀</button>
+      <div class="themes icon-toggle" id="dark-toggle" role="group" aria-label="화면 모드">
+        <button type="button" aria-pressed="false" aria-label="어두운 화면 사용" title="어두운 화면 사용">☀</button>
       </div>
-      <div class="themes stay" id="desk-stay" role="group" aria-label="Desk stay after finishing">
-        <button type="button">⏱ 1m</button>
+      <div class="themes stay" id="desk-stay" role="group" aria-label="완료 후 책상에 머무는 시간">
+        <button type="button">⏱ 1분</button>
       </div>
-      <div class="themes stay" id="hide-sleeping" role="group" aria-label="Sleeping desks">
-        <button type="button" aria-pressed="false">Hide sleeping</button>
+      <div class="themes stay" id="hide-sleeping" role="group" aria-label="잠든 책상">
+        <button type="button" aria-pressed="false">잠든 책상 숨김</button>
       </div>
-      <span class="control-label" id="coordinator-label" hidden>Coordinator</span>
+      <span class="control-label" id="coordinator-label" hidden>코디네이터</span>
       <div class="themes pick" id="coordinator" hidden>
-        <select aria-label="Coordinator: the bot that gets its own room and walks the floor" title="The bot that gets its own room and walks the floor">
-          <option value="">None</option>
+        <select aria-label="코디네이터: 자기 방을 갖고 사무실을 순회하는 봇" title="자기 방을 갖고 사무실을 순회하는 봇">
+          <option value="">없음</option>
         </select>
       </div>
       <div class="themes festive" id="christmas" hidden>
-        <button type="button" aria-pressed="false" title="Christmas decorations">🎄</button>
+        <button type="button" aria-pressed="false" title="크리스마스 장식">🎄</button>
       </div>
     </header>
     <div class="empty" id="message" hidden></div>

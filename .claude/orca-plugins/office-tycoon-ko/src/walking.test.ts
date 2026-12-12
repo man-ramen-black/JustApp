@@ -364,7 +364,7 @@ test('a finished agent stays at its desk for the chosen time, a minute unless ch
   const seen = [60]
   while (seen.length <= DESK_STAYS.length) seen.push(nextDeskStay(seen[seen.length - 1]))
   assert.deepEqual(seen, [60, 120, 300, 0, 30, 60])
-  assert.deepEqual(DESK_STAYS.map(deskStayLabel), ['0s', '30s', '1m', '2m', '5m'])
+  assert.deepEqual(DESK_STAYS.map(deskStayLabel), ['0초', '30초', '1분', '2분', '5분'])
 })
 
 test('an agent gets up from its desk, or heads back to it, only once the way is found', () => {

@@ -52,7 +52,7 @@ function runCli(args: string[], timeout = CLI_TIMEOUT_MS): Promise<unknown> {
       // `--json` answers carry ok and, when refused, error.code / error.message
       const answer = parsed as { ok?: unknown; error?: { message?: unknown; code?: unknown } } | null
       if (answer?.ok === false) {
-        return reject(new Error(str(answer.error?.message) ?? str(answer.error?.code) ?? 'the Orca CLI refused'))
+        return reject(new Error(str(answer.error?.message) ?? str(answer.error?.code) ?? 'Orca CLI가 요청을 거부했습니다'))
       }
       resolve(parsed)
     })
@@ -191,43 +191,43 @@ function mainCommand(command: string): string {
 }
 
 const COMMAND_LINES: [RegExp, string][] = [
-  [/^gh\s+pr\s+(?:checks|status)\b/, "I'm checking the PR's checks"],
-  [/^gh\s+pr\s+create\b/, "I'm opening a PR"],
-  [/^gh\s+pr\s+merge\b/, "I'm merging the PR"],
-  [/^gh\s+pr\s+(?:comment|review)\b/, "I'm replying on the PR"],
-  [/^gh\s+pr\b/, "I'm looking at the PR"],
-  [/^gh\s+run\s+watch\b/, "I'm watching CI run"],
-  [/^gh\s+run\b/, "I'm checking CI"],
-  [/^gh\s+issue\b/, "I'm reading an issue"],
-  [/^gh\s+release\b/, "I'm cutting a release"],
-  [/^gh\b/, "I'm asking GitHub"],
-  [/^git\s+push\b/, "I'm pushing my branch"],
-  [/^git\s+commit\b/, "I'm committing"],
-  [/^git\s+(?:rebase|merge|pull|fetch)\b/, "I'm catching up with main"],
-  [/^git\s+(?:checkout|switch|branch|worktree)\b/, "I'm switching branches"],
-  [/^git\s+tag\b/, "I'm tagging a release"],
-  [/^git\b/, "I'm looking at the changes"],
-  [/\b(?:vitest|jest|pytest|playwright|mocha)\b|\b(?:cargo|go|deno|bun)\s+test\b|\btest\b/, "I'm running the tests"],
-  [/\b(?:tsc|eslint|biome|lint|type-?check|typecheck|prettier|ruff|mypy|clippy|verify)\b/, "I'm running the checks"],
-  [/\b(?:npm|pnpm|yarn|bun|pip|uv|brew|cargo)\s+(?:i|install|add)\b/, "I'm installing packages"],
-  [/\bbuild\b/, "I'm building it"],
-  [/\b(?:dev|serve|start|http\.server)\b/, "I'm starting a server"],
-  [/^(?:curl|wget|http)\b/, "I'm fetching a page"],
-  [/^sleep\b/, "I'm giving it a moment"],
-  [/^(?:psql|supabase|sqlite3|mysql|prisma)\b/, "I'm checking the database"],
-  [/^(?:docker|kubectl|terraform|tofu|vercel|fly|render)\b/, "I'm working on the infra"],
-  [/^orca\b/, "I'm talking to Orca"],
-  [/^(?:rg|grep|find|fd|ls|tree|cat|head|tail|sed|awk|wc|jq|less)\b/, "I'm looking through the code"],
-  [/^(?:rm|mv|cp|chmod|ln)\b/, "I'm tidying files"],
-  [/^(?:python3?|node|ruby|bash|sh|zsh|deno|bun|tsx)\b/, "I'm running a script"],
-  [/^(?:pkill|kill)\b/, "I'm stopping a process"]
+  [/^gh\s+pr\s+(?:checks|status)\b/, 'PR 검사 결과 확인 중입니다'],
+  [/^gh\s+pr\s+create\b/, 'PR 생성 중입니다'],
+  [/^gh\s+pr\s+merge\b/, 'PR 머지 중입니다'],
+  [/^gh\s+pr\s+(?:comment|review)\b/, 'PR 답글 작성 중입니다'],
+  [/^gh\s+pr\b/, 'PR 살펴보는 중입니다'],
+  [/^gh\s+run\s+watch\b/, 'CI 실행 지켜보는 중입니다'],
+  [/^gh\s+run\b/, 'CI 확인 중입니다'],
+  [/^gh\s+issue\b/, '이슈 읽는 중입니다'],
+  [/^gh\s+release\b/, '릴리스 만드는 중입니다'],
+  [/^gh\b/, 'GitHub 조회 중입니다'],
+  [/^git\s+push\b/, '브랜치 푸시 중입니다'],
+  [/^git\s+commit\b/, '커밋 중입니다'],
+  [/^git\s+(?:rebase|merge|pull|fetch)\b/, 'main 변경 사항 반영 중입니다'],
+  [/^git\s+(?:checkout|switch|branch|worktree)\b/, '브랜치 전환 중입니다'],
+  [/^git\s+tag\b/, '릴리스 태그 다는 중입니다'],
+  [/^git\b/, '변경 사항 살펴보는 중입니다'],
+  [/\b(?:vitest|jest|pytest|playwright|mocha)\b|\b(?:cargo|go|deno|bun)\s+test\b|\btest\b/, '테스트 실행 중입니다'],
+  [/\b(?:tsc|eslint|biome|lint|type-?check|typecheck|prettier|ruff|mypy|clippy|verify)\b/, '검사 실행 중입니다'],
+  [/\b(?:npm|pnpm|yarn|bun|pip|uv|brew|cargo)\s+(?:i|install|add)\b/, '패키지 설치 중입니다'],
+  [/\bbuild\b/, '빌드 중입니다'],
+  [/\b(?:dev|serve|start|http\.server)\b/, '서버 시작 중입니다'],
+  [/^(?:curl|wget|http)\b/, '페이지 받아오는 중입니다'],
+  [/^sleep\b/, '잠시 기다리는 중입니다'],
+  [/^(?:psql|supabase|sqlite3|mysql|prisma)\b/, '데이터베이스 확인 중입니다'],
+  [/^(?:docker|kubectl|terraform|tofu|vercel|fly|render)\b/, '인프라 작업 중입니다'],
+  [/^orca\b/, 'Orca와 대화 중입니다'],
+  [/^(?:rg|grep|find|fd|ls|tree|cat|head|tail|sed|awk|wc|jq|less)\b/, '코드 훑어보는 중입니다'],
+  [/^(?:rm|mv|cp|chmod|ln)\b/, '파일 정리 중입니다'],
+  [/^(?:python3?|node|ruby|bash|sh|zsh|deno|bun|tsx)\b/, '스크립트 실행 중입니다'],
+  [/^(?:pkill|kill)\b/, '프로세스 종료 중입니다']
 ]
 
 function commandLine(command: string): string {
   const cmd = mainCommand(command)
   for (const [pattern, line] of COMMAND_LINES) if (pattern.test(cmd)) return line
   const name = cmd.split(/\s+/)[0]
-  return name ? `I'm running ${clip(base(name), 14)}` : "I'm running a command"
+  return name ? `${clip(base(name), 14)} 실행 중입니다` : '명령 실행 중입니다'
 }
 
 const READ_TOOLS = /^(?:read|view|view_file|read_file|read_many_files|NotebookRead)$/i
@@ -237,34 +237,34 @@ const SHELL_TOOLS = /^(?:bash|execute|run_shell_command|run_command|exec_command
 const SEARCH_TOOLS = /^(?:grep|glob|search_file_content|grep_search|find_by_name|search_files|list_dir|ls|toolsearch)$/i
 
 function toolLine(tool: string, input: string | null): string {
-  if (SHELL_TOOLS.test(tool)) return input ? commandLine(input) : "I'm running a command"
-  if (READ_TOOLS.test(tool)) return input ? `I'm reading ${clip(base(input))}` : "I'm reading the code"
-  if (EDIT_TOOLS.test(tool)) return input ? `I'm editing ${clip(base(input))}` : "I'm editing the code"
-  if (WRITE_TOOLS.test(tool)) return input ? `I'm writing ${clip(base(input))}` : "I'm writing a file"
-  if (SEARCH_TOOLS.test(tool)) return "I'm searching the code"
+  if (SHELL_TOOLS.test(tool)) return input ? commandLine(input) : '명령 실행 중입니다'
+  if (READ_TOOLS.test(tool)) return input ? `${clip(base(input))} 읽는 중입니다` : '코드 읽는 중입니다'
+  if (EDIT_TOOLS.test(tool)) return input ? `${clip(base(input))} 편집 중입니다` : '코드 편집 중입니다'
+  if (WRITE_TOOLS.test(tool)) return input ? `${clip(base(input))} 작성 중입니다` : '파일 작성 중입니다'
+  if (SEARCH_TOOLS.test(tool)) return '코드 검색 중입니다'
   if (/^(?:webfetch|fetchurl|web_fetch|fetch_content|read_url_content|browser_navigate|open_page)$/i.test(tool)) {
     const host = input?.match(/^[a-z]+:\/\/(?:www\.)?([^/:?#]+)/i)?.[1]
-    return host ? `I'm reading ${clip(host)}` : "I'm reading a web page"
+    return host ? `${clip(host)} 읽는 중입니다` : '웹 페이지 읽는 중입니다'
   }
-  if (/search/i.test(tool) && /web|google/i.test(tool)) return input ? `I'm looking up ${clip(input, 18)}` : "I'm looking something up"
-  if (/^(?:agent|task|spawn_subagent|delegate_task)$/i.test(tool)) return "I'm briefing a specialist"
-  if (/^workflow$/i.test(tool)) return "I'm running a workflow"
-  if (/^(?:todowrite|todo_write|update_plan|manage_task|exitplanmode|enterplanmode)$/i.test(tool)) return "I'm planning the next steps"
-  if (/^skill$/i.test(tool)) return "I'm reading up on a skill"
-  if (/^(?:monitor|schedulewakeup|taskoutput|bashoutput)$/i.test(tool)) return "I'm keeping an eye on a job"
-  if (/^browser_|^mcp__claude-in-chrome__/i.test(tool)) return "I'm clicking through a page"
+  if (/search/i.test(tool) && /web|google/i.test(tool)) return input ? `${clip(input, 18)} 찾아보는 중입니다` : '찾아보는 중입니다'
+  if (/^(?:agent|task|spawn_subagent|delegate_task)$/i.test(tool)) return '전문가에게 일 맡기는 중입니다'
+  if (/^workflow$/i.test(tool)) return '워크플로 실행 중입니다'
+  if (/^(?:todowrite|todo_write|update_plan|manage_task|exitplanmode|enterplanmode)$/i.test(tool)) return '다음 단계 계획 중입니다'
+  if (/^skill$/i.test(tool)) return '스킬 읽는 중입니다'
+  if (/^(?:monitor|schedulewakeup|taskoutput|bashoutput)$/i.test(tool)) return '작업 지켜보는 중입니다'
+  if (/^browser_|^mcp__claude-in-chrome__/i.test(tool)) return '페이지 조작 중입니다'
   // mcp__<server>__<tool>: claude_ai_Linear is Linear, plugin_figma_figma is figma
   const server = tool.match(/^mcp__(.+?)__/)?.[1].replace(/^claude_ai_/, '').replace(/^plugin_.*_/, '')
-  if (server) return `I'm using ${clip(server.replace(/_/g, ' '), 16)}`
-  return "I'm working on it"
+  if (server) return `${clip(server.replace(/_/g, ' '), 16)} 사용 중입니다`
+  return '작업 중입니다'
 }
 
 /** What an agent says for each prompt Orca recognises on its terminal. */
 const WAIT_LINES: Record<string, string> = {
-  'agent-approval-prompt': 'Can I go ahead? I need your OK',
-  'agent-hooks-review-prompt': 'Please review my hooks',
-  'agent-startup-menu-prompt': 'Pick an option to get me started',
-  'agent-update-prompt': 'I have an update to confirm'
+  'agent-approval-prompt': '진행하려면 승인이 필요합니다',
+  'agent-hooks-review-prompt': '훅을 검토해 주세요',
+  'agent-startup-menu-prompt': '시작하려면 옵션을 골라 주세요',
+  'agent-update-prompt': '확인할 업데이트가 있습니다'
 }
 
 /** The one line an agent says when you click it. */
@@ -273,18 +273,18 @@ export function lineOf(row: Row, state: StaffState, specialists: Specialist[]): 
   if (state === 'waiting') {
     const reason = str(waitOf(row)?.reason)
     if (reason && WAIT_LINES[reason]) return WAIT_LINES[reason]
-    return /ask/i.test(String(row.toolName ?? '')) ? 'I have a question for you' : 'I need your input'
+    return /ask/i.test(String(row.toolName ?? '')) ? '질문이 있습니다' : '입력이 필요합니다'
   }
-  if (state === 'blocked') return "I'm stuck, can you help?"
-  if (state === 'done') return str(row.lastAssistantMessage)?.split('\n')[0]?.slice(0, 120) ?? 'All done!'
-  if (state === 'idle') return "I'm free"
+  if (state === 'blocked') return '막혀서 도움이 필요합니다'
+  if (state === 'done') return str(row.lastAssistantMessage)?.split('\n')[0]?.slice(0, 120) ?? '모두 끝났습니다'
+  if (state === 'idle') return '쉬는 중입니다'
   const tool = str(row.toolName)
   // a specialist's turn: the agent is monitoring, or sits on the Agent call that launched it
   const handedOff = state === 'monitoring' || !tool || /^(?:agent|task)$/i.test(tool)
-  if (handedOff && busy.length === 1) return `I'm waiting on the ${clip(busy[0].role ?? 'specialist', 18)}`
-  if (handedOff && busy.length > 1) return `I'm waiting on ${busy.length} specialists`
-  if (state === 'monitoring') return "I'm waiting on a background job"
-  return tool ? toolLine(tool, str(row.toolInput)) : "I'm thinking"
+  if (handedOff && busy.length === 1) return `${clip(busy[0].role ?? '전문가', 18)} 기다리는 중입니다`
+  if (handedOff && busy.length > 1) return `전문가 ${busy.length}명 기다리는 중입니다`
+  if (state === 'monitoring') return '백그라운드 작업 기다리는 중입니다'
+  return tool ? toolLine(tool, str(row.toolInput)) : '생각하는 중입니다'
 }
 
 // ---- the nameplate on a desk --------------------------------------------------------------------
@@ -326,8 +326,8 @@ export function labelOf(name: string | null, deskName: string, generic = isGener
   if (ticket) return ticket[0]
   const issue = title.match(ISSUE_NUMBER) ?? deskName.match(ISSUE_NUMBER)
   if (issue) return `#${issue[1]}`
-  if (!generic) return ownName(deskName) || firstWord(title) || 'workspace'
-  return firstWord(title) || ownName(deskName) || 'workspace'
+  if (!generic) return ownName(deskName) || firstWord(title) || '워크스페이스'
+  return firstWord(title) || ownName(deskName) || '워크스페이스'
 }
 
 function toStaff(row: Row, deskName: string, generic: boolean): Staff {
@@ -368,7 +368,7 @@ export function toSnapshot(raw: unknown, at: number, servers: ServerAnswer[] = [
     ...servers.flatMap((s) => worktreesOf(s.raw).map((w) => ({ w, environment: s.environment })))
   ]
   const idOf = (id: string | null, environment: string | null) => (id && environment ? `${environment}|${id}` : id)
-  const repoOf = (w: Row) => str(w.repo) ?? 'Other'
+  const repoOf = (w: Row) => str(w.repo) ?? '기타'
   const busy = (w: Row) => Array.isArray(w.agents) && w.agents.length > 0
   const hostOf = ({ w, environment }: Placed) => (environment ? str((w.environment as Row | null)?.name) ?? environment : null)
   const open = all.filter(({ w }) => w.isArchived !== true)
@@ -383,7 +383,7 @@ export function toSnapshot(raw: unknown, at: number, servers: ServerAnswer[] = [
   // too, so the loft can give each its desk; a project nobody works in stays off the floor.
   const working = new Set(projectDesks.filter(({ w }) => busy(w)).map(({ w }) => repoOf(w)))
   const live = projectDesks.filter(({ w }) => working.has(repoOf(w)))
-  const nameOf = (w: Row) => str(w.displayName) ?? str(w.branch)?.replace(/^refs\/heads\//, '') ?? 'workspace'
+  const nameOf = (w: Row) => str(w.displayName) ?? str(w.branch)?.replace(/^refs\/heads\//, '') ?? '워크스페이스'
   // names several desks in one project share tell those desks apart from nothing
   // an agent's nameplate weighs its name against the other busy desks, as it always did; a desk's
   // own nameplate, shown while it sleeps, against every desk on the floor
@@ -599,12 +599,12 @@ const BUSY_STATES = new Set<StaffState>(['working', 'monitoring', 'waiting', 'bl
  */
 export function botLook(bot: Pick<Bot, 'staff' | 'desks'>): Pick<Bot, 'state' | 'line' | 'said' | 'task' | 'since'> {
   const lead = [...bot.staff].sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state))[0]
-  if (!lead) return { state: 'asleep', line: "I'm resting until someone asks for me", said: null, task: null, since: 0 }
+  if (!lead) return { state: 'asleep', line: '누가 부를 때까지 쉬는 중입니다', said: null, task: null, since: 0 }
   const busyDesks = bot.desks.filter((d) => d.staff.some((s) => BUSY_STATES.has(s.state)))
   const quiet = lead.state === 'done' || lead.state === 'idle'
   if (quiet && busyDesks.length) {
-    const what = busyDesks.length === 1 ? busyDesks[0].staff.find((s) => BUSY_STATES.has(s.state))?.label || busyDesks[0].label : `${busyDesks.length} desks`
-    return { state: 'watching', line: `I'm keeping an eye on ${what}`, said: lead.said, task: lead.task, since: lead.since }
+    const what = busyDesks.length === 1 ? busyDesks[0].staff.find((s) => BUSY_STATES.has(s.state))?.label || busyDesks[0].label : `책상 ${busyDesks.length}개`
+    return { state: 'watching', line: `${what} 지켜보는 중입니다`, said: lead.said, task: lead.task, since: lead.since }
   }
   return { state: lead.state, line: lead.line, said: lead.said, task: lead.task, since: lead.since }
 }
@@ -657,10 +657,10 @@ export async function switchTo(
   known: readonly string[] = []
 ): Promise<SwitchOutcome> {
   const paneKey = str((input as { paneKey?: unknown } | null)?.paneKey)
-  if (!paneKey || paneKey.length > PANE_KEY_MAX) return { ok: false, error: 'no pane key' }
+  if (!paneKey || paneKey.length > PANE_KEY_MAX) return { ok: false, error: 'pane 키가 없습니다' }
   const environment = (input as { environment?: unknown }).environment ?? null
   if (environment !== null && (typeof environment !== 'string' || !known.includes(environment))) {
-    return { ok: false, error: 'that Orca server is not paired' }
+    return { ok: false, error: '페어링되지 않은 Orca 서버입니다' }
   }
   const on = environment ? ['--environment', environment] : []
   try {
@@ -672,7 +672,7 @@ export async function switchTo(
       }
     }
     const worktree = worktreeActivateArgs(paneKey, await run(['worktree', 'ps', '--json', ...on]))
-    if (!worktree) return { ok: false, error: 'this agent is no longer in Orca' }
+    if (!worktree) return { ok: false, error: '이 에이전트는 더 이상 Orca에 없습니다' }
     await run([...worktree, '--json', ...on])
     return { ok: true, via: 'worktree' }
   } catch (error) {

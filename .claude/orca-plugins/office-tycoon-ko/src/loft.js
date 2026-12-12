@@ -317,7 +317,7 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
  */
 function coordinatorPlan(bot, room, rooms) {
   // it stands in front of the bot's desk, low enough that what it says leaves the bot in view
-  const stops = rooms.filter((r) => r.head).map((r) => ({ at: { x: r.head.x + 2, y: r.head.y + 14 }, say: `Checking on ${r.head.bot.name}` }))
+  const stops = rooms.filter((r) => r.head).map((r) => ({ at: { x: r.head.x + 2, y: r.head.y + 14 }, say: `${r.head.bot.name} 상황 확인 중입니다` }))
   return { bot, room, home: room.home, entrance: room.entrance, stops }
 }
 

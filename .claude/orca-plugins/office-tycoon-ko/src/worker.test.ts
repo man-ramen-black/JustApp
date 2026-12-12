@@ -116,28 +116,28 @@ test('agents say one short line about what they are doing', () => {
     return toSnapshot(raw, 1).floors[0].desks[0].staff[0].line
   }
   const bash = (command: string) => say({ state: 'working', toolName: 'Bash', toolInput: command })
-  assert.equal(bash('gh run watch 42620993132 -R tatomahq/infra --exit-status'), "I'm watching CI run")
-  assert.equal(bash('cd ~/code/app && gh pr checks 12'), "I'm checking the PR's checks")
-  assert.equal(bash('CI=1 pnpm -F web test'), "I'm running the tests")
-  assert.equal(bash('git push -q origin main'), "I'm pushing my branch")
-  assert.equal(bash('pnpm -F web lint'), "I'm running the checks")
-  assert.equal(bash('make deploy'), "I'm running make")
-  assert.equal(bash('/Applications/Orca.app/Contents/Resources/bin/orca worktree ps --json'), "I'm talking to Orca")
-  assert.equal(say({ state: 'working', toolName: 'Edit', toolInput: '/Users/x/app/src/panel.js' }), "I'm editing panel.js")
-  assert.equal(say({ state: 'working', toolName: 'Read', toolInput: 'src/worker.ts' }), "I'm reading worker.ts")
-  assert.equal(say({ state: 'working', toolName: 'Grep', toolInput: 'lineOf' }), "I'm searching the code")
-  assert.equal(say({ state: 'working', toolName: 'WebFetch', toolInput: 'https://www.onorca.dev/plugins' }), "I'm reading onorca.dev")
-  assert.equal(say({ state: 'working', toolName: 'mcp__claude_ai_Linear__save_comment' }), "I'm using Linear")
-  assert.equal(say({ state: 'working', toolName: 'mcp__plugin_figma_figma__get_design' }), "I'm using figma")
-  assert.equal(say({ state: 'working', toolName: null }), "I'm thinking")
+  assert.equal(bash('gh run watch 42620993132 -R tatomahq/infra --exit-status'), "CI 실행 지켜보는 중입니다")
+  assert.equal(bash('cd ~/code/app && gh pr checks 12'), "PR 검사 결과 확인 중입니다")
+  assert.equal(bash('CI=1 pnpm -F web test'), "테스트 실행 중입니다")
+  assert.equal(bash('git push -q origin main'), "브랜치 푸시 중입니다")
+  assert.equal(bash('pnpm -F web lint'), "검사 실행 중입니다")
+  assert.equal(bash('make deploy'), "make 실행 중입니다")
+  assert.equal(bash('/Applications/Orca.app/Contents/Resources/bin/orca worktree ps --json'), "Orca와 대화 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'Edit', toolInput: '/Users/x/app/src/panel.js' }), "panel.js 편집 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'Read', toolInput: 'src/worker.ts' }), "worker.ts 읽는 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'Grep', toolInput: 'lineOf' }), "코드 검색 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'WebFetch', toolInput: 'https://www.onorca.dev/plugins' }), "onorca.dev 읽는 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'mcp__claude_ai_Linear__save_comment' }), "Linear 사용 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'mcp__plugin_figma_figma__get_design' }), "figma 사용 중입니다")
+  assert.equal(say({ state: 'working', toolName: null }), "생각하는 중입니다")
   // a specialist's turn, but only when the agent is not busy with a tool of its own
   const sub = [{ id: 's', agentType: 'release-engineer', state: 'working' }]
-  assert.equal(say({ state: 'working', toolName: 'Agent' }, sub), "I'm waiting on the release-engineer")
-  assert.equal(say({ state: 'working', workingMode: 'monitoring', toolName: 'Bash' }, [...sub, { ...sub[0], id: 't' }]), "I'm waiting on 2 specialists")
-  assert.equal(say({ state: 'working', toolName: 'Bash', toolInput: 'git status' }, sub), "I'm looking at the changes")
-  assert.equal(say({ state: 'working', workingMode: 'monitoring' }), "I'm waiting on a background job")
-  assert.equal(say({ state: 'waiting', toolName: 'AskUserQuestion' }), 'I have a question for you')
-  assert.equal(say({ state: 'blocked' }), "I'm stuck, can you help?")
+  assert.equal(say({ state: 'working', toolName: 'Agent' }, sub), "release-engineer 기다리는 중입니다")
+  assert.equal(say({ state: 'working', workingMode: 'monitoring', toolName: 'Bash' }, [...sub, { ...sub[0], id: 't' }]), "전문가 2명 기다리는 중입니다")
+  assert.equal(say({ state: 'working', toolName: 'Bash', toolInput: 'git status' }, sub), "변경 사항 살펴보는 중입니다")
+  assert.equal(say({ state: 'working', workingMode: 'monitoring' }), "백그라운드 작업 기다리는 중입니다")
+  assert.equal(say({ state: 'waiting', toolName: 'AskUserQuestion' }), '질문이 있습니다')
+  assert.equal(say({ state: 'blocked' }), "막혀서 도움이 필요합니다")
   assert.equal(say({ state: 'done', lastAssistantMessage: 'Merged #12.\nMore below' }), 'Merged #12.')
 })
 
@@ -168,9 +168,9 @@ test('staffState trusts Orca\'s prompt verdict and live activity, not a stale pr
 
 test('a waiting agent says what the prompt on its terminal asks for', () => {
   const say = (row: Record<string, unknown>) => lineOf(row, 'waiting', [])
-  assert.equal(say({ agentWait: { source: 'prompt-text', reason: 'agent-approval-prompt' } }), 'Can I go ahead? I need your OK')
-  assert.equal(say({ agentWait: { source: 'prompt-text', reason: 'something-new' } }), 'I need your input')
-  assert.equal(say({ agentWait: { source: 'title' }, toolName: 'AskUserQuestion' }), 'I have a question for you')
+  assert.equal(say({ agentWait: { source: 'prompt-text', reason: 'agent-approval-prompt' } }), '진행하려면 승인이 필요합니다')
+  assert.equal(say({ agentWait: { source: 'prompt-text', reason: 'something-new' } }), '입력이 필요합니다')
+  assert.equal(say({ agentWait: { source: 'title' }, toolName: 'AskUserQuestion' }), '질문이 있습니다')
 })
 
 test('a seat is labelled by ticket, issue number, its own name, or the title when its name is generic', () => {
@@ -198,7 +198,7 @@ test('a seat is labelled by ticket, issue number, its own name, or the title whe
   assert.equal(labelOf('***', 'main'), 'main')
   // never empty
   assert.equal(labelOf('...', '---'), '---')
-  assert.equal(labelOf(null, ''), 'workspace')
+  assert.equal(labelOf(null, ''), '워크스페이스')
 })
 
 test('staff carry their nameplate label', () => {
@@ -574,19 +574,19 @@ test("a bot's desks leave their project for the bot, sleeping ones too, and keep
   assert.equal(bot.desks[1].label, 'DOC-12')
   // its own chat is quiet and two of its desks are busy: it keeps an eye on them
   assert.equal(bot.state, 'watching')
-  assert.equal(bot.line, "I'm keeping an eye on 2 desks")
+  assert.equal(bot.line, "책상 2개 지켜보는 중입니다")
 })
 
 test('a bot shows its most urgent chat, and keeps an eye on a single busy desk by its nameplate', () => {
   const desk = (state: string) => ({ label: 'WEB-151', staff: [{ state, label: 'WEB-151' }] }) as any
   const staff = (state: string, line = state) => ({ state, line, said: null, task: null, since: 0 }) as any
   assert.equal(botLook({ staff: [staff('done'), staff('waiting'), staff('working')], desks: [] }).state, 'waiting')
-  assert.equal(botLook({ staff: [staff('idle')], desks: [desk('working')] }).line, "I'm keeping an eye on WEB-151")
+  assert.equal(botLook({ staff: [staff('idle')], desks: [desk('working')] }).line, "WEB-151 지켜보는 중입니다")
   assert.equal(botLook({ staff: [staff('idle')], desks: [desk('done')] }).state, 'idle')
   assert.equal(botLook({ staff: [staff('working', "I'm reading a ticket")], desks: [desk('blocked')] }).line, "I'm reading a ticket")
   const asleep = botLook({ staff: [], desks: [desk('working')] })
   assert.equal(asleep.state, 'asleep')
-  assert.equal(asleep.line, "I'm resting until someone asks for me")
+  assert.equal(asleep.line, "누가 부를 때까지 쉬는 중입니다")
 })
 
 test('a desk naming a bot with no home in the rows gets a bot of its own, asleep', () => {
@@ -700,7 +700,7 @@ test('a bot home that does not say which bot it is stays off the floor', () => {
 test('keeping an eye on one desk names the agent there that is busy', () => {
   const desk = { label: 'WEB-151', staff: [{ state: 'done', label: 'first' }, { state: 'working', label: 'second' }] } as any
   const staff = { state: 'idle', line: '', said: null, task: null, since: 0 } as any
-  assert.equal(botLook({ staff: [staff], desks: [desk] }).line, "I'm keeping an eye on second")
+  assert.equal(botLook({ staff: [staff], desks: [desk] }).line, "second 지켜보는 중입니다")
 })
 
 

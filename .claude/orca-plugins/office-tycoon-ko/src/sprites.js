@@ -40,14 +40,14 @@ export const GLYPHS = {
 }
 
 export const STATE_LABEL = {
-  working: 'working',
-  monitoring: 'watching background tasks',
-  waiting: 'waiting for you',
-  blocked: 'blocked',
-  done: 'done',
-  idle: 'idle',
-  watching: 'keeping an eye',
-  asleep: 'asleep'
+  working: '작업 중',
+  monitoring: '백그라운드 작업 지켜보는 중',
+  waiting: '응답 대기',
+  blocked: '막힘',
+  done: '완료',
+  idle: '쉬는 중',
+  watching: '지켜보는 중',
+  asleep: '자는 중'
 }
 
 function hash(text) {
