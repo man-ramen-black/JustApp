@@ -149,34 +149,34 @@ final class FormController: NSObject, NSWindowDelegate {
     scroll.documentView = text
     content.addSubview(scroll)
 
-    let label = NSTextField(labelWithString: "续发内容")
+    let label = NSTextField(labelWithString: "이어 보낼 내용")
     label.font = .systemFont(ofSize: 11, weight: .medium)
     label.frame = NSRect(x: 20, y: 168, width: 200, height: 18)
     label.autoresizingMask = [.maxXMargin, .minYMargin]
     content.addSubview(label)
 
     let input = NSTextField(frame: NSRect(x: 20, y: 124, width: 680, height: 34))
-    input.placeholderString = "写一句让它接着做…（⌘↩ 发出去）"
+    input.placeholderString = "이어서 요청할 내용(⌘↩로 보내기)"
     input.isEnabled = allowContinue
     input.autoresizingMask = [.width, .minYMargin]
     self.field = input
     content.addSubview(input)
 
-    let hintRow = NSTextField(labelWithString: allowContinue ? "Esc 关闭窗口，卡片留在列表里" : "这是终端会话，只能归档")
+    let hintRow = NSTextField(labelWithString: allowContinue ? "Esc로 창을 닫아도 카드는 목록에 남습니다." : "터미널 세션이라 보관만 할 수 있습니다.")
     hintRow.font = .systemFont(ofSize: 11)
     hintRow.textColor = .tertiaryLabelColor
     hintRow.frame = NSRect(x: 20, y: 92, width: 380, height: 18)
     hintRow.autoresizingMask = [.maxXMargin, .minYMargin]
     content.addSubview(hintRow)
 
-    let archive = NSButton(title: "归档", target: nil, action: nil)
+    let archive = NSButton(title: "보관", target: nil, action: nil)
     self.archiveButton = archive
     archive.frame = NSRect(x: 470, y: 86, width: 106, height: 32)
     archive.bezelStyle = .rounded
     archive.autoresizingMask = [.minXMargin, .minYMargin]
     content.addSubview(archive)
 
-    let send = NSButton(title: "续发", target: nil, action: nil)
+    let send = NSButton(title: "이어 보내기", target: nil, action: nil)
     self.sendButton = send
     send.frame = NSRect(x: 594, y: 86, width: 106, height: 32)
     send.bezelStyle = .rounded
@@ -230,7 +230,7 @@ final class FormController: NSObject, NSWindowDelegate {
       return
     }
     if !pressed(archiveButton) {
-      trace("TRACE ignored a release whose press was not on 归档")
+      trace("TRACE ignored a release whose press was not on 보관")
       return
     }
     finish(decision: "archive", text: "")
@@ -243,7 +243,7 @@ final class FormController: NSObject, NSWindowDelegate {
       return
     }
     if !pressed(sendButton) {
-      trace("TRACE ignored a release whose press was not on 续发")
+      trace("TRACE ignored a release whose press was not on 이어 보내기")
       return
     }
     if !allowContinue {
@@ -283,13 +283,13 @@ if CommandLine.arguments.dropFirst().first == "--selftest" {
   }
   let button = NSRect(x: 470, y: 86, width: 106, height: 32)
   check(!releaseAnswers(press: nil, control: button, isKeyEquivalent: false),
-        "a bare mouse-up from another app answered 归档")
+        "a bare mouse-up from another app answered 보관")
   check(!releaseAnswers(press: NSPoint(x: 40, y: 300), control: button, isKeyEquivalent: false),
-        "a release answered 归档 although the press was elsewhere in the sheet")
+        "a release answered 보관 although the press was elsewhere in the sheet")
   check(!releaseAnswers(press: NSPoint(x: 500, y: 300), control: button, isKeyEquivalent: false),
-        "a release answered 归档 although the press was above the button")
+        "a release answered 보관 although the press was above the button")
   check(releaseAnswers(press: NSPoint(x: 520, y: 100), control: button, isKeyEquivalent: false),
-        "a real click on 归档 was ignored")
+        "a real click on 보관 was ignored")
   check(releaseAnswers(press: nil, control: button, isKeyEquivalent: true),
         "the ⌘↩ key equivalent was ignored")
 
@@ -444,7 +444,7 @@ if CommandLine.arguments.dropFirst().first == "--selftest-appkit" {
   controller.window.ignoresMouseEvents = false
   controller.window.orderFrontRegardless()
   let target = mode == "send" ? controller.sendButton : controller.archiveButton
-  if mode == "send" { controller.field.stringValue = "接着说" }
+  if mode == "send" { controller.field.stringValue = "계속 진행해 주세요" }
   let bounds = target.convert(target.bounds, to: nil)
   let point = NSPoint(x: bounds.midX, y: bounds.midY)
   func post(_ type: NSEvent.EventType) {
@@ -468,10 +468,10 @@ if CommandLine.arguments.dropFirst().first == "--selftest-appkit" {
 
 let arguments = CommandLine.arguments
 let sessionId = arguments.count > 1 ? arguments[1] : ""
-let title = arguments.count > 2 ? arguments[2] : "会话收尾"
-let hint = arguments.count > 3 ? arguments[3] : "一个对话刚结束"
+let title = arguments.count > 2 ? arguments[2] : "세션 마무리"
+let hint = arguments.count > 3 ? arguments[3] : "세션의 턴이 방금 끝났습니다."
 let replyPath = arguments.count > 4 ? arguments[4] : ""
-let reply = (try? String(contentsOfFile: replyPath, encoding: .utf8)) ?? "（读不到这条回复）"
+let reply = (try? String(contentsOfFile: replyPath, encoding: .utf8)) ?? "(이 답변을 읽을 수 없습니다.)"
 let allowContinue = (arguments.count > 5 ? arguments[5] : "1") != "0"
 
 let startUptime = ProcessInfo.processInfo.systemUptime

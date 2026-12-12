@@ -114,7 +114,7 @@ export function createCliAdapter(
       return Promise.resolve({
         ok: false,
         result: null,
-        error: '没有找到 orca CLI（Orca 可能正在更新或不在 /Applications）'
+        error: 'orca CLI를 찾을 수 없습니다(Orca 업데이트 중이거나 /Applications에 없음).'
       })
     }
     return new Promise((resolve) => {
@@ -134,7 +134,7 @@ export function createCliAdapter(
             resolve({
               ok: envelope.ok,
               result: envelope.result ?? null,
-              error: envelope.ok ? undefined : (envelope.error?.message ?? 'orca 返回了失败')
+              error: envelope.ok ? undefined : (envelope.error?.message ?? 'orca가 실패를 반환했습니다.')
             })
             return
           }
@@ -148,8 +148,8 @@ export function createCliAdapter(
               ok: false,
               result: null,
               error: typed.code === 'ENOENT'
-                ? '找不到 orca CLI（Orca 可能正在更新）；下次刷新会重新找一次'
-                : message.slice(0, 400) || 'orca CLI 调用失败'
+                ? 'orca CLI를 찾을 수 없습니다(Orca 업데이트 중일 수 있음).\n다음 새로고침에서 다시 찾습니다.'
+                : message.slice(0, 400) || 'orca CLI 호출에 실패했습니다.'
             })
             return
           }
@@ -165,7 +165,7 @@ export function createCliAdapter(
     },
     async listAgents() {
       const answer = await run(['agent', 'list', '--json'])
-      if (!answer.ok) throw new Error(answer.error ?? '读取 agent 列表失败')
+      if (!answer.ok) throw new Error(answer.error ?? '에이전트 목록을 읽지 못했습니다.')
       const agents = (answer.result as { agents?: CliAgent[] } | null)?.agents
       return Array.isArray(agents) ? agents : []
     },
@@ -175,7 +175,7 @@ export function createCliAdapter(
         ['agent', 'read', '--json', '--id', formatSessionRef(sessionId), '--limit', String(safeLimit)],
         12_000
       )
-      if (!answer.ok) throw new Error(answer.error ?? '读取对话失败')
+      if (!answer.ok) throw new Error(answer.error ?? '대화를 읽지 못했습니다.')
       const entries = (answer.result as { entries?: CliEntry[] } | null)?.entries
       return Array.isArray(entries) ? entries : []
     },

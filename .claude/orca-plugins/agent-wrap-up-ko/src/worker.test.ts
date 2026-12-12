@@ -239,7 +239,7 @@ test('the status bar counts what waits on the person', async () => {
 
   const updates = mock.callsOf('statusBar.update') as { text: string; tone: string; tooltip?: string }[]
   const last = updates[updates.length - 1]
-  assert.equal(last.text, '收尾 2')
+  assert.equal(last.text, '마무리 2')
   assert.equal(last.tone, 'warning', 'a blocked session is urgent, not just new')
   await orca.deactivate()
   worker.__setAdapter(null)
@@ -294,7 +294,7 @@ test('popping a card that is gone says so instead of opening a stray window', as
   const orca = await mountWorker(worker, { host: host() })
   const answer = await orca.request('wrapup.popup', { sessionId: SESSION })
   assert.equal(answer.ok, false)
-  assert.equal(answer.message, '这张卡片已经不在了')
+  assert.equal(answer.message, '이 카드는 이미 목록에 없습니다.')
   await orca.deactivate()
   worker.__setAdapter(null)
 })
@@ -308,7 +308,7 @@ test('asking for a window answers at once and leaves the card queued', async () 
 
   const answer = await orca.request('wrapup.popup', { sessionId: SESSION })
   assert.equal(answer.ok, true, 'the request returns instead of blocking on a person')
-  assert.equal(answer.message, '收尾窗口已弹出，答完即走')
+  assert.equal(answer.message, '마무리 창을 띄웠습니다.')
   assert.equal((await orca.request('wrapup.list', {})).items.length, 1, 'the card stays until the person decides')
   await orca.deactivate()
   worker.__setAdapter(null)

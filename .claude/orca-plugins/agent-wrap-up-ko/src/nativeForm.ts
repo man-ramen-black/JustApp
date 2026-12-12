@@ -110,11 +110,11 @@ export async function ensureBinary(log: (line: string) => void): Promise<string 
   // `orca plugin test` / `plugin check` run this code on a machine that may not have a display,
   // and a sheet nobody can click would hang the run. Refuse before compiling anything.
   if (process.env.ORCA_PLUGIN_TEST_ROOT || process.env.ORCA_CHECK__) {
-    return { reason: '测试环境不弹窗口' }
+    return { reason: '테스트 환경에서는 창을 띄우지 않습니다.' }
   }
-  if (process.platform !== 'darwin') return { reason: '原生窗口目前只在 macOS 上提供' }
+  if (process.platform !== 'darwin') return { reason: '마무리 창은 macOS에서만 제공합니다.' }
   const source = sourcePath()
-  if (!existsSync(source)) return { reason: `缺少窗口源码：${source}` }
+  if (!existsSync(source)) return { reason: `창 소스 파일이 없습니다: ${source}` }
   const root = cacheRoot()
   const target = path.join(root, binaryName(readFileSync(source, 'utf8')))
   if (existsSync(target)) return target
@@ -122,7 +122,7 @@ export async function ensureBinary(log: (line: string) => void): Promise<string 
   try {
     mkdirSync(root, { recursive: true })
   } catch (caught) {
-    return { reason: `建不了缓存目录：${caught instanceof Error ? caught.message : String(caught)}` }
+    return { reason: `캐시 폴더를 만들지 못했습니다: ${caught instanceof Error ? caught.message : String(caught)}` }
   }
   const partial = `${target}.${process.pid}.tmp`
   log(`compiling the native sheet into ${target}`)
@@ -142,10 +142,10 @@ export async function ensureBinary(log: (line: string) => void): Promise<string 
     const detail = (built.stderr || built.stdout).trim().split('\n').slice(-3).join(' ')
     if (/unable to load standard library for target/i.test(detail)) {
       return {
-        reason: `编译窗口失败：找不到这个 macOS 版本的 Swift 标准库（这台机器只有 Command Line Tools）；装 Xcode 后重试。原始错误：${detail}`
+        reason: `창을 컴파일하지 못했습니다.\n이 macOS 버전의 Swift 표준 라이브러리가 없습니다(이 기기에는 Command Line Tools만 있음).\nXcode를 설치한 뒤 다시 시도해 주세요.\n원래 오류: ${detail}`
       }
     }
-    return { reason: detail ? `编译窗口失败：${detail}` : '编译窗口失败：这台机器没有 Swift 工具链（xcrun swiftc）' }
+    return { reason: detail ? `창을 컴파일하지 못했습니다: ${detail}` : '창을 컴파일하지 못했습니다.\n이 기기에 Swift 도구 체인(xcrun swiftc)이 없습니다.' }
   }
   renameSync(partial, target)
   return target
@@ -191,7 +191,7 @@ async function show(input: NativeFormInput, log: (line: string) => void): Promis
   try {
     writeFileSync(replyPath, input.reply, 'utf8')
   } catch (caught) {
-    return { reason: `写不了临时文件：${caught instanceof Error ? caught.message : String(caught)}` }
+    return { reason: `임시 파일을 쓰지 못했습니다: ${caught instanceof Error ? caught.message : String(caught)}` }
   }
 
   log(`showing the sheet for ${input.sessionId}`)
@@ -209,11 +209,11 @@ async function show(input: NativeFormInput, log: (line: string) => void): Promis
         if (parsed) return resolve(parsed)
         // Closed on purpose: the session's turn ended again, so this text is no longer the last
         // reply. Saying so keeps it out of the "the sheet broke" bucket in the log.
-        if (slot.superseded) return resolve({ reason: '这个会话又结束了一轮，窗口已换成新的' })
+        if (slot.superseded) return resolve({ reason: '이 세션의 턴이 다시 끝나 창을 새 답변으로 바꿨습니다.' })
         if (error && /timed out|killed/i.test(String((error as Error).message))) {
-          return resolve({ reason: '窗口开着没人回答，已收起；卡片还在列表里' })
+          return resolve({ reason: '창이 열린 채 응답이 없어 닫았습니다.\n카드는 목록에 남아 있습니다.' })
         }
-        resolve({ reason: `窗口没给出结果：${(error as Error | null)?.message ?? '空输出'}` })
+        resolve({ reason: `창이 결과를 돌려주지 않았습니다: ${(error as Error | null)?.message ?? '빈 출력'}` })
       }
     )
     slot.kill = () => (child as unknown as { kill?: (signal?: string) => void }).kill?.('SIGTERM')

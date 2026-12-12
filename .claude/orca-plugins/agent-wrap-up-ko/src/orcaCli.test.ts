@@ -21,7 +21,7 @@ test('a CLI that was missing is looked for again on the next call', async () => 
     return answer
   })
   assert.equal(cli.available, false)
-  await assert.rejects(cli.listAgents(), /没有找到 orca CLI/)
+  await assert.rejects(cli.listAgents(), /orca CLI를 찾을 수 없습니다/)
 
   // The update finished: the same worker keeps running, so it must find the new path by itself.
   answer = '/bin/sh'

@@ -52,7 +52,7 @@ async function load(refresh: boolean): Promise<void> {
     applySnapshot(await plugin.request('wrapup.list', { refresh }))
     set(notice, null)
   } catch (caught) {
-    set(notice, `读取失败：${messageOf(caught)}`)
+    set(notice, `읽지 못했습니다: ${messageOf(caught)}`)
   }
 }
 
@@ -73,7 +73,7 @@ function setBusy(sessionId: string, value: boolean): void {
 async function sendReply(item: WrapUpItem): Promise<void> {
   const draft = (read(drafts)[item.sessionId] ?? item.queuedDraft ?? '').trim()
   if (!draft) {
-    set(notice, '先写一句要续发的内容')
+    set(notice, '이어 보낼 내용을 먼저 적어 주세요.')
     return
   }
   setBusy(item.sessionId, true)
@@ -82,7 +82,7 @@ async function sendReply(item: WrapUpItem): Promise<void> {
     set(notice, answer.message)
     if (answer.ok) update(drafts, (current) => ({ ...current, [item.sessionId]: '' }))
   } catch (caught) {
-    set(notice, `续发失败：${messageOf(caught)}`)
+    set(notice, `이어 보내지 못했습니다: ${messageOf(caught)}`)
   } finally {
     setBusy(item.sessionId, false)
   }
@@ -94,7 +94,7 @@ async function openPopup(item: WrapUpItem): Promise<void> {
     const answer = await plugin.request('wrapup.popup', { sessionId: item.sessionId })
     set(notice, answer.message)
   } catch (caught) {
-    set(notice, `弹窗失败：${messageOf(caught)}`)
+    set(notice, `창을 띄우지 못했습니다: ${messageOf(caught)}`)
   } finally {
     setBusy(item.sessionId, false)
   }
@@ -121,7 +121,7 @@ async function reveal(item: WrapUpItem): Promise<void> {
     const answer = await plugin.request('wrapup.reveal', { sessionId: item.sessionId })
     set(notice, answer.message)
   } catch (caught) {
-    set(notice, `无法切过去：${messageOf(caught)}`)
+    set(notice, `이동하지 못했습니다: ${messageOf(caught)}`)
   } finally {
     setBusy(item.sessionId, false)
   }
@@ -133,7 +133,7 @@ async function loadDetail(item: WrapUpItem): Promise<void> {
     const answer = await plugin.request('wrapup.replyDetail', { sessionId: item.sessionId })
     update(details, (current) => ({ ...current, [item.sessionId]: answer.error ?? answer.text }))
   } catch (caught) {
-    update(details, (current) => ({ ...current, [item.sessionId]: `读取失败：${messageOf(caught)}` }))
+    update(details, (current) => ({ ...current, [item.sessionId]: `읽지 못했습니다: ${messageOf(caught)}` }))
   } finally {
     setBusy(item.sessionId, false)
   }
@@ -151,7 +151,7 @@ async function saveSettings(fields: SaveFields): Promise<void> {
   try {
     await plugin.request('wrapup.saveSettings', fields)
   } catch (caught) {
-    set(notice, `保存设置失败：${messageOf(caught)}`)
+    set(notice, `설정을 저장하지 못했습니다: ${messageOf(caught)}`)
   }
 }
 
@@ -159,7 +159,7 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
   const isBusy = read(busy)[item.sessionId] === true
   const draft = read(drafts)[item.sessionId] ?? ''
   const full = read(details)[item.sessionId]
-  const title = item.title || '未命名会话'
+  const title = item.title || '이름 없는 세션'
   const body = full ?? item.replyFull ?? item.reply
   const cut = full === undefined && !item.replyFull && item.replyTruncated
   const canReveal = Boolean(item.workspaceId || item.terminalId)
@@ -172,7 +172,7 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
             {title}
           </Text>
           <Row gap="xs" wrap align="center">
-            {item.signal === 'needs-person' ? <Badge tone="warning">需要你拍板</Badge> : <Badge tone="accent">已结束</Badge>}
+            {item.signal === 'needs-person' ? <Badge tone="warning">결정 필요</Badge> : <Badge tone="accent">끝남</Badge>}
             {item.agent ? <Badge>{item.agent}</Badge> : null}
             {item.workspace ? (
               <Text muted size="xs">
@@ -184,8 +184,8 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
         {canReveal ? (
           <IconButton
             icon="open-external"
-            label="去查看"
-            tooltip="切到这个会话所在的工作区，并聚焦它的终端"
+            label="이동"
+            tooltip="이 세션의 워크스페이스로 이동해 터미널에 포커스를 둡니다."
             disabled={isBusy}
             onPress={() => void reveal(item)}
           />
@@ -199,22 +199,22 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
       {cut ? (
         <Row justify="start">
           <Button variant="ghost" size="xs" icon="file-text" disabled={isBusy} onPress={() => void loadDetail(item)}>
-            载入全文
+            전체 불러오기
           </Button>
         </Row>
       ) : null}
 
       {item.kind === 'terminal' ? (
         <Callout tone="neutral" icon="terminal">
-          <Text size="xs">终端里的会话只能在它自己的终端里回复：Orca 不允许插件往 agent 的输入框里打字。</Text>
+          <Text size="xs">{'터미널 세션은 그 터미널에서만 답할 수 있습니다.\nOrca는 플러그인이 에이전트 입력란에 입력하는 것을 허용하지 않습니다.'}</Text>
         </Callout>
       ) : (
         <Textarea
-          label="续发内容"
+          label="이어 보낼 내용"
           labelHidden
           rows={2}
           value={draft}
-          placeholder="写一句让它接着做…（Cmd/Ctrl+Enter 发送）"
+          placeholder="이어서 요청할 내용(Cmd/Ctrl+Enter로 보내기)"
           disabled={isBusy}
           onChange={(value) => update(drafts, (current) => ({ ...current, [item.sessionId]: value }))}
           onSubmit={() => void sendReply(item)}
@@ -222,7 +222,7 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
       )}
       <Row justify="between" align="center" gap="xs">
         <Text muted size="xs">
-          {item.kind === 'terminal' ? '点「去查看」跳到那个终端' : '续发排在当前回合之后'}
+          {item.kind === 'terminal' ? '이동 버튼은 이 세션의 터미널로 전환합니다.' : '이어 보낸 내용은 지금 턴이 끝난 뒤에 전달됩니다.'}
         </Text>
         <Row gap="xs">
           <Button
@@ -230,13 +230,13 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
             size="xs"
             icon="open-external"
             disabled={isBusy}
-            tooltip="弹出原生收尾窗口：全文回复 + 续发输入框 + 归档"
+            tooltip="답변 전체, 이어 보낼 내용 입력란, 보관 버튼이 있는 마무리 창을 띄웁니다."
             onPress={() => void openPopup(item)}
           >
-            弹窗
+            창 띄우기
           </Button>
           <Button variant="ghost" size="xs" disabled={isBusy} onPress={() => void archive(item)}>
-            归档
+            보관
           </Button>
           {item.kind === 'terminal' ? (
             <Button
@@ -246,11 +246,11 @@ function Card({ item }: { item: WrapUpItem }): ReturnType<typeof Box> {
               disabled={isBusy || !canReveal}
               onPress={() => void reveal(item)}
             >
-              去查看
+              이동
             </Button>
           ) : (
             <Button tone="accent" size="xs" icon="next" disabled={isBusy} onPress={() => void sendReply(item)}>
-              续发
+              이어 보내기
             </Button>
           )}
         </Row>
@@ -266,36 +266,39 @@ function Settings(): ReturnType<typeof Stack> {
   const { settings } = current
   return (
     <Stack gap="sm">
-      <Field label="有新卡片时弹桌面通知" description="通知正文取自回复的结尾，不是开头。">
+      <Field label="새 카드 데스크톱 알림" description="알림 본문은 답변의 앞부분이 아니라 끝부분입니다.">
         <Switch
-          label="有新卡片时弹桌面通知"
+          label="새 카드 데스크톱 알림"
           checked={settings.notify}
           onChange={(checked) => void saveSettings({ notify: checked })}
         />
       </Field>
       <Field
-        label="回合结束时弹原生收尾窗口"
-        description="会话一结束就弹一个原生窗口：全文回复 + 续发输入框 + 归档/续发按钮。只在 macOS 上可用；首次会编译窗口，约几秒。"
+        label="턴이 끝나면 마무리 창 띄우기"
+        description={'턴이 끝나면 답변 전체, 이어 보낼 내용 입력란, 보관과 이어 보내기 버튼이 있는 창을 띄웁니다.\nmacOS에서만 동작하며 처음에는 창을 컴파일하느라 몇 초 걸립니다.'}
       >
         <Switch
-          label="回合结束时弹原生收尾窗口"
+          label="턴이 끝나면 마무리 창 띄우기"
           checked={settings.popup}
           onChange={(checked) => void saveSettings({ popup: checked })}
         />
       </Field>
       <Field
-        label="忽略插件启动前已经结束的会话"
-        description="开启后，只有新结束的回合会进队列；历史会话不会一次性涌入。"
+        label="플러그인 시작 전에 끝난 세션 무시"
+        description="켜면 새로 끝난 턴만 목록에 들어오고, 이전 세션이 한꺼번에 몰려오지 않습니다."
       >
         <Switch
-          label="忽略插件启动前已经结束的会话"
+          label="플러그인 시작 전에 끝난 세션 무시"
           checked={settings.ignoreExisting}
           onChange={(checked) => void saveSettings({ ignoreExisting: checked })}
         />
       </Field>
-      <Field label="回复预览字数" description="从列表摘要里保留多少字；完整回复由 agent read 补全，不受这里限制。">
+      <Field
+        label="답변 미리보기 글자 수"
+        description={'목록 요약에 남길 글자 수입니다.\n전체 답변은 agent read로 따로 읽으므로 이 값의 영향을 받지 않습니다.'}
+      >
         <Input
-          label="回复预览字数"
+          label="답변 미리보기 글자 수"
           labelHidden
           value={draft.previewChars}
           onChange={(value) => update(settingsDraft, (currentDraft) => ({ ...currentDraft, previewChars: value }))}
@@ -305,9 +308,9 @@ function Settings(): ReturnType<typeof Stack> {
           }}
         />
       </Field>
-      <Field label="忽略的工作区" description="用逗号分隔，按名称包含匹配。">
+      <Field label="무시할 워크스페이스" description="워크스페이스 이름에 이 문자열이 들어 있으면 무시하며, 여러 개는 쉼표로 구분합니다.">
         <Input
-          label="忽略的工作区"
+          label="무시할 워크스페이스"
           labelHidden
           value={draft.hidden}
           onChange={(value) => update(settingsDraft, (currentDraft) => ({ ...currentDraft, hidden: value }))}
@@ -326,7 +329,7 @@ function Settings(): ReturnType<typeof Stack> {
             })
           }}
         >
-          保存
+          저장
         </Button>
       </Row>
     </Stack>
@@ -340,9 +343,9 @@ export default function Panel() {
   if (!current) {
     return (
       <Stack gap="sm" align="center">
-        <Spinner label="正在读取会话" />
+        <Spinner label="세션 읽는 중" />
         <Text muted size="xs">
-          正在问 Orca 哪些会话刚结束…
+          Orca에서 방금 끝난 세션을 확인하는 중…
         </Text>
       </Stack>
     )
@@ -355,12 +358,12 @@ export default function Panel() {
     <Stack gap="md">
       <Row justify="between" align="center">
         <Row gap="xs" align="center">
-          <Heading level={2}>会话收尾</Heading>
+          <Heading level={2}>세션 마무리</Heading>
           <Badge tone={items.length > 0 ? 'accent' : 'neutral'}>{items.length}</Badge>
         </Row>
         <Row gap="xs">
-          <IconButton icon="refresh" label="刷新" tooltip="重新读取 Orca" onPress={() => void load(true)} />
-          <IconButton icon="settings" label="设置" tooltip="设置" onPress={() => set(showSettings, !read(showSettings))} />
+          <IconButton icon="refresh" label="새로고침" tooltip="Orca에서 다시 읽기" onPress={() => void load(true)} />
+          <IconButton icon="settings" label="설정" tooltip="설정" onPress={() => set(showSettings, !read(showSettings))} />
         </Row>
       </Row>
 
@@ -371,7 +374,7 @@ export default function Panel() {
       ) : null}
 
       {current.error ? (
-        <Callout tone="danger" icon="warning" title="读不到 Orca">
+        <Callout tone="danger" icon="warning" title="Orca를 읽을 수 없음">
           <Text size="sm">{current.error}</Text>
         </Callout>
       ) : null}
@@ -381,9 +384,9 @@ export default function Panel() {
       {items.length === 0 ? (
         <Box padding="md" background="muted" radius="md">
           <Stack gap="xs" align="center">
-            <Text weight="medium">没有待处理的会话</Text>
+            <Text weight="medium">처리할 세션이 없습니다.</Text>
             <Text muted size="xs">
-              一个会话结束（或等你拍板）时会出现在这里，带上它的最后一段回复。
+              세션이 끝나거나 결정이 필요해지면 마지막 답변과 함께 여기에 나타납니다.
             </Text>
           </Stack>
         </Box>
@@ -393,7 +396,7 @@ export default function Panel() {
 
       {archived.length > 0 ? (
         <Collapsible
-          title={`已归档 ${archived.length}`}
+          title={`보관됨 ${archived.length}`}
           open={read(showArchived)}
           onChange={(open) => set(showArchived, open)}
         >
@@ -409,7 +412,7 @@ export default function Panel() {
                   </Text>
                 </Stack>
                 <Button variant="ghost" size="xs" icon="expand" onPress={() => void restore(item)}>
-                  放回
+                  되돌리기
                 </Button>
               </Row>
             ))}
@@ -418,7 +421,7 @@ export default function Panel() {
       ) : null}
 
       <Text muted size="xs">
-        续发会作为一条新消息发给该会话；归档只是把它从队列里拿掉。
+        이어 보내기는 그 세션에 새 메시지로 보내고, 보관은 세션을 건드리지 않고 목록에서만 뺍니다.
       </Text>
     </Stack>
   )

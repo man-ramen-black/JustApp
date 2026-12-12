@@ -16,7 +16,7 @@ function snapshot(over: Partial<WrapUpSnapshot> = {}): WrapUpSnapshot {
 const card = {
   sessionId: 'aaaaaaaa-1111-2222-3333-444444444444',
   agent: 'codex',
-  title: '修一个 bug',
+  title: '버그 하나 수정',
   workspace: 'main',
   workspaceId: null,
   terminalId: null,
@@ -24,7 +24,7 @@ const card = {
   worktreeId: 'folder:370315df-6196-43f8-9849-f6a7761ea13d',
   signal: 'done' as const,
   outcome: null,
-  reply: '改好了，三条路径都验过，测试全绿。',
+  reply: '고쳤습니다. 세 경로 모두 확인했고 테스트도 전부 통과합니다.',
   replyTruncated: false,
   replyFull: null,
   at: 1_000,
@@ -40,13 +40,13 @@ export default defineCheck({
         snapshot({
           items: [
             { ...card, signal: 'needs-person' },
-            { ...card, sessionId: 'bbbbbbbb-1111-2222-3333-444444444444', title: '另一个会话', reply: '要你选一个方案。' }
+            { ...card, sessionId: 'bbbbbbbb-1111-2222-3333-444444444444', title: '다른 세션', reply: '방안 하나를 골라 주세요.' }
           ]
         })
     }
   },
   read_error: {
-    requests: { 'wrapup.list': () => snapshot({ error: '没有找到 orca CLI' }) }
+    requests: { 'wrapup.list': () => snapshot({ error: 'orca CLI를 찾을 수 없습니다(Orca 업데이트 중이거나 /Applications에 없음).' }) }
   },
   full_reply_and_terminal: {
     requests: {
@@ -58,15 +58,15 @@ export default defineCheck({
               workspaceId: 'ws-1',
               terminalId: 'term-1',
               replyFull:
-                '三条路径都验过了。\n\n- `bun run check` 全绿\n- 迁移在两种方言上都跑过\n- 打包入口照旧消费 host/sqlite\n\n要我把这次改动也补进 features/README 吗？'
+                '세 경로 모두 확인했습니다.\n\n- `bun run check` 전부 통과\n- 마이그레이션은 두 방언에서 모두 실행\n- 번들 진입점은 그대로 host/sqlite 사용\n\n이번 변경도 features/README에 추가할까요?'
             },
             {
               ...card,
               sessionId: 'cccccccc-1111-2222-3333-444444444444',
-              title: '终端里的 codex',
+              title: '터미널의 codex',
               kind: 'terminal',
               signal: 'needs-person',
-              reply: '这个目录里还有一个未提交的 probe 文件，要我删吗？'
+              reply: '이 폴더에 커밋하지 않은 probe 파일이 하나 더 있습니다. 지울까요?'
             }
           ]
         })

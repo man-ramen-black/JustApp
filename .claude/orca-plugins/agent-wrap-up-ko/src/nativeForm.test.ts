@@ -71,7 +71,7 @@ test('a test run never compiles or opens a sheet', async () => {
   if (previous === undefined) delete process.env.ORCA_PLUGIN_TEST_ROOT
   else process.env.ORCA_PLUGIN_TEST_ROOT = previous
   assert.ok(!(typeof answer === 'string'), 'no binary is produced under a test run')
-  assert.ok('reason' in answer && answer.reason.includes('测试环境'), 'and it says why')
+  assert.ok('reason' in answer && answer.reason.includes('테스트 환경'), 'and it says why')
 })
 
 test('the sheet refuses to answer for a click that began elsewhere, and always opens centred', async () => {
@@ -129,7 +129,7 @@ test('the sheet refuses to answer for a click that began elsewhere, and always o
         assert.ok(output.includes('"decision":"archive"'), 'a real click on 归档 did not archive')
       } else {
         assert.ok(output.includes('"decision":"continue"'), 'a real click on 续发 did not send')
-        assert.ok(output.includes('接着说'), 'the typed follow-up was lost')
+        assert.ok(output.includes('계속 진행해 주세요'), 'the typed follow-up was lost')
       }
     }
   } finally {

@@ -42,7 +42,7 @@ const NOTIFY_TITLE_CHARS = 110
  * Orca notifications cannot carry buttons or report a click, so the body has to say where the
  * decision lives. This tail is appended when there is room for it.
  */
-const NOTIFY_HINT = '\n\n续发还是归档？点状态栏「收尾」或按 ⌘⌥U 打开面板。'
+const NOTIFY_HINT = '\n\n이어 보내기와 보관은 상태 표시줄의 마무리나 Mod+Alt+U로 여는 패널에서 고릅니다.'
 const DEBOUNCE_MS = 600
 
 export const DEFAULT_SETTINGS: WrapUpSettings = {
@@ -186,7 +186,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   async function paintStatusBar(): Promise<void> {
     const count = state.items.length
     const urgent = state.items.some((item) => item.signal === 'needs-person')
-    const text = count === 0 ? '收尾' : `收尾 ${count}`
+    const text = count === 0 ? '마무리' : `마무리 ${count}`
     const tone: 'neutral' | 'accent' | 'warning' = count === 0 ? 'neutral' : urgent ? 'warning' : 'accent'
     const icon: 'check' | 'bell' = count === 0 ? 'check' : 'bell'
     if (statusText === `${text}|${tone}`) return
@@ -200,10 +200,10 @@ export default function activate(orca: OrcaWorkerApi): void {
         visible: true,
         tooltip:
           count === 0
-            ? '没有等你决定的会话'
+            ? '결정을 기다리는 세션이 없습니다.'
             : urgent
-              ? `${count} 个会话等你决定，其中有的在等你拍板`
-              : `${count} 个会话刚结束，等你决定续发还是归档`
+              ? `세션 ${count}개가 기다리며, 그중 결정이 필요한 세션이 있습니다.`
+              : `세션 ${count}개가 끝나 이어 보내기나 보관을 기다립니다.`
       })
     } catch {
       // An older host, or the item is gone; the panel still shows the queue.
@@ -239,11 +239,11 @@ export default function activate(orca: OrcaWorkerApi): void {
       if (!cli.available) {
         // Usually an in-place update that has not finished replacing the bundle yet. The next
         // poll looks again, so this clears itself instead of needing a restart.
-        error = '找不到 orca CLI（Orca 可能正在更新或不在 /Applications）；稍后会自动重试'
+        error = 'orca CLI를 찾을 수 없습니다(Orca 업데이트 중이거나 /Applications에 없음).\n잠시 뒤 자동으로 다시 시도합니다.'
         try {
           // One line per outage, not per poll: this is what makes a `spawn … ENOENT` report
           // traceable to an update instead of looking like a broken plugin.
-          orca.log('orca CLI 不在这些位置：' + candidateExecutables().join(', '))
+          orca.log('orca CLI가 다음 위치에 없습니다: ' + candidateExecutables().join(', '))
         } catch {
           // Logging is a nicety.
         }
@@ -393,19 +393,19 @@ export default function activate(orca: OrcaWorkerApi): void {
         const one = added[0]
         const live = state.items.find((item) => item.sessionId === one.sessionId) ?? one
         const text = live.replyFull ?? live.reply
-        const prefix = live.signal === 'needs-person' ? '需要你决定：' : '会话结束：'
-        const name = (live.title || '一个会话').replace(/\s+/g, ' ').trim()
+        const prefix = live.signal === 'needs-person' ? '결정 필요: ' : '세션 끝남: '
+        const name = (live.title || '이름 없는 세션').replace(/\s+/g, ' ').trim()
         await orca.host.call('notifications.show', {
           title: `${prefix}${name}`.slice(0, NOTIFY_TITLE_CHARS),
           body: `${notificationText(text, NOTIFY_CHARS - NOTIFY_HINT.length)}${NOTIFY_HINT}`
         })
       } else {
         await orca.host.call('notifications.show', {
-          title: `${added.length} 个会话等你决定`,
+          title: `결정을 기다리는 세션 ${added.length}개`,
           body: added
             .slice(0, 3)
             .map((item) => item.title || item.sessionId)
-            .join('、')
+            .join(', ')
         })
       }
     } catch {
@@ -420,11 +420,11 @@ export default function activate(orca: OrcaWorkerApi): void {
   async function popupDecision(item: WrapUpItem): Promise<string> {
     const live = state.items.find((entry) => entry.sessionId === item.sessionId) ?? item
     const text = live.replyFull ?? live.reply
-    const name = (live.title || '一个会话').replace(/\s+/g, ' ').trim()
+    const name = (live.title || '이름 없는 세션').replace(/\s+/g, ' ').trim()
     const hint =
       live.signal === 'needs-person'
-        ? `${name} 停下来了，等你拍板`
-        : `${name} 刚结束这一回合，回复的结尾如下`
+        ? `${name}: 멈춰서 결정을 기다립니다.`
+        : `${name}: 이번 턴이 끝났고 아래는 답변입니다.`
     const log = (line: string): void => {
       try {
         orca.log(line)
@@ -433,28 +433,28 @@ export default function activate(orca: OrcaWorkerApi): void {
       }
     }
     if (headless && !formIsOverridden()) {
-      return '没弹出窗口：测试环境不弹窗口'
+      return '테스트 환경이라 창을 띄우지 않았습니다.'
     }
     const answer = await askForm(
-      { sessionId: live.sessionId, title: '会话收尾', hint, reply: text, allowContinue: live.kind !== 'terminal' },
+      { sessionId: live.sessionId, title: '세션 마무리', hint, reply: text, allowContinue: live.kind !== 'terminal' },
       log
     )
-    if ('reason' in answer) return `没弹出窗口：${answer.reason}`
-    if (answer.decision === 'dismissed') return '窗口已关闭，卡片还在列表里'
+    if ('reason' in answer) return `창을 띄우지 않았습니다: ${answer.reason}`
+    if (answer.decision === 'dismissed') return '창을 닫았고 카드는 목록에 남아 있습니다.'
     if (answer.decision === 'archive') {
       state = removeCard(state, live.sessionId, true)
       await serial(persist)
       publish()
-      return '已归档，不再打扰'
+      return '보관했으며 다시 알리지 않습니다.'
     }
-    if (probing) return '调试环境不发送消息'
+    if (probing) return '테스트 환경에서는 메시지를 보내지 않습니다.'
     const sent = await cli.send(live.sessionId, answer.text.trim())
-    if (!sent.ok) return sent.error ?? '发送失败，卡片还在'
+    if (!sent.ok) return sent.error ?? '보내지 못했습니다.\n카드는 목록에 남아 있습니다.'
     state = removeCard(state, live.sessionId, false)
     await serial(persist)
     publish()
     scheduleRefresh()
-    return '已发送，等它回答'
+    return '보냈으며 답변을 기다립니다.'
   }
 
   /**
@@ -473,7 +473,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     try {
       orca.log(
         added.length > 1
-          ? `${added.length} 个回合同时结束，只为最新的一个弹窗；其余 ${added.length - 1} 个在面板里`
+          ? `턴 ${added.length}개가 동시에 끝나 최신 턴만 창을 띄웠고 나머지 ${added.length - 1}개는 패널에 있습니다.`
           : message
       )
     } catch {
@@ -516,7 +516,7 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.commands.register('refresh', async () => {
     await refresh(true)
-    return state.items.length === 0 ? '没有待收尾的会话' : `${state.items.length} 个会话等你决定`
+    return state.items.length === 0 ? '마무리할 세션이 없습니다.' : `세션 ${state.items.length}개가 결정을 기다립니다.`
   })
 
   // Both entry points start the sheet and return at once: the answer arrives minutes later, and
@@ -525,10 +525,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     await load()
     if (refreshedAt === 0) await refresh(false)
     const newest = state.items[0]
-    if (!newest) return '没有待收尾的会话'
-    if (probing) return '调试环境不弹窗口'
+    if (!newest) return '마무리할 세션이 없습니다.'
+    if (probing) return '테스트 환경에서는 창을 띄우지 않습니다.'
     void popupDecision(newest)
-    return '收尾窗口已弹出，答完即走'
+    return '마무리 창을 띄웠습니다.'
   })
 
   orca.panels.handle('wrapup.list', async (input) => {
@@ -539,16 +539,16 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('wrapup.reply', async ({ sessionId, text }) => {
     const body = text.trim()
-    if (!body) return { ok: false, message: '回复内容为空' }
+    if (!body) return { ok: false, message: '보낼 내용이 없습니다.' }
     await load()
-    if (probing) return { ok: false, message: '调试环境不发送消息' }
+    if (probing) return { ok: false, message: '테스트 환경에서는 메시지를 보내지 않습니다.' }
     const answer = await cli.send(sessionId, body)
-    if (!answer.ok) return { ok: false, message: answer.error ?? '发送失败' }
+    if (!answer.ok) return { ok: false, message: answer.error ?? '보내지 못했습니다.' }
     state = removeCard(state, sessionId, false)
     await serial(persist)
     publish()
     scheduleRefresh()
-    return { ok: true, message: '已发送，等它回答' }
+    return { ok: true, message: '보냈으며 답변을 기다립니다.' }
   })
 
   orca.panels.handle('wrapup.archive', async ({ sessionId }) => {
@@ -556,7 +556,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     state = removeCard(state, sessionId, true)
     await serial(persist)
     publish()
-    return { ok: true, message: '已归档，不再打扰' }
+    return { ok: true, message: '보관했으며 다시 알리지 않습니다.' }
   })
 
   orca.panels.handle('wrapup.restore', async ({ sessionId }) => {
@@ -564,7 +564,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     state = restoreCard(state, sessionId)
     await serial(persist)
     publish()
-    return { ok: true, message: '已放回队列' }
+    return { ok: true, message: '카드를 목록에 되돌렸습니다.' }
   })
 
   orca.panels.handle('wrapup.saveSettings', async (input) => {
@@ -589,19 +589,19 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('wrapup.popup', async ({ sessionId }) => {
     await load()
     const item = state.items.find((entry) => entry.sessionId === sessionId)
-    if (!item) return { ok: false, message: '这张卡片已经不在了' }
-    if (probing) return { ok: false, message: '调试环境不弹窗口' }
+    if (!item) return { ok: false, message: '이 카드는 이미 목록에 없습니다.' }
+    if (probing) return { ok: false, message: '테스트 환경에서는 창을 띄우지 않습니다.' }
     // Answer immediately: the person decides in a window that can stay open for minutes.
     void popupDecision(item)
-    return { ok: true, message: '收尾窗口已弹出，答完即走' }
+    return { ok: true, message: '마무리 창을 띄웠습니다.' }
   })
 
   orca.panels.handle('wrapup.replyDetail', async ({ sessionId }) => {
-    if (probing) return { text: '', error: '调试环境不读取对话' }
+    if (probing) return { text: '', error: '테스트 환경에서는 대화를 읽지 않습니다.' }
     try {
       const entries = await cli.readEntries(sessionId, 40)
       const text = lastAssistantText(entries)
-      if (!text) return { text: '', error: '这条会话没有可读的助手回复' }
+      if (!text) return { text: '', error: '이 세션에는 읽을 수 있는 에이전트 답변이 없습니다.' }
       // Keep it on the card: the panel may close, and this is what the notification reads.
       state = withFullReply(state, sessionId, text)
       await serial(persist)
@@ -615,19 +615,19 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('wrapup.reveal', async ({ sessionId }) => {
     await load()
     const item = state.items.find((entry) => entry.sessionId === sessionId)
-    if (!item) return { ok: false, message: '这张卡片已经不在了' }
-    if (probing) return { ok: false, message: '调试环境不切换工作区' }
+    if (!item) return { ok: false, message: '이 카드는 이미 목록에 없습니다.' }
+    if (probing) return { ok: false, message: '테스트 환경에서는 워크스페이스를 전환하지 않습니다.' }
     let workspaceId = item.workspaceId
     if (!workspaceId) {
       // Re-resolve once: the workspace may have opened after the card was made.
       await resolvePlaces(state)
       workspaceId = state.items.find((entry) => entry.sessionId === sessionId)?.workspaceId ?? null
     }
-    if (!workspaceId) return { ok: false, message: '还没找到它所在的工作区，刷新一次再试' }
+    if (!workspaceId) return { ok: false, message: '이 세션의 워크스페이스를 아직 찾지 못했습니다.\n새로고침한 뒤 다시 시도해 주세요.' }
     try {
       await orca.host.call('workspace.open', { workspaceId })
     } catch (caught) {
-      return { ok: false, message: caught instanceof Error ? caught.message : '切换工作区失败' }
+      return { ok: false, message: caught instanceof Error ? caught.message : '워크스페이스로 전환하지 못했습니다.' }
     }
     if (item.terminalId) {
       try {
@@ -640,7 +640,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (current) current.workspaceId = workspaceId
     await serial(persist)
     publish()
-    return { ok: true, message: '已切到它所在的工作区' }
+    return { ok: true, message: '세션의 워크스페이스로 이동했습니다.' }
   })
 
   // In a test or check run the panel drives the worker; a timer would keep Node alive.

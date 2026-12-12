@@ -45,7 +45,7 @@ test('a card shows the tail of the reply and sends a follow-up', async () => {
       'wrapup.reply': ({ sessionId, text }) => {
         sent.push({ sessionId, text })
         current = snapshot({ items: [] })
-        return { ok: true, message: '已发送，等它回答' }
+        return { ok: true, message: '보냈으며 답변을 기다립니다.' }
       }
     }
   })
@@ -53,11 +53,11 @@ test('a card shows the tail of the reply and sends a follow-up', async () => {
   assert.ok(view.find({ text: '改好了，测试通过。' }))
   assert.ok(view.find({ text: '修一个 bug' }))
 
-  await view.type({ label: '续发内容' }, '再做一次')
-  await view.press({ text: '续发' })
+  await view.type({ label: '이어 보낼 내용' }, '再做一次')
+  await view.press({ text: '이어 보내기' })
 
   assert.deepEqual(sent, [{ sessionId: SESSION, text: '再做一次' }])
-  assert.ok(view.find({ text: '已发送，等它回答' }))
+  assert.ok(view.find({ text: '보냈으며 답변을 기다립니다.' }))
   assert.deepEqual(view.errors, [])
   assert.deepEqual(view.refusals, [])
   await view.unmount()
@@ -73,14 +73,14 @@ test('归档 takes the card out through the worker', async () => {
       'wrapup.archive': ({ sessionId }) => {
         archived.push(sessionId)
         current = snapshot({ items: [], archived: snapshot().items })
-        return { ok: true, message: '已归档，不再打扰' }
+        return { ok: true, message: '보관했으며 다시 알리지 않습니다.' }
       }
     }
   })
   const view = await mount(panel, { host })
-  await view.press({ text: '归档' })
+  await view.press({ text: '보관' })
   assert.deepEqual(archived, [SESSION])
-  assert.ok(view.find({ text: '已归档，不再打扰' }))
+  assert.ok(view.find({ text: '보관했으며 다시 알리지 않습니다.' }))
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
@@ -91,7 +91,7 @@ test('an empty queue explains what will appear here', async () => {
     requests: { 'wrapup.list': () => snapshot({ items: [] }) }
   })
   const view = await mount(panel, { host })
-  assert.ok(view.find({ text: '没有待处理的会话' }))
+  assert.ok(view.find({ text: '처리할 세션이 없습니다.' }))
   await view.unmount()
 })
 
@@ -107,7 +107,7 @@ test('a long reply loads its full text on demand', async () => {
     }
   })
   const view = await mount(panel, { host })
-  await view.press({ text: '载入全文' })
+  await view.press({ text: '전체 불러오기' })
   assert.ok(view.find({ text: '整段完整回复' }))
   assert.deepEqual(view.errors, [])
   await view.unmount()
