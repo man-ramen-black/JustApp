@@ -6,7 +6,7 @@
 //   2) 그 폴더에서 Orca에 설치, 이미 설치됐는데 내용이 바뀌었으면 다시 복사해 갱신
 //   3) 사본이 대체하는 원본 플러그인 제거
 //
-// 실행: node .claude/orca-plugins/install.mjs (여러 번 실행해도 같은 결과)
+// 실행: node .claude/orca-plugins/install.mjs [사본 폴더 …] (폴더를 주면 그 사본만, 여러 번 실행해도 같은 결과)
 // orca CLI(orca plugin …)로 설치하므로 orca 명령이 PATH에 있고 Orca 앱이 실행 중이어야 함
 // 코드가 도는 플러그인은 Orca가 승인 지문을 요구하며, 이 설치기는 출력된 권한을 보여 준 뒤 그 지문으로 승인함
 // (저장소에 커밋된 사본만 설치하므로 설치기 실행을 승인으로 봄)
@@ -142,9 +142,17 @@ function contentHash(folder) {
 
 const samePath = (left, right) => path.resolve(left ?? "").toLowerCase() === path.resolve(right ?? "").toLowerCase();
 
-// 사본 폴더: 이 폴더 바로 아래에서 orca-plugin.json이 있는 폴더
+// 사본 폴더: 이 폴더 바로 아래에서 orca-plugin.json이 있는 폴더, 인자로 폴더 이름을 주면 그 폴더만
+// (같은 브랜치에서 작업 중인 다른 사본을 함께 설치하지 않도록 하나만 설치할 때 사용)
+const onlyFolders = process.argv.slice(2);
+for (const folder of onlyFolders) {
+  if (!existsSync(path.join(HERE, folder, MANIFEST))) {
+    fail(`사본 폴더 없음: ${path.join(HERE, folder)}`);
+  }
+}
 const copies = readdirSync(HERE, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(path.join(HERE, entry.name, MANIFEST)))
+  .filter((entry) => onlyFolders.length === 0 || onlyFolders.includes(entry.name))
   .map((entry) => {
     const manifest = readJson(path.join(HERE, entry.name, MANIFEST));
     if (!manifest?.id) {

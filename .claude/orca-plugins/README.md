@@ -32,6 +32,7 @@ node .claude/orca-plugins/install.mjs
    - 이미 설치돼 있고 내용이 같으면 건너뛰고, 내용이 바뀌었으면 `orca plugin update`로 다시 복사한다. 다른 폴더에서 설치된 기록이면 제거 후 새로 설치한다.
    - 사본 설치가 끝나면 대체하는 원본 플러그인을 `orca plugin uninstall`로 제거한다. 사본 설치가 실패한 원본은 남긴다.
    - 여러 번 실행해도 결과가 같다.
+   - 사본 폴더 이름을 인자로 주면 그 사본만 설치하고 그 사본이 대체하는 원본만 제거한다(`node .claude/orca-plugins/install.mjs agent-center-ko`).
 3. Orca 오른쪽 사이드바에서 패널을 연다.
 
 ## 수정과 동기화
