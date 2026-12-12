@@ -1,7 +1,7 @@
 // The loft's seating rules and its floor plan: seats stay put while others come and go, a
 // family sits together, and everyone has room to stand and walk.
 import { assert, test } from 'orca/testing'
-import { LOFT_MIN_W, drawLoft, loftGeometry, loftMinW, layoutLoft } from './loft.js'
+import { LOFT_MIN_W, drawLoft, hashText, loftGeometry, loftMinW, layoutLoft } from './loft.js'
 import { routePlanner, walkGrid } from './walking.js'
 
 type Staff = { id: string; state: string; specialists: unknown[] }
@@ -375,4 +375,357 @@ test('the narrowest loft still fits a bot room with its head and the coordinator
   assert.ok(k.gap.x >= layout.building.spineX + 10, 'its way in is past the column')
   assert.ok(c.loungeGap && c.loungeGap.x + c.loungeGap.w <= k.x, 'the lounge has a gap of its own')
   for (const t of c.things) assert.ok(t.x + (t.w ?? 0) <= c.loungeGap.x, `the ${t.kind} stands under the lounge's gap`)
+})
+
+const boxesOverlap = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
+const arenaBox = (arena: any) => [arena.x - 6, arena.base - 4, 12, 4]
+
+test('넓은 사무실에서 팀마다 섬 옆 바닥에 전투 자리', () => {
+  const layout = layoutLoft(office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), small: [desk('small', 1)] }), 1400, 2, helpers)
+  assert.equal(layout.arenas.length, 2)
+  for (const arena of layout.arenas) {
+    assert.equal(arena.side, 'right')
+    const room = layout.rooms.find((r: any) => r.name.split(' · ').includes(arena.repo))
+    assert.ok(arena.x - 6 >= room.x && arena.x + 6 <= room.x + room.w)
+  }
+})
+
+test('전투 자리는 섬 장애물과 겹치지 않고 그 자체가 장애물', () => {
+  const layout = layoutLoft(office({ a: [desk('a', 1), desk('a', 2)], b: [desk('b', 1)], c: [1, 2, 3, 4].map((n) => desk('c', n)) }), 1400, 2, helpers)
+  const boxes = loftGeometry.obstacles(layout)
+  for (const arena of layout.arenas) {
+    const islands = layout.rooms.flatMap((r: any) => r.islands).map((i: any) => (i.half ? [i.x - 8, i.y - 6, 108 + 16, 42] : [i.x - 8, i.y - 10, 108 + 16, 18 + 46]))
+    for (const island of islands) assert.equal(boxesOverlap(arenaBox(arena), island), false)
+    assert.ok(boxes.some((box: number[]) => box.join() === arenaBox(arena).join()))
+  }
+})
+
+const roomOf = (layout: any, arena: any) => layout.rooms.find((r: any) => r.name.split(' · ').includes(arena.repo))
+/** 몬스터(보스는 두 배)와 머리 위 막대가 차지하는 상자 */
+const monsterBox = (arena: any) => {
+  const size = arena.boss ? 24 : 12
+  return [arena.x - size / 2 - 4, arena.base - size - 8, size + 8, size + 8]
+}
+const drawerBox = (drawer: any) => [drawer.x, drawer.base - drawer.h, 12, drawer.h]
+const fourTeams = () => office({ alpha: [desk('alpha', 1), desk('alpha', 2)], beta: [desk('beta', 1)], gamma: [desk('gamma', 1)], delta: [desk('delta', 1)] })
+const sharedTeams = () => office({ alpha: [desk('alpha', 1)], beta: [desk('beta', 1), desk('beta', 2)], gamma: [desk('gamma', 1)], delta: [desk('delta', 1)] })
+
+test('좁은 사무실에서는 커튼 앞 자리가 커튼보다 뒤에 정렬되고 다른 장애물과 겹치지 않음', () => {
+  const layout = layoutLoft(office({ only: [desk('only', 1), desk('only', 2)] }), 660, 2, helpers)
+  assert.ok(layout.arenas.length >= 1, '커튼 앞 자리가 하나도 없음')
+  const boxes = loftGeometry.obstacles(layout)
+  for (const arena of layout.arenas) {
+    assert.equal(arena.side, 'band')
+    const room = roomOf(layout, arena)
+    // 커튼 장면 항목의 base가 room.y이므로, 그보다 커야 커튼 뒤로 가려지지 않음
+    assert.ok(arena.base > room.y, `base ${arena.base}가 커튼 base ${room.y}보다 뒤에 있지 않음`)
+    assert.ok(boxes.some((box: number[]) => box.join() === arenaBox(arena).join()))
+    // 첫 번째 상자는 창 장애물 띠이고 첫 줄 방의 발 상자는 그 안에 들어감
+    const others = boxes.slice(1).filter((box: number[]) => box.join() !== arenaBox(arena).join())
+    for (const box of others) assert.equal(boxesOverlap(arenaBox(arena), box), false, `커튼 앞 자리가 ${box} 장애물과 겹침`)
+  }
+})
+
+test('커튼 앞 자리는 자리가 넓어도 보스 크기를 쓰지 않음', () => {
+  let widest = 0
+  for (const width of [500, 600, 660, 800, 1000, 1400]) {
+    const layout = layoutLoft(fourTeams(), width, 2, helpers)
+    for (const arena of layout.arenas.filter((each: any) => each.side === 'band')) {
+      widest = Math.max(widest, arena.w)
+      assert.equal(arena.boss, false, `폭 ${width} 커튼 앞 자리(폭 ${arena.w})`)
+    }
+  }
+  assert.ok(widest >= 38, `보스가 들어갈 만큼 넓은 커튼 앞 자리를 확인하지 못함: ${widest}`)
+})
+
+/** 몬스터 몸(보스는 두 배)이 그려지는 상자: 발밑 줄이 base - 1 */
+const monsterBody = (arena: any) => {
+  const size = arena.boss ? 24 : 12
+  return [arena.x - size / 2, arena.base - size, size, size]
+}
+/**
+ * 섬 그림 상자(외곽선 1 포함)
+ *
+ * 위 끝은 큰 섬이 뒤쪽 줄 의자와 보조 의자(isl.y - 18), 반쪽 섬이 팀 이름표(isl.y - 10).
+ * 아래 끝은 앞줄 의자 등받이 받침과 보조 의자 그림자(isl.y + row0 + 34).
+ */
+const islandPicture = (island: any) => {
+  const row0 = island.half ? 0 : 18
+  const top = island.half ? island.y - 10 : island.y - 19
+  return [island.x - 1, top, 108 + 2, island.y + row0 + 35 - top]
+}
+/** 걷는 격자의 연결 영역 수 */
+const walkRegions = (layout: any, withArenas: boolean) => {
+  const blocks = loftGeometry.obstacles(withArenas ? layout : { ...layout, arenas: [] })
+  const grid = walkGrid({ w: layout.artW, h: layout.building.h, wall: 4, size: 2, feet: { side: [1, 12, 6, 3], upright: [1, 12, 6, 3] }, blocks })
+  const seen = new Uint8Array(grid.W * grid.H)
+  let count = 0
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || !(grid.side[start] && grid.upright[start])) {
+      continue
+    }
+    count++
+    const stack = [start]
+    seen[start] = 1
+    while (stack.length) {
+      const c = stack.pop()!
+      const x = c % grid.W
+      for (const n of [x > 0 ? c - 1 : -1, x < grid.W - 1 ? c + 1 : -1, c - grid.W, c + grid.W]) {
+        if (n >= 0 && n < seen.length && !seen[n] && grid.side[n] && grid.upright[n]) {
+          seen[n] = 1
+          stack.push(n)
+        }
+      }
+    }
+  }
+  return count
+}
+const twoBigTeams = () => office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), wide: [1, 2, 3, 4].map((n) => desk('wide', n)) })
+const bigAndSmall = () => office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), small: [desk('small', 1)] })
+const threeTeams = () => office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), wide: [1, 2, 3, 4].map((n) => desk('wide', n)), small: [desk('small', 1)] })
+
+// 둘째 줄 방의 커튼 앞 자리: 큰 섬·반쪽 섬, 섬 위 여유(contentOffset) 0과 2, 1열·2열
+for (const [label, snapshot, width, extra, roomName, half, offset] of [
+  ['1열 큰 섬 여유 0', twoBigTeams, 340, 0, 'wide', false, 0],
+  ['1열 큰 섬 여유 2', twoBigTeams, 340, 8, 'wide', false, 2],
+  ['1열 반쪽 섬 여유 0', bigAndSmall, 340, 0, 'small', true, 0],
+  ['1열 반쪽 섬 여유 2', bigAndSmall, 340, 8, 'small', true, 2],
+  ['2열 반쪽 섬 여유 0', threeTeams, 640, 0, 'small', true, 0],
+  ['2열 반쪽 섬 여유 2', threeTeams, 640, 8, 'small', true, 2]
+] as const)
+test(`둘째 줄 커튼 앞 자리는 커튼 뒤에 정렬되고 섬 그림, 일어서는 자리, 걷는 길과 겹치지 않음, ${label}`, () => {
+  const natural = layoutLoft(snapshot(), width, 2, helpers)
+  const layout = extra ? layoutLoft(snapshot(), width, 2, helpers, natural.artH + extra) : natural
+  const room = layout.rooms.find((r: any) => r.name === roomName)
+  assert.equal(room.first, false, '둘째 줄 방이 아님')
+  const island = room.islands[0]
+  assert.equal(island.half, half)
+  assert.equal(island.y - room.y - (half ? 14 : 22), offset, '섬 위 여유가 기대와 다름')
+  const [arena] = room.arenas
+  assert.equal(arena.side, 'band')
+  // 커튼 장면 항목의 base가 room.y이므로, 그보다 커야 커튼 뒤로 가려지지 않음
+  assert.ok(arena.base > room.y, `base ${arena.base}가 커튼 base ${room.y}보다 뒤에 있지 않음`)
+  for (const other of layout.rooms.flatMap((r: any) => r.islands)) {
+    assert.equal(boxesOverlap(monsterBody(arena), islandPicture(other)), false, `몬스터 몸 ${monsterBody(arena)}이 섬 그림 ${islandPicture(other)}과 겹침`)
+  }
+  for (const seat of layout.seats) {
+    const spots = [loftGeometry.homeOf(seat), ...seat.stools.map((stool: any) => loftGeometry.stoolStops(seat, stool).aisle)]
+    for (const spot of spots) assert.equal(boxesOverlap(arenaBox(arena), feetAt(spot)), false, `${seat.key}의 일어서는 자리나 통로 ${spot.x},${spot.y}를 막음`)
+  }
+  assert.equal(walkRegions(layout, true), walkRegions(layout, false), '전투 자리가 걷는 길을 끊음')
+})
+
+test('커튼 앞에도 자리가 없는 팀은 전투 자리가 없음', () => {
+  const layout = layoutLoft(fourTeams(), 600, 2, helpers)
+  const repos = layout.arenas.map((a: any) => a.repo)
+  assert.ok(repos.length >= 1 && repos.length < 4, `자리가 있는 팀 ${repos.length}개`)
+  assert.equal(new Set(repos).size, repos.length, '한 팀에 자리가 둘')
+  for (const arena of layout.arenas) {
+    const room = roomOf(layout, arena)
+    assert.ok(arena.x - arena.w / 2 >= room.x && arena.x + arena.w / 2 <= room.x + room.w)
+  }
+})
+
+for (const [width, look] of [[1400, '섬 옆 자리'], [660, '커튼 앞 자리']] as const)
+test(`나눠 쓰는 방의 두 팀은 서로 겹치지 않는 전투 자리, ${look}`, () => {
+  const layout = layoutLoft(office({ a: [desk('a', 1)], b: [desk('b', 1)] }), width, 2, helpers)
+  const [first, second] = layout.arenas
+  assert.ok(first && second)
+  assert.equal(first.roomName, second.roomName)
+  assert.equal(look === '섬 옆 자리' ? first.side !== 'band' : first.side === 'band', true)
+  assert.notEqual(`${first.x},${first.base}`, `${second.x},${second.base}`)
+  assert.equal(boxesOverlap(monsterBox(first), monsterBox(second)), false, '몬스터와 막대가 겹침')
+  assert.equal(boxesOverlap(arenaBox(first), arenaBox(second)), false)
+})
+
+test('몬스터가 선 오른쪽 모서리에는 서랍장이 없고 왼쪽 서랍장은 해시 인덱스 그대로', () => {
+  // 서랍장 해시: 방 이름|drawer|모서리 인덱스, 60% 확률로 세움(두 모서리가 다 비면 왼쪽 0, 오른쪽 1)
+  const rolls = (name: string, index: number) => hashText(`${name}|drawer|${index}`) % 100 < 60
+  let rightExcluded = 0
+  for (const name of ['p', 'q', 'r', 's', 't', 'u', 'v', 'w']) {
+    const layout = layoutLoft(office({ [name]: [desk(name, 1), desk(name, 2)] }), 1400, 2, helpers)
+    const [room] = layout.rooms
+    const island = room.islands[0]
+    assert.ok(island.x - room.x >= 14 && room.x + room.w - (island.x + 108) >= 14, '두 모서리 모두 서랍장 자리가 있어야 함')
+    assert.equal(room.arenas[0].side, 'right')
+    assert.equal(room.drawers.some((d: any) => d.x > room.x + room.w / 2), false, '몬스터가 선 오른쪽 모서리에 서랍장')
+    assert.equal(room.drawers.some((d: any) => d.x === room.x + 1), rolls(name, 0), '왼쪽 서랍장이 해시와 다름')
+    rightExcluded += rolls(name, 1) ? 1 : 0
+  }
+  assert.ok(rightExcluded > 0, '해시로는 오른쪽 서랍장이 서는 방이 하나도 없어 빼는 동작을 확인하지 못함')
+})
+
+test('전투 자리가 없는 쪽 서랍장은 자리가 생기기 전과 같은 위치와 모양', () => {
+  const layout = layoutLoft(fourTeams(), 1000, 2, helpers)
+  const room = layout.rooms.find((r: any) => r.name === 'alpha · beta')
+  assert.ok(room.arenas.every((a: any) => a.side === 'right'))
+  assert.deepEqual(room.drawers, [{ x: room.x + 1, base: room.y + 24, h: 30, top: null }])
+})
+
+test('커튼 앞 자리의 몬스터와 막대는 서랍장과 겹치지 않음', () => {
+  // 폭 670, 배율 2의 sharedTeams: 둘째 팀의 커튼 앞 자리 후보가 오른쪽 모서리 서랍장 자리까지 닿는 입력
+  const reproduction = layoutLoft(sharedTeams(), 670, 2, helpers)
+  const shared = reproduction.rooms.find((r: any) => r.name === 'beta · alpha')
+  assert.equal(shared.arenas.length, 1, '서랍장 자리를 비우면 둘째 팀은 자리가 없음')
+  assert.ok(shared.drawers.some((d: any) => d.x > shared.x + shared.w / 2), '오른쪽 모서리 서랍장이 있어야 겹침을 확인할 수 있음')
+  const sets = [fourTeams(), sharedTeams(), office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), small: [desk('small', 1)] }), office({ p: [desk('p', 1), desk('p', 2)], q: [desk('q', 1), desk('q', 2)] })]
+  let bandSeen = 0
+  for (const snapshot of sets) {
+    for (const scale of [2, 3]) {
+      for (let width = 400; width <= 2400; width += 10) {
+        const layout = layoutLoft(snapshot, width, scale, helpers)
+        for (const room of layout.rooms) {
+          for (const arena of room.arenas ?? []) {
+            bandSeen += arena.side === 'band' ? 1 : 0
+            for (const drawer of room.drawers) {
+              assert.equal(boxesOverlap(monsterBox(arena), drawerBox(drawer)), false, `${room.name} 배율 ${scale} 폭 ${width}에서 ${arena.side} 자리와 서랍장이 겹침`)
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(bandSeen > 100, '커튼 앞 자리를 거의 확인하지 못함')
+})
+
+for (const [width, scale, cols] of [[450, 2, 1], [1400, 2, 2]] as const)
+test(`${cols}열에서 전투 자리는 섬, 벽, 다른 장애물과 겹치지 않고 방 안에 있음`, () => {
+  const layout = layoutLoft(fourTeams(), width, scale, helpers)
+  assert.equal(layout.building.cols, cols)
+  assert.ok(layout.arenas.length >= 3)
+  const boxes = loftGeometry.obstacles(layout)
+  for (const arena of layout.arenas) {
+    const room = roomOf(layout, arena)
+    assert.ok(arena.x - arena.w / 2 >= room.x && arena.x + arena.w / 2 <= room.x + room.w, '방 밖으로 나감')
+    const others = boxes.slice(1).filter((box: number[]) => box.join() !== arenaBox(arena).join())
+    for (const box of others) assert.equal(boxesOverlap(arenaBox(arena), box), false, `${box} 장애물과 겹침`)
+  }
+})
+
+test('전투 자리를 넣어도 걷는 격자의 연결 영역 수가 같음', () => {
+  const sets = [fourTeams(), bigAndSmall(), twoBigTeams(), office({ only: [desk('only', 1), desk('only', 2)] })]
+  for (const snapshot of sets) {
+    for (const scale of [2, 3]) {
+      for (let width = 400; width <= 2400; width += 50) {
+        const layout = layoutLoft(snapshot, width, scale, helpers)
+        assert.equal(walkRegions(layout, true), walkRegions(layout, false), `배율 ${scale} 폭 ${width}에서 전투 자리가 길을 끊음`)
+      }
+    }
+  }
+})
+
+/** 실제 사무실 구성: 작은 팀 둘(3명, 1명)이 방 하나를 나눠 씀 */
+const realOffice = () => office({ JustApp: [1, 2, 3].map((n) => desk('JustApp', n)), 'home-agent': [desk('home-agent', 1)] })
+/** 봇이 아닌 방에서 한 줄 반쪽 섬을 가운데 맞춤한 섬 x */
+const centeredX = (room: any) => room.x + Math.floor((room.w - 108) / 2)
+/** 섬 장애물 상자 왼쪽 띠 안에서만 걸어 섬 위쪽에서 아래쪽으로 지나갈 수 있는지 */
+const passesLeftOf = (layout: any, island: any) => {
+  const grid = walkGrid({ w: layout.artW, h: layout.building.h, wall: 4, size: 2, feet: { side: [1, 12, 6, 3], upright: [1, 12, 6, 3] }, blocks: loftGeometry.obstacles(layout) })
+  const [left, top, , height] = island.half ? [island.x - 8, island.y - 6, 0, 42] : [island.x - 8, island.y - 10, 0, 18 + 46]
+  const inStrip = (c: number) => (c % grid.W) * 2 + 7 <= left && grid.side[c] && grid.upright[c]
+  const feetTop = (c: number) => Math.floor(c / grid.W) * 2 + 12
+  const seen = new Uint8Array(grid.W * grid.H)
+  const stack: number[] = []
+  for (let c = 0; c < seen.length; c++) {
+    // 섬 장애물 상자 바로 위 띠에서 출발
+    if (inStrip(c) && feetTop(c) + 3 <= top && feetTop(c) + 3 > top - 8) {
+      seen[c] = 1
+      stack.push(c)
+    }
+  }
+  while (stack.length) {
+    const c = stack.pop()!
+    if (feetTop(c) >= top + height) {
+      return true
+    }
+    const x = c % grid.W
+    for (const n of [x > 0 ? c - 1 : -1, x < grid.W - 1 ? c + 1 : -1, c - grid.W, c + grid.W]) {
+      if (n >= 0 && n < seen.length && !seen[n] && inStrip(n)) {
+        seen[n] = 1
+        stack.push(n)
+      }
+    }
+  }
+  return false
+}
+
+// 실제 구성의 폭, 배율별 전투 자리(실측 기대값)
+// 배율 2 폭 571: 방 폭 124가 섬(108)과 장애물 여유(좌우 8)로 꽉 차 섬 옆도 커튼 앞도 자리가 없음
+// 배율 3 폭 986: 방 폭 146이라 섬을 옮겨도 섬 왼쪽 걷는 틈이 남지 않고, 커튼 앞은 긴 명패 오른쪽에 한 팀 자리만 남음
+for (const [scale, width, expected] of [
+  [2, 571, 'none'],
+  [2, 700, 'moved'],
+  [2, 986, 'centered'],
+  [3, 571, 'moved'],
+  [3, 700, 'centered'],
+  [3, 986, 'band']
+] as const)
+test(`실제 구성(작은 팀 둘이 나눠 쓰는 방) 배율 ${scale} 폭 ${width}의 전투 자리: ${expected}`, () => {
+  const layout = layoutLoft(realOffice(), width, scale, helpers)
+  const [room] = layout.rooms
+  assert.equal(room.name, 'JustApp · home-agent')
+  const [first, second] = room.islands
+  assert.equal(first.x, second.x, '나눠 쓰는 두 팀의 섬 줄이 어긋남')
+  const sides = layout.arenas.map((a: any) => `${a.repo}:${a.side}`)
+  if (expected === 'none') {
+    assert.deepEqual(sides, [])
+    assert.equal(first.x, centeredX(room))
+    return
+  }
+  if (expected === 'band') {
+    assert.deepEqual(sides, ['JustApp:band'])
+    assert.equal(first.x, centeredX(room), '섬 옆 자리를 못 내면 섬을 옮기지 않음')
+    return
+  }
+  assert.deepEqual(sides, ['JustApp:right', 'home-agent:right'])
+  if (expected === 'centered') {
+    assert.equal(first.x, centeredX(room), '가운데 맞춤으로 자리가 되면 섬을 옮기지 않음')
+    return
+  }
+  assert.ok(first.x < centeredX(room), '섬 줄을 왼쪽으로 옮기지 않음')
+  for (const island of room.islands) assert.ok(passesLeftOf(layout, island), '옮긴 섬 왼쪽으로 지나는 길이 없음')
+  const centered = { ...layout, rooms: layout.rooms.map((r: any) => ({ ...r, islands: r.islands.map((i: any) => ({ ...i, x: centeredX(r) })) })) }
+  assert.equal(walkRegions(layout, false), walkRegions(centered, false), '섬을 옮기며 걷는 길이 끊김')
+  assert.equal(walkRegions(layout, true), walkRegions(layout, false), '전투 자리가 걷는 길을 끊음')
+})
+
+test('가운데 맞춤으로 섬 옆 자리가 되면 섬 x는 그대로, 아니면 왼쪽으로만 옮기고 왼쪽 길을 남김', () => {
+  let moved = 0
+  let kept = 0
+  for (const snapshot of [realOffice(), fourTeams(), sharedTeams()]) {
+    for (const scale of [2, 3]) {
+      for (let width = 400; width <= 2400; width += 10) {
+        const layout = layoutLoft(snapshot, width, scale, helpers)
+        for (const room of layout.rooms) {
+          const centered = centeredX(room)
+          const enough = room.x + room.w - 2 - (centered + 108 + 8) >= 22
+          for (const island of room.islands) {
+            if (enough) {
+              kept++
+              assert.equal(island.x, centered, `배율 ${scale} 폭 ${width} ${room.name}에서 자리가 되는데 섬을 옮김`)
+            } else if (island.x !== centered) {
+              moved++
+              assert.ok(island.x < centered, `배율 ${scale} 폭 ${width} ${room.name}에서 섬을 오른쪽으로 옮김`)
+              assert.ok(room.arenas?.some((a: any) => a.side === 'right'), `배율 ${scale} 폭 ${width} ${room.name}에서 옮겼는데 섬 옆 자리가 없음`)
+              assert.ok(passesLeftOf(layout, island), `배율 ${scale} 폭 ${width} ${room.name}에서 옮긴 섬 왼쪽 길이 없음`)
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(moved > 20 && kept > 100, `옮긴 섬 ${moved}개, 그대로인 섬 ${kept}개`)
+})
+
+test('봇 방의 섬은 옮기지 않음', () => {
+  const rel = aBot('Release notes', [botDesk('Release notes', 'web', 1)])
+  const width = 700
+  const layout = layoutLoft(realOffice(), width, 2, helpers, null, { list: [rel], coordinator: null })
+  const botRoom = layout.rooms.find((r: any) => r.bot === rel)
+  const team = layout.rooms.find((r: any) => r.name === 'JustApp · home-agent')
+  assert.equal(botRoom.w, team.w)
+  // 같은 폭의 팀 방은 옮겼고, 봇 방은 머리 책상 폭(20)을 둔 가운데 맞춤 그대로
+  assert.ok(team.islands[0].x < centeredX(team))
+  assert.equal(botRoom.islands[0].x, botRoom.x + Math.floor((botRoom.w - 108 - 20) / 2) + 20)
+  assert.equal(botRoom.arenas, undefined)
 })
