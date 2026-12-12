@@ -686,12 +686,15 @@ export const terminalTone = (one: Asked) => {
 
 // Orca 워커 세션의 첫 요청(워커도 지시를 받으려고 orchestration 스킬을 부름)
 const ORCA_WORKER = /^\s*You are a worker started by Orca\b/
+// 사람이 입력한 /orchestration(스킬 명령도 prompt.submit에 입력한 글 그대로 들어옴)
+const ORCHESTRATION_COMMAND = /^\s*\/orchestration(?:\s|$)/
 
 /**
  * orchestration 스킬을 부른 코디네이터 세션에서 요청 목록 창을 함께 열기
  *
  * 세션마다 한 번만 열어, 사용자가 닫은 창을 같은 세션의 다음 스킬 호출이 다시 열지 않음.
- * 키보드는 가져가지 않으며, 터미널이 좁으면 엔진이 넓어질 때까지 창을 미뤄 둠.
+ * 키보드는 가져가지 않음. 사람이 입력한 /orchestration에서 열면 터미널 폭과 상관없이 놓이고,
+ * Skill 도구에서 연 창은 요청 없이 연 창이라 터미널이 좁으면 엔진이 넓어질 때까지 미뤄 둠.
  */
 async function openForOrchestration($: EngineInterface) {
   const sessionId = (await read($, session)) ?? ''
@@ -825,7 +828,8 @@ export const register: Register = on => {
 
   on('command.run', { command: COMMAND }, runCommand)
 
-  // 코디네이터가 /orchestration이나 Skill 도구로 orchestration 스킬을 펼칠 때
+  // 모델이 Skill 도구로 orchestration 스킬을 펼칠 때
+  // 조직 필수 플러그인 cc-plugin-sec-default가 이 이벤트를 사용자 모드보다 먼저 받아 넘겨 버리는 환경에서는 실행되지 않으므로, 입력한 /orchestration은 prompt.submit에서 따로 잡음
   on('skill.prompt', { skill: 'orchestration' }, async ($, e, next) => {
     const expanded = await next(e)
     await openForOrchestration($).catch(() => undefined)
@@ -843,7 +847,11 @@ export const register: Register = on => {
     })
     void followEnd($).catch(() => undefined)
     const entered = await next(e)
-    if (entered.drop !== undefined) await write($, list => list.filter(one => one.id !== id), sessionId)
+    if (entered.drop !== undefined) {
+      await write($, list => list.filter(one => one.id !== id), sessionId)
+    } else if (ORCHESTRATION_COMMAND.test(e.text)) {
+      await openForOrchestration($).catch(() => undefined)
+    }
 
     return entered
   }).catch(($, e, next) => next(e))

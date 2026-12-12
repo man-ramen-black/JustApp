@@ -1195,11 +1195,11 @@ test('/conClaude로 연 창은 Esc에 닫히지 않음', async ($, on) => {
   expect(opened[0]!.closeOnEscape).toBeUndefined()
 })
 
-test('orchestration 스킬을 펼친 세션은 요청 목록을 키보드를 가져가지 않고 한 번만 엶', async ($, on) => {
+test('Skill 도구로 orchestration 스킬을 펼친 세션은 요청 목록을 키보드를 가져가지 않고 한 번만 엶', async ($, on) => {
   const world: Partial<World> = {}
   const { opened, closed } = engine(on, world)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
-  await $.prompt.submit({ text: '/orchestration', wait: false, origin: COMPOSER })
+  await $.prompt.submit({ text: '워커로 나눠서 해줘', wait: false, origin: COMPOSER })
   await $.skill.prompt({ skill: 'commit', text: '커밋 절차' })
   expect(opened.length).toBe(0)
 
@@ -1211,6 +1211,30 @@ test('orchestration 스킬을 펼친 세션은 요청 목록을 키보드를 가
   await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
   expect(opened.length).toBe(1)
   expect(closed).toEqual([])
+})
+
+test('사람이 /orchestration을 입력한 세션은 요청 목록을 한 번만 열고, 다른 슬래시 명령에는 열지 않음', async ($, on) => {
+  const { opened } = engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: '/orchestrations 정리', wait: false, origin: COMPOSER })
+  await $.prompt.submit({ text: '/commit', wait: false, origin: COMPOSER })
+  expect(opened.length).toBe(0)
+
+  await $.prompt.submit({ text: '/orchestration', wait: false, origin: COMPOSER })
+  expect(opened.length).toBe(1)
+  expect(opened[0]!.focus).toBeUndefined()
+
+  await $.prompt.submit({ text: '/orchestration 이어서', wait: false, origin: COMPOSER })
+  await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
+  expect(opened.length).toBe(1)
+})
+
+test('Orca 워커 세션은 /orchestration을 입력해도 요청 목록을 열지 않음', async ($, on) => {
+  const { opened } = engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: 'You are a worker started by Orca, the multi-agent IDE you are running in.', wait: false, origin: COMPOSER })
+  await $.prompt.submit({ text: '/orchestration', wait: false, origin: COMPOSER })
+  expect(opened.length).toBe(0)
 })
 
 test('Orca 워커 세션은 orchestration 스킬을 펼쳐도 요청 목록을 열지 않음', async ($, on) => {
