@@ -105,10 +105,13 @@ let roomThemes = requestedTheme ? {} : {
 }
 
 let pane = 0
-/** `unseen` is for an agent that finished and was not looked at yet (Orca's bell). */
-function agent(workspaceId, kind, title, state = 'working', unseen = false) {
+/**
+ * `unseen` is for an agent that finished and was not looked at yet (Orca's bell); `minutesAgo` is
+ * how long it has been in its state, which a finished agent shows over its head.
+ */
+function agent(workspaceId, kind, title, state = 'working', unseen = false, minutesAgo = 0) {
   const ref = { workspaceId, paneKey: `pane-${++pane}`, terminalId: `term-${pane}`, agent: kind }
-  store.status({ ...ref, title, state, unread: unseen })
+  store.status({ ...ref, title, state, unread: unseen, receivedAt: Date.now() - minutesAgo * 60_000 })
   return ref
 }
 let call = 0
@@ -122,7 +125,7 @@ const tool = (ref, name, input = {}) => {
 const checkout = agent('rumble-banana/checkout-rounding', 'claude', 'Fix checkout rounding')
 const search = agent('rumble-banana/search-filters', 'codex', 'Search filters')
 agent('rumble-banana/cart-drawer', 'claude', 'Cart drawer polish', 'waiting')
-agent('rumble-banana/main', 'claude', 'Release notes', 'done')
+agent('rumble-banana/main', 'claude', 'Release notes', 'done', false, 12)
 tool(checkout, 'Edit')
 tool(search, 'Bash')
 
@@ -137,7 +140,7 @@ function subagent(ref, name, toolName) {
 // turbo-waffle: one blocked, one delegating to three subagents that each do something else
 const webhooks = agent('turbo-waffle/webhook-retries', 'claude', 'Webhook retries')
 agent('turbo-waffle/ledger-export', 'codex', 'Ledger export', 'blocked')
-agent('turbo-waffle/main', 'claude', 'Audit log review', 'done')
+agent('turbo-waffle/main', 'claude', 'Audit log review', 'done', false, 150)
 subagent(webhooks, 'Explore', 'Grep')
 subagent(webhooks, 'test-runner', 'Bash')
 subagent(webhooks, 'code-review', 'Edit')
@@ -150,16 +153,23 @@ tool(push, 'Edit')
 subagent(onboarding, 'Explore', 'Read')
 
 // quantum-pickle, on a paired machine: its subagents come the way a newer Orca's snapshot lists
-// them, on their agent (`subagents`), not from tool hooks.
+// them, on their agent (`subagents`), not from tool hooks. Its two finished agents were not looked
+// at yet, so each shows the first line of its last answer, which only a snapshot reads.
 const backfill = agent('quantum-pickle/nightly-backfill', 'codex', 'Nightly backfill')
-const migration = agent('quantum-pickle/main', 'claude', 'Schema migration', 'done')
+const migration = agent('quantum-pickle/main', 'claude', 'Schema migration', 'done', false, 3)
+const report = agent('quantum-pickle/main', 'codex', 'Weekly report', 'done')
 tool(backfill, 'Bash')
 store.sync('gpu-rig', [
   { workspaceId: 'quantum-pickle/nightly-backfill', agents: [{
     paneKey: backfill.paneKey, parentPaneKey: null, state: 'working', agentType: 'codex', hasLivePty: true,
     subagents: [{ id: 'demo-sub-1', state: 'working', startedAt: Date.now(), description: 'Check the partitions' }]
   }] },
-  { workspaceId: 'quantum-pickle/main', agents: [{ paneKey: migration.paneKey, parentPaneKey: null, state: 'done', hasLivePty: true }] }
+  { workspaceId: 'quantum-pickle/main', agents: [
+    { paneKey: migration.paneKey, parentPaneKey: null, state: 'done', agentType: 'claude', hasLivePty: true, unread: true,
+      lastAssistantMessage: '스키마 마이그레이션을 마쳤습니다. 새 열 3개를 추가했고 기존 행은 모두 옮겼습니다.\n\n- 롤백 스크립트 포함' },
+    { paneKey: report.paneKey, parentPaneKey: null, state: 'done', agentType: 'codex', hasLivePty: true, unread: true,
+      lastAssistantMessage: '주간 보고서 초안을 올렸습니다.' }
+  ] }
 ])
 
 // sneaky-pancake

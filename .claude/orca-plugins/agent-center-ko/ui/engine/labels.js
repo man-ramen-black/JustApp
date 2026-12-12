@@ -42,12 +42,37 @@ export function actorDescription(agent, parentName) {
   return agent.parentId === null ? description : `${description}, ${subagentOf(parentName)}`
 }
 
-/** "방금", "4분 전", "2시간 전". */
-export function since(timestamp, now = Date.now()) {
-  const minutes = Math.max(0, Math.round((now - timestamp) / 60_000))
+/**
+ * What the note over a finished agent's head says, above its bubble: how long ago it finished,
+ * counted from `since` (agoText), and, until the person has looked (activity `done`), the first
+ * line of its last answer. Null for an agent that is not finished.
+ *
+ * @param {{ activity: string, since: number, lastMessage?: string | null }} agent
+ * @returns {{ since: number, said: string | null } | null}
+ */
+export function finishedNote(agent) {
+  if (agent.activity !== 'done' && agent.activity !== 'sleep') return null
+  return { since: agent.since, said: agent.activity === 'done' ? agent.lastMessage ?? null : null }
+}
+
+/** "35초 전", "12분 전", "2시간 전", "3일 전": the time on a finished agent's note. */
+export function agoText(timestamp, now) {
+  return since(timestamp, now, { seconds: true })
+}
+
+/**
+ * "방금", "4분 전", "2시간 전", "3일 전". With `seconds`, the first minute is counted in seconds
+ * ("35초 전") rather than "방금", for a label redrawn every second.
+ */
+export function since(timestamp, now = Date.now(), { seconds = false } = {}) {
+  const elapsed = Math.max(0, now - timestamp)
+  const wholeSeconds = Math.round(elapsed / 1000)
+  if (seconds && wholeSeconds < 60) return `${wholeSeconds}초 전`
+  const minutes = Math.round(elapsed / 60_000)
   if (minutes < 1) return '방금'
   if (minutes < 60) return `${minutes}분 전`
-  return `${Math.floor(minutes / 60)}시간 전`
+  const hours = Math.floor(minutes / 60)
+  return hours < 24 ? `${hours}시간 전` : `${Math.floor(hours / 24)}일 전`
 }
 
 /** 수를 단위와 함께 쓴 말(한국어는 단수·복수 구분 없음): counted(3, '에이전트', '명') → '에이전트 3명' */

@@ -174,6 +174,11 @@ export function createRoomList(options) {
     for (const view of views.values()) view.stopEmotes()
   }
 
+  /** Brings the time on the finished agents' notes in every room up to `now`. */
+  function tickClock(now) {
+    for (const view of views.values()) view.tickClock(now)
+  }
+
   /** Puts an element over the bottom of a room's scene, so showing it moves nothing else. */
   function overlay(roomId, element) {
     const stage = views.get(roomId)?.stage
@@ -188,6 +193,7 @@ export function createRoomList(options) {
     stopEmotes,
     playGame,
     tickGame,
+    tickClock,
     has: (roomId) => views.has(roomId),
     /** The character drawn for an agent in any room on screen, or null. */
     actorOf(agentId) {

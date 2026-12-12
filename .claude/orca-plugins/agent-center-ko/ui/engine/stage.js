@@ -23,8 +23,9 @@ import { createThemeLibrary } from './theme-library.js'
 const DETAIL_REFRESH_MS = 30_000
 const DEFAULT_VIEW = 'list'
 /**
- * How often the one clock shared by every character looks for emotes to start or end. Short
- * enough that an emote ends on time, long enough to cost nothing.
+ * How often the one clock shared by every character looks for emotes to start or end, and brings
+ * the time on the finished agents' notes up to date. Short enough that an emote ends on time and
+ * a time in seconds never lags, long enough to cost nothing.
  */
 const EMOTE_TICK_MS = 250
 
@@ -241,6 +242,7 @@ export async function mountStage(root, transport, options = {}) {
     const isMoving = isMotionWanted()
     game.tick(now)
     roomList.tickGame(now, isMoving)
+    roomList.tickClock(now)
     if (isMoving) roomList.tickEmotes(now)
     else roomList.stopEmotes()
   }, EMOTE_TICK_MS)

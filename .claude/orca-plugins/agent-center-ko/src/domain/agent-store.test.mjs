@@ -311,6 +311,44 @@ test('starting to work again clears the unseen finish', () => {
   assert.equal(activityOf(store, 'p1'), 'sleep')
 })
 
+const lastMessageOf = (store, id) =>
+  store.snapshot().rooms.flatMap((room) => room.agents).find((agent) => agent.id === id).lastMessage
+/** A snapshot row of p1 in w-api, finished at `startedAt`, with its last answer. */
+const answerRow = (answer, startedAt = 1, state = 'done') => [
+  { workspaceId: 'w-api', agents: [{ paneKey: 'p1', state, unread: true, stateStartedAt: startedAt, lastAssistantMessage: answer }] }
+]
+
+test('a finished agent carries the first line of its last answer from the snapshot', () => {
+  const { store } = setup()
+  store.sync('local', answerRow('\n  PR #42를 올렸습니다.\n\n- 테스트 통과\n- 리뷰 요청'))
+  assert.equal(lastMessageOf(store, 'p1'), 'PR #42를 올렸습니다.')
+  store.sync('local', answerRow(`${'가'.repeat(300)}\n둘째 줄`))
+  assert.equal([...lastMessageOf(store, 'p1')].length, 120)
+})
+
+test('starting again forgets the last answer, and a new finish waits for the snapshot to read its own', () => {
+  const { store } = setup()
+  store.sync('local', answerRow('첫 번째 답'))
+  store.toolBefore({ agent: 'claude', workspaceId: 'w-api', paneKey: 'p1', tool: 'Edit', input: {} })
+  assert.equal(lastMessageOf(store, 'p1'), null)
+  store.status({ workspaceId: 'w-api', paneKey: 'p1', state: 'done', receivedAt: 3_000 })
+  assert.equal(lastMessageOf(store, 'p1'), null)
+  store.sync('local', answerRow('두 번째 답', 3_000))
+  assert.equal(lastMessageOf(store, 'p1'), '두 번째 답')
+})
+
+test('a snapshot read before the agent started again does not bring back its old answer', () => {
+  const { store } = setup()
+  store.sync('local', answerRow('첫 번째 답'))
+  store.status({ workspaceId: 'w-api', paneKey: 'p1', state: 'working', receivedAt: 2_000 })
+  store.sync('local', answerRow('첫 번째 답'))
+  assert.equal(lastMessageOf(store, 'p1'), null)
+  // The snapshot does not see the agent finished yet: what it read is the answer before.
+  store.status({ workspaceId: 'w-api', paneKey: 'p1', state: 'done', receivedAt: 3_000 })
+  store.sync('local', answerRow('첫 번째 답', 2_000, 'working'))
+  assert.equal(lastMessageOf(store, 'p1'), null)
+})
+
 test('a working agent on no known host leaves after long silence, and not before', () => {
   const { store, tick } = setup()
   store.status({ workspaceId: 'w-unknown', paneKey: 'p1', state: 'working', receivedAt: 1 })

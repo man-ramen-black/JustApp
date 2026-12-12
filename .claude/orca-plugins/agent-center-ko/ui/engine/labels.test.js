@@ -8,7 +8,9 @@ import {
   GAME_TAB_LABEL,
   activityLabel,
   actorDescription,
+  agoText,
   defaultThemeOptions,
+  finishedNote,
   hiddenSubagents,
   noMonsterLabel,
   occupancy,
@@ -36,6 +38,39 @@ test('since rounds to minutes, then hours', () => {
 
 test('since never goes negative for a timestamp in the future', () => {
   assert.equal(since(5_000, 0), '방금')
+  assert.equal(agoText(5_000, 0), '0초 전')
+})
+
+test('since counts whole days after a day', () => {
+  const now = 10 * 24 * 60 * 60_000
+  assert.equal(since(now - 23 * 60 * 60_000, now), '23시간 전')
+  assert.equal(since(now - 24 * 60 * 60_000, now), '1일 전')
+  assert.equal(since(now - 80 * 60 * 60_000, now), '3일 전')
+})
+
+test('the time on a finished agent counts the first minute in seconds, then as since does', () => {
+  const now = 10 * 24 * 60 * 60_000
+  assert.equal(agoText(now - 35_000, now), '35초 전')
+  assert.equal(agoText(now - 59_000, now), '59초 전')
+  assert.equal(agoText(now - 60_000, now), '1분 전')
+  assert.equal(agoText(now - 12 * 60_000, now), '12분 전')
+  assert.equal(agoText(now - 150 * 60_000, now), '2시간 전')
+  assert.equal(agoText(now - 3 * 24 * 60 * 60_000, now), '3일 전')
+})
+
+test('a finished agent not looked at yet has a note with its finish time and the first line of its last answer', () => {
+  assert.deepEqual(finishedNote({ activity: 'done', since: 500, lastMessage: 'PR을 올렸습니다.' }), { since: 500, said: 'PR을 올렸습니다.' })
+  assert.deepEqual(finishedNote({ activity: 'done', since: 500, lastMessage: null }), { since: 500, said: null })
+})
+
+test('a finished agent already looked at has a note with only its finish time', () => {
+  assert.deepEqual(finishedNote({ activity: 'sleep', since: 500, lastMessage: 'PR을 올렸습니다.' }), { since: 500, said: null })
+})
+
+test('an agent that is not finished has no note', () => {
+  for (const activity of ['write', 'read', 'run', 'think', 'delegate', 'wait', 'blocked']) {
+    assert.equal(finishedNote({ activity, since: 500, lastMessage: '이전 답' }), null)
+  }
 })
 
 test('occupancy counts agents and subagents separately', () => {

@@ -28,3 +28,16 @@ export function displayText(value, limit) {
   const characters = [...text]
   return characters.length > limit ? `${characters.slice(0, limit - 1).join('').trimEnd()}…` : text
 }
+
+/**
+ * The first line of a text of several lines, such as an agent's last answer, as a label: blank
+ * lines before it are skipped, and it is cleaned and cut like any label (displayText).
+ *
+ * @param {unknown} value
+ * @param {number} limit
+ * @returns {string | null}
+ */
+export function firstLineText(value, limit) {
+  if (typeof value !== 'string') return null
+  return displayText(value.trim().split(/\r\n|\r|\n/)[0], limit)
+}

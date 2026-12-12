@@ -329,6 +329,53 @@ body {
 }
 .ac-sub[data-activity='wait'] .ac-bubble,
 .ac-sub[data-activity='blocked'] .ac-bubble { color: var(--ac-bubble-ink); }
+/* The note over a finished agent's head, a row above its bubble so the two never meet: how long
+   ago it finished, as text like the name, and, while nobody has looked, the first line of its
+   last answer, which makes the note a speech bubble (ac-note-said). The line is cut with an
+   ellipsis; the whole of it is the note's title, on hover. The note leans away from the nearer
+   wall by where the character stands (--ac-x, set by the engine), so it stays inside the scene.
+   A raised note (every other character at a station) sits a row higher, clear of its
+   neighbour's. */
+.ac-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96% + 1.5 * clamp(10px, 4cqw, 15px) + 2px);
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  width: max-content;
+  max-width: 40cqw;
+  padding: 0.1em 0.45em;
+  border-radius: 3px;
+  transform: translateX(calc(var(--ac-x, 0.5) * -100%));
+  color: var(--ac-label);
+  text-shadow: 0 1px 0 var(--ac-label-shadow), 0 0 3px var(--ac-label-shadow);
+  font-family: var(--ac-font);
+  font-size: clamp(8px, 2.8cqw, 12px);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+}
+.ac-note[hidden] { display: none; }
+.ac-note-said {
+  background: var(--ac-label);
+  box-shadow: 0 0 0 1px var(--ac-label-shadow);
+  color: var(--ac-label-shadow);
+  text-shadow: none;
+}
+.ac-note-raised .ac-note { margin-bottom: calc(1.6em + 3px); }
+.ac-ago {
+  flex: none;
+  font-weight: 700;
+}
+.ac-note-said .ac-ago { opacity: 0.65; }
+.ac-said {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-said:empty { display: none; }
 .ac-activity-icon {
   display: block;
   width: 1em;
@@ -353,6 +400,7 @@ body {
    name and the bubble stay where they are. These rules come after the idle motions above so
    that an emote takes their place while it plays. */
 .ac-bubble,
+.ac-note,
 .ac-label { z-index: 1; }
 .ac-actor.ac-emoting .ac-sprite { transform-origin: 50% 100%; }
 .ac-actor.ac-emoting:not([data-emote='none']) .ac-sprite {
@@ -460,6 +508,7 @@ body {
 .ac-mini .ac-label { display: none; }
 .ac-mini .ac-actor:hover .ac-label,
 .ac-mini .ac-selected .ac-label { display: block; max-width: 60cqw; }
+.ac-mini .ac-actor:not(:hover, .ac-selected) .ac-note { display: none; }
 
 /* Collapsed tray: only the header strip with the counters stays. */
 .ac-collapsed .ac-rooms,

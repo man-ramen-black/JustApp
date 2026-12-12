@@ -1,5 +1,5 @@
 // One room: its title row, its controls, its scenery and the characters inside.
-import { createActor, drawActor, placeActor } from './actor-view.js'
+import { createActor, drawActor, drawNoteClock, placeActor } from './actor-view.js'
 import { button, el, select, setOptions } from './dom.js'
 import { playEmote, stopEmote } from './emote-view.js'
 import { createEmoteSchedule } from './emotes.js'
@@ -168,6 +168,9 @@ export function createRoomView({ room, theme, variant, transport, emotePace, onS
       // A new character appears at the entrance and walks to its station.
       const actor = actorAt(agent.id, theme.stations?.enter ?? point, point, place)
       drawActor(theme, actor, agent, selectedAgentId === agent.id)
+      // Neighbours at a station stand closer than a note is wide: every other one lifts its note
+      // a row, so two notes side by side do not cover each other.
+      actor.classList.toggle('ac-note-raised', index % 2 === 1)
       updateFamiliars(agent, point, familiars.get(agent.id) ?? [], selectedAgentId, cast)
     }
     for (const [id, actor] of actors) {
@@ -246,6 +249,10 @@ export function createRoomView({ room, theme, variant, transport, emotePace, onS
     /** Ends every emote at once, for when the page is hidden or motion is unwanted. */
     stopEmotes() {
       emoteSchedule?.stopAll().forEach(stopEmoteOf)
+    },
+    /** Brings the time on every finished agent's note up to `now`. */
+    tickClock(now) {
+      for (const actor of actors.values()) drawNoteClock(actor, now)
     }
   }
 }

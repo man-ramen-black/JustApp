@@ -170,6 +170,8 @@ export async function readHost(cli, environment = null) {
         // Remote agents come without a conversation name; the start of the prompt stands in.
         prompt: String(agent.prompt ?? '').trim().slice(0, 60) || null,
         toolName: agent.toolName ?? null,
+        // What the agent last answered; a finished agent shows its first line over its head.
+        lastAssistantMessage: textOrNull(agent.lastAssistantMessage),
         // Orca's bell: the agent finished or needs you, and its terminal was not looked at since.
         unread: agent.activity?.unread === true,
         mainAgent: agent.mainAgent
