@@ -8,7 +8,7 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
 
 - 이름: Office Tycoon for Orca (`palulabs.office-tycoon`)
 - 원본 버전: 0.2.14
-- 사본 버전: `0.2.14-ko.2`
+- 사본 버전: `0.2.14-ko.3`
 - 원본 커밋: `410e6d4ba7328f5779c03a157616f947d53d5da6`
 - 원본 저장소: [palulabs/orca-tycoon](https://github.com/palulabs/orca-tycoon)
 - 미러 태그: `palulabs/orca-tycoon/0.2.14`
@@ -67,7 +67,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 ### 한국어로 바꾼 것
 
 - `orca-plugin.json`
-    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.2`)
+    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.3`)
     - `name`, `description`, 패널 `title`, 표지와 스크린숏의 `alt`
 - `src/panel.html`
     - 제목, 배치·화면 모드·머무는 시간·잠든 책상·코디네이터·크리스마스 컨트롤의 라벨과 툴팁
@@ -114,17 +114,27 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 요청 전체 1.5초 제한, 응답 4MB 상한, 알던 포트가 없을 때 찾지 못하거나 알던 포트로 연속 두 번 찾지 못하면 30초 동안 다시 찾지 않음, 읽기 실패 한 번은 직전 상태 유지(두 번 연속이면 뺌)
 - 팀 짝짓기: 팀 직원 id(Orca `paneKey`)가 가장 많이 들어 있는 Agent Center 방
     - 게임이 꺼져 있거나, 방이 게임에 참여하지 않았거나, 파티가 `idle`이면 그리지 않음
-- 그리는 것(`src/battle.js`, 도트는 `src/battle-art.js`)
-    - 팀 섬 옆 바닥의 몬스터(Agent Center의 12 × 12 몸체 다섯 가지, 보스는 자리가 되면 두 배)
+- 그리는 것(`src/battle.js`, 도트는 `src/battle-art.js`, 몬스터 조립은 `src/monster-art/`)
+    - 팀 섬 옆 바닥의 몬스터: Agent Center 게임 화면과 같은 24 × 24 조립 그림(`look`이 없는 옛 몬스터는 12 × 12 몸체 다섯 가지를 두 배로), 보스도 같은 크기
+    - 등급별 몸 테두리 빛: 노련 회색, 정예 특수 능력 색, 투사 금색, 보스 붉은색, 전설 깜빡이는 금색
     - 몬스터 머리 위 체력 막대(0.8초 동안 줄어듦, 보스는 금색), 팀 공용 기력 막대, 몬스터 이름 줄, 웨이브와 상태 줄(커튼 앞 자리는 `웨이브 9 · 서리 트롤`처럼 한 줄로 합치고, 쉬거나 멈추면 이름 대신 상태)
     - 쉼은 반투명과 `z`, 멈춤은 `!`(응답 대기 주황, 막힘 빨강), 둘 다 몬스터 머리 오른쪽 위 모서리, 처치는 1초 동안 `처치!`와 흩어지는 점
     - 전투 중 직원 자리에서 몬스터로 날아가는 직업별 공격(전사 칼날 파동과 X자 베기, 마법사 구슬, 수호자 방패, 치유사 빛 화살과 자기 자리 위 `+`), 맞는 순간 몬스터 몸 번쩍임과 밀림
-    - 직원 이름표의 직업 아이콘과 `Lv`(`Lv`은 벽돌 배치에도), 마우스 카드의 `전사 Lv7`
+    - 직원 이름표의 직업 아이콘과 `Lv`(`Lv`은 벽돌 배치에도)
+    - 게임 소식 말풍선(`src/game-news.js`): 처치 재료(`+ 문서 3, 인장 1`), 발견, 전설, 도감은 몬스터 위, 레벨업은 그 직원 머리 위, 2.6초(전설 5.2초), 자리마다 최대 3줄, 다른 글자나 말풍선, 완료 경과 시간 표와 겹치면 위로 올리고 자리가 없으면 그리지 않음
+- 마우스 카드와 클릭 상세 패널(`src/game-card.js`, 문구는 `src/game-labels.js`, 모양은 Agent Center 캐릭터 상세를 따름)
+    - 직원: 직업 아이콘과 `치유사 · Lv 15`, 레벨 진행 막대, 채집 기술, 능력치 7개, 장비 3칸, 특성 배지
+    - 몬스터(몸에 마우스를 올리거나 누름, 직원이나 Palú와 겹치면 그쪽 먼저): 이름, 레벨·등급·특수 능력 태그, 체력 막대와 수치, 종족, 웨이브 처치 수, 파티 상태
+    - 봇, 전문가, Palú 카드는 같은 틀의 색과 글꼴
 - 전투 자리(`src/loft.js` `layoutLoft`의 `arenas`)
     - 팀 섬 줄 오른쪽 바닥, 폭이 모자라면 섬 줄을 왼쪽으로 옮겨 자리를 만듦
-    - 그래도 모자라면 방 위쪽 커튼(첫 줄은 창) 앞, 명패 오른쪽
+    - 그래도 모자라면 방 위쪽 커튼(첫 줄은 창) 앞 바닥, 명패 오른쪽(몸 아래쪽 절반이 커튼 앞 바닥에 서고 막대와 글자 한 줄이 커튼 높이 안)
     - 그마저 없으면 몬스터 없이 직업과 레벨만
-- 라이선스: 몬스터 몸체, 직업 아이콘, 잉크 색은 Agent Center(MIT)에서 옮김, 전문은 `licenses/agent-center-LICENSE`
+- 책상을 떠난 캐릭터: 빈 책상 이름표를 숨기고 로프트에서는 캐릭터 발아래(소파·테이블은 앉은 자리 아래)에 직업 아이콘까지 같은 모양의 이름표
+- 라이선스: Agent Center(MIT)에서 옮긴 것은 파일마다 출처 머리 주석, 전문은 `licenses/agent-center-LICENSE`
+    - 몬스터 조립기와 파츠 17개(`src/monster-art/`, `ui/engine/monster-*.js` 그대로)
+    - 몬스터 몸체, 직업·장비 칸 아이콘, 잉크 색(`src/battle-art.js`)
+    - 라벨 표와 숫자 서식(`src/game-labels.js`), 새 소식 고르기 규칙과 소식 문구(`src/game-news.js`), 카드 CSS(`src/panel.html`)
 
 ### 그 밖의 차이
 
@@ -143,5 +153,6 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 - `src/loft.js`의 `layoutLoft`는 전투 자리를 계산하고, 자리가 모자란 팀의 섬 줄을 왼쪽으로 옮기며, 전투 자리 쪽(오른쪽) 모서리 서랍장을 세우지 않음
     - 원본이 섬 배치나 서랍장(`drawerBlocks`)을 바꾸면 전투 자리 계산과 `loft.test.ts`의 전투 자리 테스트를 함께 맞춤
 - `src/loft.js`의 `drawLoft`는 `world.battle`(장면, 덮개, 글자 층)과 이름표의 `world.classIcon`을 받고, `hashText`를 내보냄
-- `src/panel.js`의 `drawText`는 `icon` 선택값을, `nameplate`는 `Lv`을 붙이고, 코디네이터 말과 전문가 카드는 `Lv` 없는 `seatName`을 씀
+- `src/monster-art/`는 Agent Center `ui/engine/monster-*.js`를 그대로 복사한 것이라, Agent Center 쪽 파츠가 바뀌면 17개를 다시 복사(races.json id로 참조되어 일부만 고르면 안 됨)
+- `src/panel.js`의 `drawText`, `drawChiefName`, `drawSelection`은 그린 상자를 돌려주고(로프트에서 소식을 맨 마지막에 그려 피함), `drawText`는 `icon` 선택값을 받으며, `nameplate`는 `Lv`을 붙이고, 코디네이터 말과 전문가 카드는 `Lv` 없는 `seatName`을 씀
 - `src/walking.test.ts`의 `four hundred new routes asked for in one frame on a big floor never hold up a frame`는 프레임 시간을 재는 테스트라 PC 부하에 따라 실패할 수 있음(번역과 무관)

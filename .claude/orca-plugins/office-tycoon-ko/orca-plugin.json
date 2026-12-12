@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "office-tycoon-ko",
   "name": "오피스 타이쿤",
-  "version": "0.2.14-ko.2",
+  "version": "0.2.14-ko.3",
   "description": "Orca 호스트의 모든 에이전트를 타이쿤 게임 같은 사무실의 작은 픽셀 직원으로 보여 줍니다.",
   "author": {
     "name": "Palu Labs",
