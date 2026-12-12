@@ -42,6 +42,7 @@ declare module 'claude-code' {
       isDirty: boolean
       locked: string | null
       answersVersion: number
+      autoOpened: string | null
     }
   }
 }

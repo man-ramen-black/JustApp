@@ -1,6 +1,6 @@
 {
   "name": "conclaude-ko",
-  "version": "0.2.0-ko.2",
+  "version": "0.2.0-ko.3",
   "description": "이 세션에서 보낸 요청과 답변 한 줄 요약을 대화 옆 창에 모아 보고, 누르면 그 요청 위치로 이동하는 conClaude 0.2.0 한국어 사본",
   "author": { "name": "walangstudio" },
   "license": "MIT",

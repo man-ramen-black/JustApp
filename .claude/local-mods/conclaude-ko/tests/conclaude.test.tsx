@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { attachRow, dayLabel, ownTldr, endNote, fillTldr, filterAsked, clipAnswer, isRowOf, isShortReply, noControls, withoutCutNote, plainInline, oneLine, parseSaved, previewOf, addAnswer, parseAnswers, stamp, stampTurn, stateOf, tldrColor, took, continueDraft, isOrcaNotice, oneLineCells } from '../hooks/register'
+import { attachRow, dayLabel, ownTldr, endNote, fillTldr, filterAsked, clipAnswer, isRowOf, isShortReply, noControls, withoutCutNote, plainInline, oneLine, parseSaved, previewOf, addAnswer, parseAnswers, stamp, stampTurn, stateOf, tldrColor, took, followUpDraft, INK, terminalTone, isOrcaNotice, oneLineCells } from '../hooks/register'
 
 const PANE = {
   component: 'Pane',
@@ -27,7 +27,7 @@ const engine = (on: On, world: Partial<World> = {}) => {
   const closed: string[] = []
   const registered: string[] = []
   const summarized: string[] = []
-  const opened: { closeOnEscape?: true }[] = []
+  const opened: { closeOnEscape?: true; focus?: boolean }[] = []
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.end', (_$, e) => ({ sessionId: e.sessionId }))
   on('command.register', (_$, e) => {
@@ -63,6 +63,7 @@ const engine = (on: On, world: Partial<World> = {}) => {
     value: [...files.keys()].filter(k => k.startsWith(`${norm(e.path)}/`)).map(k => ({ name: k.slice(norm(e.path).length + 1), kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })),
   }))
   on('prompt.submit', (_$, e) => (e.text === 'blocked' ? { drop: 'policy' } : { text: e.text }))
+  on('skill.prompt', (_$, e) => ({ text: e.text }))
   on('turn.start', (_$, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_$, e) => ({ text: e.answer }))
   on('model.complete', (_$, e) => {
@@ -1111,12 +1112,12 @@ test('a summary whose session file stays busy gives up after a minute instead of
   expect(summarized).toEqual([])
 })
 
-test('이어서 초안: 끝난 요청은 그때 답변 요약을 함께 넣고, 끝나지 않은 요청은 요청만 넣음', () => {
+test('후속 요청 초안: 끝난 요청은 그때 답변 요약을 함께 넣고, 끝나지 않은 요청은 요청만 넣음', () => {
   const done = { ...entry(3, '배포 스크립트\n  고쳐줘', true), turnId: 't3', tldr: '스크립트의 경로 오류를 고침.' }
-  expect(continueDraft(done)).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 배포 스크립트 고쳐줘\n- 그때 답변 요약: 스크립트의 경로 오류를 고침.\n- 추가 요청: ')
-  expect(continueDraft({ ...entry(4, '테스트 돌려줘', false), turnId: 't4' })).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 테스트 돌려줘\n- 추가 요청: ')
-  expect(continueDraft({ ...entry(5, 'q', true), tldr: '(중단됨)' })).not.toContain('그때 답변 요약')
-  expect(continueDraft(entry(6, 'x'.repeat(400), true)).split('\n')[1]).toBe(`- 이전 요청: ${'x'.repeat(299)}…`)
+  expect(followUpDraft(done)).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 배포 스크립트 고쳐줘\n- 그때 답변 요약: 스크립트의 경로 오류를 고침.\n- 추가 요청: ')
+  expect(followUpDraft({ ...entry(4, '테스트 돌려줘', false), turnId: 't4' })).toBe('이전 요청에 이어서 진행:\n- 이전 요청: 테스트 돌려줘\n- 추가 요청: ')
+  expect(followUpDraft({ ...entry(5, 'q', true), tldr: '(중단됨)' })).not.toContain('그때 답변 요약')
+  expect(followUpDraft(entry(6, 'x'.repeat(400), true)).split('\n')[1]).toBe(`- 이전 요청: ${'x'.repeat(299)}…`)
 })
 
 test('터미널 행의 요청 줄은 한글을 두 칸으로 세어 자름', () => {
@@ -1127,7 +1128,7 @@ test('터미널 행의 요청 줄은 한글을 두 칸으로 세어 자름', () 
   expect(oneLineCells('a가b', 3)).toBe('a…')
 })
 
-test('이어서 버튼은 빈 입력창에 이전 요청과 답변 요약을 넣고, 쓰던 초안은 덮어쓰지 않음', async ($, on) => {
+test('후속 요청 버튼은 빈 입력창에 이전 요청과 답변 요약을 넣고, 쓰던 초안은 덮어쓰지 않음', async ($, on) => {
   const { clock, toasts } = engine(on)
   const box = { text: '' }
   const filled: string[] = []
@@ -1144,20 +1145,20 @@ test('이어서 버튼은 빈 입력창에 이전 요청과 답변 요약을 넣
   await $.prompt.submit({ text: '가'.repeat(30), wait: false, origin: COMPOSER })
   await clock.advance(1000)
   const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
-  // 40칸 창: 번호 1칸, 공백 1칸, 이어서 버튼 7칸을 뺀 31칸
-  expect(await ui.find({ type: 'Button', key: 'jump-2', text: new RegExp(`^${'가'.repeat(15)}…$`) })).toBeDefined()
-  expect(await ui.find({ type: 'Button', key: 'continue-2' })).toBeDefined()
+  // 40칸 창: 번호 1칸, 공백 1칸, 후속 요청 버튼 12칸을 뺀 26칸
+  expect(await ui.find({ type: 'Button', key: 'jump-2', text: new RegExp(`^${'가'.repeat(12)}…$`) })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'follow-up-2', text: /^\[후속 요청\]$/ })).toBeDefined()
 
-  await ui.press({ key: 'continue-1' })
+  await ui.press({ key: 'follow-up-1' })
   expect(filled).toEqual(['이전 요청에 이어서 진행:\n- 이전 요청: 로그인 버그 고쳐줘\n- 그때 답변 요약: 인증의 null 확인을 고침.\n- 추가 요청: '])
   expect(toasts.at(-1)).toBe('입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.')
 
-  await ui.press({ key: 'continue-2' })
+  await ui.press({ key: 'follow-up-2' })
   expect(filled.length).toBe(1)
   expect(toasts.at(-1)).toBe('입력창에 쓰던 내용이 있어 넣지 않았습니다')
 })
 
-test('저장된 세션의 행에는 이어서 버튼이 없음', async ($, on) => {
+test('저장된 세션의 행에는 후속 요청 버튼이 없음', async ($, on) => {
   const files = new Map([[`${DIR}/s0.json`, savedFile('s0', [{ ...entry(1, '예전 요청', true), tldr: '예전 답변.' }])]])
   engine(on, { files })
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
@@ -1165,7 +1166,7 @@ test('저장된 세션의 행에는 이어서 버튼이 없음', async ($, on) =
   await ui.press({ key: 'view' })
   await ui.press({ key: 'open-s0' })
   expect(await ui.find({ type: 'Text', text: /✓ 예전 답변\./ })).toBeDefined()
-  expect(await ui.find({ type: 'Button', key: 'continue-1' })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'follow-up-1' })).toBeUndefined()
 })
 
 test('Orca 오케스트레이션 알림과 재시작 안내는 요청 목록에 올리지 않음', async ($, on) => {
@@ -1192,4 +1193,45 @@ test('/conClaude로 연 창은 Esc에 닫히지 않음', async ($, on) => {
   await $.command.run({ ...RUN, args: '' })
   expect(opened.length).toBe(1)
   expect(opened[0]!.closeOnEscape).toBeUndefined()
+})
+
+test('orchestration 스킬을 펼친 세션은 요청 목록을 키보드를 가져가지 않고 한 번만 엶', async ($, on) => {
+  const world: Partial<World> = {}
+  const { opened, closed } = engine(on, world)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: '/orchestration', wait: false, origin: COMPOSER })
+  await $.skill.prompt({ skill: 'commit', text: '커밋 절차' })
+  expect(opened.length).toBe(0)
+
+  await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
+  expect(opened.length).toBe(1)
+  expect(opened[0]!.focus).toBeUndefined()
+
+  // 사용자가 닫은 뒤 같은 세션에서 스킬을 다시 펼쳐도 열지 않음
+  await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
+  expect(opened.length).toBe(1)
+  expect(closed).toEqual([])
+})
+
+test('Orca 워커 세션은 orchestration 스킬을 펼쳐도 요청 목록을 열지 않음', async ($, on) => {
+  const { opened } = engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: 'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca.', wait: false, origin: COMPOSER })
+  await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
+  expect(opened.length).toBe(0)
+})
+
+test('이미 열린 요청 목록은 orchestration 스킬이 다시 열지 않음', async ($, on) => {
+  const { opened } = engine(on, { isOpen: true })
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.skill.prompt({ skill: 'orchestration', text: '오케스트레이션 안내' })
+  expect(opened.length).toBe(0)
+})
+
+test('터미널 행의 상태 색: 완료는 초록 ✓, 진행과 중단은 금색, 오류는 빨강, 대기는 흐린 회색', () => {
+  expect(terminalTone({ ...entry(1, 'a', true), turnId: 't1', tldr: '고침.' })).toEqual({ glyph: '✓', color: INK.sage, text: { color: INK.soft } })
+  expect(terminalTone({ ...entry(2, 'b', false), turnId: 't2' }).color).toBe(INK.gold)
+  expect(terminalTone({ ...entry(3, 'c', true), tldr: '(중단됨)' }).color).toBe(INK.gold)
+  expect(terminalTone({ ...entry(4, 'd', true), tldr: '(max_tokens)' }).color).toBe(INK.red)
+  expect(terminalTone(entry(5, 'e', true)).color).toBe(INK.faint)
 })

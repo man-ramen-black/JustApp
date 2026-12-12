@@ -33,6 +33,8 @@ const dirty = atom({ plugin: 'conclaude-ko', key: 'isDirty' } as const, false)
 const locked = atom({ plugin: 'conclaude-ko', key: 'locked' } as const, null)
 // Bumped on every answers-file write: the reading view reads it, so a saved answer redraws it, and keys its cache.
 const answersVersion = atom({ plugin: 'conclaude-ko', key: 'answersVersion' } as const, 0)
+// orchestration 스킬로 요청 목록을 저절로 연 세션(사용자가 닫은 창을 같은 세션에서 다시 열지 않게 함)
+const autoOpened = atom({ plugin: 'conclaude-ko', key: 'autoOpened' } as const, null)
 
 export const oneLine = (text: string, width: number) => {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -624,20 +626,20 @@ export const stateOf = (one: Asked) =>
   : isEndNote(one.tldr) ? { word: '오류', note: `끝난 이유: ${one.tldr.slice(1, -1)}` }
   : { word: '완료', note: one.tldr }
 
-const CONTINUE_LABEL = '이어서'
-// 이어서 버튼이 터미널 행 끝에서 차지하는 칸(앞 공백 1 + 한글 3자 6)
-const CONTINUE_CELLS = 7
-const CONTINUE_TEXT = 300
+const FOLLOW_UP_LABEL = '후속 요청'
+// 후속 요청 버튼이 터미널 행 끝에서 차지하는 칸(앞 공백 1 + 대괄호 2 + 한글 4자 8 + 사이 공백 1)
+const FOLLOW_UP_CELLS = 12
+const FOLLOW_UP_TEXT = 300
 
 /**
- * 이어서 버튼이 입력창에 넣는 초안
+ * 후속 요청 버튼이 입력창에 넣는 초안
  *
  * 끝난 요청이면 그때 답변 요약을 함께 넣고, 추가 요청 줄은 비워 두어 이어 쓰게 함.
  */
-export const continueDraft = (one: Asked) => {
-  const lines = ['이전 요청에 이어서 진행:', `- 이전 요청: ${oneLine(one.text, CONTINUE_TEXT)}`]
+export const followUpDraft = (one: Asked) => {
+  const lines = ['이전 요청에 이어서 진행:', `- 이전 요청: ${oneLine(one.text, FOLLOW_UP_TEXT)}`]
   if (stateOf(one).word === '완료') {
-    lines.push(`- 그때 답변 요약: ${oneLine(one.tldr ?? '', CONTINUE_TEXT)}`)
+    lines.push(`- 그때 답변 요약: ${oneLine(one.tldr ?? '', FOLLOW_UP_TEXT)}`)
   }
   lines.push('- 추가 요청: ')
   return lines.join('\n')
@@ -649,6 +651,65 @@ export const tldrColor = (tldr: string | undefined) =>
   : tldr === '(중단됨)' ? { glyph: 'warning', text: { color: 'warning' } }
   : isEndNote(tldr) ? { glyph: 'error', text: { color: 'error' } }
   : { glyph: 'success', text: {} }
+
+/**
+ * 터미널 창의 색
+ *
+ * 터미널 배경 #18181b, 전경 #e4e4e7과 상태 표시줄 마스코트 색(본체, 금, 파랑, 빨강)에 맞춤.
+ * 색은 눈여겨볼 상태(진행 중, 중단, 오류)와 누르는 곳에만 쓰고, 나머지는 회색 단계로 위계를 줌.
+ */
+export const INK = {
+  text: '#e4e4e7',
+  soft: '#a1a1aa',
+  dim: '#71717a',
+  faint: '#52525b',
+  line: '#3f3f46',
+  body: '#bc745c',
+  gold: '#d5b56d',
+  blue: '#79a4d8',
+  red: '#ce5555',
+  sage: '#8fae7c',
+} as const
+
+/**
+ * 터미널 행의 상태 표시
+ *
+ * 완료는 차분한 초록 ✓와 회색 요약, 작업 중과 요약 중, 중단은 금색, 오류는 빨강, 대기처럼 기다리기만 하는 상태는 흐린 회색.
+ */
+export const terminalTone = (one: Asked) => {
+  const word = stateOf(one).word
+  return word === '완료' ? { glyph: '✓', color: INK.sage, text: { color: INK.soft } }
+    : word === '작업 중' || word === '요약 중' ? { glyph: '↳', color: INK.gold, text: { color: INK.gold, italic: true } }
+    : word === '중단' ? { glyph: '↳', color: INK.gold, text: { color: INK.gold } }
+    : word === '오류' ? { glyph: '↳', color: INK.red, text: { color: INK.red } }
+    : { glyph: '↳', color: INK.faint, text: { color: INK.dim, italic: true } }
+}
+
+// Orca 워커 세션의 첫 요청(워커도 지시를 받으려고 orchestration 스킬을 부름)
+const ORCA_WORKER = /^\s*You are a worker started by Orca\b/
+
+/**
+ * orchestration 스킬을 부른 코디네이터 세션에서 요청 목록 창을 함께 열기
+ *
+ * 세션마다 한 번만 열어, 사용자가 닫은 창을 같은 세션의 다음 스킬 호출이 다시 열지 않음.
+ * 키보드는 가져가지 않으며, 터미널이 좁으면 엔진이 넓어질 때까지 창을 미뤄 둠.
+ */
+async function openForOrchestration($: EngineInterface) {
+  const sessionId = (await read($, session)) ?? ''
+  if ((await read($, autoOpened)) === sessionId) {
+    return
+  }
+  if ((await read($, asked)).some(one => ORCA_WORKER.test(one.text))) {
+    return
+  }
+  await update($, autoOpened, () => sessionId)
+  if (await isPaneShown($)) {
+    return
+  }
+  await update($, view, () => ({ mode: 'current' }))
+  await $.ui.open({ id: PANE, title: TITLE })
+  void $.ui.scroll({ in: PANE, to: 'end' }).catch(() => undefined)
+}
 
 async function runCommand($: EngineInterface, e: CommandRunInput) {
   const arg = e.args.trim()
@@ -765,6 +826,13 @@ export const register: Register = on => {
 
   on('command.run', { command: COMMAND }, runCommand)
 
+  // 코디네이터가 /orchestration이나 Skill 도구로 orchestration 스킬을 펼칠 때
+  on('skill.prompt', { skill: 'orchestration' }, async ($, e, next) => {
+    const expanded = await next(e)
+    await openForOrchestration($).catch(() => undefined)
+    return expanded
+  }).catch(($, e, next) => next(e))
+
   on('prompt.submit', async ($, e, next) => {
     const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
     if (!isPerson || !e.text.trim() || isOrcaNotice(e.text)) return next(e)
@@ -855,10 +923,10 @@ export const register: Register = on => {
     const width = Math.max(1, e.props.bodyColumns)
     const gap = e.props.placement === 'dock' ? 1 : 0
     const isDesktop = e.surface === 'desktop'
-    const rule = isDesktop ? null : <Text color="subtle">{'─'.repeat(width)}</Text>
+    const rule = isDesktop ? null : <Text color={INK.line}>{'─'.repeat(width)}</Text>
     const action = (key: string, hotkey: string, label: string, onPress: OnPress, isFocused?: boolean) => isDesktop
       ? <Button key={key} hotkey={hotkey} variant="secondary" label={label} autoFocus={isFocused || undefined} onPress={onPress} />
-      : <Button key={key} hotkey={hotkey} plain label={label} autoFocus={isFocused || undefined} onPress={onPress} />
+      : <Button key={key} hotkey={hotkey} plain dimColor label={label} autoFocus={isFocused || undefined} onPress={onPress} />
     const actions = (...items: RenderChildren[]) => <Box flexDirection="row" flexWrap="wrap" gap={isDesktop ? 'sm' : 2}>{items}</Box>
     const toast = (text: string) => void $.ui.toast(text)
     const setView = (next: PaneView) => update($, view, () => next)
@@ -885,10 +953,10 @@ export const register: Register = on => {
     // The desktop pane's own title bar already says conClaude, so its heading says where you are instead.
     const header = (title: string, counter: string, pending = 0) => (
       <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap="sm">
-        {isDesktop ? <Text size="heading" weight="semibold">{title === TITLE ? '이 세션' : title}</Text> : <Text bold color="claude">{title}</Text>}
-        <Text color="inactive" size={isDesktop ? 'caption' : undefined} wrap="truncate-end">
+        {isDesktop ? <Text size="heading" weight="semibold">{title === TITLE ? '이 세션' : title}</Text> : <Text bold color={INK.body}>{title}</Text>}
+        <Text color={isDesktop ? 'inactive' : INK.dim} size={isDesktop ? 'caption' : undefined} wrap="truncate-end">
           {counter}
-          {pending > 0 && <Text color="suggestion" bold>{` · 진행 중 ${pending}개`}</Text>}
+          {pending > 0 && <Text color={isDesktop ? 'suggestion' : INK.gold} bold>{` · 진행 중 ${pending}개`}</Text>}
         </Text>
       </Box>
     )
@@ -930,27 +998,30 @@ export const register: Register = on => {
         return <Box flexDirection="column" gap="sm">{shown.map(one => card(one, () => void jump(one), one.id === v.seen))}</Box>
       }
       const numW = String(Math.max(0, ...shown.map(one => one.id))).length
-      // 이어서 버튼은 지금 세션의 행에만(저장된 세션의 행은 대화에 없어 버튼이 아님)
-      const w = Math.max(4, width - numW - 1 - (isButton ? CONTINUE_CELLS : 0))
+      // 후속 요청 버튼은 지금 세션의 행에만(저장된 세션의 행은 대화에 없어 버튼이 아님)
+      const w = Math.max(4, width - numW - 1 - (isButton ? FOLLOW_UP_CELLS : 0))
       return shown.map((one, at) => {
         const label = oneLineCells(one.text, w)
         const tldr = one.tldr ?? (one.turnId ? '…작업 중' : '대기')
         const meta = stamp(one, now)
-        const tone = tldrColor(one.tldr)
+        const tone = terminalTone(one)
         return (
           <Box key={`row-${one.id}`} flexDirection="column" marginBottom={gap}>
             <Box flexDirection="row" justifyContent="space-between">
               <Box flexDirection="row">
-                <Text color="suggestion">{`${String(one.id).padStart(numW)} `}</Text>
+                <Text color={INK.dim}>{`${String(one.id).padStart(numW)} `}</Text>
                 {isButton
                   ? <Button key={`jump-${one.id}`} plain label={label} hover={{ underline: true }} autoFocus={focusLast && at === shown.length - 1 ? true : undefined} onPress={() => jump(one)}>
-                    <Text color="planMode">{label}</Text>
+                    <Text color={INK.text}>{label}</Text>
                   </Button>
-                  : <Text color="planMode">{label}</Text>}
+                  : <Text color={INK.text}>{label}</Text>}
               </Box>
+              {/* 대괄호로 감싸 누를 수 있는 곳임을 보이고, 왼쪽 요청 줄과는 FOLLOW_UP_CELLS에 넣은 한 칸으로 떨어짐 */}
               {isButton && (
-                <Button key={`continue-${one.id}`} plain label={CONTINUE_LABEL} hover={{ underline: true }} onPress={() => void continueFrom(one)}>
-                  <Text color="inactive">{` ${CONTINUE_LABEL}`}</Text>
+                <Button key={`follow-up-${one.id}`} plain label={FOLLOW_UP_LABEL} onPress={() => void followUpFrom(one)}>
+                  <Text color={INK.faint}>[</Text>
+                  <Text color={INK.blue}>{FOLLOW_UP_LABEL}</Text>
+                  <Text color={INK.faint}>]</Text>
                 </Button>
               )}
             </Box>
@@ -959,9 +1030,9 @@ export const register: Register = on => {
               <Box flexShrink={0}><Text>{' '.repeat(numW + 1)}</Text></Box>
               <Box flexShrink={1}>
                 <Text wrap="wrap">
-                  <Text color={tone.glyph}>{tone.glyph === 'success' ? '✓ ' : '↳ '}</Text>
+                  <Text color={tone.color}>{`${tone.glyph} `}</Text>
                   <Text {...tone.text}>{oneLine(tldr, Number.MAX_SAFE_INTEGER)}</Text>
-                  {meta && <Text color="inactive">{` · ${meta}`}</Text>}
+                  {meta && <Text color={INK.dim}>{` · ${meta}`}</Text>}
                 </Text>
               </Box>
             </Box>
@@ -971,12 +1042,12 @@ export const register: Register = on => {
     }
 
     // 쓰던 초안은 덮어쓰지 않고, 입력창이 비어 있을 때만 이전 요청을 붙인 초안을 넣음
-    const continueFrom = async (one: Asked) => {
+    const followUpFrom = async (one: Asked) => {
       const box = await $.prompt.read()
       if (box.text.trim()) {
         return toast('입력창에 쓰던 내용이 있어 넣지 않았습니다')
       }
-      const filled = await $.prompt.fill({ text: continueDraft(one) })
+      const filled = await $.prompt.fill({ text: followUpDraft(one) })
       if (!filled.isFilled) {
         return toast('입력창에 넣지 못했습니다')
       }
@@ -1034,7 +1105,7 @@ export const register: Register = on => {
         </Box>
       )
 
-    const close = isDesktop ? null : <Button key="close" hotkey="q" plain label="닫기" onPress={() => void $.ui.close({ id: PANE })} />
+    const close = isDesktop ? null : <Button key="close" hotkey="q" plain dimColor label="닫기" onPress={() => void $.ui.close({ id: PANE })} />
 
     if (isDesktop && v.open) {
       const all = v.mode === 'detail' && v.detail ? v.detail.asked : list
@@ -1066,7 +1137,7 @@ export const register: Register = on => {
                 <Text size="heading" weight="semibold">{`${one.id}번 요청`}</Text>
                 <Text size="caption" color="inactive" tabular>{`${source.length}개 중 ${at + 1}번째`}</Text>
               </Box>
-              {v.mode !== 'detail' && <Button key="continue" variant="secondary" label={CONTINUE_LABEL} onPress={() => void continueFrom(one)} />}
+              {v.mode !== 'detail' && <Button key="follow-up" variant="secondary" label={FOLLOW_UP_LABEL} onPress={() => void followUpFrom(one)} />}
               {answer && <Button key="copy-answer" hotkey="c" variant="secondary" label="답변 복사" onPress={async press => {
                 const copied = await $.ui.copy({ text: withoutCutNote(answer), surface: press.surface })
                 toast(!copied.isCopied ? '답변을 복사하지 못했습니다' : answer === withoutCutNote(answer) ? '답변을 복사했습니다' : `답변의 앞 ${MAX_ANSWER / 1000}천 자를 복사했습니다`)
@@ -1179,17 +1250,17 @@ export const register: Register = on => {
       )
       return (
         <Box flexDirection="column">
-          <Text bold color="claude" wrap="truncate-end">{`‹ 저장됨 · ${oneLine(d.asked[0]?.text ?? '', width)}`}</Text>
+          <Text bold color={INK.body} wrap="truncate-end">{`‹ 저장됨 · ${oneLine(d.asked[0]?.text ?? '', width)}`}</Text>
           <Box flexDirection="row" gap={2}>
-            <Button key="back" hotkey="b" plain label="뒤로" autoFocus onPress={backToSaved} />
-            <Button key="copy" hotkey="c" plain label="복사" onPress={copy} />
-            <Button key="delete" hotkey="d" plain label="지우기" onPress={remove} />
+            <Button key="back" hotkey="b" plain dimColor label="뒤로" autoFocus onPress={backToSaved} />
+            <Button key="copy" hotkey="c" plain dimColor label="복사" onPress={copy} />
+            <Button key="delete" hotkey="d" plain dimColor label="지우기" onPress={remove} />
             {close}
           </Box>
           {rule}
           {rows(d.asked, false, false)}
           {rule}
-          <Text color="suggestion" wrap="wrap">{command}</Text>
+          <Text color={INK.blue} wrap="wrap">{command}</Text>
           <Text color="inactive" wrap="wrap">{`읽기 전용 · ${dayLabel(d.savedAt, now)} · ${plural(d.asked.length, '요청')}`}</Text>
         </Box>
       )
@@ -1235,7 +1306,7 @@ export const register: Register = on => {
         <Box flexDirection="column">
           {header(TITLE, `저장됨 · ${plural(metas.length, '세션')}`)}
           <Box flexDirection="row" gap={2}>
-            <Button key="view" hotkey="v" plain label="이 세션" onPress={toCurrent} />
+            <Button key="view" hotkey="v" plain dimColor label="이 세션" onPress={toCurrent} />
             {close}
           </Box>
           {rule}
@@ -1246,7 +1317,7 @@ export const register: Register = on => {
               <Button key={`open-${meta.sessionId}`} plain label={oneLine(meta.title, width)} autoFocus={at === 0 ? true : undefined} onPress={() => void open(meta)} />
               <Text color="inactive" wrap="truncate-start">
                 {'  '}
-                <Text color="suggestion">{dayLabel(meta.savedAt, now)}</Text>
+                <Text color={INK.soft}>{dayLabel(meta.savedAt, now)}</Text>
                 {` · ${plural(meta.count, '요청')} · ${meta.cwd}`}
               </Text>
             </Box>
