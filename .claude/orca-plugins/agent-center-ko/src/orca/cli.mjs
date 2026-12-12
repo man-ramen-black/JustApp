@@ -4,15 +4,23 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** Finds the `orca` executable shipped with the app; falls back to the one on PATH. */
-export function findCli() {
+/**
+ * Finds the `orca` executable shipped with the app; falls back to the one on PATH.
+ *
+ * Windows 설치본의 CLI는 `resources/bin/orca.exe`뿐이라 확장자 없는 `orca` 후보로는 찾지 못함.
+ * 그때 넘기는 `orca`는 워커 안에서 Node 모드의 Orca.exe로 실행되어 `worktree` 같은 첫 인자를 스크립트 경로로 읽고 실패함
+ * (플러그인 로그: `Cannot find module '…\\Programs\\orca\\worktree'`).
+ */
+export function findCli(execPath = process.execPath, platform = process.platform) {
   const candidates = []
   // The worker runs from inside the app: .../Orca.app/Contents/... -> Contents/Resources/bin/orca
   const marker = `${path.sep}Contents${path.sep}`
-  const cut = process.execPath.indexOf(marker)
-  if (cut > 0) candidates.push(path.join(process.execPath.slice(0, cut), 'Contents', 'Resources', 'bin', 'orca'))
+  const cut = execPath.indexOf(marker)
+  if (cut > 0) candidates.push(path.join(execPath.slice(0, cut), 'Contents', 'Resources', 'bin', 'orca'))
   candidates.push('/Applications/Orca.app/Contents/Resources/bin/orca')
-  candidates.push(path.join(path.dirname(process.execPath), 'resources', 'bin', 'orca'))
+  // Windows 설치 폴더의 CLI
+  if (platform === 'win32') candidates.push(path.join(path.dirname(execPath), 'resources', 'bin', 'orca.exe'))
+  candidates.push(path.join(path.dirname(execPath), 'resources', 'bin', 'orca'))
   for (const candidate of candidates) {
     try {
       fs.accessSync(candidate, fs.constants.X_OK)
