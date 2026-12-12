@@ -1,0 +1,176 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "agent-center",
+  "name": "Agent Center: Tavern & Auto-Battler",
+  "version": "0.4.1",
+  "description": "A tavern per project where your agents are characters acting out their work. Just watch them, or turn on the idle auto-battler: levels and loot, a settlement and cities that grow, traits, achievements, daily quests, a bestiary and boss dungeons.",
+  "license": "MIT",
+  "author": {
+    "name": "klausbegnis",
+    "url": "https://github.com/klausbegnis"
+  },
+  "repository": "https://github.com/klausbegnis/agent-center",
+  "homepage": "https://github.com/klausbegnis/agent-center#readme",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Six project rooms in game mode: parties fight their monsters, and one room is inside a boss dungeon"
+  },
+  "screenshots": [
+    {
+      "path": "assets/screenshot-gallery.png",
+      "alt": "Six project rooms in Gallery view on three themes"
+    },
+    {
+      "path": "assets/screenshot-game.png",
+      "alt": "Game mode: the camp as a settlement in pixel art, at the Village stage"
+    },
+    {
+      "path": "assets/screenshot-bestiary.png",
+      "alt": "Game mode's named bosses, each with its own fixed look"
+    },
+    {
+      "path": "assets/screenshot-pixel-dark.png",
+      "alt": "The Pixel Dark theme: a developer office with agents at their desks"
+    },
+    {
+      "path": "assets/screenshot-guild-hall.png",
+      "alt": "The Guild Hall theme: agents by the fireplace, one with a familiar"
+    },
+    {
+      "path": "assets/screenshot-gothic-dungeon.png",
+      "alt": "The Gothic Dungeon theme: an agent with three familiars"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "rooms",
+        "title": "Agent Center",
+        "icon": "bot",
+        "entry": "ui/panel.html",
+        "ui": "html"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "rooms-tab",
+        "title": "Agent Center",
+        "extensions": [
+          ".agentcenter"
+        ],
+        "entry": "ui/tab.html"
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "rooms-tab",
+        "title": "Agent Center",
+        "extension": ".agentcenter"
+      }
+    ],
+    "commands": [
+      {
+        "id": "agentCenter.toggle",
+        "title": "Agent Center: Show or Hide the Panel"
+      },
+      {
+        "id": "agentCenter.url",
+        "title": "Agent Center: External View Address"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.created"
+      },
+      {
+        "on": "workspace.removed"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.before"
+      },
+      {
+        "event": "agent.tool.after"
+      }
+    ],
+    "settings": [
+      {
+        "key": "port",
+        "title": "External view port",
+        "description": "Local port the external view (detached window, fullscreen, mini) is served on. 0 turns it off.",
+        "type": "integer",
+        "default": 47600,
+        "minimum": 0,
+        "maximum": 65535
+      },
+      {
+        "key": "lan",
+        "title": "Open to the local network",
+        "description": "Lets another device on the same network, such as a tablet, open the external view. No password: anyone on the network can see your project and agent names and change themes. The game can only be watched from there; it is played on this computer.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "sleepMinutes",
+        "title": "Minutes until a finished agent leaves",
+        "description": "Only used when the Orca CLI is unavailable. With it, an agent leaves when its terminal closes.",
+        "type": "integer",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 1440
+      },
+      {
+        "key": "gameMode",
+        "title": "Game mode",
+        "description": "Turns the work your agents do into progress: levels, monsters to fight, materials and upgrades. Progress is estimated from working time and tool calls, not measured: this version of the plugin does not read Orca's session token totals.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "gameKeepTitles",
+        "title": "Game mode: keep conversation titles",
+        "description": "Keeps a finished session's conversation title on its retired character. Off: titles are never stored, and turning it off forgets the ones kept.",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "summary",
+        "text": "Agents",
+        "icon": "bot",
+        "tooltip": "Agent Center",
+        "command": "agentCenter.toggle"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ]
+}

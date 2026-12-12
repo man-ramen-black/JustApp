@@ -1,0 +1,35 @@
+{
+  "name": "agent-center",
+  "version": "0.4.1",
+  "private": true,
+  "description": "An Orca plugin that shows one room per project, where each agent is a character acting out what it is doing, with an optional auto-battler game mode.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klausbegnis/agent-center.git"
+  },
+  "homepage": "https://github.com/klausbegnis/agent-center#readme",
+  "bugs": "https://github.com/klausbegnis/agent-center/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"src/**/*.test.mjs\" \"ui/**/*.test.js\"",
+    "check": "node scripts/check.mjs",
+    "demo": "node scripts/demo.mjs",
+    "simulate": "node scripts/simulate-game.mjs",
+    "sync-rules": "node scripts/sync-rules.mjs",
+    "sync-panel-modules": "node scripts/panel-modules.mjs",
+    "verify": "npm run check && npm test"
+  },
+  "keywords": [
+    "orca",
+    "orca-plugin",
+    "coding-agents",
+    "claude-code",
+    "pixel-art",
+    "auto-battler",
+    "idle-game"
+  ]
+}
