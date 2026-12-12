@@ -68,6 +68,8 @@ import {
   walkerShown
 } from './walking.js'
 import { doneAgo, elapsedLabel } from './elapsed.js'
+import { CLASS_LABEL, battleLayer, battleTracker } from './battle.js'
+import { CLASS_ICONS, paintGrid } from './battle-art.js'
 
 const POLL_MS = 3000
 const FRAME_MS = 125
@@ -280,6 +282,8 @@ const doneAt = new Map() // seat key -> when the panel saw its agent finish at i
 const bubbles = new Map() // seat key -> { text, until }
 const walkers = new Map() // seat key -> { x, y, path, mode: 'out' | 'away' | 'back' | 'teleport-*' }
 const visitors = new Map() // specialist key -> { spec, x, y, path, mode: 'in' | 'seated' | 'out' }
+const battles = battleTracker() // 팀 repo별 Agent Center 전투 체력 보간과 처치 시각
+let floorGames = new Map() // 팀 repo -> 스냅숏의 FloorGame
 // False until the first snapshot has been placed. Whatever that snapshot shows is already true when
 // the panel opens, so it is drawn in place; only changes seen after it are walked.
 let scenePrimed = false
@@ -291,6 +295,12 @@ function since(ms) {
 
 /** What a seat's nameplate reads: the worker picks it from the conversation and workspace names. */
 function nameplate(seat) {
+  const name = seatName(seat)
+  return seat.staff.game ? `Lv${seat.staff.game.level} ${name}` : name
+}
+
+/** 이름표의 이름 부분: 코디네이터 말과 전문가 카드처럼 Agent Center 레벨 없이 부르는 자리에 사용 */
+function seatName(seat) {
   return seat.staff.label || seat.desk.name.split(/[\s/]+/)[0] || '워크스페이스'
 }
 
@@ -1448,7 +1458,7 @@ let chief = null
 function chiefRound(plan) {
   const needYou = layout.seats
     .filter((s) => (s.staff.state === 'waiting' || s.staff.state === 'blocked') && !walkers.has(s.key))
-    .map((s) => ({ at: homeOf(s), say: `${nameplate(s)} 잘 되고 있나요?` }))
+    .map((s) => ({ at: homeOf(s), say: `${seatName(s)} 잘 되고 있나요?` }))
   return [...needYou, ...plan.stops].slice(0, CHIEF_STOPS)
 }
 
@@ -1547,26 +1557,75 @@ function drawSeat(seat) {
   person(p, seat.staff, tick, walkers.has(seat.key), awaitingTask(seat))
 }
 
-function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left', size = 12, chip = null } = {}) {
+/** 이름표 글자 앞 Agent Center 직업 아이콘 한 변(CSS 픽셀)과 글자와의 간격 */
+const ICON_SIDE = 10
+const ICON_GAP = 2
+const iconCanvases = new WeakMap() // 직업 아이콘 -> { pixelRatio, canvas }
+
+/**
+ * 직업 아이콘을 화면 배율에 맞춰 한 번 그려 둔 캔버스, OffscreenCanvas가 없으면 null
+ *
+ * 이름표마다 매 프레임 fillRect를 최대 100번 부르지 않고 drawImage 한 번으로 그리기 위함.
+ */
+function iconCanvas(icon) {
+  if (typeof OffscreenCanvas === 'undefined') {
+    return null
+  }
+  const pixelRatio = Math.max(1, Math.round(dpr()))
+  const cached = iconCanvases.get(icon)
+  if (cached?.pixelRatio === pixelRatio) {
+    return cached.canvas
+  }
+  const canvas = new OffscreenCanvas(ICON_SIDE * pixelRatio, ICON_SIDE * pixelRatio)
+  const brush = canvas.getContext('2d')
+  paintGrid((x, y, width, height, iconColor) => {
+    brush.fillStyle = iconColor
+    brush.fillRect(x, y, width, height)
+  }, icon.rows, icon.colors, 0, 0, pixelRatio)
+  iconCanvases.set(icon, { pixelRatio, canvas })
+  return canvas
+}
+
+function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left', size = 12, chip = null, icon = null } = {}) {
   cssTransform()
   ctx.font = `${weight} ${size}px ui-monospace, 'SF Mono', Menlo, monospace`
   ctx.textBaseline = 'middle'
   ctx.textAlign = align
   ctx.fillStyle = color
+  // 아이콘이 있으면 글자는 아이콘 자리만큼 좁게 말줄임하고, 아이콘과 글자를 합친 줄을 정렬
+  const iconWidth = icon ? ICON_SIDE + ICON_GAP : 0
+  const textMaxWidth = Math.max(0, maxW - iconWidth)
   let label = text
-  if (ctx.measureText(label).width > maxW) {
-    while (label.length > 1 && ctx.measureText(label + '...').width > maxW) label = label.slice(0, -1)
+  if (ctx.measureText(label).width > textMaxWidth) {
+    while (label.length > 1 && ctx.measureText(label + '...').width > textMaxWidth) label = label.slice(0, -1)
     label += '...'
   }
+  const textWidth = Math.ceil(ctx.measureText(label).width)
+  const lineLeft = align === 'center' ? cssX - (iconWidth + textWidth) / 2 : cssX
   if (chip) {
     // a little plate behind the text, as wide as the text
-    const w = Math.ceil(ctx.measureText(label).width) + 6
-    const left = align === 'center' ? cssX - w / 2 : cssX - 3
+    const w = textWidth + iconWidth + 6
+    const left = lineLeft - 3
     ctx.fillStyle = chip
     ctx.fillRect(Math.round(left), Math.round(cssY - size / 2 - 2), w, size + 3)
     ctx.fillStyle = color
   }
-  ctx.fillText(label, cssX, cssY)
+  if (icon) {
+    const iconX = Math.round(lineLeft)
+    const iconY = Math.round(cssY - ICON_SIDE / 2)
+    const cached = iconCanvas(icon)
+    if (cached) {
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(cached, iconX, iconY, ICON_SIDE, ICON_SIDE)
+    } else {
+      paintGrid((x, y, width, height, iconColor) => {
+        ctx.fillStyle = iconColor
+        ctx.fillRect(x, y, width, height)
+      }, icon.rows, icon.colors, iconX, iconY, 1)
+    }
+    ctx.fillStyle = color
+  }
+  ctx.fillText(label, align === 'center' ? cssX + iconWidth / 2 : cssX + iconWidth, cssY)
   ctx.textAlign = 'left'
   artTransform()
 }
@@ -1823,7 +1882,9 @@ function drawLoftScene() {
       artTransform()
     },
     bots: { colors: botPalette, chiefSeated: chiefSeated() },
-    view
+    view,
+    battle: battleLayer({ layout, games: floorGames, tracker: battles, now: Date.now(), tick, away: (seat) => walkers.has(seat.key) }),
+    classIcon: (seat) => CLASS_ICONS[seat.staff.game?.class] ?? null
   })
 }
 
@@ -2188,6 +2249,14 @@ function apply(next) {
   // the office after those DOM changes, so a snapshot cannot cause one paint at the old height and
   // another after #stats or #message changes the flex layout.
   layout = fitLayout()
+  // 팀별 Agent Center 전투 상태: 체력 보간 시작점과 처치 시각 갱신
+  const games = new Map((snapshot.floors ?? []).filter((f) => f.game).map((f) => [f.repo, f.game]))
+  const now = Date.now()
+  for (const [repo, value] of games) {
+    battles.update(repo, value, now)
+  }
+  battles.forget(new Set(games.keys()))
+  floorGames = games
   renderStats()
   renderDetail()
   if (layout.seats.length === 0 && shownBots.length === 0) {
@@ -2273,7 +2342,7 @@ function cardAt(ax, ay) {
     const host = seatOf(key)
     const lines = [stateLabel(spec.state)]
     if (spec.task) lines.push(spec.task)
-    if (host) lines.push(`${nameplate(host)} 돕는 중`)
+    if (host) lines.push(`${seatName(host)} 돕는 중`)
     return { key, title: spec.role ?? '전문가', lines }
   }
   const bot = key && botOf(key)
@@ -2288,7 +2357,9 @@ function cardAt(ax, ay) {
   if (seat) {
     const { desk: d, staff } = seat
     const where = [seat.room?.bot ? projectOf(d) : seat.room?.name, d.branch || d.name, d.host && `서버: ${d.host}`].filter(Boolean).join(' · ')
-    const lines = [where, ...seatFacts(seat), ...deskOrigin(d)]
+    // Agent Center 직업과 레벨: `전사 Lv7`
+    const job = staff.game ? [`${CLASS_LABEL[staff.game.class]} Lv${staff.game.level}`] : []
+    const lines = [...job, where, ...seatFacts(seat), ...deskOrigin(d)]
     if (staff.said) lines.push(`"${staff.said}"`)
     return { key, title: staff.name || staff.label || d.name, lines }
   }
