@@ -90,15 +90,15 @@ function snippet(value: string): string {
 
 function stateBadge(thread: ThreadCard) {
   if (needsYou(thread)) {
-    return <Badge tone="warning">Needs you</Badge>
+    return <Badge tone="warning">응답 대기</Badge>
   }
   if (thread.state === 'working') {
-    return <Badge tone="accent">Working</Badge>
+    return <Badge tone="accent">작업 중</Badge>
   }
   if (thread.state === 'done') {
-    return <Badge tone="success">Done</Badge>
+    return <Badge tone="success">완료</Badge>
   }
-  return <Badge>{thread.loading ? 'Reading' : (thread.state ?? 'Idle')}</Badge>
+  return <Badge>{thread.loading ? '읽는 중' : (thread.state ?? '쉬는 중')}</Badge>
 }
 
 const STEP_MARK: Record<Step['status'], string> = { done: '✓', current: '▸', todo: '○' }
@@ -133,13 +133,13 @@ function draftNote(sessionId: string) {
   return (
     <Callout
       tone={drafted.copied ? 'accent' : 'warning'}
-      title={drafted.copied ? 'Message copied: paste it into the chat' : 'Could not copy: select the message here'}
+      title={drafted.copied ? '채팅에 붙여 넣을 메시지 복사됨' : '복사 실패: 아래 메시지를 직접 선택해 복사'}
     >
       <Stack gap="xs">
         <Text size="sm">{drafted.text}</Text>
         <Row justify="end">
           <Button variant="ghost" size="xs" onPress={() => set(draft, null)}>
-            Dismiss
+            닫기
           </Button>
         </Row>
       </Stack>
@@ -147,10 +147,10 @@ function draftNote(sessionId: string) {
   )
 }
 
-/** "2 of 4 done", counting the steps of the plan and not its side tracks. */
+/** "4개 중 2개 완료", counting the steps of the plan and not its side tracks. */
 export function doneCount(steps: readonly Step[]): string {
   const plan = steps.filter((step) => step.depth === 0)
-  return `${plan.filter((step) => step.status === 'done').length} of ${plan.length} done`
+  return `${plan.length}개 중 ${plan.filter((step) => step.status === 'done').length}개 완료`
 }
 
 /** The steps as a list; each one is a button of its own, so every press drafts a message. */
@@ -172,11 +172,11 @@ function progressRow(sessionId: string, steps: readonly Step[]) {
   // The innermost step in progress is where the work is; highlight it.
   const current = steps.map((step) => step.status).lastIndexOf('current')
   return (
-    <Collapsible title="Progress" description={doneCount(steps)} defaultOpen>
+    <Collapsible title="진행 상황" description={doneCount(steps)} defaultOpen>
       <Stack gap="xs">
-        {stepList(sessionId, steps, 'Steps of the plan', current)}
+        {stepList(sessionId, steps, '계획 단계', current)}
         <Text muted size="xs">
-          Press a step to draft your next message about it.
+          단계를 누르면 그 단계에 대해 보낼 다음 메시지를 만듭니다.
         </Text>
         {draftNote(sessionId)}
       </Stack>
@@ -188,17 +188,17 @@ function progressRow(sessionId: string, steps: readonly Step[]) {
 function earlierRow(sessionId: string, earlier: readonly EarlierPlan[]) {
   return (
     <Collapsible
-      title="Earlier plans"
-      description={earlier.length === 1 ? '1 plan' : `${earlier.length} plans`}
+      title="이전 계획"
+      description={`계획 ${earlier.length}개`}
     >
       <Stack gap="sm">
         {earlier.map((plan) => (
           <Stack gap="xs">
             <Text muted size="xs">
-              {`${doneCount(plan.steps)} · last changed `}
+              {`${doneCount(plan.steps)} · 마지막 변경 `}
               <RelativeTime at={plan.at} format="short" muted />
             </Text>
-            {stepList(sessionId, plan.steps, 'Steps of an earlier plan', -1)}
+            {stepList(sessionId, plan.steps, '이전 계획 단계', -1)}
           </Stack>
         ))}
       </Stack>
@@ -217,10 +217,10 @@ function sincePhrase(thread: ThreadCard) {
     return null
   }
   if (needsYou(thread)) {
-    return ['Waiting on you for ', <RelativeTime at={thread.stateSince} format="duration" muted />]
+    return ['응답 대기 ', <RelativeTime at={thread.stateSince} format="duration" muted />, '째']
   }
   if (thread.state === 'done') {
-    return ['Finished ', <RelativeTime at={thread.stateSince} format="short" muted />]
+    return ['완료 ', <RelativeTime at={thread.stateSince} format="short" muted />]
   }
   return null
 }
@@ -228,22 +228,22 @@ function sincePhrase(thread: ThreadCard) {
 function startedPhrase(thread: ThreadCard) {
   return thread.startedAt === null
     ? null
-    : ['Started ', <RelativeTime at={thread.startedAt} format="short" muted />]
+    : ['시작 ', <RelativeTime at={thread.startedAt} format="short" muted />]
 }
 
-/** "claude · Waiting on you for 3h", "claude · Finished 3h ago", else "claude · Started 8h ago". */
+/** "claude · 응답 대기 3시간째", "claude · 완료 3시간 전", else "claude · 시작 8시간 전". */
 function stateLine(thread: ThreadCard) {
   const phrase = sincePhrase(thread) ?? startedPhrase(thread)
-  return [thread.agent ?? 'Agent', phrase === null ? null : ' · ', phrase]
+  return [thread.agent ?? '에이전트', phrase === null ? null : ' · ', phrase]
 }
 
-/** "Started 2d ago · Last opened 20h ago": whatever the first line did not already say. */
+/** "시작 2일 전 · 마지막 열림 20시간 전": whatever the first line did not already say. */
 function timesLine(thread: ThreadCard) {
   const started = sincePhrase(thread) === null ? null : startedPhrase(thread)
   const opened =
     thread.lastOpened === null
       ? null
-      : ['Last opened ', <RelativeTime at={thread.lastOpened} format="short" muted />]
+      : ['마지막 열림 ', <RelativeTime at={thread.lastOpened} format="short" muted />]
   if (started === null && opened === null) {
     return null
   }
@@ -256,26 +256,25 @@ function timesLine(thread: ThreadCard) {
   )
 }
 
-/** One line on what the checkout changed, in words: "3 files, +126 −8 vs origin/main · 2 uncommitted". */
+/** One line on what the checkout changed, in words: "origin/main 대비 파일 3개, +126 −8 · 커밋되지 않은 파일 2개". */
 export function changesLine(changes: Changes): string {
   const parts: string[] = []
   if (changes.base !== null) {
     parts.push(
       changes.files === 0
-        ? `No changes vs ${changes.base}`
-        : `${changes.files} ${changes.files === 1 ? 'file' : 'files'}, +${changes.added} −${changes.removed} vs ${changes.base}`
+        ? `${changes.base} 대비 변경 없음`
+        : `${changes.base} 대비 파일 ${changes.files}개, +${changes.added} −${changes.removed}`
     )
   }
   if (changes.uncommitted !== null) {
-    parts.push(changes.uncommitted === 0 ? 'nothing uncommitted' : `${changes.uncommitted} uncommitted`)
+    parts.push(changes.uncommitted === 0 ? '커밋되지 않은 파일 없음' : `커밋되지 않은 파일 ${changes.uncommitted}개`)
   }
-  const line = parts.join(' · ')
-  return line.charAt(0).toUpperCase() + line.slice(1)
+  return parts.join(' · ')
 }
 
 function changesRow(changes: Changes) {
   return (
-    <List label="Workspace changes">
+    <List label="워크스페이스 변경">
       <ListItem icon="branch" title={changes.branch} description={changesLine(changes)} />
     </List>
   )
@@ -294,8 +293,8 @@ function threadCard(thread: ThreadCard) {
         <Text muted size="xs">{stateLine(thread)}</Text>
         <IconButton
           icon="refresh"
-          label="Read this thread again"
-          tooltip="Read this thread again"
+          label="이 스레드 다시 읽기"
+          tooltip="이 스레드 다시 읽기"
           variant="ghost"
           size="xs"
           onPress={() => ask(true)}
@@ -303,39 +302,39 @@ function threadCard(thread: ThreadCard) {
       </Row>
       {timesLine(thread)}
       {thread.problem ? (
-        <Callout tone="warning" title="Could not read this thread">
+        <Callout tone="warning" title="스레드 읽기 실패">
           <Text size="sm">{thread.problem}</Text>
         </Callout>
       ) : null}
       {thread.lastError ? (
-        <Callout tone="danger" title="Last error" icon="error">
+        <Callout tone="danger" title="마지막 오류" icon="error">
           <Text size="sm">{thread.lastError}</Text>
         </Callout>
       ) : null}
       {thread.question ? (
-        <Callout tone="warning" title="Waiting on your answer" icon="flag">
+        <Callout tone="warning" title="답변을 기다리는 질문" icon="flag">
           <Text size="sm">{thread.question}</Text>
         </Callout>
       ) : null}
       {thread.runningTool ? (
         <Row gap="xs" align="center">
-          <Spinner label="Working" labelHidden />
+          <Spinner label="작업 중" labelHidden />
           <Text muted size="xs">
-            {`Running ${thread.runningTool}`}
+            {`${thread.runningTool} 실행 중`}
           </Text>
         </Row>
       ) : null}
-      {thread.loading ? <Skeleton lines={3} label="Reading the thread" /> : null}
+      {thread.loading ? <Skeleton lines={3} label="스레드 읽는 중" /> : null}
       {thread.steps.length > 0 ? progressRow(thread.sessionId, thread.steps) : null}
       {thread.earlier.length > 0 ? earlierRow(thread.sessionId, thread.earlier) : null}
       {thread.changes ? changesRow(thread.changes) : null}
       {thread.lastUser ? (
-        <Collapsible title="You last asked" description={snippet(thread.lastUser)}>
+        <Collapsible title="마지막 요청" description={snippet(thread.lastUser)}>
           <Stack gap="sm">
             <Text size="sm">{thread.lastUser}</Text>
             {thread.earlierUser.length > 0 ? (
               <Text muted size="xs">
-                Before that
+                그 전 요청
               </Text>
             ) : null}
             {thread.earlierUser.map((message) => (
@@ -347,13 +346,13 @@ function threadCard(thread: ThreadCard) {
         </Collapsible>
       ) : null}
       {thread.lastAssistant ? (
-        <Collapsible title="Agent last said" description={snippet(thread.lastAssistant)}>
+        <Collapsible title="에이전트 마지막 답변" description={snippet(thread.lastAssistant)}>
           <Markdown content={thread.lastAssistant} />
         </Collapsible>
       ) : null}
       {!thread.loading && !thread.problem && !thread.lastUser && !thread.lastAssistant ? (
         <Text muted size="sm">
-          Nothing has been said in this thread yet.
+          이 스레드에는 아직 주고받은 메시지가 없습니다.
         </Text>
       ) : null}
     </Stack>
@@ -365,22 +364,22 @@ export default function Panel() {
   const problem = read(failure)
   if (state === null) {
     return problem ? (
-      <EmptyState title="Thread Card is not answering" description={problem} icon="warning" />
+      <EmptyState title="스레드 카드 응답 없음" description={problem} icon="warning" />
     ) : (
-      <Skeleton lines={4} label="Finding the selected thread" />
+      <Skeleton lines={4} label="선택한 스레드 찾는 중" />
     )
   }
   if (state.kind === 'none') {
     return state.reason === 'unreadable' ? (
-      <EmptyState title="Cannot tell which thread is selected" description={state.detail} icon="warning" />
+      <EmptyState title="선택한 스레드를 알 수 없음" description={state.detail} icon="warning" />
     ) : (
-      <EmptyState title="No chat thread selected" description={state.detail} icon="agent" />
+      <EmptyState title="선택한 채팅 스레드 없음" description={state.detail} icon="agent" />
     )
   }
   return problem ? (
     <Stack gap="sm">
-      <Callout tone="warning" title="Thread Card is not answering" icon="warning">
-        <Text size="sm">{`This card may be out of date. ${problem}`}</Text>
+      <Callout tone="warning" title="스레드 카드 응답 없음" icon="warning">
+        <Text size="sm">{`이 카드는 최신이 아닐 수 있습니다.\n${problem}`}</Text>
       </Callout>
       {threadCard(state)}
     </Stack>

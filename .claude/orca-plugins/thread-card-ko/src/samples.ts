@@ -4,7 +4,7 @@ import type { CardState, ThreadCard } from './protocol.ts'
 const base: ThreadCard = {
   kind: 'thread',
   sessionId: '11111111-2222-4333-8444-555555555555',
-  title: 'Add CSV export to the reports page',
+  title: '보고서 화면에 CSV 내보내기 추가',
   agent: 'claude',
   state: 'done',
   stateSince: 1_750_000_000_000 - 3 * 3_600_000,
@@ -15,19 +15,19 @@ const base: ThreadCard = {
   loading: false,
   question: null,
   steps: [
-    { text: 'Add the export button to the reports page', status: 'done', depth: 0 },
-    { text: 'Write the CSV with the on-screen column order', status: 'done', depth: 0 },
-    { text: 'Test an empty report', status: 'current', depth: 0 },
-    { text: 'Update the user guide', status: 'todo', depth: 0 }
+    { text: '보고서 화면에 내보내기 버튼 추가', status: 'done', depth: 0 },
+    { text: '화면과 같은 열 순서로 CSV 작성', status: 'done', depth: 0 },
+    { text: '빈 보고서 테스트', status: 'current', depth: 0 },
+    { text: '사용자 가이드 갱신', status: 'todo', depth: 0 }
   ],
   earlier: [],
-  lastUser: 'Looks good. Can you also add a test for an empty report, and keep the column order the same as on screen?',
+  lastUser: '좋습니다. 빈 보고서 테스트도 추가하고, 열 순서는 화면과 같게 유지해 주세요.',
   earlierUser: [
-    'Use the existing download button style, do not add a new one.',
-    'Add a CSV export to the reports page. It should include every column the table shows.'
+    '기존 다운로드 버튼 스타일을 쓰고, 새 스타일은 만들지 마세요.',
+    '보고서 화면에 CSV 내보내기를 추가해 주세요. 표에 보이는 열은 모두 넣어야 합니다.'
   ],
   lastAssistant:
-    'Done. The export now has a test for an empty report.\n\n- Columns follow the on-screen order.\n- An empty report gives a file with only the header row.\n\nAll 42 tests pass. Nothing is committed yet.',
+    '완료했습니다. 이제 내보내기에 빈 보고서 테스트가 있습니다.\n\n- 열은 화면 순서를 따릅니다.\n- 빈 보고서는 머리글 행만 있는 파일을 만듭니다.\n\n테스트 42개가 모두 통과합니다. 아직 아무것도 커밋하지 않았습니다.',
   runningTool: null,
   readAt: 1_750_000_000_000,
   problem: null
@@ -40,12 +40,12 @@ export const samples = {
     state: 'working',
     stateSince: null,
     runningTool: 'Bash',
-    lastAssistant: 'I am adding the empty-report test now.'
+    lastAssistant: '지금 빈 보고서 테스트를 추가하고 있습니다.'
   },
   question: {
     ...base,
     state: 'waiting',
-    question: 'The export can include hidden columns too. Should it, or only the columns on screen?'
+    question: '숨긴 열도 내보낼 수 있습니다. 숨긴 열도 넣을까요, 화면에 보이는 열만 넣을까요?'
   },
   failed: {
     ...base,
@@ -65,7 +65,7 @@ export const samples = {
     lastAssistant: null,
     readAt: null
   },
-  problem: { ...base, problem: 'The Orca CLI printed nothing.' },
+  problem: { ...base, problem: 'Orca CLI가 아무것도 출력하지 않았습니다.' },
   noSteps: { ...base, steps: [] },
   earlierPlans: {
     ...base,
@@ -73,16 +73,16 @@ export const samples = {
       {
         at: 1_750_000_000_000 - 5 * 3_600_000,
         steps: [
-          { text: 'Find where the reports table gets its columns', status: 'done', depth: 0 },
-          { text: 'Decide between CSV and spreadsheet export', status: 'done', depth: 0 },
-          { text: 'Ask which date format the export should use', status: 'todo', depth: 0 }
+          { text: '보고서 표가 열을 가져오는 위치 찾기', status: 'done', depth: 0 },
+          { text: 'CSV와 스프레드시트 내보내기 중 선택', status: 'done', depth: 0 },
+          { text: '내보내기에 쓸 날짜 형식 묻기', status: 'todo', depth: 0 }
         ]
       },
       {
         at: 1_750_000_000_000 - 23 * 3_600_000,
         steps: [
-          { text: 'Reproduce the slow reports page', status: 'done', depth: 0 },
-          { text: 'Add an index for the date filter', status: 'done', depth: 0 }
+          { text: '느린 보고서 화면 재현', status: 'done', depth: 0 },
+          { text: '날짜 필터용 인덱스 추가', status: 'done', depth: 0 }
         ]
       }
     ]
@@ -91,20 +91,20 @@ export const samples = {
     ...base,
     state: 'working',
     steps: [
-      { text: 'Add the export button to the reports page', status: 'done', depth: 0 },
-      { text: 'Write the CSV with the on-screen column order', status: 'current', depth: 0 },
-      { text: 'Fix the date format the export exposed', status: 'done', depth: 1 },
-      { text: 'Check why totals differ from the screen', status: 'current', depth: 1 },
-      { text: 'Rounding in the totals query', status: 'todo', depth: 2 },
-      { text: 'Test an empty report', status: 'todo', depth: 0 },
-      { text: 'Update the user guide', status: 'todo', depth: 0 }
+      { text: '보고서 화면에 내보내기 버튼 추가', status: 'done', depth: 0 },
+      { text: '화면과 같은 열 순서로 CSV 작성', status: 'current', depth: 0 },
+      { text: '내보내기에서 드러난 날짜 형식 수정', status: 'done', depth: 1 },
+      { text: '합계가 화면과 다른 이유 확인', status: 'current', depth: 1 },
+      { text: '합계 쿼리의 반올림', status: 'todo', depth: 2 },
+      { text: '빈 보고서 테스트', status: 'todo', depth: 0 },
+      { text: '사용자 가이드 갱신', status: 'todo', depth: 0 }
     ]
   },
   allDone: { ...base, steps: base.steps.map((step) => ({ ...step, status: 'done' })) },
-  notAChat: { kind: 'none', reason: 'not-a-chat', detail: 'The selected tab is not a chat thread.' },
+  notAChat: { kind: 'none', reason: 'not-a-chat', detail: '선택한 탭이 채팅 스레드가 아닙니다.' },
   unreadable: {
     kind: 'none',
     reason: 'unreadable',
-    detail: "Orca's state could not be read: no such table: profile_state_document_parts"
+    detail: 'Orca 상태를 읽지 못했습니다: no such table: profile_state_document_parts'
   }
 } satisfies Record<string, CardState>

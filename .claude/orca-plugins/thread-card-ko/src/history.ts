@@ -152,7 +152,7 @@ export function stepsIn(message: string): Step[] {
 export function summarize(output: unknown): History {
   const result = isRecord(output) && isRecord(output.result) ? output.result : null
   if (!result || (isRecord(output) && output.ok === false)) {
-    throw new Error('Orca answered without a history.')
+    throw new Error('Orca가 기록 없이 응답했습니다.')
   }
   const entries = Array.isArray(result.entries) ? result.entries.filter(isRecord) : []
   const said = (role: string): string[] =>
@@ -173,11 +173,11 @@ export function summarize(output: unknown): History {
   const failed = entries.slice(lastUserAt + 1).reverse().find((entry) => entry.kind === 'error')
   return {
     limited: result.limited === true,
-    lastError: failed ? clip(text(failed.text) ?? 'The agent reported an error.', ERROR_CHARS) : null,
+    lastError: failed ? clip(text(failed.text) ?? '에이전트가 오류를 알렸습니다.', ERROR_CHARS) : null,
     plans,
     agent: text(result.agent),
     state,
-    question: pending ? clip(text(pending.text) ?? 'The agent asked a question.', MESSAGE_CHARS) : null,
+    question: pending ? clip(text(pending.text) ?? '에이전트가 질문했습니다.', MESSAGE_CHARS) : null,
     lastUser: user[0] ? clip(user[0], MESSAGE_CHARS) : null,
     earlierUser: user.slice(1, 1 + EARLIER_COUNT).map((value) => clip(value, EARLIER_CHARS)),
     lastAssistant: assistant.length > 0 ? clip(assistant[assistant.length - 1], MESSAGE_CHARS) : null,
@@ -226,7 +226,7 @@ export const runCli: CliRunner = (args) =>
     delete env.ELECTRON_RUN_AS_NODE
     const cli = cliCommand()
     if (cli === null) {
-      reject(new Error("Could not find Orca's command-line tool inside the Orca app."))
+      reject(new Error('Orca 앱 안에서 Orca CLI를 찾지 못했습니다.'))
       return
     }
     execFile(
@@ -238,7 +238,7 @@ export const runCli: CliRunner = (args) =>
         if (stdout.trim() !== '') {
           resolve(stdout)
         } else {
-          reject(new Error(error ? tidy(error) : 'The Orca CLI printed nothing.'))
+          reject(new Error(error ? tidy(error) : 'Orca CLI가 아무것도 출력하지 않았습니다.'))
         }
       }
     )
@@ -254,7 +254,7 @@ export async function readHistory(
   run: CliRunner = runCli
 ): Promise<History> {
   if (!SESSION_ID.test(sessionId)) {
-    throw new Error('That is not an Orca session id.')
+    throw new Error('Orca 세션 id가 아닙니다.')
   }
   const paired = hostId ? PAIRED_HOST.exec(hostId) : null
   const printed = await run([
@@ -270,11 +270,11 @@ export async function readHistory(
   try {
     output = JSON.parse(printed)
   } catch {
-    throw new Error('The Orca CLI did not answer in JSON.')
+    throw new Error('Orca CLI가 JSON으로 응답하지 않았습니다.')
   }
   if (isRecord(output) && output.ok === false) {
     const message = isRecord(output.error) ? text(output.error.message) : null
-    throw new Error(message ?? 'Orca could not read this thread.')
+    throw new Error(message ?? 'Orca가 이 스레드를 읽지 못했습니다.')
   }
   return summarize(output)
 }

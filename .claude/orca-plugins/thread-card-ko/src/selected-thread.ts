@@ -102,7 +102,7 @@ export function localPath(workspace: string, host: string | null): string | null
 export function pickSelected(part: PartReader): Selected {
   const workspace = part(LOCAL, ['activeWorktreeId'])
   if (typeof workspace !== 'string' || workspace === '') {
-    return { kind: 'other', detail: 'No workspace is open.' }
+    return { kind: 'other', detail: '열린 워크스페이스가 없습니다.' }
   }
   const host = text(part(LOCAL, ['activeWorkspaceExecutionHostId']))
   // A workspace on another host has its tabs filed under that host; try the likelier place first.
@@ -121,7 +121,7 @@ export function pickSelected(part: PartReader): Selected {
   const group = groups.find((item) => item.id === groupId) ?? (groups.length === 1 ? groups[0] : undefined)
   const tabId = group?.activeTabId
   if (typeof tabId !== 'string' || tabId === '') {
-    return { kind: 'other', detail: 'No chat thread is selected.' }
+    return { kind: 'other', detail: '선택한 채팅 스레드가 없습니다.' }
   }
   const tabs = records(read('unifiedTabs'))
   const tab = tabs.find((item) => item.id === tabId)
@@ -131,7 +131,7 @@ export function pickSelected(part: PartReader): Selected {
   )
   const isChat = tab ? tab.contentType === 'agent-session' : fromTabId !== null
   if (!isChat || !sessionId) {
-    return { kind: 'other', detail: 'The selected tab is not a chat thread.' }
+    return { kind: 'other', detail: '선택한 탭이 채팅 스레드가 아닙니다.' }
   }
   const neighbours = tabs
     .filter((item) => item.contentType === 'agent-session' && item.entityId !== sessionId)
@@ -140,7 +140,7 @@ export function pickSelected(part: PartReader): Selected {
     .slice(0, NEIGHBOURS)
     .map((item) => ({
       sessionId: text(item.entityId) ?? '',
-      title: text(item.customLabel) ?? text(item.label) ?? 'Untitled thread',
+      title: text(item.customLabel) ?? text(item.label) ?? '제목 없는 스레드',
       agent: text(item.agentSessionAgent),
       hostId: text(item.executionHostId) ?? host,
       startedAt: time(item.createdAt)
@@ -149,7 +149,7 @@ export function pickSelected(part: PartReader): Selected {
     kind: 'chat',
     neighbours,
     sessionId,
-    title: text(tab?.customLabel) ?? text(tab?.label) ?? 'Untitled thread',
+    title: text(tab?.customLabel) ?? text(tab?.label) ?? '제목 없는 스레드',
     agent: text(tab?.agentSessionAgent),
     hostId: text(tab?.executionHostId) ?? host,
     workspacePath: localPath(workspace, text(tab?.executionHostId) ?? host),
@@ -168,7 +168,7 @@ function profileStatePath(dataDir: string): string {
   const index: unknown = JSON.parse(readFileSync(join(dataDir, 'orca-profile-index.json'), 'utf8'))
   const profile = isRecord(index) ? text(index.activeProfileId) : null
   if (!profile || !/^[\w.-]+$/.test(profile) || /^\.+$/.test(profile)) {
-    throw new Error('Orca names no active profile.')
+    throw new Error('Orca에 활성 프로필이 없습니다.')
   }
   return join(dataDir, 'profiles', profile, 'profile-state.db')
 }
@@ -198,7 +198,7 @@ export async function readSelected(dataDir: string = userDataDir()): Promise<Sel
   try {
     sqlite = await import('node:sqlite')
   } catch {
-    return { kind: 'unreadable', detail: 'This Orca runs plugins on a Node.js without SQLite.' }
+    return { kind: 'unreadable', detail: '이 Orca는 SQLite가 없는 Node.js에서 플러그인을 실행합니다.' }
   }
   try {
     const path = profileStatePath(dataDir)
@@ -224,6 +224,6 @@ export async function readSelected(dataDir: string = userDataDir()): Promise<Sel
       database.close()
     }
   } catch (error) {
-    return { kind: 'unreadable', detail: `Orca's state could not be read: ${tidy(error)}` }
+    return { kind: 'unreadable', detail: `Orca 상태를 읽지 못했습니다: ${tidy(error)}` }
   }
 }

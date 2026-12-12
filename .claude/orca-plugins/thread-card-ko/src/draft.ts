@@ -19,15 +19,15 @@ export function draftFor(steps: readonly Step[], index: number): string | null {
     return null
   }
   const parent = parentOf(steps, index)
-  const where = parent ? ` (a side track of "${parent.text}")` : ''
+  const where = parent ? ` ("${parent.text}"의 곁가지)` : ''
   if (step.status === 'done') {
-    return `About the finished step "${step.text}"${where}: remind me briefly what was done and how it was checked.`
+    return `완료한 "${step.text}"${where} 단계에서 무엇을 했고 어떻게 확인했는지 짧게 다시 알려 주세요.`
   }
   if (step.status === 'current') {
-    return `Let's continue with the step in progress, "${step.text}"${where}. First say in a sentence or two where it stands, then carry on.`
+    return `진행 중인 "${step.text}"${where} 단계를 이어서 진행해 주세요.\n먼저 이 단계가 어디까지 됐는지 한두 문장으로 말한 뒤 계속해 주세요.`
   }
   // The innermost step in progress is the one the agent is actually on.
   const current = [...steps].reverse().find((other) => other.status === 'current')
-  const handover = current ? ` Before switching, say in one sentence where "${current.text}" stands.` : ''
-  return `Let's move on to "${step.text}"${where}.${handover}`
+  const handover = current ? `\n넘어가기 전에 "${current.text}" 단계가 어디까지 됐는지 한 문장으로 말해 주세요.` : ''
+  return `"${step.text}"${where} 단계로 넘어가 주세요.${handover}`
 }

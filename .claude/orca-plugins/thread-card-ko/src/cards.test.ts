@@ -357,12 +357,12 @@ test('an indented box is a side track of the step above it', () => {
 
 test('drafts the next message from where the plan stands', () => {
   const steps = stepsIn('- [x] one\n- [ ] two\n  - [ ] detour\n- [ ] three')
-  assert.equal(draftFor(steps, 0), 'About the finished step "one": remind me briefly what was done and how it was checked.')
-  assert.match(draftFor(steps, 1) ?? '', /^Let's continue with the step in progress, "two"\. First say/)
-  assert.match(draftFor(steps, 2) ?? '', /"detour" \(a side track of "two"\)/)
-  assert.equal(draftFor(steps, 3), 'Let\'s move on to "three". Before switching, say in one sentence where "detour" stands.')
+  assert.equal(draftFor(steps, 0), '완료한 "one" 단계에서 무엇을 했고 어떻게 확인했는지 짧게 다시 알려 주세요.')
+  assert.match(draftFor(steps, 1) ?? '', /^진행 중인 "two" 단계를 이어서 진행해 주세요\.\n먼저 /)
+  assert.match(draftFor(steps, 2) ?? '', /"detour" \("two"의 곁가지\)/)
+  assert.equal(draftFor(steps, 3), '"three" 단계로 넘어가 주세요.\n넘어가기 전에 "detour" 단계가 어디까지 됐는지 한 문장으로 말해 주세요.')
   assert.equal(draftFor(steps, 9), null)
-  assert.equal(draftFor(stepsIn('- [x] a\n- [x] b'), 1)?.startsWith('About the finished step "b"'), true)
+  assert.equal(draftFor(stepsIn('- [x] a\n- [x] b'), 1)?.startsWith('완료한 "b" 단계'), true)
 })
 
 test('knows a clipboard tool for each system', () => {
@@ -386,7 +386,7 @@ test('reads start and open times of the tabs, and the folder of a local workspac
   assert.deepEqual(picked.kind === 'chat' && picked.openedAt, { [A]: 5000, [B]: 3000 })
   // The other chats of the workspace, newest first; a terminal is not one of them.
   assert.deepEqual(picked.kind === 'chat' && picked.neighbours, [
-    { sessionId: B, title: 'Untitled thread', agent: null, hostId: null, startedAt: null }
+    { sessionId: B, title: '제목 없는 스레드', agent: null, hostId: null, startedAt: null }
   ])
   assert.equal(localPath('id::E:/work/repo', 'local'), 'E:/work/repo')
   assert.equal(localPath('id::/home/u/repo', null), '/home/u/repo')

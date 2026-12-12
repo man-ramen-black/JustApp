@@ -1,208 +1,174 @@
-# Thread Card
+# 스레드 카드 (thread-card 한국어 사본)
 
-**See what a chat thread was doing, without scrolling.**
+Orca 커뮤니티 플러그인 Thread Card 0.3.0을 한국어 화면으로 바꾼 사본입니다. 동작은 원본과 같고, 화면 문구와 단계를 누르면 복사되는 메시지, 예시 데이터만 한국어로 바꿨습니다.
 
-Thread Card is a plugin for [Orca](https://github.com/stablyai/orca). If you run several agent
-chats at once, you know the moment: you open a thread and scroll up and down to work out what
-you asked, how far the agent got, and whether it is waiting for you. Thread Card puts that on
-one compact card in the right sidebar. The card follows the thread you select.
+- 원본
+    - 이름: Thread Card (`thes1ngularity.thread-card`) 0.3.0
+    - 저장소: [TheS1ngularity/thread-card](https://github.com/TheS1ngularity/thread-card)
+    - 커밋: `d5b62c793162f115d01f76bbc1148b626f6d32ef` (미러 태그 `thes1ngularity/thread-card/0.3.0`)
+    - 만든 사람: Cenz0, MIT 라이선스
+- 사본
+    - id `thread-card-ko`, 버전 `0.3.0-ko.1`
+    - 폴더에서 설치하면 설치 키는 `local.thread-card-ko`
+    - Orca 1.4.302 이상 필요
 
-![The Thread Card panel showing a thread's state, its plan with a side track, earlier plans, the branch and the last messages](docs/screenshot.png)
+## 카드에 보이는 것
 
-## What the card shows
+선택한 채팅 스레드를 오른쪽 사이드바의 카드 하나로 보여 줍니다. 다른 스레드를 선택하면 카드가 따라갑니다.
 
-- **Title and state.** Working, needs you, or done, and for how long: "Waiting on you for 3h",
-  "Finished 2d ago". Also when the thread was started and when you last had it open.
-- **Waiting on your answer.** The question the agent asked, when one is open.
-- **Last error.** The error the latest turn ended on, when it did.
-- **Progress.** The plan the agent is working through: what is done, what is in progress, what
-  comes next, with side tracks set in under the step they branched from.
-- **Earlier plans.** The plans the thread worked through before the current one, folded away,
-  with the steps that were left open.
-- **A ready-made next message.** Press a step and the message you would likely send next about
-  it is copied to your clipboard.
-- **Workspace changes.** The branch, what it changed against the main branch, and how many
-  uncommitted changes there are.
-- **You last asked / Agent last said.** Your newest message and the newest reply, one click
-  away in full.
+- **제목과 상태**: `작업 중`, `응답 대기`, `완료` 배지와 그 상태가 된 지 얼마나 됐는지(`응답 대기 3시간째`, `완료 2일 전`). 스레드 시작 시각과 마지막으로 연 시각(`시작 1일 전 · 마지막 열림 19시간 전`)
+- **답변을 기다리는 질문**: 에이전트가 물은 질문이 열려 있을 때 그 질문
+- **마지막 오류**: 최근 턴이 오류로 끝났을 때 그 오류
+- **진행 상황**: 에이전트가 진행 중인 계획의 완료, 진행 중, 남은 단계와 단계 아래 들여 쓴 곁가지
+- **이전 계획**: 현재 계획 전에 거친 계획과 남겨 둔 단계(접혀 있음)
+- **다음 메시지 초안**: 단계를 누르면 그 단계에 대해 보낼 만한 메시지를 클립보드에 복사
+- **워크스페이스 변경**: 브랜치, main 브랜치 대비 변경, 커밋되지 않은 파일 수
+- **마지막 요청, 에이전트 마지막 답변**: 가장 최근에 보낸 메시지와 가장 최근 답변(펼치면 전문)
 
-It works with any agent that Orca runs as a chat, on your machine or on a paired Orca. It uses
-no AI model: everything on the card is read from what Orca and git already know.
+Orca가 채팅으로 실행하는 에이전트라면 이 PC에서든 페어링된 Orca에서든 동작합니다. AI 모델을 쓰지 않고, Orca와 git이 이미 아는 정보만 읽습니다.
 
-## Install
+## 진행 상황 행에는 체크리스트가 필요
 
-Thread Card needs Orca 1.4.302 or newer.
-
-In Orca, open **Settings → Plugins**, search for **Thread Card** and install it. Or from a
-terminal:
-
-```sh
-orca plugin install TheS1ngularity/thread-card
-```
-
-Orca then asks you to approve what the plugin may do. See
-[What you are approving](#what-you-are-approving) before you say yes. After that, open the
-**Thread Card** panel in the right sidebar and select a chat thread.
-
-## The Progress row needs a checklist
-
-Orca's history says which tools an agent ran, but it holds no plan. So Thread Card takes the
-plan from the agent's own words: it shows the newest Markdown checklist the agent wrote in a
-reply.
+Orca 기록에는 에이전트가 실행한 도구는 있어도 계획은 없습니다. 그래서 에이전트가 답변에 쓴 가장 최근 Markdown 체크리스트를 계획으로 보여 줍니다.
 
 ```markdown
-- [x] Add the export button
-- [~] Write the CSV
-  - [x] Fix the date format the export exposed
-  - [ ] Check why totals differ from the screen
-- [ ] Test an empty report
+- [x] 내보내기 버튼 추가
+- [~] CSV 작성
+  - [x] 내보내기에서 드러난 날짜 형식 수정
+  - [ ] 합계가 화면과 다른 이유 확인
+- [ ] 빈 보고서 테스트
 ```
 
-- `[x]` is done and `[ ]` is open. `[-]` (dropped) counts as closed.
-- `[~]` is the step in progress. Without one, the first open step counts as in progress.
-- An indented box is a side track: work that branched off the step above it.
-- The count in the row ("1 of 3 done") covers the steps of the plan, not the side tracks.
-- A list needs at least two boxes. A checklist inside a code block is ignored.
+- `[x]`는 완료, `[ ]`는 남은 단계입니다. `[-]`(취소)도 끝난 단계로 셉니다.
+- `[~]`(또는 `[>]`, `[/]`)는 진행 중인 단계입니다. 없으면 첫 번째 남은 단계를 진행 중으로 봅니다.
+- 들여 쓴 상자는 위 단계에서 갈라져 나온 곁가지입니다.
+- 행에 보이는 개수(`3개 중 1개 완료`)는 곁가지를 빼고 계획 단계만 셉니다.
+- 상자가 두 개 이상이어야 하고, 코드 블록 안의 체크리스트는 무시합니다.
 
-When the agent repeats the list with more boxes ticked, the card follows. When the agent
-writes a different list, that becomes the plan and the old one moves to **Earlier plans**. Two
-lists count as the same plan when at least half of the shorter one's steps appear in the
-other, so an agent that rewords most of its steps starts what looks like a new plan. The card
-keeps the current plan and the five before it.
+에이전트가 상자를 더 체크한 목록을 다시 쓰면 카드가 따라갑니다. 다른 목록을 쓰면 그 목록이 새 계획이 되고 기존 계획은 이전 계획 행으로 옮겨 갑니다. 짧은 쪽 목록 단계의 절반 이상이 다른 쪽에 있으면 같은 계획으로 보므로, 단계 문구를 대부분 바꾸면 새 계획처럼 보입니다. 현재 계획과 그 전 계획 5개까지 보관합니다.
 
-Agents do not write checklists unprompted. Add a line like this to your agent instructions
-(`AGENTS.md`, `CLAUDE.md` or the like):
+에이전트는 시키지 않으면 체크리스트를 쓰지 않습니다. 에이전트 지시문(`AGENTS.md`, `CLAUDE.md` 등)에 아래와 같은 줄을 넣습니다.
 
-> When a task has three or more steps, write the plan as a Markdown checklist (`- [ ]` open,
-> `- [~]` in progress, `- [x]` done), and repeat the updated checklist when a step is finished.
-> When the work side-tracks from a step, add the side track as an indented box under that step.
-> Work handed to a helper agent or running in the background is also an indented box under its
-> step, ticked when it reports back.
+> 단계가 셋 이상인 작업은 계획을 Markdown 체크리스트(`- [ ]` 남은 단계, `- [~]` 진행 중, `- [x]` 완료)로 쓰고, 단계를 마칠 때마다 갱신한 체크리스트를 다시 씁니다. 작업이 한 단계에서 곁가지로 빠지면 그 단계 아래에 들여 쓴 상자로 곁가지를 추가합니다. 보조 에이전트에 맡기거나 백그라운드에서 도는 작업도 해당 단계 아래 들여 쓴 상자로 두고, 결과를 받으면 체크합니다.
 
-Without a checklist the row is left out and the rest of the card works as usual.
+체크리스트가 없으면 이 행만 빠지고 카드의 나머지는 그대로 동작합니다.
 
-### Press a step to draft your next message
+### 단계를 눌러 다음 메시지 만들기
 
-Pressing a step writes the message you would likely send next about it, from where the plan
-stands:
+단계를 누르면 계획의 현재 위치를 기준으로 그 단계에 대해 보낼 만한 메시지를 만듭니다.
 
-- the step in progress: carry on, and say first where it stands;
-- an open step: move on to it, and say first where the current one stands;
-- a finished step: recap what was done and how it was checked.
+- 진행 중인 단계: 이어서 진행하되 먼저 현황을 말해 달라는 메시지
+- 남은 단계: 그 단계로 넘어가되 넘어가기 전에 진행 중인 단계의 현황을 말해 달라는 메시지
+- 완료한 단계: 무엇을 했고 어떻게 확인했는지 정리해 달라는 메시지
 
-The message is copied to your clipboard and shown in the card. Paste it into the chat, edit
-it, and send it yourself. The messages are fixed templates filled in with the step's text.
-Thread Card never sends anything to an agent.
+메시지는 클립보드에 복사되고 카드에도 보입니다. 채팅에 붙여 넣고 고쳐서 직접 보냅니다. 메시지는 고정 템플릿에 단계 문구를 채운 것이며, 플러그인은 에이전트에 아무것도 보내지 않습니다.
 
-## What you are approving
+## 승인하는 권한과 읽고 쓰는 것
 
-Orca asks you to approve two things.
+Orca가 설치 당시 두 가지 승인을 요청합니다.
 
-**"Runs its own code in a separate Node.js process, with your user account's access."** This
-is Orca's widest level, called `trusted-worker`. Thread Card needs it for one reason: Orca has
-no plugin API that says which thread is selected, so the plugin has to read that from a file on
-disk. Code at this level could do anything your account can do, so please read `src/` first. It
-is about 1,900 lines with no dependencies.
+- **`trusted-worker`**: 별도 Node.js 프로세스에서 사용자 계정 권한으로 자체 코드를 실행합니다. Orca에 선택한 스레드를 알려 주는 플러그인 API가 없어 디스크의 상태 파일을 읽어야 하기 때문입니다. 이 수준의 코드는 계정이 할 수 있는 모든 일을 할 수 있으므로 `src/`를 먼저 읽어 보는 것이 좋습니다(의존성 없음, 약 1,900줄).
+- **`storage:own`**: 플러그인 전용 저장 폴더에 데이터를 저장합니다. 스레드별 계획을 기억하는 데 씁니다.
 
-**"Store data in the plugin's own storage folder."** Used to remember each thread's plan.
-
-What the code does with that access:
-
-| It reads | How | When |
+| 읽는 것 | 방법 | 시점 |
 | --- | --- | --- |
-| Which thread is selected | Orca's own state file (`profile-state.db` in Orca's data folder), opened read-only and closed again | A few times a second while the panel is in view |
-| The selected thread's recent history | Orca's CLI: `orca agent read` and `orca agent show` | Every few seconds while the agent works, less often when it rests |
-| The four other threads of the workspace you opened most recently | The same two commands, one thread at a time | About every 90 seconds while the panel is in view, so a switch shows at once |
-| The workspace's git changes | Local `git` (`rev-parse`, `diff --shortstat`, `status`) in the workspace folder | About every 15 seconds, for workspaces on this machine |
+| 선택한 스레드 | Orca 데이터 폴더의 상태 파일(`profile-state.db`)을 읽기 전용으로 열고 바로 닫음 | 패널이 보이는 동안 1초에 몇 번 |
+| 선택한 스레드의 최근 기록 | Orca CLI의 `orca agent read`, `orca agent show` | 에이전트가 작업하는 동안 몇 초마다, 쉬는 동안은 더 드물게 |
+| 같은 워크스페이스에서 최근에 연 다른 스레드 4개 | 같은 두 명령을 스레드 하나씩 | 패널이 보이는 동안 약 90초마다(전환하면 바로 보이도록) |
+| 워크스페이스의 git 변경 | 로컬 `git`(`rev-parse`, `diff --shortstat`, `status`) | 이 PC의 워크스페이스만, 약 15초마다 |
 
-| It writes | What | When |
+| 쓰는 것 | 내용 | 시점 |
 | --- | --- | --- |
-| Your clipboard | The drafted message, through the system's own tool (`clip.exe`, `pbcopy`, or `wl-copy`, `xclip` or `xsel`) | Only when you press a step |
-| Its own storage in Orca | The steps of the current plan and of up to five earlier plans, for up to 50 threads | When a thread shows a checklist |
+| 클립보드 | 초안 메시지를 시스템 도구(`clip.exe`, `pbcopy`, `wl-copy`, `xclip`, `xsel`)로 복사 | 단계를 누를 때만 |
+| Orca 안의 플러그인 전용 저장소 | 스레드 최대 50개의 현재 계획과 이전 계획 최대 5개의 단계 | 스레드에 체크리스트가 보일 때 |
 
-What it does not do:
+하지 않는 것은 아래와 같습니다.
 
-- It makes no network requests of its own. A thread on a paired Orca is read through Orca's
-  CLI, over the connection Orca already has.
-- It sends nothing to any agent and changes nothing in your threads.
-- It stores no messages. The only text it keeps is the steps of plans, which come from the
-  agent's checklists. Cards are kept in memory and are gone when the plugin stops.
-- It runs programs by their full path only: Orca's own CLI from inside the Orca app, and the
-  `git` found on your PATH. A file named `git` inside a workspace is never run.
-- Its git calls take no locks, so they do not get in the way of an agent's git, and git is
-  told not to fetch (`GIT_NO_LAZY_FETCH`, which needs Git 2.45 or newer).
+- 자체 네트워크 요청을 하지 않습니다. 페어링된 Orca의 스레드도 Orca가 이미 가진 연결로 Orca CLI가 읽습니다.
+- 에이전트에 아무것도 보내지 않고 스레드를 바꾸지 않습니다.
+- 메시지를 저장하지 않습니다. 저장하는 글은 에이전트 체크리스트에서 온 계획 단계뿐입니다. 카드는 메모리에만 있고 플러그인이 멈추면 사라집니다.
+- 프로그램은 전체 경로로만 실행합니다(Orca 앱 안의 Orca CLI, PATH에서 찾은 `git`). 워크스페이스 안의 `git` 파일은 실행하지 않습니다.
+- git 호출은 잠금을 잡지 않아 에이전트의 git을 막지 않고, fetch하지 않도록 설정합니다(`GIT_NO_LAZY_FETCH`, Git 2.45 이상).
 
-One thing to know about git: it is still git. If a workspace's repository config names filter
-programs, git runs them when it compares files, exactly as it does when Orca or an agent runs
-`git status` in that workspace. Thread Card adds no trust to a workspace beyond that, and
-takes none away.
+워크스페이스 저장소 설정에 filter 프로그램이 있으면 git은 파일을 비교할 때 그 프로그램을 실행합니다. Orca나 에이전트가 그 워크스페이스에서 `git status`를 돌릴 때와 같습니다.
 
-## Limits
+## 제약
 
-- **The card follows a switch about a second and a half after the click.** Orca writes down
-  the newly selected thread about 1.3 seconds after you click it (measured on Orca 1.4.302),
-  and a plugin cannot see it sooner. A thread that was not read ahead takes half a second
-  more.
-- **It depends on Orca's private state.** The selected thread comes from a file Orca keeps for
-  its own use, not from a supported API. An Orca update can change that file's layout. The
-  card then says it cannot tell which thread is selected. It does not guess.
-- **Long turns.** Orca hands over the newest 100 entries of a thread. In a very long turn full
-  of tool calls, your last message can fall outside that window and its row is left out. A
-  plan that fell outside is shown as it was last seen.
-- **Mid-turn text can arrive late.** What an agent wrote during a running turn can reach
-  Orca's history with a delay, so a new checklist or reply may show a little later.
-- **"Last opened" needs one switch.** It is known once the plugin has seen the thread while
-  another one was selected. For the thread that is open when Orca starts, it is left out.
-- **Workspace changes are local only.** They are shown for workspaces on this machine, not
-  for paired machines or WSL.
-- **Chats only.** With a terminal or a file selected, the card says so.
+- **전환한 뒤 약 1.5초 지나야 카드가 따라갑니다.** Orca는 새로 선택한 스레드를 클릭 약 1.3초 뒤에 기록합니다(원본 작성자가 Orca 1.4.302에서 잰 값). 미리 읽어 두지 않은 스레드는 0.5초 더 걸립니다.
+- **Orca 내부 상태에 의존합니다.** 선택한 스레드는 지원되는 API가 아니라 Orca가 자체적으로 쓰는 파일에서 읽습니다. Orca 업데이트로 파일 구조가 바뀌면 카드는 추측하지 않고 `선택한 스레드를 알 수 없음`을 보여 줍니다.
+- **긴 턴**: Orca는 스레드의 최근 항목 100개만 넘겨 줍니다. 도구 호출이 많은 긴 턴에서는 마지막 요청이 그 범위를 벗어나 행이 빠질 수 있습니다. 범위를 벗어난 계획은 마지막으로 본 형태로 보여 줍니다.
+- **진행 중인 턴의 글은 늦게 보일 수 있습니다.** 진행 중인 턴에서 에이전트가 쓴 글이 Orca 기록에 늦게 들어오므로 새 체크리스트나 답변이 조금 늦게 보일 수 있습니다.
+- **`마지막 열림`은 한 번 전환한 뒤부터 보입니다.** 다른 스레드가 선택된 동안 플러그인이 그 스레드를 본 뒤부터 알 수 있습니다. Orca 시작 당시 열려 있던 스레드는 빠집니다.
+- **워크스페이스 변경은 이 PC의 워크스페이스만 보입니다.** 페어링된 PC와 WSL의 워크스페이스는 빠집니다.
+- **채팅만 대상입니다.** 터미널이나 파일을 선택하면 카드가 그렇다고 알립니다.
+- **시간 값은 Orca 화면 언어를 따릅니다.** `3시간 전`, `3시간` 같은 값은 Orca의 `RelativeTime` 컴포넌트가 Orca 화면 언어로 그립니다. 이 PC의 Orca 화면 언어는 `system`입니다. Orca가 영어로 표시되면 `완료 3h ago`처럼 두 언어가 섞여 보입니다.
+- **원본 테스트 환경**: Windows 11, Orca 1.4.302와 1.4.304, Claude Code 채팅(이 PC와 페어링된 Orca). macOS와 Linux 경로는 단위 테스트만 있습니다.
 
-## Tested on
+## 문제 해결
 
-Windows 11 with Orca 1.4.302 and 1.4.304, with Claude Code chats, on the local machine and on
-a paired Orca. The paths for macOS and Linux are written and covered by unit tests, but nobody
-has run the plugin there yet. If you do, please open an issue and say how it went.
+- **`선택한 스레드를 알 수 없음`**: Orca 상태 파일을 읽지 못했거나 파일 구조가 바뀌었습니다. 카드에 원인이 보이며 홈 폴더는 `~`로 표시됩니다.
+- **`스레드 읽기 실패`**: Orca CLI가 응답하지 않았습니다. 카드의 새로고침 버튼(`이 스레드 다시 읽기`)으로 다시 읽습니다.
+- **진행 상황 행이 없음**: 에이전트가 이 스레드에 체크리스트를 쓰지 않았습니다.
+- **단계를 누르면 `복사 실패`**: 클립보드 도구를 찾지 못했습니다. Linux는 `wl-clipboard`, `xclip`, `xsel` 중 하나가 필요합니다. 메시지는 카드에 그대로 보입니다.
 
-## Troubleshooting
+## 바꾼 범위
 
-- **"Cannot tell which thread is selected".** Orca's state file could not be read, or its
-  layout changed. The card shows the reason, with your home folder written as `~`. Please open
-  an issue with that text and your Orca version.
-- **"Could not read this thread".** The Orca CLI did not answer. The refresh button on the
-  card tries again.
-- **No Progress row.** The agent has not written a checklist in this thread. See
-  [The Progress row needs a checklist](#the-progress-row-needs-a-checklist).
-- **Pressing a step says "Could not copy".** No clipboard tool was found. On Linux, install
-  `wl-clipboard`, `xclip` or `xsel`. The message is still shown in the card.
+- **`orca-plugin.json`**
+    - `id`를 `thread-card-ko`, `version`을 `0.3.0-ko.1`로 변경
+    - `name`, `description`, 패널 `title`을 한국어로 변경
+    - `capabilities`(`storage:own`), `execution`(`trusted-worker`), `contributes` 구조, `author`, `repository`, `homepage`, `license`는 원본 그대로
+- **`src/panel.tsx`**
+    - 상태 배지, 행 제목, 시간 문구, 개수 표기, 빈 화면과 오류 제목, 버튼과 목록 라벨을 한국어로 변경
+    - 시간 문구는 `RelativeTime` 앞뒤 글 조각으로 한국어 어순을 맞춤(`응답 대기 3시간째`, `완료 2일 전`)
+    - 영어 단수와 복수 분기를 없애고 `계획 2개`, `파일 3개` 형태로 표기
+    - `changesLine`이 첫 글자를 대문자로 바꾸던 처리를 삭제(한국어 문구가 브랜치 이름으로 시작해 `origin/main`이 `Origin/main`이 되지 않도록)
+- **`src/draft.ts`**: 단계를 누르면 복사되는 메시지 템플릿을 한국어 존댓말 지시문으로 변경, 문장 사이는 줄바꿈
+- **`src/selected-thread.ts`, `src/history.ts`**: 패널에 보이는 안내와 오류 문구, 제목 없는 탭의 기본 제목(`제목 없는 스레드`)을 한국어로 변경
+- **`src/samples.ts`**: `orca plugin check`와 테스트가 쓰는 예시 카드를 한국어 예시로 변경
+- **`src/panel.test.tsx`, `src/cards.test.ts`**
+    - 바뀐 문구를 기대하는 assert만 새 문구로 맞춤
+    - 시간 문구는 다른 문구와 겹치지 않도록 글 조각 단위(`"완료 "`)로 확인
+    - 테스트 이름과 픽스처 대화문은 원본 그대로
+- **`README.md`**: 이 문서. 원본 README의 `docs/screenshot.png`는 사본에 넣지 않음
 
-## Develop
+원문으로 둔 것은 아래와 같습니다.
 
-There is no build step and there are no dependencies. Orca loads the TypeScript as written.
+- 주석. 출력 예시 문자열만 새 문구로 맞춤
+- 체크리스트, git 출력, Orca 상태 파일을 해석하는 코드와 정규식
+- 저장 키(`plans`), 요청과 이벤트 이름(`card.get`, `card.changed`, `draft.copy`)
+- git, Orca CLI, SQLite가 돌려주는 원문 오류 텍스트
+- Orca가 주는 상태 값 중 `working`, `waiting`, `blocked`, `done`이 아닌 상태 이름(배지에 그대로 표시)
+
+## 원본을 따라갈 때 주의점
+
+- 원본 새 버전은 원본 사본 커밋(`기타: thread-card Orca 플러그인 원본 사본 추가`)과 비교해 바뀐 파일을 확인하고, 이 사본의 번역 커밋 차이를 기준으로 새 문구를 옮깁니다.
+- `src/panel.tsx`의 시간 문구는 `RelativeTime` 앞뒤 글 조각으로 나뉘어 있으므로 어순을 바꿀 때 조각 위치도 함께 옮깁니다.
+- 테스트 assert가 한국어 문구에 기대므로 문구를 바꾸면 `orca plugin test`로 다시 확인합니다(이 사본 기준 61개 통과).
+- 원본이 권한(`capabilities`)이나 실행 수준(`execution`)을 바꾸면 사본에도 그대로 반영하고, 넓어진 권한을 확인한 뒤 설치합니다.
+- `version`은 원본 버전 뒤에 `-ko.N`을 붙입니다.
+
+## 개발과 검증
+
+빌드 단계와 의존성이 없습니다. Orca가 TypeScript를 그대로 불러옵니다.
 
 ```sh
-git clone https://github.com/TheS1ngularity/thread-card
-cd thread-card
 orca plugin validate .
-orca plugin test .         # unit tests, with made-up threads
-orca plugin check .        # renders the panel in each state of src/panel.check.ts
-orca plugin dev watch .    # loads this folder into Orca; Ctrl-C unloads it
+orca plugin test .         # 예시 스레드로 돌리는 단위 테스트
+orca plugin check .        # src/panel.check.ts의 상태마다 패널을 한 번씩 그림
+orca plugin inspect . --json
 ```
 
-Where things are:
+- `src/selected-thread.ts`: Orca 상태에서 선택한 스레드를 찾음
+- `src/history.ts`: Orca CLI로 스레드 기록을 읽고 요약함
+- `src/git.ts`: 로컬 git으로 워크스페이스 변경을 읽음
+- `src/programs.ts`: 프로그램을 전체 경로로 찾고 오류 텍스트를 다듬음
+- `src/plans.ts`: 스레드별 계획을 플러그인 저장소에 보관함
+- `src/draft.ts`: 누른 단계의 다음 메시지를 만듦
+- `src/clipboard.ts`: 메시지를 클립보드에 복사함
+- `src/cards.ts`: 언제 다시 읽을지 정하고 최근 스레드를 기억함
+- `src/worker.ts`: 위 모듈을 묶어 패널 요청에 답함
+- `src/panel.tsx`: Orca 컴포넌트로 카드를 그림
 
-- `src/selected-thread.ts` finds the selected thread in Orca's state.
-- `src/history.ts` reads a thread's history with the Orca CLI and boils it down.
-- `src/git.ts` reads the workspace's changes with local git.
-- `src/programs.ts` finds programs by their full path and tidies error texts.
-- `src/plans.ts` keeps each thread's plans in the plugin's storage.
-- `src/draft.ts` writes the next message for a pressed step; `src/clipboard.ts` copies it.
-- `src/cards.ts` decides when to read again and remembers recent threads.
-- `src/worker.ts` wires those together and answers the panel.
-- `src/panel.tsx` draws the card with Orca's own components.
+## 라이선스
 
-Issues and pull requests are welcome. Please keep the plugin read-only towards threads and
-free of network calls and dependencies, and add a test for what you change.
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+MIT, 원본 저작자 Cenz0. [LICENSE](LICENSE) 참고.
