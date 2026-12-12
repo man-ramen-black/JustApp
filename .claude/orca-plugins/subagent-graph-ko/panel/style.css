@@ -130,3 +130,6 @@ select { background: var(--card); color: var(--fg); border: 1px solid var(--bord
 #refresh { background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 0 6px; line-height: 20px; color: inherit; cursor: pointer; }
 #refresh:disabled { opacity: 0.4; cursor: default; }
 .card.loading .sub { opacity: 0.55; font-style: italic; }
+
+/* 문장이 둘 이상인 안내(\n으로 줄 나눔)를 줄 단위로 표시 */
+.hosts .hl, .err, .toast { white-space: pre-line; }

@@ -26,7 +26,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const envIndex = args.indexOf('--environment')
     const name = envIndex < 0 ? 'local' : args[envIndex + 1]
     calls.set(name, (calls.get(name) ?? 0) + 1)
-    if (!cliPath) return Promise.reject(new Error('Orca CLI not found; set its path in the plugin settings'))
+    if (!cliPath) return Promise.reject(new Error('Orca CLI를 찾지 못했습니다.\n플러그인 설정에서 Orca CLI 경로를 지정해 주세요.'))
     return run(cliPath, args, envIndex < 0 ? 8000 : 20000)
   }, details)
 
@@ -69,7 +69,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   function snapshot(): Snapshot {
     const s = buildRuns(loop.rows())
     s.hostStatus = loop.status()
-    if (!loop.hasData()) s.error = 'Still loading subagents from the Orca CLI…'
+    if (!loop.hasData()) s.error = 'Orca CLI에서 워커를 불러오는 중…'
     return s
   }
 
@@ -145,7 +145,7 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('terminal.focus', async (input) => {
     const { terminal, host: h } = (input ?? {}) as { terminal?: string; host?: string }
-    if (!terminal || !/^term_[A-Za-z0-9-]+$/.test(terminal)) return { ok: false, reason: 'No terminal for this worker' }
+    if (!terminal || !/^term_[A-Za-z0-9-]+$/.test(terminal)) return { ok: false, reason: '이 워커에 연결된 터미널이 없습니다.' }
     try {
       await run(cliPath!, ['terminal', 'focus', '--terminal', terminal, ...(h && h !== 'local' ? ['--environment', h] : [])], 8000)
       return { ok: true }

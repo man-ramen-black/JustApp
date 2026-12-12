@@ -206,7 +206,7 @@ export function buildRuns(rows: Row[], open: (row: Row) => boolean | undefined =
         id: row.run_id,
         host: row.host,
         objective: row.objective || row.run_id,
-        coordinator: row.host === 'local' ? 'main agent' : `main agent on ${row.host}`,
+        coordinator: row.host === 'local' ? '메인 에이전트' : `${row.host}의 메인 에이전트`,
         createdAt: row.run_created_at || row.created_at,
         counts: zero(),
         roots: [],
@@ -258,30 +258,30 @@ export function buildRuns(rows: Row[], open: (row: Row) => boolean | undefined =
   return { at: now, runs: list, totals, hosts: [...new Set(rows.map((r) => r.host))], hostStatus: [] }
 }
 
-/** The status bar chip: "2 subagents" (running + idle), hidden when there are none. */
+/** The status bar chip: "워커 2개" (running + idle), hidden when there are none. */
 export function chip(s: Snapshot): { visible: boolean; text?: string; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger'; tooltip?: string } {
   const live = s.totals.running + s.totals.idle
   const bad = s.hostStatus.filter((h) => h.state === 'error' || h.state === 'stale')
   if (s.hostStatus.length > 0 && bad.length === s.hostStatus.length) {
     const reasons = s.hostStatus.map((h) => h.reason).filter((r): r is string => !!r)
-    return { visible: true, text: 'subagents ?', tone: 'warning', tooltip: reasons.join('; ').slice(0, 250) }
+    return { visible: true, text: '워커 ?', tone: 'warning', tooltip: reasons.join('; ').slice(0, 250) }
   }
-  if (s.error && live === 0) return { visible: true, text: 'subagents ?', tone: 'warning', tooltip: s.error.slice(0, 250) }
+  if (s.error && live === 0) return { visible: true, text: '워커 ?', tone: 'warning', tooltip: s.error.slice(0, 250) }
   if (live === 0) return { visible: false }
-  const parts = [`${s.totals.running} running`, `${s.totals.idle} idle`]
-  if (s.totals.maxDepth > 1) parts.push(`nested ${s.totals.maxDepth} deep`)
-  const suffix = (s.hostStatus.some((h) => h.partial) ? ' (partial)' : '') + (bad.length ? `, ${bad.length} host${bad.length === 1 ? '' : 's'} unreachable` : '')
+  const parts = [`작업 중 ${s.totals.running}개`, `탭 열림 ${s.totals.idle}개`]
+  if (s.totals.maxDepth > 1) parts.push(`최대 깊이 ${s.totals.maxDepth}`)
+  const suffix = (s.hostStatus.some((h) => h.partial) ? ' (일부만 불러옴)' : '') + (bad.length ? `, 호스트 ${bad.length}개 연결 안 됨` : '')
   const budget = 256 - suffix.length
-  const head = `Orca workers: ${parts.join(', ')}.`
-  const tail = ' Open the Subagents panel for the graph.'
+  const head = `Orca 워커: ${parts.join(', ')}.`
+  const tail = '\n워커 패널에서 실행별 트리를 볼 수 있습니다.'
   const busy = groupProjects(s.runs).filter((p) => p.counts.running + p.counts.idle > 0)
   const shown = busy.slice(0, 3)
-  const more = busy.length > 3 ? `, +${busy.length - 3} more` : ''
+  const more = busy.length > 3 ? `, 외 ${busy.length - 3}개` : ''
   const byProject = (label: (p: Project) => string) =>
-    shown.length ? ` By project: ${shown.map((p) => `${label(p)} ${p.counts.running + p.counts.idle}`).join(', ')}${more}.` : ''
+    shown.length ? `\n프로젝트별: ${shown.map((p) => `${label(p)} ${p.counts.running + p.counts.idle}개`).join(', ')}${more}.` : ''
   let tooltip = head + byProject((p) => p.label) + tail
   // Too long: drop the closing hint, then ellipsize each label to an equal share so the
-  // "By project:" list and its "+N more" suffix always survive.
+  // "프로젝트별:" list and its "외 N개" suffix always survive.
   if (tooltip.length > budget) tooltip = head + byProject((p) => p.label)
   if (tooltip.length > 256) {
     const fixed = (head + byProject(() => '')).length
@@ -292,7 +292,7 @@ export function chip(s: Snapshot): { visible: boolean; text?: string; tone?: 'ne
   tooltip += suffix
   return {
     visible: true,
-    text: `${live} subagent${live === 1 ? '' : 's'}`,
+    text: `워커 ${live}개`,
     tone: s.totals.running > 0 ? 'accent' : 'neutral',
     tooltip
   }
@@ -344,7 +344,7 @@ export function projectLabels(list: { key: string; path: string | null }[]): Map
   const suffix = (p: string, n: number) => segments(p).slice(-n).join('/')
   const groups = new Map<string, { key: string; path: string }[]>()
   for (const it of list) {
-    if (it.path === null) { out.set(it.key, 'Unknown project'); continue }
+    if (it.path === null) { out.set(it.key, '알 수 없는 프로젝트'); continue }
     const base = suffix(it.path, 1)
     if (!base) { out.set(it.key, it.path); continue }
     groups.set(base, [...(groups.get(base) ?? []), { key: it.key, path: it.path }])
@@ -386,23 +386,23 @@ export function groupProjects(runs: Run[], universe: Run[] = runs): Project[] {
   for (const r of universe) if (!known.has(r.project)) known.set(r.project, pathOf(r.workspace))
   const labels = projectLabels([...known].map(([key, path]) => ({ key, path })))
   for (const p of list) {
-    p.label = labels.get(p.key) ?? 'Unknown project'
+    p.label = labels.get(p.key) ?? '알 수 없는 프로젝트'
     p.runs.sort((a, b) => runRank(a) - runRank(b) || toMs(b.createdAt) - toMs(a.createdAt))
   }
   const rank = (p: Project) => (p.counts.running > 0 ? 0 : p.counts.idle > 0 ? 1 : 2)
   return list.sort((a, b) => rank(a) - rank(b) || b.lastActivityAt - a.lastActivityAt)
 }
 
-/** "2m 10s", "4h 05m"; '' for unknown. Keep in sync with panel/graph.js duration(). */
+/** "2분 10초", "4시간 05분"; '' for unknown. Keep in sync with panel/graph.js duration(). */
 export function formatDuration(ms: number): string {
   if (!isFinite(ms) || ms < 0) return ''
   const s = Math.floor(ms / 1000)
-  if (s < 60) return s + 's'
+  if (s < 60) return s + '초'
   const m = Math.floor(s / 60)
-  if (m < 60) return m + 'm ' + (s % 60) + 's'
+  if (m < 60) return m + '분 ' + (s % 60) + '초'
   const h = Math.floor(m / 60)
-  if (h < 24) return h + 'h ' + String(m % 60).padStart(2, '0') + 'm'
-  return Math.floor(h / 24) + 'd ' + (h % 24) + 'h'
+  if (h < 24) return h + '시간 ' + String(m % 60).padStart(2, '0') + '분'
+  return Math.floor(h / 24) + '일 ' + (h % 24) + '시간'
 }
 
 /** Node duration: running = elapsed so far; settled = completed - created. */

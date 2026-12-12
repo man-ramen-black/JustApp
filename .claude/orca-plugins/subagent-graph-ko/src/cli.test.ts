@@ -32,15 +32,15 @@ test('Orca error text is preserved', posix, async (t) => {
 for (const [ms, seconds] of [[200, 0], [1000, 1]]) {
   test(`timeout ${ms}ms reports rounded seconds`, posix, async (t) => {
     const cli = script(t, 'setTimeout(() => {}, 5000)')
-    await assert.rejects(run(cli, [], ms), { message: `timed out after ${seconds}s` })
+    await assert.rejects(run(cli, [], ms), { message: `${seconds}초 안에 응답이 없어 시간 초과` })
     assert.equal(running(), 0)
   })
 }
 
 test('killAll kills every tracked child and clears tracking immediately', posix, async (t) => {
   const cli = script(t, 'setTimeout(() => {}, 5000)')
-  const a = assert.rejects(run(cli, [], 5000), /timed out after 5s/)
-  const b = assert.rejects(run(cli, [], 5000), /timed out after 5s/)
+  const a = assert.rejects(run(cli, [], 5000), /5초 안에 응답이 없어 시간 초과/)
+  const b = assert.rejects(run(cli, [], 5000), /5초 안에 응답이 없어 시간 초과/)
   assert.equal(running(), 2)
   killAll()
   assert.equal(running(), 0)
@@ -56,7 +56,7 @@ test('parsed success is retained even when the process exits unsuccessfully', po
 
 test('missing JSON keeps the existing error message', posix, async (t) => {
   const cli = script(t, `console.log('not JSON')`)
-  await assert.rejects(run(cli, [], 2000), { message: 'orca CLI returned no JSON' })
+  await assert.rejects(run(cli, [], 2000), { message: 'orca CLI가 JSON을 돌려주지 않았습니다.' })
 })
 
 test('spawn errors keep their native text and clear tracking', async () => {
@@ -67,7 +67,7 @@ test('spawn errors keep their native text and clear tracking', async () => {
 test('cmd shim refuses unsafe arguments before spawning', async () => {
   assert.equal(SAFE_ARG.test('host:4242/path=a,b-c_d'), true)
   assert.equal(SAFE_ARG.test('host & command'), false)
-  await assert.rejects(run('orca.cmd', ['bad&host'], 2000), /Refusing to pass unusual characters/)
+  await assert.rejects(run('orca.cmd', ['bad&host'], 2000), /orca.cmd로는 특수 문자가 든 값을 넘기지 않습니다/)
   assert.equal(running(), 0)
 })
 

@@ -22,28 +22,28 @@ test('hostLines: stale with retry, error without retry, loading, partial; ok omi
     st({ host: 'f', state: 'ok' })
   ], NOW)
   assert.deepEqual(plain(lines), [
-    'a: timed out, retrying in 12s',
+    'a: timed out, 12초 뒤 다시 시도',
     'b: refused',
-    'c: unreachable',
-    'd: loading…',
-    'e: showing the newest 100 workers; older ones may be missing'
+    'c: 연결 안 됨',
+    'd: 불러오는 중…',
+    'e: 최근 워커 100개만 보여 주며 그 전 워커는 빠졌을 수 있음'
   ])
 })
 
 test('hostLines: partial on a stale host adds a second line', () => {
   const lines = G.hostLines([st({ host: 'a', state: 'stale', reason: 'x', partial: true })], NOW)
-  assert.deepEqual(plain(lines), ['a: x', 'a: showing the newest 100 workers; older ones may be missing'])
+  assert.deepEqual(plain(lines), ['a: x', 'a: 최근 워커 100개만 보여 주며 그 전 워커는 빠졌을 수 있음'])
 })
 
 test('updatedLabel: empty, not loaded yet, oldest okAt', () => {
   assert.equal(G.updatedLabel([], NOW), '')
-  assert.equal(G.updatedLabel([st({ okAt: NOW - 5000 }), st({ host: 'b' })], NOW), 'not loaded yet')
-  assert.equal(G.updatedLabel([st({ okAt: NOW - 5000 }), st({ host: 'b', okAt: NOW - 30000 })], NOW), 'updated 30s ago')
+  assert.equal(G.updatedLabel([st({ okAt: NOW - 5000 }), st({ host: 'b' })], NOW), '아직 불러오지 않음')
+  assert.equal(G.updatedLabel([st({ okAt: NOW - 5000 }), st({ host: 'b', okAt: NOW - 30000 })], NOW), '30초 전 갱신')
 })
 
 test('updatedTitle: one line per host', () => {
   const t = G.updatedTitle([st({ host: 'a', okAt: Date.now() - 5000 }), st({ host: 'b' })])
-  assert.equal(t, 'a: 5s ago\nb: not loaded yet')
+  assert.equal(t, 'a: 5초 전\nb: 아직 불러오지 않음')
 })
 
 function deferred() {

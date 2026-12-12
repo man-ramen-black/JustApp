@@ -1,7 +1,7 @@
 // Indented tree as nested HTML lists: coordinator -> workers -> nested workers. Any depth fits a
 // narrow sidebar, and a node's details expand inline under it.
 // Exposes window.SGGraph = { render, ago, duration, toMs, glyph, nodeMs, esc, hostLines, updatedLabel,
-// updatedTitle, createLoader }.
+// updatedTitle, createLoader, phaseLabel }.
 ;(function () {
   function toMs(v) {
     if (typeof v === 'number') return v
@@ -13,22 +13,22 @@
     var t = toMs(v)
     if (!isFinite(t)) return ''
     var s = Math.max(0, ((now === undefined ? Date.now() : now) - t) / 1000)
-    if (s < 60) return Math.round(s) + 's ago'
-    if (s < 3600) return Math.round(s / 60) + 'm ago'
-    if (s < 86400) return Math.round(s / 3600) + 'h ago'
-    return Math.round(s / 86400) + 'd ago'
+    if (s < 60) return Math.round(s) + '초 전'
+    if (s < 3600) return Math.round(s / 60) + '분 전'
+    if (s < 86400) return Math.round(s / 3600) + '시간 전'
+    return Math.round(s / 86400) + '일 전'
   }
 
   // Same output as formatDuration in src/model.ts.
   function duration(ms) {
     if (!isFinite(ms) || ms < 0) return ''
     var s = Math.floor(ms / 1000)
-    if (s < 60) return s + 's'
+    if (s < 60) return s + '초'
     var m = Math.floor(s / 60)
-    if (m < 60) return m + 'm ' + (s % 60) + 's'
+    if (m < 60) return m + '분 ' + (s % 60) + '초'
     var h = Math.floor(m / 60)
-    if (h < 24) return h + 'h ' + (m % 60 < 10 ? '0' : '') + (m % 60) + 'm'
-    return Math.floor(h / 24) + 'd ' + (h % 24) + 'h'
+    if (h < 24) return h + '시간 ' + (m % 60 < 10 ? '0' : '') + (m % 60) + '분'
+    return Math.floor(h / 24) + '일 ' + (h % 24) + '시간'
   }
 
   /** Running: elapsed so far. Settled: completed - created. */
@@ -42,12 +42,12 @@
     var out = []
     ;(hostStatus || []).forEach(function (s) {
       if (s.state === 'stale' || s.state === 'error') {
-        var retry = s.retryAt > now ? ', retrying in ' + Math.max(1, Math.round((s.retryAt - now) / 1000)) + 's' : ''
-        out.push(s.host + ': ' + (s.reason || 'unreachable') + retry)
+        var retry = s.retryAt > now ? ', ' + Math.max(1, Math.round((s.retryAt - now) / 1000)) + '초 뒤 다시 시도' : ''
+        out.push(s.host + ': ' + (s.reason || '연결 안 됨') + retry)
       } else if (s.state === 'loading') {
-        out.push(s.host + ': loading…')
+        out.push(s.host + ': 불러오는 중…')
       }
-      if (s.partial) out.push(s.host + ': showing the newest 100 workers; older ones may be missing')
+      if (s.partial) out.push(s.host + ': 최근 워커 100개만 보여 주며 그 전 워커는 빠졌을 수 있음')
     })
     return out
   }
@@ -57,15 +57,15 @@
     var min = Infinity
     for (var i = 0; i < hostStatus.length; i++) {
       var t = hostStatus[i].okAt
-      if (typeof t !== 'number') return 'not loaded yet'
+      if (typeof t !== 'number') return '아직 불러오지 않음'
       if (t < min) min = t
     }
-    return 'updated ' + ago(min, now)
+    return ago(min, now) + ' 갱신'
   }
 
   function updatedTitle(hostStatus) {
     return (hostStatus || []).map(function (s) {
-      return s.host + ': ' + (typeof s.okAt === 'number' ? ago(s.okAt) : 'not loaded yet')
+      return s.host + ': ' + (typeof s.okAt === 'number' ? ago(s.okAt) : '아직 불러오지 않음')
     }).join('\n')
   }
 
@@ -109,6 +109,12 @@
     done: '<svg class="gl" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     failed: '<svg class="gl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
   }
+  // 상태 값(running·idle·done·failed)의 화면 표기, idle은 작업을 마쳤지만 워커 탭이 열려 있는 상태
+  var PHASE_LABELS = { running: '작업 중', idle: '탭 열림', done: '완료', failed: '실패' }
+  function phaseLabel(phase) {
+    return PHASE_LABELS[phase] || phase
+  }
+
   function glyph(phase) {
     return '<span class="st ' + esc(phase) + '"><i class="dot ' + esc(phase) + '"></i>' + (GLYPHS[phase] || '') + '</span>'
   }
@@ -127,21 +133,21 @@
   function detail(n, opts) {
     var d = h('div', 'detail')
     var rows = [
-      ['Dispatch', '<code>' + esc(n.id) + '</code><button class="copy" data-copy="' + esc(n.id) + '" title="Copy dispatch id">Copy</button>'],
-      ['Task', n.taskId ? '<code>' + esc(n.taskId) + '</code>' : '—'],
-      ['Terminal', n.terminal ? '<code>' + esc(n.terminal) + '</code>' : '—'],
-      ['Agent', esc(n.agent || 'agent') + (n.model ? ' · ' + esc(n.model) : '')],
-      ['Created', n.loading ? 'loading…' : esc(fmtTime(n.createdAt))],
-      ['Completed', n.loading ? 'loading…' : n.phase === 'running' ? 'still running' : esc(fmtTime(n.completedAt))],
-      ['Duration', n.loading ? 'loading…' : esc(duration(nodeMs(n)) || '—')],
-      ['Follow-ups', esc(n.followUps || 0)]
+      ['디스패치', '<code>' + esc(n.id) + '</code><button class="copy" data-copy="' + esc(n.id) + '" title="디스패치 ID 복사">복사</button>'],
+      ['작업', n.taskId ? '<code>' + esc(n.taskId) + '</code>' : '—'],
+      ['터미널', n.terminal ? '<code>' + esc(n.terminal) + '</code>' : '—'],
+      ['에이전트', esc(n.agent || '에이전트') + (n.model ? ' · ' + esc(n.model) : '')],
+      ['시작', n.loading ? '불러오는 중…' : esc(fmtTime(n.createdAt))],
+      ['끝남', n.loading ? '불러오는 중…' : n.phase === 'running' ? '작업 중' : esc(fmtTime(n.completedAt))],
+      ['걸린 시간', n.loading ? '불러오는 중…' : esc(duration(nodeMs(n)) || '—')],
+      ['후속 요청', esc(n.followUps || 0)]
     ]
-    if (n.host && n.host !== 'local') rows.push(['Host', esc(n.host)])
+    if (n.host && n.host !== 'local') rows.push(['호스트', esc(n.host)])
     var dl = h('dl')
     rows.forEach(function (r) { dl.innerHTML += '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>' })
     d.appendChild(dl)
     if (n.terminal && (n.phase === 'running' || n.phase === 'idle')) {
-      var b = h('button', 'focus', 'Focus terminal')
+      var b = h('button', 'focus', '터미널로 이동')
       b.addEventListener('click', function (ev) { ev.stopPropagation(); opts.focus(n) })
       d.appendChild(b)
     }
@@ -161,19 +167,19 @@
     card.setAttribute('tabindex', '0')
     card.setAttribute('aria-expanded', open ? 'true' : 'false')
     card.dataset.key = key
-    var bits = ['<span class="ph">' + esc(n.phase) + '</span>']
+    var bits = ['<span class="ph">' + esc(phaseLabel(n.phase)) + '</span>']
     var ms = nodeMs(n)
-    if (n.loading) bits.push('loading…')
+    if (n.loading) bits.push('불러오는 중…')
     else if (n.phase === 'running') bits.push('<span class="dur" data-start="' + esc(toMs(n.createdAt)) + '">' + esc(duration(ms)) + '</span>')
     else if (duration(ms)) bits.push('<span class="dur">' + esc(duration(ms)) + '</span>')
     if (!n.loading) {
-      bits.push(esc(n.agent || 'agent'))
+      bits.push(esc(n.agent || '에이전트'))
       if (n.model) bits.push(esc(n.model))
     }
-    if (n.followUps) bits.push('+' + esc(n.followUps) + ' follow-up' + (n.followUps > 1 ? 's' : ''))
+    if (n.followUps) bits.push('후속 요청 ' + esc(n.followUps) + '개')
     card.innerHTML = glyph(n.phase) + '<div class="txt"><div class="title">' + esc(n.title) + '</div><div class="sub">' + bits.join(' · ') + '</div></div>'
-    card.title = n.title + '\n' + n.id + '\nstate: ' + n.phase + ' (' + n.status + ')\n' +
-      (n.phase === 'running' ? 'started ' + ago(n.createdAt) : (n.completedAt ? 'finished ' + ago(n.completedAt) : 'started ' + ago(n.createdAt)))
+    card.title = n.title + '\n' + n.id + '\n상태: ' + phaseLabel(n.phase) + ' (' + n.status + ')\n' +
+      (n.phase === 'running' ? ago(n.createdAt) + ' 시작' : (n.completedAt ? ago(n.completedAt) + ' 끝남' : ago(n.createdAt) + ' 시작'))
     function toggle() { opts.toggle(key) }
     card.addEventListener('click', toggle)
     card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle() } })
@@ -193,8 +199,8 @@
   function render(run, opts) {
     var tree = h('ul', 'tree')
     var li = h('li', 'root')
-    var card = h('div', 'card root', '<div class="txt"><div class="title">Coordinator</div><div class="sub">' + esc(run.coordinator || 'main agent') + '</div></div>')
-    card.title = 'Coordinator ' + (run.coordinator || '')
+    var card = h('div', 'card root', '<div class="txt"><div class="title">코디네이터</div><div class="sub">' + esc(run.coordinator || '메인 에이전트') + '</div></div>')
+    card.title = '코디네이터 ' + (run.coordinator || '')
     li.appendChild(card)
     var roots = opts.roots || run.roots
     if (roots.length) li.appendChild(list(roots, opts))
@@ -203,5 +209,5 @@
   }
 
   window.SGGraph = { render: render, ago: ago, duration: duration, toMs: toMs, glyph: glyph, nodeMs: nodeMs, esc: esc,
-    hostLines: hostLines, updatedLabel: updatedLabel, updatedTitle: updatedTitle, createLoader: createLoader }
+    hostLines: hostLines, updatedLabel: updatedLabel, updatedTitle: updatedTitle, createLoader: createLoader, phaseLabel: phaseLabel }
 })()

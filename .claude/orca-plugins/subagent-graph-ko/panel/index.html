@@ -1,29 +1,29 @@
 <!doctype html>
-<html>
+<html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <title>Subagent Graph</title>
+    <title>워커 그래프</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div class="top">
     <header class="bar">
-      <div class="seg" role="tablist" aria-label="View">
-        <button data-view="live" class="on">Live</button>
-        <button data-view="history">History</button>
+      <div class="seg" role="tablist" aria-label="보기">
+        <button data-view="live" class="on">실시간</button>
+        <button data-view="history">기록</button>
       </div>
-      <select id="range" aria-label="History range" hidden>
-        <option value="1d">24 hours</option>
-        <option value="7d" selected>7 days</option>
-        <option value="30d">30 days</option>
-        <option value="all">All</option>
+      <select id="range" aria-label="기록 기간" hidden>
+        <option value="1d">24시간</option>
+        <option value="7d" selected>7일</option>
+        <option value="30d">30일</option>
+        <option value="all">전체</option>
       </select>
       <span id="summary" class="mut"></span>
-      <span id="updated" class="mut"></span><button id="refresh" class="icon" title="Refresh now" aria-label="Refresh now">↻</button>
+      <span id="updated" class="mut"></span><button id="refresh" class="icon" title="지금 새로 고침" aria-label="지금 새로 고침">↻</button>
     </header>
     <div class="tools">
-      <input id="search" type="search" placeholder="Search tasks, runs, projects, models, ids" aria-label="Search" autocomplete="off" spellcheck="false" />
-      <div id="filters" class="chips" role="toolbar" aria-label="Filter by status"></div>
+      <input id="search" type="search" placeholder="작업, 실행, 프로젝트, 모델, ID 검색" aria-label="검색" autocomplete="off" spellcheck="false" />
+      <div id="filters" class="chips" role="toolbar" aria-label="상태별 필터"></div>
     </div>
     <div id="hosts" class="hosts" hidden></div>
     </div>

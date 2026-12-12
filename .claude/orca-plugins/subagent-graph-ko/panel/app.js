@@ -12,7 +12,7 @@
   var chipsEl = document.getElementById('filters')
   var toastEl = document.getElementById('toast')
   var PHASES = ['running', 'idle', 'failed', 'done']
-  var EXAMPLE = 'orca orchestration worker-start --agent pi --spec "Summarize README.md"'
+  var EXAMPLE = 'orca orchestration worker-start --agent claude --spec "README.md 요약"'
   // open: collapse overrides keyed 'p:<project>' / 'r:<host>:<run>'; value is {o: open, d: default, f: failed}.
   var view = { mode: 'live', range: '7d', status: 'all', q: '', busy: false, again: false, open: {}, nodes: {}, last: null }
   try {
@@ -73,8 +73,8 @@
 
   function focus(node) {
     api.plugin.request('terminal.focus', { terminal: node.terminal, host: node.host }, { timeoutMs: 8000 }).then(function (r) {
-      if (!r || !r.ok) toast((r && r.reason) || 'Could not open that terminal')
-    }, function () { toast('Could not open that terminal') })
+      if (!r || !r.ok) toast((r && r.reason) || '그 터미널을 열지 못했습니다.')
+    }, function () { toast('그 터미널을 열지 못했습니다.') })
   }
 
   function copy(text) {
@@ -86,18 +86,18 @@
       var ok = false
       try { ok = document.execCommand('copy') } catch (e) {}
       t.remove()
-      toast(ok ? 'Copied ' + text : 'Copy failed: ' + text)
+      toast(ok ? '복사했습니다: ' + text : '복사 실패: ' + text)
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied ' + text) }, fallback)
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('복사했습니다: ' + text) }, fallback)
     else fallback()
   }
 
   function pills(c, withDone) {
     var out = ''
-    if (c.running) out += '<span class="pill running">' + c.running + ' running</span>'
-    if (c.idle) out += '<span class="pill idle">' + c.idle + ' idle</span>'
-    if (c.failed) out += '<span class="pill failed">' + c.failed + ' failed</span>'
-    if (withDone && c.done) out += '<span class="pill">' + c.done + ' done</span>'
+    if (c.running) out += '<span class="pill running">' + G.phaseLabel('running') + ' ' + c.running + '</span>'
+    if (c.idle) out += '<span class="pill idle">' + G.phaseLabel('idle') + ' ' + c.idle + '</span>'
+    if (c.failed) out += '<span class="pill failed">' + G.phaseLabel('failed') + ' ' + c.failed + '</span>'
+    if (withDone && c.done) out += '<span class="pill">' + G.phaseLabel('done') + ' ' + c.done + '</span>'
     return out
   }
 
@@ -137,13 +137,13 @@
     var em = document.createElement('div')
     em.className = 'empty'
     if (kind === 'nomatch') {
-      em.innerHTML = '<p>No matches.</p><button class="clear">Clear filters</button>'
+      em.innerHTML = '<p>일치하는 워커가 없습니다.</p><button class="clear">필터 지우기</button>'
       em.querySelector('.clear').addEventListener('click', clearFilters)
     } else if (kind === 'range') {
-      em.innerHTML = '<p>No runs in this range.</p><p class="mut">Try a longer range.</p>'
+      em.innerHTML = '<p>이 기간에는 실행이 없습니다.</p><p class="mut">더 긴 기간을 고르면 이전 실행이 보입니다.</p>'
     } else {
-      em.innerHTML = '<p><b>No subagents yet.</b></p><p class="mut">Workers that an agent starts through Orca orchestration appear here, grouped by project, as a tree under the agent that started them. This covers this machine and paired Orca servers.</p>' +
-        '<p class="mut">Start one from any terminal:</p><pre class="ex"><code>' + esc(EXAMPLE) + '</code></pre><button class="copy-ex">Copy command</button>'
+      em.innerHTML = '<p><b>아직 워커가 없습니다.</b></p><p class="mut">에이전트가 Orca 오케스트레이션으로 띄운 워커가 프로젝트별로, 띄운 에이전트 아래 트리로 표시됩니다.</p><p class="mut">이 PC와 페어링한 Orca 서버의 워커가 대상입니다.</p>' +
+        '<p class="mut">아무 터미널에서 띄우는 명령:</p><pre class="ex"><code>' + esc(EXAMPLE) + '</code></pre><button class="copy-ex">명령 복사</button>'
       em.querySelector('.copy-ex').addEventListener('click', function () { copy(EXAMPLE) })
     }
     app.appendChild(em)
@@ -158,9 +158,9 @@
   }
 
   function drawChips(counts, total) {
-    var html = '<button data-s="all" class="' + (view.status === 'all' ? 'on' : '') + '">All <b>' + total + '</b></button>'
+    var html = '<button data-s="all" class="' + (view.status === 'all' ? 'on' : '') + '">전체 <b>' + total + '</b></button>'
     PHASES.forEach(function (p) {
-      html += '<button data-s="' + p + '" class="' + p + (view.status === p ? ' on' : '') + '" title="Show ' + p + ' workers">' + G.glyph(p) + p[0].toUpperCase() + p.slice(1) + ' <b>' + counts[p] + '</b></button>'
+      html += '<button data-s="' + p + '" class="' + p + (view.status === p ? ' on' : '') + '" title="' + G.phaseLabel(p) + ' 워커만 보기">' + G.glyph(p) + G.phaseLabel(p) + ' <b>' + counts[p] + '</b></button>'
     })
     chipsEl.innerHTML = html
   }
@@ -175,14 +175,14 @@
       app.appendChild(e)
     }
     var t = snap.totals
-    summary.textContent = (t.running + t.idle) + ' subagent' + (t.running + t.idle === 1 ? '' : 's') + ' · ' + t.running + ' running'
+    summary.textContent = '워커 ' + (t.running + t.idle) + '개 · ' + G.phaseLabel('running') + ' ' + t.running + '개'
     prune(snap.knownProjects)
     var hs = snap.hostStatus || []
     var lines = G.hostLines(hs, Date.now())
     hostsEl.textContent = ''
     lines.forEach(function (l) {
       var d = document.createElement('div')
-      d.className = 'hl' + (hs.some(function (x) { return (x.state === 'stale' || x.state === 'error') && l.indexOf(x.host + ': ') === 0 && l.indexOf('showing the newest') < 0 }) ? ' warn' : '')
+      d.className = 'hl' + (hs.some(function (x) { return (x.state === 'stale' || x.state === 'error') && l.indexOf(x.host + ': ') === 0 && l.indexOf('최근 워커 100개만') < 0 }) ? ' warn' : '')
       d.textContent = l
       hostsEl.appendChild(d)
     })
@@ -237,7 +237,7 @@
       ps.innerHTML = '<span class="caret"></span><span class="pl">' + esc(p.label) + '</span>' +
         (p.host && p.host !== 'local' ? '<span class="pill host">' + esc(p.host) + '</span>' : '') +
         '<span class="pm">' + pills(p.counts, false) + '<span class="mut">' + esc(G.ago(p.lastActivityAt)) + '</span></span>'
-      ps.title = (p.path || 'No workspace recorded') + '\nhost: ' + p.host + '\n' + p.runs.length + ' run' + (p.runs.length === 1 ? '' : 's')
+      ps.title = (p.path || '기록된 워크스페이스 없음') + '\n호스트: ' + p.host + '\n실행 ' + p.runs.length + '개'
       pd.appendChild(ps)
 
       sp.runs.forEach(function (sr, i) {
@@ -252,7 +252,7 @@
         remember(d, rkey, def, failed)
         var s = document.createElement('summary')
         var dur = G.duration(runMs(run))
-        var line = run.workers + ' worker' + (run.workers === 1 ? '' : 's') + ' · depth ' + run.depth + (dur ? ' · ' + (run.counts.running ? dur + ' so far' : dur + ' total') : '')
+        var line = '워커 ' + run.workers + '개 · 깊이 ' + run.depth + (dur ? ' · ' + (run.counts.running ? '지금까지 ' + dur : '총 ' + dur) : '')
         s.innerHTML = '<div class="rh"><span class="t">' + esc(run.objective) + '</span><span class="mut">' + esc(G.ago(run.createdAt)) + '</span></div>' +
           '<div class="rs"><span class="mut">' + esc(line) + '</span><span class="c">' + pills(run.counts, true) + '</span></div>'
         s.title = run.objective + '\n' + run.id
@@ -279,17 +279,17 @@
 
   var loader = G.createLoader({
     request: function (o) {
-      if (!api || !api.plugin) return Promise.reject(new Error('Worker unavailable'))
+      if (!api || !api.plugin) return Promise.reject(new Error('플러그인 워커에 연결할 수 없습니다.'))
       var range = view.mode === 'live' ? '7d' : view.range
       return api.plugin.request('graph.read', { range: range, view: view.mode, force: o.force }, { timeoutMs: 20000 })
     },
     isHidden: function () { return document.hidden },
     onSnap: function (snap) {
       if (snap && Array.isArray(snap.runs) && snap.totals) draw(snap)
-      else app.innerHTML = '<div class="err">' + esc((snap && snap.error) || 'No data from the worker') + '</div>'
+      else app.innerHTML = '<div class="err">' + esc((snap && snap.error) || '플러그인 워커가 데이터를 보내지 않았습니다.') + '</div>'
     },
     onError: function (err) {
-      app.innerHTML = '<div class="err">' + esc((err && err.message) || 'Worker unavailable') + '</div>'
+      app.innerHTML = '<div class="err">' + esc((err && err.message) || '플러그인 워커에 연결할 수 없습니다.') + '</div>'
     }
   })
   function load() { loader.load(false) }

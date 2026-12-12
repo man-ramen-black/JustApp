@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
-  "id": "subagent-graph",
-  "name": "Subagent Graph",
-  "version": "0.4.2",
-  "description": "Counts your Orca orchestration subagents in the status bar and draws them as a nested graph, for this machine and paired Orca servers.",
+  "id": "subagent-graph-ko",
+  "name": "워커 그래프",
+  "version": "0.4.2-ko.1",
+  "description": "Orca 오케스트레이션 워커 수를 상태 표시줄에 보여 주고, 이 PC와 페어링한 Orca 서버의 워커를 실행별 트리로 그립니다.",
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
@@ -15,7 +15,7 @@
     "panels": [
       {
         "id": "subagent-graph",
-        "title": "Subagents",
+        "title": "워커",
         "icon": "blocks",
         "entry": "panel/index.html"
       }
@@ -23,32 +23,32 @@
     "commands": [
       {
         "id": "subagentGraph.toggleSidebar",
-        "title": "Subagent Graph: Toggle right sidebar",
+        "title": "워커 그래프: 오른쪽 사이드바 열기 또는 닫기",
         "action": "sidebar.right.toggle"
       }
     ],
     "statusBarItems": [
       {
         "id": "subagents",
-        "text": "0 subagents",
+        "text": "워커 0개",
         "icon": "agent",
         "tone": "neutral",
-        "tooltip": "Orca orchestration workers (running + idle)",
+        "tooltip": "Orca 오케스트레이션 워커(작업 중과 탭 열림)",
         "command": "subagentGraph.toggleSidebar"
       }
     ],
     "settings": [
       {
         "key": "hosts",
-        "title": "Orca hosts to watch",
-        "description": "auto = this machine plus every paired Orca server. Or a comma-separated list such as local,fedora.",
+        "title": "살펴볼 Orca 호스트",
+        "description": "auto는 이 PC와 페어링한 모든 Orca 서버를 보고, 일부만 보려면 local,fedora처럼 쉼표로 나열합니다.",
         "type": "string",
         "default": "auto"
       },
       {
         "key": "cliPath",
-        "title": "Orca CLI path (optional)",
-        "description": "Full path to orca.exe / orca if it is not found automatically.",
+        "title": "Orca CLI 경로(선택)",
+        "description": "orca.exe 또는 orca를 자동으로 찾지 못할 때 쓸 전체 경로입니다.",
         "type": "string",
         "default": ""
       }

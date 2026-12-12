@@ -1,63 +1,72 @@
-# Subagent Graph (Orca plugin)
+# 워커 그래프 (Subagent Graph 한국어 사본)
 
-Counts your Orca orchestration subagents in the status bar and draws each run as a nested graph: coordinator, then the workers it started, then the workers they started. It can watch this machine and any paired Orca servers, so a Windows desktop can show the workers running on a headless Linux box.
+Orca 커뮤니티 플러그인 Subagent Graph 0.4.2의 화면을 한국어로 바꾼 사본입니다.
+오케스트레이션 워커를 탭 종류(터미널·채팅)와 상관없이 보여 주므로, 터미널 탭만 쓰는 환경에서 Claude Trajectory·스레드 카드 대신 씁니다.
+폴더에서 설치하면 설치 키가 `local.subagent-graph-ko`가 되며 원본 `chandraliuswanto.subagent-graph`와 Claude Trajectory(`chrisluo5311.claude-trajectory`)를 대체합니다.
 
-<img src="docs/screenshot.png" alt="The Subagents panel in History view: a coordinator with two reviewer workers, each of which started two workers of its own, with one nested worker expanded to show its dispatch, task, terminal and timing" width="440">
+## 원본
 
-## Install
+- 이름: Subagent Graph (`chandraliuswanto.subagent-graph`)
+- 원본 버전: 0.4.2
+- 사본 버전: `0.4.2-ko.1`
+- 미러 커밋: `c8c950fec63f619e2cc923b377918df249722452`
+- 미러 태그: `chandraliuswanto/orca-subagent-graph/0.4.2`
+- 원본 저장소: [ChandraLiuswanto/orca-subagent-graph](https://github.com/ChandraLiuswanto/orca-subagent-graph)
+- 만든 사람: Chandra Liuswanto
+- 라이선스: MIT (`LICENSE`, 원본 그대로)
+- 복사에서 뺀 파일: README용 `docs/screenshot.png`
 
-In Orca, open Settings → Plugins → Install plugin → Git URL and paste:
+## 기능 요약
 
-    https://github.com/ChandraLiuswanto/orca-subagent-graph
+- 상태 표시줄에 `워커 N개`(작업 중과 탭 열림의 합)를 보여 주고, 누르면 오른쪽 사이드바를 엶
+    - 워커가 없으면 숨기고, 응답하는 호스트가 없으면 `워커 ?`
+- 패널은 프로젝트별로 묶은 실행(run)마다 코디네이터 아래 워커 트리를 그림
+    - 카드 한 장이 워커 하나이며 작업 제목, 상태, 걸린 시간, 에이전트·모델을 표시
+    - 같은 워커에 보낸 후속 요청은 한 카드로 합침
+    - 카드를 누르면 디스패치·작업·터미널 ID, 시작·끝남 시각, `터미널로 이동` 버튼이 펼쳐짐
+- 보기
+    - 실시간: 작업 중이거나 탭이 열린 워커가 있는 실행과 최근 1시간 안에 끝난 실행
+    - 기록: 24시간, 7일, 30일, 전체 기간
+- 상태 칩(작업 중, 탭 열림, 완료, 실패)과 검색으로 거르기
+- 데이터는 모두 `orca orchestration worker-list`·`worker-show`·`task-list`·`run-list`로 읽어 Windows·macOS·Linux에서 같게 동작
+    - 오케스트레이션 기록을 읽으므로 워커가 터미널 탭이든 채팅 탭이든 상관없음
+- 실행 프로필은 `trusted-worker`, 권한은 `settings:own`·`storage:own`(원본과 같음)
 
-Or from a terminal:
+## 상태 표기
 
-    orca plugin install ChandraLiuswanto/orca-subagent-graph
+| 원본 값 | 화면 표기 | 뜻 |
+|---|---|---|
+| `running` | 작업 중 | 디스패치가 아직 끝나지 않음 |
+| `idle` | 탭 열림 | 작업은 끝났고 워커 터미널 탭이 열려 있음 |
+| `done` | 완료 | 작업이 끝났고 워커 탭이 닫힘 |
+| `failed` | 실패 | 디스패치 실패 또는 워커 실패 |
 
-The CLI stops with `approval_required` and prints the same command with an `--approve` fingerprint. Run that command to finish.
+- `idle`은 원본에서 Idle이지만 실제로는 일을 마친 워커이므로 응답 대기로 오해하지 않도록 `탭 열림`으로 씀
 
-The plugin runs a small background worker that calls the `orca` CLI, so Orca asks you to approve full access before it starts. Enable it, then open Subagents in the right sidebar.
+## 바꾼 파일
 
-Plugins run in the Orca desktop app. A headless `orca serve` runtime has no plugin service, but the desktop app can still watch it as a paired server.
+- `orca-plugin.json`: id `subagent-graph-ko`, 이름 `워커 그래프`, 패널 `워커`, 명령·상태 표시줄·설정 문구
+- `panel/index.html`: `lang="ko"`, 보기 전환·기간·검색·새로 고침 문구
+- `panel/graph.js`: 상대 시각(`5분 전`), 걸린 시간(`2분 10초`), 상태 표기, 카드·상세 문구, 호스트 상태 줄
+- `panel/app.js`: 칩·요약·빈 화면·토스트·실행 머리글 문구, 빈 화면 예시 명령의 에이전트를 `pi`에서 `claude`로 변경
+- `panel/style.css`: 문장이 둘 이상인 안내를 줄 단위로 보이도록 `white-space: pre-line` 추가
+- `src/model.ts`: 상태 표시줄 문구와 툴팁, `메인 에이전트`, `알 수 없는 프로젝트`, `formatDuration`
+- `src/worker.ts`, `src/cli.ts`: 화면에 이어지는 오류 문구
+- `src/*.test.ts`: 바뀐 문구에 맞춘 기대값(검사 내용은 그대로)
 
-## What you see
+## 원문으로 둔 것
 
-The status bar shows "N subagents", where N is running workers plus idle workers whose terminal is still open. The item is hidden when N is 0 and shows `subagents ?` when no host answers. Its tooltip splits the count into running and idle, lists up to three projects with active workers, and says how deep the nesting goes. Clicking it toggles the right sidebar.
+- `Orca`, `CLI`, `orca.exe`, `auto`처럼 제품·명령·설정 값
+- 디스패치·작업·터미널 ID, 에이전트·모델 이름, 원본 상태 값(카드 툴팁 괄호 안의 `completed` 등)
+- 코드 주석과 식별자, `docs/superpowers/`의 원본 설계 문서
 
-The Subagents panel has two views:
+## 개발 명령
 
-- Live shows runs with running or idle workers, plus runs that finished in the last hour, across every project. If there are none, it shows each project's newest run instead.
-- History shows every run in a range: 24h, 7d, 30d or All.
+```sh
+orca plugin validate .claude/orca-plugins/subagent-graph-ko
+orca plugin check .claude/orca-plugins/subagent-graph-ko
+orca plugin test .claude/orca-plugins/subagent-graph-ko
+```
 
-Runs are grouped under collapsible project headers, and each run is a collapsible tree. Follow-ups sent to the same worker fold into one node. Nodes show a status and a duration, and a search box filters them. Click a node for its details and a Focus terminal button.
-
-Subagents started inside a Pi session (pi-subagents) don't appear, because Orca's orchestration never records them.
-
-## Settings
-
-- Orca hosts to watch: `auto` (the default) watches this machine plus every server in `orca environment list`. You can also give a comma-separated list such as `local,fedora`, using the names from that command.
-- Orca CLI path: only needed if the plugin can't find `orca.exe` or `orca` on its own.
-
-## How it gets its data
-
-Everything comes from the `orca` CLI (`orchestration worker-list`, `worker-show`, `task-list` and `run-list`), so the plugin works the same on Windows, macOS and Linux.
-
-The worker does only as much as the open view needs. With the panel closed or hidden, it fetches just enough for the status bar count. Live loads details for live and recent runs, and History loads its range when you open it. Each host polls on its own, so a slow paired server doesn't hold up local results. The refresh button asks for a new pass, and the panel header shows when each host last answered.
-
-Details for finished workers are saved with `storage:own` and reused after a restart. If storage isn't available, the worker keeps them in memory for the session.
-
-## Upgrading to 0.4.0
-
-0.4.0 added the `storage:own` capability. Orca asks you to approve again after the update, and the new version won't run until you do.
-
-## Development
-
-Run the tests:
-
-    node --test src/*.test.ts
-
-To clear saved details and what the worker knows about closed terminals in a development plugin:
-
-    orca plugin dev request . graph.clearCache --json
-
-The next passes rebuild the cache from the CLI.
+- 저장된 상세 정보와 닫힌 터미널 기록을 지우려면 개발 플러그인에서 `orca plugin dev request . graph.clearCache --json`을 실행
+- 0.4.0부터 `storage:own`을 쓰므로 원본에서 넘어올 때 Orca가 승인을 다시 요구함

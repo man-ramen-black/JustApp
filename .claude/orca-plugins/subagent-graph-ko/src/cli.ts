@@ -66,7 +66,7 @@ export function killAll(): void {
 export function run(cliPath: string, args: string[], timeoutMs = 8000): Promise<any> {
   const isCmd = /\.cmd$/i.test(cliPath)
   if (isCmd && !args.every((a) => SAFE_ARG.test(a))) {
-    return Promise.reject(new Error('Refusing to pass unusual characters through orca.cmd; set the CLI path to orca.exe'))
+    return Promise.reject(new Error('orca.cmd로는 특수 문자가 든 값을 넘기지 않습니다.\nCLI 경로를 orca.exe로 지정해 주세요.'))
   }
   // cmd.exe /s /c "<"shim" args>": one verbatim string so Node does not re-quote it.
   const cmdLine = '/d /s /c "' + ['"' + cliPath + '"', ...args, '--json'].join(' ') + '"'
@@ -85,9 +85,9 @@ export function run(cliPath: string, args: string[], timeoutMs = 8000): Promise<
         } catch {}
         if (parsed?.ok) return resolve(parsed.result)
         if (!hasJson && err && (err.killed || err.signal)) {
-          return reject(new Error(`timed out after ${Math.round(timeoutMs / 1000)}s`))
+          return reject(new Error(`${Math.round(timeoutMs / 1000)}초 안에 응답이 없어 시간 초과`))
         }
-        reject(new Error(parsed?.error?.message ?? (err ? err.message : 'orca CLI returned no JSON')))
+        reject(new Error(parsed?.error?.message ?? (err ? err.message : 'orca CLI가 JSON을 돌려주지 않았습니다.')))
       }
     )
     children.add(child)

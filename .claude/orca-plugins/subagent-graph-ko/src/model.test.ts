@@ -44,7 +44,7 @@ test('nests workers under the worker that started them and folds follow-ups', ()
 
 test('chip counts running + idle and hides at zero', () => {
   const idle = buildRuns([row({ release_state: 'open' })], undefined, 0)
-  assert.equal(chip(idle).text, '1 subagent')
+  assert.equal(chip(idle).text, '워커 1개')
   assert.equal(chip(idle).visible, true)
   const none = buildRuns([row({})], () => false, 0)
   assert.deepEqual(chip(none), { visible: false })
@@ -78,7 +78,7 @@ test('groups runs by project (host + path), unknown workspace gets its own group
   assert.equal(projects.length, 4)
   assert.equal(projects[0].label, 'beta') // running first
   assert.deepEqual(projects[0].counts, { running: 1, idle: 0, done: 0, failed: 0 })
-  assert.deepEqual(projects.slice(1).map((p) => [p.host, p.label]), [['fedora', 'alpha'], ['local', 'alpha'], ['local', 'Unknown project']])
+  assert.deepEqual(projects.slice(1).map((p) => [p.host, p.label]), [['fedora', 'alpha'], ['local', 'alpha'], ['local', '알 수 없는 프로젝트']])
   assert.deepEqual(projects[2].runs.map((r) => r.id), ['r_a2', 'r_a']) // newest first
 })
 
@@ -105,7 +105,7 @@ test('labels: shortest distinguishing suffix; empty last segment falls back to t
   assert.equal(labels.get('2'), 'surface-probe/main')
   assert.equal(labels.get('3'), 'u')
   assert.equal(labels.get('4'), '/')
-  assert.equal(labels.get('5'), 'Unknown project')
+  assert.equal(labels.get('5'), '알 수 없는 프로젝트')
   assert.equal(labels.get('6'), 'x/a/b')
   assert.equal(labels.get('7'), 'y/a/b')
 })
@@ -156,16 +156,16 @@ test('a run belongs to its root worker\'s project even when nested workers use a
 })
 
 test('duration formatting and node durations', () => {
-  assert.equal(formatDuration(0), '0s')
-  assert.equal(formatDuration(44_000), '44s')
-  assert.equal(formatDuration(130_000), '2m 10s')
-  assert.equal(formatDuration(3_600_000 + 5 * 60_000), '1h 05m')
-  assert.equal(formatDuration(26 * 3_600_000), '1d 2h')
+  assert.equal(formatDuration(0), '0초')
+  assert.equal(formatDuration(44_000), '44초')
+  assert.equal(formatDuration(130_000), '2분 10초')
+  assert.equal(formatDuration(3_600_000 + 5 * 60_000), '1시간 05분')
+  assert.equal(formatDuration(26 * 3_600_000), '1일 2시간')
   assert.equal(formatDuration(NaN), '')
   assert.equal(formatDuration(-1), '')
   const n = { createdAt: '2026-11-08 10:00:00', completedAt: '2026-11-08 10:06:53' }
-  assert.equal(formatDuration(nodeDuration({ ...n, phase: 'done' })), '6m 53s')
-  assert.equal(formatDuration(nodeDuration({ ...n, completedAt: null, phase: 'running' }, T('10:02:10'))), '2m 10s')
+  assert.equal(formatDuration(nodeDuration({ ...n, phase: 'done' })), '6분 53초')
+  assert.equal(formatDuration(nodeDuration({ ...n, completedAt: null, phase: 'running' }, T('10:02:10'))), '2분 10초')
   assert.equal(formatDuration(nodeDuration({ ...n, completedAt: null, phase: 'done' })), '')
 })
 
@@ -174,10 +174,10 @@ test('chip tooltip lists up to 3 projects then +N more, within 256 chars', () =>
     row({ id: x, run_id: 'r_' + x, workspace: 'w::/p/' + x.repeat(60), status: 'dispatched' })
   )
   const c = chip(buildRuns(rows, () => false, 0))
-  assert.match(c.tooltip!, /By project: .*\+2 more/)
+  assert.match(c.tooltip!, /프로젝트별: .*외 2개/)
   assert.ok(c.tooltip!.length <= 256)
   const one = chip(buildRuns([row({ status: 'dispatched' })], () => false, 0))
-  assert.equal(one.tooltip, 'Orca workers: 1 running, 0 idle. By project: proj-a 1. Open the Subagents panel for the graph.')
+  assert.equal(one.tooltip, 'Orca 워커: 작업 중 1개, 탭 열림 0개.\n프로젝트별: proj-a 1개.\n워커 패널에서 실행별 트리를 볼 수 있습니다.')
 })
 
 test('chip tooltip keeps "By project:" and "+N more" when labels are very long', () => {
@@ -186,8 +186,8 @@ test('chip tooltip keeps "By project:" and "+N more" when labels are very long',
   )
   const t = chip(buildRuns(rows, () => false, 0)).tooltip!
   assert.ok(t.length <= 256, `length ${t.length}`)
-  assert.ok(t.includes('By project:'))
-  assert.ok(t.includes('+2 more'))
+  assert.ok(t.includes('프로젝트별:'))
+  assert.ok(t.includes('외 2개'))
 })
 
 test('levelRank orders count < live < history 1 < 7 < 30 < 36500; pagesFor', () => {
@@ -244,27 +244,27 @@ const hs = (host: string, over: Partial<HostStatus> = {}): HostStatus => ({ host
 
 test('chip shows ? when every host is error or stale, count plus unreachable when only some are', () => {
   const all = chip(snapWith([hs('a', { state: 'error', reason: 'boom' }), hs('b', { state: 'stale', reason: 'old' })]))
-  assert.equal(all.text, 'subagents ?')
+  assert.equal(all.text, '워커 ?')
   assert.equal(all.tone, 'warning')
   assert.equal(all.tooltip, 'boom; old')
   const longReason = chip(snapWith([hs('a', { state: 'error', reason: 'x'.repeat(400) })]))
   assert.equal(longReason.tooltip!.length, 250)
   const some = chip(snapWith([hs('a'), hs('b', { state: 'error', reason: 'down' })]))
-  assert.equal(some.text, '1 subagent')
-  assert.match(some.tooltip!, /, 1 host unreachable$/)
+  assert.equal(some.text, '워커 1개')
+  assert.match(some.tooltip!, /, 호스트 1개 연결 안 됨$/)
   const two = chip(snapWith([hs('a'), hs('b', { state: 'error' }), hs('c', { state: 'stale' })]))
-  assert.match(two.tooltip!, /, 2 hosts unreachable$/)
-  assert.equal(chip(snapWith([hs('a', { state: 'loading' })])).text, '1 subagent')
+  assert.match(two.tooltip!, /, 호스트 2개 연결 안 됨$/)
+  assert.equal(chip(snapWith([hs('a', { state: 'loading' })])).text, '워커 1개')
 })
 
 test('chip adds (partial) and the suffix survives a long project list within 256 chars', () => {
   const p = chip(snapWith([hs('a', { partial: true })]))
-  assert.ok(p.tooltip!.endsWith(' (partial)'))
+  assert.ok(p.tooltip!.endsWith(' (일부만 불러옴)'))
   const rows = ['a', 'b', 'c', 'd', 'e'].map((x) => row({ id: x, run_id: 'r_' + x, workspace: 'w::/p/' + x.repeat(100), status: 'dispatched' }))
   const t = chip(snapWith([hs('a', { partial: true }), hs('b', { state: 'error' })], rows)).tooltip!
   assert.ok(t.length <= 256, `length ${t.length}`)
-  assert.ok(t.endsWith(' (partial), 1 host unreachable'))
-  assert.ok(t.includes('By project:') && t.includes('+2 more'))
+  assert.ok(t.endsWith(' (일부만 불러옴), 호스트 1개 연결 안 됨'))
+  assert.ok(t.includes('프로젝트별:') && t.includes('외 2개'))
   const noLive = chip(snapWith([hs('a', { partial: true }), hs('b')], [row({})]))
   assert.deepEqual(noLive, { visible: false })
 })
