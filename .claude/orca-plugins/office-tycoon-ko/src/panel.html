@@ -29,6 +29,12 @@
         --panel-primary: #5f57c9;
         --panel-popover: #fffdf8;
         --panel-popover-foreground: #2a2633;
+        /* 카드 색: Agent Center 게임 색(--ac-game-good, warn, bad, gold)을 밝은 바탕에서 읽히게 어둡게 */
+        --card-good: #1b8a7d;
+        --card-warn: #b5651d;
+        --card-bad: #c8424a;
+        --card-gold: #9a6a08;
+        --card-trait: #6f7a88;
       }
       body[data-dark='true'] {
         --panel-background: #15131f;
@@ -38,6 +44,11 @@
         --panel-primary: #8e86ff;
         --panel-popover: #221f30;
         --panel-popover-foreground: #e8e6f0;
+        --card-good: #6fe0d2;
+        --card-warn: #f8b366;
+        --card-bad: #ff9a9a;
+        --card-gold: #f2c14e;
+        --card-trait: #a8b4c0;
       }
       header {
         display: flex;
@@ -151,16 +162,32 @@
         image-rendering: pixelated;
         cursor: pointer;
       }
+      /*
+        마우스 카드(#tooltip)와 클릭 상세 패널(#detail): Agent Center 캐릭터 상세 모양
+        출처: Agent Center(agent-center-ko/ui/stage.css .ac-detail, .ac-muted,
+        agent-center-ko/ui/game.css .ac-game-meter, .ac-detail-game, .ac-detail-hero, .ac-detail-attributes, .ac-detail-equipment,
+        agent-center-ko/ui/traits.css .ac-trait-badge, .ac-trait-gem, agent-center-ko/ui/legendary.css .ac-detail-slot-legendary)
+        Copyright (c) 2026 Agent Center contributors, MIT License(licenses/agent-center-LICENSE)
+        색은 Agent Center의 --orca-* 대신 이 패널의 --panel-*, --card-*라 화면 모드 버튼의 밝은 화면과 어두운 화면 모두 따름
+      */
+      #detail,
+      #tooltip {
+        padding: 6px 10px;
+        background: color-mix(in srgb, var(--panel-popover, #221f30) 96%, transparent);
+        color: var(--panel-popover-foreground, var(--orca-popover-foreground, inherit));
+        border: 1px solid var(--panel-border, var(--orca-muted, #3a3650));
+        border-radius: 8px;
+        font: 12px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
       /* Floats over the floor, so showing it never changes the room the office has. */
       #detail {
         position: fixed;
         left: var(--pad);
         right: var(--pad);
         bottom: var(--pad);
-        padding: 8px 10px;
-        background: var(--panel-popover, var(--orca-popover, #221f30));
-        color: var(--panel-popover-foreground, var(--orca-popover-foreground, inherit));
-        border: 2px solid var(--panel-border, var(--orca-muted, #3a3650));
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
       }
       #detail[hidden] {
         display: none;
@@ -173,13 +200,14 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 10px;
-        margin-top: 8px;
+        margin-top: 6px;
       }
       #detail .open {
         padding: 3px 10px;
         background: var(--panel-background, var(--orca-background, #15131f));
         color: var(--panel-foreground, var(--orca-foreground, #e8e6f0));
-        border: 2px solid var(--panel-border, var(--orca-muted, #3a3650));
+        border: 1px solid var(--panel-border, var(--orca-muted, #3a3650));
+        border-radius: 6px;
         font: inherit;
         font-weight: 600;
         cursor: pointer;
@@ -199,20 +227,194 @@
         display: none;
         pointer-events: none;
         z-index: 1000;
-        padding: 6px 10px;
-        background: var(--panel-popover, var(--orca-popover, #221f30));
-        color: var(--panel-popover-foreground, var(--orca-popover-foreground, inherit));
-        border: 1px solid var(--panel-border, var(--orca-muted, #3a3650));
+        max-width: 340px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      .card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .card-title {
+        font-size: 13px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .card-muted {
+        font-size: 12px;
+        color: var(--panel-muted, var(--orca-muted-foreground, #9a97a8));
+        overflow-wrap: anywhere;
+      }
+      /* 게임 캐릭터나 몬스터: 사실 줄 아래 짧은 줄들, 위에 가는 구분선 */
+      .card-game {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--panel-border, var(--orca-muted, #3a3650));
         font-size: 11px;
-        line-height: 1.45;
-        max-width: 300px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       }
-      #tooltip .title {
+      .card-game .card-muted {
+        font-size: 11px;
+      }
+      .card-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px 6px;
+        min-width: 0;
+      }
+      .card-icon {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        image-rendering: pixelated;
+      }
+      .card-facts {
+        flex: none;
+        font-size: 12px;
+      }
+      .card-trade {
+        flex: none;
+        white-space: nowrap;
+      }
+      .card-meter {
+        display: flex;
+        flex: 1 1 60px;
+        align-items: center;
+        gap: 0.4em;
+        min-width: 0;
+        max-width: 120px;
+      }
+      .card-meter-track {
+        flex: 1;
+        min-width: 2.5em;
+        height: 0.55em;
+        border-radius: 1px;
+        overflow: hidden;
+        background: color-mix(in srgb, currentColor 22%, transparent);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+      }
+      .card-meter-fill {
+        display: block;
+        height: 100%;
+        background: var(--card-good);
+      }
+      .card-meter-text {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .card-health {
+        flex-basis: 140px;
+        max-width: 220px;
+      }
+      .card-health .card-meter-fill {
+        background: var(--card-bad);
+      }
+      .card-attributes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .card-attribute {
+        display: flex;
+        gap: 3px;
+      }
+      .card-attribute dt {
+        color: var(--panel-muted, var(--orca-muted-foreground, #9a97a8));
+      }
+      .card-attribute dd {
+        margin: 0;
         font-weight: 700;
-        margin-bottom: 2px;
       }
-      #tooltip .muted {
+      .card-equipment {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .card-slot {
+        display: flex;
+        flex: 0 1 auto;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+      }
+      .card-slot-empty {
+        color: var(--panel-muted, var(--orca-muted-foreground, #9a97a8));
+      }
+      .card-slot-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .card-slot-level {
+        flex: none;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .card-slot-legendary .card-slot-name {
+        color: var(--card-gold);
+        font-weight: 700;
+      }
+      .card-traits {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        margin-top: 1px;
+      }
+      /* 특성 배지와 몬스터 rank 태그: 테두리 색이 --badge-colour인 둥근 배지 */
+      .card-badge {
+        --badge-colour: var(--card-trait);
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        min-width: 0;
+        padding: 1px 6px 1px 4px;
+        border: 1px solid color-mix(in srgb, var(--badge-colour) 70%, transparent);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--badge-colour) 14%, var(--panel-popover, #221f30));
+        font-size: 10px;
+        line-height: 14px;
+      }
+      .card-badge-gem {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border: 1px solid var(--badge-colour);
+        transform: rotate(45deg);
+      }
+      .card-badge-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .card-state {
+        font-size: 11px;
+      }
+      .card-state-good {
+        color: var(--card-good);
+      }
+      .card-state-warn {
+        color: var(--card-warn);
+      }
+      .card-state-bad {
+        color: var(--card-bad);
+      }
+      .card-state-muted {
         color: var(--panel-muted, var(--orca-muted-foreground, #9a97a8));
       }
       .empty,

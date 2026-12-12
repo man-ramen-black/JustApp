@@ -68,8 +68,11 @@ import {
   walkerShown
 } from './walking.js'
 import { doneAgo, elapsedLabel } from './elapsed.js'
-import { CLASS_LABEL, battleLayer, battleTracker } from './battle.js'
+import { battleLayer, battleTracker, monsterBoxes, rankGlow } from './battle.js'
 import { CLASS_ICONS, paintGrid } from './battle-art.js'
+import { cardHead, monsterPart, staffGamePart } from './game-card.js'
+import { monsterCard, staffCard } from './game-labels.js'
+import { AGENT_KEY, MONSTER_KEY, NEWS_COLOR, NEWS_SIZE, newsBoard, newsLines, newsStacks, newsTracker, placeNews } from './game-news.js'
 
 const POLL_MS = 3000
 const FRAME_MS = 125
@@ -275,7 +278,7 @@ function botsOnFloor(snap) {
   const coord = coordinatorId()
   return (snap?.bots ?? []).filter((b) => b.staff.length > 0 || b.desks.some((d) => d.staff.length > 0) || b.id === coord)
 }
-let selected = null // seat key, or a specialist's visitor key (`seat key|specialist id`)
+let selected = null // seat key, or a specialist's visitor key (`seat key|specialist id`), or a monster's (`monster:<팀 repo>`)
 let tick = 0
 const lastState = new Map() // seat key -> state, to pop a bubble when it changes
 const doneAt = new Map() // seat key -> when the panel saw its agent finish at its desk
@@ -284,6 +287,8 @@ const walkers = new Map() // seat key -> { x, y, path, mode: 'out' | 'away' | 'b
 const visitors = new Map() // specialist key -> { spec, x, y, path, mode: 'in' | 'seated' | 'out' }
 const battles = battleTracker() // 팀 repo별 Agent Center 전투 체력 보간과 처치 시각
 let floorGames = new Map() // 팀 repo -> 스냅숏의 FloorGame
+const newsSeen = newsTracker() // 팀 repo별 이미 본 게임 소식 id
+const newsShown = newsBoard() // 몬스터 위와 직원 머리 위에 떠 있는 게임 소식
 // False until the first snapshot has been placed. Whatever that snapshot shows is already true when
 // the panel opens, so it is drawn in place; only changes seen after it are walked.
 let scenePrimed = false
@@ -1586,6 +1591,7 @@ function iconCanvas(icon) {
   return canvas
 }
 
+/** 글자 한 줄, 그린 자리(CSS 픽셀, 글자 판 크기 [x, y, w, h])를 반환해 게임 소식이 피해 감 */
 function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left', size = 12, chip = null, icon = null } = {}) {
   cssTransform()
   ctx.font = `${weight} ${size}px ui-monospace, 'SF Mono', Menlo, monospace`
@@ -1628,6 +1634,7 @@ function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left',
   ctx.fillText(label, align === 'center' ? cssX + iconWidth / 2 : cssX + iconWidth, cssY)
   ctx.textAlign = 'left'
   artTransform()
+  return [lineLeft - 3, cssY - size / 2 - 2, textWidth + iconWidth + 6, size + 3]
 }
 
 /** Where a bubble points for this key: the person, wherever they are, or the desk. */
@@ -1734,7 +1741,7 @@ function doneTimesNow() {
  *
  * 위치는 [bubbleAnchor]로 정해 휴게 공간으로 걷거나 책상에서 졸 때도 캐릭터를 따라감. 말풍선이 있으면
  * 말풍선 위, 위에 자리가 없으면 말풍선 옆. `bubbles`는 이번 프레임에 그릴 말풍선 자리(키 -> [bubbleBox]).
- * 말풍선보다 먼저 그려 다른 캐릭터의 말풍선이 이 표시를 덮음.
+ * 말풍선보다 먼저 그려 다른 캐릭터의 말풍선이 이 표시를 덮음. 그린 표와 말풍선 자리(CSS 픽셀 [x, y, w, h])를 반환.
  */
 function drawDoneTimes(bubbles) {
   // 휴게 공간 소파처럼 붙어 앉은 캐릭터끼리 표가 겹치지 않도록 이미 그린 표와 말풍선 자리 기록
@@ -1743,6 +1750,7 @@ function drawDoneTimes(bubbles) {
     const anchor = bubbleAnchor(key)
     if (anchor) taken.push(drawDoneTime(anchor, text, bubbles.get(key), taken))
   }
+  return taken
 }
 
 /**
@@ -1855,6 +1863,7 @@ function loftPeople() {
   return people
 }
 
+/** 로프트 장면과 떠난 직원 이름표, 이번 프레임에 그린 글자 판 자리(CSS 픽셀)를 반환 */
 function drawLoftScene() {
   artTransform()
   // Only the part of the office the panel shows: a big team's loft is many times taller than the
@@ -1863,6 +1872,8 @@ function drawLoftScene() {
   const view = { y0: top, y1: top + office.clientHeight / layout.scale }
   const dog = paluBox()
   const people = loftPeople()
+  // 이번 프레임에 그린 글자 판 자리: 게임 소식이 겹치지 않게 피함
+  const taken = []
   drawLoft(ctx, layout, {
     tick,
     away: (seat) => walkers.has(seat.key),
@@ -1878,7 +1889,7 @@ function drawLoftScene() {
     bowls: (p, b) => outlinedAt(p, b.x, b.y, (q) => dogBowls(q, tick)),
     nameplate,
     drawText: (...args) => {
-      drawText(...args)
+      taken.push(drawText(...args))
       artTransform()
     },
     bots: { colors: botPalette, chiefSeated: chiefSeated() },
@@ -1886,6 +1897,66 @@ function drawLoftScene() {
     battle: battleLayer({ layout, games: floorGames, tracker: battles, now: Date.now(), tick, away: (seat) => walkers.has(seat.key) }),
     classIcon: (seat) => CLASS_ICONS[seat.staff.game?.class] ?? null
   })
+  drawAwayNames(people, taken)
+  return taken
+}
+
+/**
+ * 발아래 이름표 최대 폭(아트 픽셀)
+ *
+ * 책상 칸 폭(loft.js IW 36)에 묶이지 않아 책상 이름표보다 넓게 두어, 직업 아이콘을 붙여도 `Lv7 오케스트레이터`가 말줄임 없이 들어감.
+ * 글자 판은 글자 폭만큼만 그려짐(drawText).
+ */
+const AWAY_NAME_W = 64
+
+/**
+ * 책상을 떠난 캐릭터 발아래 이름표
+ *
+ * 떠난 동안 빈 책상의 이름표를 숨기므로(loft.js drawLoft) 같은 모양의 이름표가 캐릭터를 따라감.
+ * 소파는 앉은 자리 아래, 테이블은 의자 아래, 그 밖에는 발아래. 그린 자리를 taken에 더함.
+ */
+function drawAwayNames(people, taken) {
+  const scale = layout.scale
+  const size = Math.max(9, Math.min(12, Math.round(scale * 3.4)))
+  for (const person of people) {
+    const walker = walkers.get(person.key)
+    const seat = walker && seatOf(person.key)
+    if (!seat || !walkerShown(walker)) {
+      continue
+    }
+    const x = person.chair ? person.chair.x + 4 : walker.x + 4
+    // 책상 이름표(loft.js drawLoft)처럼 직업 아이콘을 앞에 붙임
+    const icon = CLASS_ICONS[seat.staff.game?.class] ?? null
+    taken.push(drawText(nameplate(seat), x * scale, (person.base + 4) * scale, AWAY_NAME_W * scale, '#e4e8f2', { align: 'center', size, chip: '#2f3a52', icon }))
+  }
+  artTransform()
+}
+
+/**
+ * 게임 소식 말풍선: 몬스터 소식은 전투 글자 위, 레벨업은 그 직원 머리 위([bubbleAnchor]라 책상을 떠나도 따라감)
+ *
+ * taken(이번 프레임에 그린 글자 판, 코디네이터 이름, 완료 경과 시간 표, 말풍선)과 겹치면 위로 올리고
+ * 자리가 없으면 그 줄은 그리지 않음(game-news.js placeNews). 그래서 그것들을 모두 그린 뒤 맨 위에 그림.
+ * 마지막 0.5초는 흐려지며 사라짐.
+ */
+function drawNews(taken) {
+  const scale = layout.scale
+  const stacks = newsStacks({ layout, games: floorGames, board: newsShown, now: Date.now(), scale, agentAnchor: (seat) => bubbleAnchor(seat.key) })
+  if (stacks.length === 0) {
+    return
+  }
+  cssTransform()
+  const font = `700 ${NEWS_SIZE}px ui-monospace, 'SF Mono', Menlo, monospace`
+  const measure = (text) => {
+    ctx.font = font
+    return ctx.measureText(text).width
+  }
+  for (const line of placeNews(stacks, taken, measure, { top: 2, left: 2, right: layout.artW * scale - 2 })) {
+    ctx.globalAlpha = line.alpha
+    drawText(line.text, line.x, line.y, line.maxWidth, NEWS_COLOR[line.tone] ?? NEWS_COLOR.loot, { align: 'center', size: NEWS_SIZE, weight: 700, chip: '#23212b' })
+  }
+  ctx.globalAlpha = 1
+  artTransform()
 }
 
 function draw() {
@@ -1894,9 +1965,13 @@ function draw() {
   // leaving the renderer with a black canvas.
   if (!snapshot || !layout.building) return
   if (loft()) {
-    drawLoftScene()
-    drawChiefName()
-    drawSelection()
+    const taken = drawLoftScene()
+    const chiefName = drawChiefName()
+    if (chiefName) {
+      taken.push(chiefName)
+    }
+    taken.push(...drawSelection())
+    drawNews(taken)
     return
   }
   artTransform()
@@ -1975,6 +2050,10 @@ function draw() {
     drawText(room.name, (room.x + 5) * s, (room.y + 6.5) * s, (plaqueW(room) - 4) * s, C.white, { weight: 700 })
   }
   for (const seat of layout.seats) {
+    // 책상을 떠난 캐릭터는 빈 책상에 이름표를 남기지 않음(이름은 마우스 카드로 확인)
+    if (walkers.has(seat.key)) {
+      continue
+    }
     const color = seat === seatOf(selected) ? '#2a1f6b' : '#2a2633'
     // as wide as the desk itself (DESK_W), less a margin, so neighbouring nameplates never touch
     drawText(nameplate(seat), (seat.x + SEAT_W / 2) * s, (seat.y + SEAT_H + 2.5) * s, DESK_W * s - 2, color, { align: 'center' })
@@ -1986,12 +2065,15 @@ function draw() {
   drawSelection()
 }
 
-/** The coordinator's name under it while it is out on the floor, so you can tell who it is. */
+/**
+ * The coordinator's name under it while it is out on the floor, so you can tell who it is.
+ * 그린 글자 판 자리(CSS 픽셀)를 반환해 게임 소식이 피해 감, 그리지 않으면 null.
+ */
 function drawChiefName() {
-  if (!chief || !layout.coordinator || chiefSeated()) return
+  if (!chief || !layout.coordinator || chiefSeated()) return null
   const s = layout.scale
   const size = Math.max(9, Math.min(11, Math.round(s * 3)))
-  drawText(layout.coordinator.bot.name, (chief.x + 4) * s, (chief.y + 19) * s, 90, '#e4e8f2', { align: 'center', size, chip: '#2f3a52' })
+  return drawText(layout.coordinator.bot.name, (chief.x + 4) * s, (chief.y + 19) * s, 90, '#e4e8f2', { align: 'center', size, chip: '#2f3a52' })
 }
 
 /** Where a bot is on screen, for clicks, its bubble and the selection frame: [x, y, w, h]. */
@@ -2009,11 +2091,12 @@ function botBox(bot) {
   return [x, y + 3, 12, 16]
 }
 
-/** The frame around the selected seat, and the speech bubbles. */
+/** The frame around the selected seat, and the speech bubbles. 그린 완료 경과 시간 표와 말풍선 자리(CSS 픽셀)를 반환. */
 function drawSelection() {
   const pickSeat = selected && seatOf(selected)
   const pickBot = selected && botOf(selected)
-  const frame = pickSeat ? seatBoxOf(pickSeat) : pickBot ? botBox(pickBot) : null
+  const pickMonster = selected && monsterBoxOf(selected)
+  const frame = pickSeat ? seatBoxOf(pickSeat) : pickBot ? botBox(pickBot) : pickMonster ? [pickMonster.x, pickMonster.y, pickMonster.w, pickMonster.h] : null
   if (frame) {
     artTransform()
     const [x, y, w, h] = frame
@@ -2043,8 +2126,9 @@ function drawSelection() {
   const waiting = pickBot ? pickBot.state === 'waiting' : !visitors.has(selected) && seatOf(selected)?.staff?.state === 'waiting'
   if (anchor) said.push([selected, anchor, sayingOf(selected), waiting ? 'waiting' : 'speech'])
   // 완료 경과 시간 표시, 그다음 말풍선
-  drawDoneTimes(new Map(said.map(([key, at, text]) => [key, bubbleBox(at, text)])))
+  const drawn = drawDoneTimes(new Map(said.map(([key, at, text]) => [key, bubbleBox(at, text)])))
   for (const [, at, text, kind] of said) drawBubble(at, text, kind)
+  return drawn
 }
 
 // ---- side text ---------------------------------------------------------------------------------
@@ -2146,7 +2230,7 @@ const BOT_DESK_ROWS = 8
  * bot's home folder to the front from the CLI yet, so a bot has no Open in Orca button.
  */
 function botDetail(bot) {
-  const lines = [el('div', '', bot.name), el('div', 'row', botRole(bot))]
+  const lines = [el('div', 'card-title', bot.name), el('div', 'row', botRole(bot))]
   if (bot.host) lines.push(el('div', 'row', `서버: ${bot.host}`))
   lines.push(el('div', 'row', botStateFor(bot)))
   if (bot.task) lines.push(el('div', 'row', bot.task))
@@ -2170,16 +2254,33 @@ function renderDetail() {
     box.hidden = false
     return
   }
+  if (selected?.startsWith(MONSTER_KEY)) {
+    const card = monsterBoxOf(selected) && monsterCardOf(selected)
+    if (!card) {
+      // 처치 뒤 다음 몬스터가 오기 전이나 파티가 한가해져 몬스터를 그리지 않으면 선택도 풂
+      selected = null
+      box.hidden = true
+      return
+    }
+    box.replaceChildren(cardHead(card.name, []), monsterPart(card, card.style))
+    box.hidden = false
+    return
+  }
   const seat = selected && seatOf(selected)
   if (!seat) {
     box.hidden = true
     return
   }
   const { desk: d, staff } = seat
-  const lines = [el('div', '', d.name)]
+  const lines = [el('div', 'card-title', d.name)]
   if (d.host) lines.push(el('div', 'row', `서버: ${d.host}`))
   for (const fact of seatFacts(seat)) lines.push(el('div', 'row', fact))
   for (const fact of deskOrigin(d)) lines.push(el('div', 'row', fact))
+  // Agent Center 캐릭터: 직업과 레벨, 진행 막대, 능력치, 장비, 특성
+  const character = staffCard(staff.game)
+  if (character) {
+    lines.push(staffGamePart(character))
+  }
   if (staff.id) {
     const state = opening?.key === seat.key ? opening : null
     const button = el('button', 'open', state?.busy ? '여는 중...' : 'Orca에서 열기')
@@ -2254,8 +2355,13 @@ function apply(next) {
   const now = Date.now()
   for (const [repo, value] of games) {
     battles.update(repo, value, now)
+    // 새 게임 소식: 레벨업은 그 직원 자리, 나머지는 팀 몬스터 자리
+    for (const line of newsLines(newsSeen.take(repo, value.events, value.roomId))) {
+      newsShown.add(line.target === 'agent' ? `${AGENT_KEY}${line.agentId}` : `${MONSTER_KEY}${repo}`, line, now)
+    }
   }
   battles.forget(new Set(games.keys()))
+  newsSeen.forget(new Set(games.keys()))
   floorGames = games
   renderStats()
   renderDetail()
@@ -2302,6 +2408,38 @@ function seatBoxOf(seat) {
   return loft() ? loftGeometry.seatBox(seat) : [seat.x, seat.y, SEAT_W, SEAT_H + LABEL_H]
 }
 
+/** 그려진 팀 몬스터 몸 상자(battle.js monsterBoxes, 아트 픽셀), 로프트가 아니거나 그 팀 전투를 그리지 않으면 null */
+function monsterBoxOf(key) {
+  if (!loft() || !key?.startsWith(MONSTER_KEY)) {
+    return null
+  }
+  const repo = key.slice(MONSTER_KEY.length)
+  return monsterBoxes(layout, floorGames).find((box) => box.repo === repo) ?? null
+}
+
+/** 그 점에 있는 몬스터의 선택 키(`monster:<팀 repo>`), 없으면 null */
+function monsterAt(ax, ay) {
+  if (!loft()) {
+    return null
+  }
+  const box = monsterBoxes(layout, floorGames).find((each) => ax >= each.x && ax < each.x + each.w && ay >= each.y && ay < each.y + each.h)
+  return box ? `${MONSTER_KEY}${box.repo}` : null
+}
+
+/**
+ * 몬스터 카드 자료(game-labels.js monsterCard)와 그리기 색: style.glow는 rank 빛 색(rank 태그 테두리),
+ * style.tone은 전투 상태 글자 색(전투 중 good, 휴식 muted, 응답 대기 warn, 막힘 bad). 몬스터가 없으면 null.
+ */
+function monsterCardOf(key) {
+  const game = floorGames.get(key.slice(MONSTER_KEY.length))
+  const card = monsterCard(game)
+  if (!card) {
+    return null
+  }
+  const tone = game.party === 'paused' ? (game.pausedBy === 'blocked' ? 'bad' : 'warn') : game.party === 'resting' ? 'muted' : 'good'
+  return { ...card, style: { glow: rankGlow(game.monster, 0), tone } }
+}
+
 /** Who is under the point: a person first, wherever they are, then a desk. */
 function whoAt(ax, ay) {
   const inBox = ([x, y, w, h]) => ax >= x && ax < x + w && ay >= y && ay < y + h
@@ -2333,7 +2471,10 @@ function whoAt(ax, ay) {
 let pointer = null
 let cardSig = null
 
-/** The hover card for whoever is under the pointer: a title and lines of text, or null. */
+/**
+ * The hover card for whoever is under the pointer: a title and lines of text, or null.
+ * 직원은 staff(game-labels.js staffCard), 몬스터는 monster(monsterCardOf)를 더해 게임 정보 부분을 그림.
+ */
 function cardAt(ax, ay) {
   const key = whoAt(ax, ay)
   const visitor = key && visitors.get(key)
@@ -2357,13 +2498,18 @@ function cardAt(ax, ay) {
   if (seat) {
     const { desk: d, staff } = seat
     const where = [seat.room?.bot ? projectOf(d) : seat.room?.name, d.branch || d.name, d.host && `서버: ${d.host}`].filter(Boolean).join(' · ')
-    // Agent Center 직업과 레벨: `전사 Lv7`
-    const job = staff.game ? [`${CLASS_LABEL[staff.game.class]} Lv${staff.game.level}`] : []
-    const lines = [...job, where, ...seatFacts(seat), ...deskOrigin(d)]
+    const lines = [where, ...seatFacts(seat), ...deskOrigin(d)]
     if (staff.said) lines.push(`"${staff.said}"`)
-    return { key, title: staff.name || staff.label || d.name, lines }
+    // Agent Center 캐릭터가 있으면 직업과 레벨, 진행 막대, 능력치, 장비, 특성을 아래에 더함
+    return { key, title: staff.name || staff.label || d.name, lines, staff: staffCard(staff.game) }
   }
   if (onPalu(ax, ay)) return { key: 'palu', title: 'Palú', lines: ['사무실 강아지입니다.', '쓰다듬으면 깨어납니다.'] }
+  // 직원과 Palú가 겹친 자리는 그쪽이 먼저, 그다음 팀 몬스터(클릭도 Palú를 몬스터보다 먼저 쓰다듬음)
+  const monster = monsterAt(ax, ay)
+  const card = monster && monsterCardOf(monster)
+  if (card) {
+    return { key: monster, title: card.name, lines: [], monster: card }
+  }
   return null
 }
 
@@ -2381,12 +2527,14 @@ function refreshCard() {
   const sig = JSON.stringify(card)
   if (sig !== cardSig) {
     cardSig = sig
-    const body = el('div', 'muted')
-    card.lines.forEach((line, i) => {
-      if (i) body.append(el('br'))
-      body.append(line)
-    })
-    tooltip.replaceChildren(el('div', 'title', card.title), body)
+    const parts = [cardHead(card.title, card.lines)]
+    if (card.staff) {
+      parts.push(staffGamePart(card.staff))
+    }
+    if (card.monster) {
+      parts.push(monsterPart(card.monster, card.monster.style))
+    }
+    tooltip.replaceChildren(...parts)
     tooltip.style.display = 'block'
   }
   // clamp to the card's measured size so a tall or wide card stays inside the panel
@@ -2420,7 +2568,8 @@ canvas.addEventListener('click', (event) => {
     if (!palu.path.length) paluNext()
     return
   }
-  const hit = whoAt(ax, ay)
+  // 직원과 겹친 자리는 직원이 먼저, 그다음 팀 몬스터(마우스 카드와 같은 순서)
+  const hit = whoAt(ax, ay) ?? monsterAt(ax, ay)
   selected = hit && hit !== selected ? hit : null
   if (opening && seatOf(selected)?.key !== opening.key) opening = null
   renderDetail()
