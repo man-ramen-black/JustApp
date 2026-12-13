@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Orca 플러그인 한국어 사본 설치기 (macOS·Windows 공통)
+// Orca 플러그인 한국어 사본과 자체 플러그인 설치기 (macOS·Windows 공통)
 //
 // 처리 항목
-//   1) 사본 폴더를 ~/.orca/local-plugins/<폴더>로 복사 (내용이 다른 기존 폴더는 백업)
+//   1) 사본·자체 플러그인 폴더를 ~/.orca/local-plugins/<폴더>로 복사 (내용이 다른 기존 폴더는 백업)
 //   2) 그 폴더에서 Orca에 설치, 이미 설치됐는데 내용이 바뀌었으면 다시 복사해 갱신
-//   3) 사본이 대체하는 원본 플러그인 제거
+//   3) 사본이 대체하는 원본 플러그인 제거 (자체 플러그인은 대체하는 원본 없음)
 //
-// 실행: node .claude/orca-plugins/install.mjs [사본 폴더 …] (폴더를 주면 그 사본만, 여러 번 실행해도 같은 결과)
+// 실행: node .claude/orca-plugins/install.mjs [폴더 …] (폴더를 주면 그 폴더만, 여러 번 실행해도 같은 결과)
 // orca CLI(orca plugin …)로 설치하므로 orca 명령이 PATH에 있고 Orca 앱이 실행 중이어야 함
 // 코드가 도는 플러그인은 Orca가 승인 지문을 요구하며, 이 설치기는 출력된 권한을 보여 준 뒤 그 지문으로 승인함
-// (저장소에 커밋된 사본만 설치하므로 설치기 실행을 승인으로 봄)
+// (저장소에 커밋된 폴더만 설치하므로 설치기 실행을 승인으로 봄)
 
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
@@ -141,7 +141,7 @@ function contentHash(folder) {
 
 const samePath = (left, right) => path.resolve(left ?? "").toLowerCase() === path.resolve(right ?? "").toLowerCase();
 
-// 사본 폴더: 이 폴더 바로 아래에서 orca-plugin.json이 있는 폴더, 인자로 폴더 이름을 주면 그 폴더만
+// 설치 대상: 이 폴더 바로 아래에서 orca-plugin.json이 있는 폴더(사본·자체 플러그인), 인자로 폴더 이름을 주면 그 폴더만
 // (같은 브랜치에서 작업 중인 다른 사본을 함께 설치하지 않도록 하나만 설치할 때 사용)
 const onlyFolders = process.argv.slice(2);
 for (const folder of onlyFolders) {
@@ -169,8 +169,8 @@ if (!copies.length) {
   fail(`사본 폴더 없음: ${HERE}`);
 }
 
-// 1. 사본 폴더 복사
-console.log("\n\x1b[1mOrca 플러그인 사본 복사\x1b[0m\n");
+// 1. 사본·자체 플러그인 폴더 복사
+console.log("\n\x1b[1mOrca 플러그인 폴더 복사\x1b[0m\n");
 for (const copy of copies) {
   if (sameTree(copy.sourceDir, copy.targetDir)) {
     ok(`폴더 최신: ${copy.targetDir}`);
