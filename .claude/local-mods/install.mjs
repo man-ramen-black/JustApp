@@ -6,6 +6,7 @@
 //   2) local-mods 마켓플레이스 등록
 //   3) 모드 설치, 버전이 바뀌었으면 갱신
 //   4) 같은 상자를 그리는 원본 플러그인 비활성
+//   5) Claude Code 내장 모드 활성
 //
 // 실행: node .claude/local-mods/install.mjs (여러 번 실행해도 같은 결과)
 // 마켓플레이스 등록·설치는 claude CLI(claude plugin …)로 하므로 claude 명령이 PATH에 있어야 함
@@ -39,6 +40,9 @@ const GENERATED = new Set([
 const REPLACES = {
   "whats-agent-doing-ko": "whats-agent-doing@tzafrir",
 };
+
+// 켜 두는 Claude Code 내장 모드(실행 파일에 들어 있어 폴더 사본 없이 사용자 설정에서 켜기만 함, 기본값 꺼짐)
+const BUILTIN_MODS = ["cc-plugin-you-should-know@builtin"];
 
 const ok = (message) => console.log(`  \x1b[32m✓\x1b[0m ${message}`);
 const warn = (message) => console.log(`  \x1b[33m!\x1b[0m ${message}`);
@@ -200,6 +204,15 @@ for (const plugin of plugins) {
     if (!runClaude(["plugin", "disable", original, "--scope", "user"], `원본 플러그인 비활성: ${original}`)) {
       pending.push(`/plugin disable ${original}`);
     }
+  }
+}
+
+// 5. 내장 모드 활성
+for (const pluginId of BUILTIN_MODS) {
+  if (enabledPlugins[pluginId] === true) {
+    ok(`내장 모드 켜짐: ${pluginId}`);
+  } else if (!runClaude(["plugin", "enable", pluginId, "--scope", "user"], `내장 모드 활성: ${pluginId}`)) {
+    pending.push(`/plugin enable ${pluginId}`);
   }
 }
 

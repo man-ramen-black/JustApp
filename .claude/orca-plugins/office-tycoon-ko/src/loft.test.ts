@@ -123,7 +123,9 @@ test('a tall office centers its workstation row and the spare islands below it v
   assert.ok(slack > 0)
   assert.ok(spare.length > 0)
   assert.equal(spare.length, Math.floor(slack / 58))
-  assert.equal(island.y - room.y, 14 + Math.floor((slack - spare.length * 58) / 2))
+  // 섬 옆 자리가 없는 좁은 방이라 첫 섬 줄 위에 커튼 앞 자리 높이(반쪽 섬 13)를 먼저 비움
+  assert.equal(room.arenas[0].side, 'band')
+  assert.equal(island.y - room.y, 14 + 13 + Math.floor((slack - spare.length * 58) / 2))
   assert.equal(tall.common.y + tall.common.h + 6, 400)
 })
 
@@ -477,14 +479,15 @@ const bigAndSmall = () => office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('b
 const threeTeams = () => office({ big: [1, 2, 3, 4, 5, 6, 7].map((n) => desk('big', n)), wide: [1, 2, 3, 4].map((n) => desk('wide', n)), small: [desk('small', 1)] })
 
 // 둘째 줄 방의 커튼 앞 자리: 큰 섬·반쪽 섬, 1열·2열
-// 섬 옆 폭이 없는 방이라 섬 줄 위에 섬: 섬 위 여유(contentOffset)가 큰 섬 11, 반쪽 섬 13인 경계와 그보다 2 큰 경우
+// 섬 옆 폭이 없는 방이라 섬 줄 위에 섬: 자연 높이는 섬 위 여유(contentOffset)가 몬스터 발 경계(큰 섬 11, 반쪽 섬 13) 그대로,
+// 늘린 높이는 그 경계에 남는 높이의 절반이 더해짐
 for (const [label, snapshot, width, extra, roomName, half, offset] of [
-  ['1열 큰 섬 여유 11', twoBigTeams, 340, 44, 'wide', false, 11],
-  ['1열 큰 섬 여유 13', twoBigTeams, 340, 52, 'wide', false, 13],
-  ['1열 반쪽 섬 여유 13', bigAndSmall, 340, 52, 'small', true, 13],
-  ['1열 반쪽 섬 여유 15', bigAndSmall, 340, 60, 'small', true, 15],
-  ['2열 반쪽 섬 여유 13', threeTeams, 640, 52, 'small', true, 13],
-  ['2열 반쪽 섬 여유 15', threeTeams, 640, 60, 'small', true, 15]
+  ['1열 큰 섬 자연 높이 여유 11', twoBigTeams, 340, 0, 'wide', false, 11],
+  ['1열 큰 섬 늘린 높이 여유 13', twoBigTeams, 340, 8, 'wide', false, 13],
+  ['1열 반쪽 섬 자연 높이 여유 13', bigAndSmall, 340, 0, 'small', true, 13],
+  ['1열 반쪽 섬 늘린 높이 여유 15', bigAndSmall, 340, 8, 'small', true, 15],
+  ['2열 반쪽 섬 자연 높이 여유 13', threeTeams, 640, 0, 'small', true, 13],
+  ['2열 반쪽 섬 늘린 높이 여유 15', threeTeams, 640, 8, 'small', true, 15]
 ] as const)
 test(`둘째 줄 커튼 앞 자리는 커튼 뒤에 정렬되고 섬 그림, 일어서는 자리, 걷는 길과 겹치지 않음, ${label}`, () => {
   const natural = layoutLoft(snapshot(), width, 2, helpers)
@@ -508,18 +511,30 @@ test(`둘째 줄 커튼 앞 자리는 커튼 뒤에 정렬되고 섬 그림, 일
   assert.equal(walkRegions(layout, true), walkRegions(layout, false), '전투 자리가 걷는 길을 끊음')
 })
 
-// 경계보다 여유가 1 모자라면(큰 섬 10, 반쪽 섬 12) 섬 줄 위에 서지 않음
-for (const [label, snapshot, width, extra, roomName, half, offset] of [
-  ['1열 큰 섬 여유 10', twoBigTeams, 340, 40, 'wide', false, 10],
-  ['1열 반쪽 섬 여유 12', bigAndSmall, 340, 48, 'small', true, 12],
-  ['2열 반쪽 섬 여유 12', threeTeams, 640, 48, 'small', true, 12]
+// 남는 높이를 빈 섬 줄이 거의 다 써도 첫 섬 줄은 몬스터 발 경계보다 위로 올라가지 않음
+// 폭 388은 배율 2에서 방 폭 158이라 섬 옆도, 섬을 옮길 자리도 없는 패널(세로로 긴 Orca 오른쪽 패널)
+for (const [label, snapshot, width] of [
+  ['1열 큰 섬 한 팀', () => office({ only: [1, 2, 3, 4].map((n) => desk('only', n)) }), 388],
+  ['1열 반쪽 섬 한 팀', () => office({ only: [1, 2, 3].map((n) => desk('only', n)) }), 388],
+  ['1열 큰 섬과 반쪽 섬', bigAndSmall, 340],
+  ['2열 큰 섬 둘과 반쪽 섬', threeTeams, 640]
 ] as const)
-test(`섬 위 여유가 몬스터 발보다 모자란 방은 섬 줄 위에 커튼 앞 자리를 내지 않음, ${label}`, () => {
-  const layout = layoutLoft(snapshot(), width, 2, helpers, layoutLoft(snapshot(), width, 2, helpers).artH + extra)
-  const room = layout.rooms.find((r: any) => r.name === roomName)
-  assert.equal(room.islands[0].half, half)
-  assert.equal(room.islands[0].y - room.y - (half ? 14 : 22), offset, '섬 위 여유가 기대와 다름')
-  assert.equal(room.arenas, undefined)
+test(`섬 옆 자리가 없는 팀은 어느 높이에서도 커튼 앞 자리가 있음, ${label}`, () => {
+  const natural = layoutLoft(snapshot(), width, 2, helpers).artH
+  let spareSeen = 0
+  for (let extra = 0; extra <= 600; extra++) {
+    const layout = layoutLoft(snapshot(), width, 2, helpers, natural + extra)
+    spareSeen += layout.rooms.some((room: any) => room.islands.some((i: any) => i.spare)) ? 1 : 0
+    for (const room of layout.rooms) {
+      const [arena] = room.arenas ?? []
+      assert.ok(arena, `${room.name} 방 늘린 높이 ${extra}에서 전투 자리가 없음`)
+      if (arena.side === 'band') {
+        const island = room.islands[0]
+        assert.ok(island.y - room.y - (island.half ? 14 : 22) >= (island.half ? 13 : 11), `늘린 높이 ${extra}에서 섬 줄이 몬스터 발보다 위`)
+      }
+    }
+  }
+  assert.ok(spareSeen > 100, '빈 섬 줄이 놓이는 높이를 거의 확인하지 못함')
 })
 
 test('커튼 앞에도 자리가 없는 팀은 전투 자리가 없음', () => {
@@ -662,15 +677,15 @@ const passesLeftOf = (layout: any, island: any) => {
 
 // 실제 구성의 폭, 배율, 늘린 높이별 전투 자리(실측 기대값)
 // 배율 2 폭 571: 방 폭 124가 섬(108)과 장애물 여유(좌우 8)로 꽉 차 섬 옆도 커튼 앞도 자리가 없음
-// 배율 3 폭 986: 방 폭 146이라 섬을 옮겨도 섬 왼쪽 걷는 틈이 남지 않음. 자연 높이는 섬 줄이 몬스터 발보다 높아 커튼 앞 자리도 없고,
-// 높은 패널(+40)이면 섬 줄 위 커튼 앞, 긴 명패 오른쪽부터 오른쪽 벽까지 한 팀 자리만 남음
+// 배율 3 폭 986: 방 폭 146이라 섬을 옮겨도 섬 왼쪽 걷는 틈이 남지 않음. 자연 높이에서도 섬 줄을 몬스터 발 아래로 내려
+// 섬 줄 위 커튼 앞, 긴 명패 오른쪽부터 오른쪽 벽까지 한 팀 자리만 남음
 for (const [scale, width, extra, expected] of [
   [2, 571, 0, 'none'],
   [2, 760, 0, 'moved'],
   [2, 986, 0, 'centered'],
   [3, 640, 0, 'moved'],
   [3, 700, 0, 'centered'],
-  [3, 986, 0, 'none'],
+  [3, 986, 0, 'band'],
   [3, 986, 40, 'band']
 ] as const)
 test(`실제 구성(작은 팀 둘이 나눠 쓰는 방) 배율 ${scale} 폭 ${width} 늘린 높이 ${extra}의 전투 자리: ${expected}`, () => {

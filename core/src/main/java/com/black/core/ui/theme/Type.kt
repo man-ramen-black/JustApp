@@ -78,6 +78,12 @@ object AppTypography {
     /** 흐린 한글 본문(빈 목록 안내) */
     val DimBody = Body.copy(color = AppColors.Caption)
 
+    /** 조치가 필요 없는 상태값(상태 행 값, TV 리모컨 연결 상태) */
+    val StatusValue = Body.copy(fontWeight = FontWeight.Bold)
+
+    /** 조치가 필요한 상태값(상태 행의 상자 버튼 안 값), 분필 흰색으로 강조 */
+    val StatusActionValue = Body.copy(color = AppColors.Title, fontWeight = FontWeight.Bold)
+
     /** 목록·설정 항목 이름(메인 화면이 크기·자간을 조정해 사용) */
     val ItemName = BaseTextStyle.copy(
         color = AppColors.ItemName,

@@ -42,6 +42,7 @@ class TvRemoteViewModel @Inject constructor(
                     it.copy(
                         settingsLoaded = true,
                         targetAddress = settings.targetAddress,
+                        targetName = settings.targetName,
                         // 처음 불러올 때만 대상 기기가 없으면 연결 설정을 펼침, 이후에는 사용자가 고른 펼침 상태 유지
                         settingsExpanded = if (it.settingsLoaded) it.settingsExpanded else settings.targetAddress == null,
                     )
