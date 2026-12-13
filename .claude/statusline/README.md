@@ -38,6 +38,7 @@ Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/clau
 ## 수정과 미리 보기
 
 - HUD 표시 항목은 `claude-hud-config.json`, 계정 줄은 `statusline.mjs`를 고치고 설치기를 다시 실행한다.
+- 막대 글자와 색은 `colors`(`barFilled`·`barEmpty`는 글자 하나, 색은 이름·256색 번호·`#rrggbb`)로 바꾼다. 빈 칸은 플러그인이 늘 흐리게 칠하고, 막대 길이는 터미널 너비(100칸 이상 10, 60칸 이상 6, 그 밖 4)로 정해져 설정이 없다.
 - 미리 보기:
   ```
   echo '{"cwd":".","model":{"display_name":"Opus"},"effort":{"level":"high"}}' | node ~/.claude/statusline/statusline.mjs
