@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.black.core.R
@@ -186,7 +185,7 @@ fun StatusRow(
             Text(
                 text = value,
                 modifier = Modifier.padding(vertical = 10.dp),
-                style = AppTypography.Body.copy(fontWeight = FontWeight.Bold),
+                style = AppTypography.StatusValue,
             )
         } else {
             StatusActionButton(value = value)
@@ -212,7 +211,7 @@ private fun StatusActionButton(value: String) {
             // 조치가 필요한 상태값은 흰색으로 강조
             Text(
                 text = value,
-                style = AppTypography.Body.copy(color = AppColors.Title, fontWeight = FontWeight.Bold),
+                style = AppTypography.StatusActionValue,
             )
         }
         NavigationChevron(size = 18.dp)
