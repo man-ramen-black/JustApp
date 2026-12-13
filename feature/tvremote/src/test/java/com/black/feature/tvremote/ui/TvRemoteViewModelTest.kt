@@ -55,6 +55,8 @@ class TvRemoteViewModelTest : BaseTest() {
         coEvery { systemControl.isHidDeviceSupported() } returns true
         every { systemControl.isIgnoringBatteryOptimizations() } returns true
         every { systemControl.send(any()) } returns true
+        every { systemControl.hold(any()) } returns true
+        every { systemControl.release(any()) } returns true
         every { systemControl.prepare() } returns true
         every { systemControl.connect() } returns true
         every { systemControl.requestPinShortcut(any()) } returns true
@@ -324,5 +326,32 @@ class TvRemoteViewModelTest : BaseTest() {
         /** Then **/
         assertTrue(expandedAfterLoad)
         assertFalse(viewModel.uiState.value.settingsExpanded)
+    }
+
+    /**
+     * 누르고 있기·떼기 요청을 전달하고 서비스를 시작하지 못하면 토스트 이벤트를 보내는지 검증
+     *
+     * Given: hold true, release false
+     * When: hold(RIGHT), release(RIGHT)
+     * Then: hold(RIGHT)·release(RIGHT) 호출, EventShowToast(tv_remote_start_denied) 한 번
+     */
+    @Test
+    fun test_13_holdAndReleaseRequestKeysAndToastOnDenied() = runTest {
+        /** Given **/
+        every { systemControl.release(any()) } returns false
+        val viewModel = createViewModel()
+
+        /** When **/
+        val events = collectDuring(viewModel.events) {
+            viewModel.hold(TvRemoteButton.RIGHT)
+            viewModel.release(TvRemoteButton.RIGHT)
+        }
+
+        /** Then **/
+        verify {
+            systemControl.hold(TvRemoteButton.RIGHT)
+            systemControl.release(TvRemoteButton.RIGHT)
+        }
+        assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_start_denied)), events)
     }
 }

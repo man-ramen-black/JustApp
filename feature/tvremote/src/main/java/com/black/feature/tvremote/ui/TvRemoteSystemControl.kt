@@ -60,6 +60,10 @@ class TvRemoteSystemControl @Inject constructor(
 
     fun send(button: TvRemoteButton): Boolean = TvRemoteController.send(context, button)
 
+    fun hold(button: TvRemoteButton): Boolean = TvRemoteController.hold(context, button)
+
+    fun release(button: TvRemoteButton): Boolean = TvRemoteController.release(context, button)
+
     fun prepare(): Boolean = TvRemoteController.prepare(context)
 
     fun connect(): Boolean = TvRemoteController.connect(context)

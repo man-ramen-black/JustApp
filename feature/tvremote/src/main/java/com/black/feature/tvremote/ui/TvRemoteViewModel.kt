@@ -107,6 +107,20 @@ class TvRemoteViewModel @Inject constructor(
         }
     }
 
+    /** 버튼 누르고 있기 요청([release]로 뗌), 서비스를 시작하지 못하면 토스트 */
+    fun hold(button: TvRemoteButton) {
+        if (!systemControl.hold(button)) {
+            sendEvent(EventShowToast(R.string.tv_remote_start_denied))
+        }
+    }
+
+    /** [hold]로 누른 버튼 떼기 요청, 서비스를 시작하지 못하면 토스트 */
+    fun release(button: TvRemoteButton) {
+        if (!systemControl.release(button)) {
+            sendEvent(EventShowToast(R.string.tv_remote_start_denied))
+        }
+    }
+
     /** 버튼을 누르는 홈 화면 바로가기 고정 요청, 런처가 지원하지 않으면 토스트 */
     fun pinShortcut(button: TvRemoteButton) {
         if (!systemControl.requestPinShortcut(button)) {

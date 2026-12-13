@@ -65,6 +65,8 @@ class TvRemoteScreenTest : BaseUiTest() {
     private val contentUiState = mutableStateOf(READY_STATE)
     private val pressed = mutableListOf<TvRemoteButton>()
     private val longPressed = mutableListOf<TvRemoteButton>()
+    private val held = mutableListOf<TvRemoteButton>()
+    private val released = mutableListOf<TvRemoteButton>()
     private val selected = mutableListOf<PairedDevice>()
     private var connectCount = 0
     private var pairCount = 0
@@ -107,6 +109,8 @@ class TvRemoteScreenTest : BaseUiTest() {
                             onPair = { pairCount++ },
                             onPress = { pressed += it },
                             onLongPress = { longPressed += it },
+                            onHold = { held += it },
+                            onRelease = { released += it },
                         )
                     }
                 }
@@ -190,14 +194,15 @@ class TvRemoteScreenTest : BaseUiTest() {
     }
 
     /**
-     * 원형 터치 패드 안의 스와이프·탭이 방향·확인으로 이어지는지 검증
+     * 원형 터치 패드 안의 스와이프는 방향 누르고 떼기, 탭은 확인으로 이어지는지 검증
      *
      * Given:
      * - 리모컨을 쓸 수 있는 상태
      * When:
      * - 터치 패드 원 안에서 왼쪽 스와이프, 위쪽 스와이프, 가운데 탭
      * Then:
-     * - pressed [LEFT, UP, OK]
+     * - held [LEFT, UP], released [LEFT, UP]
+     * - pressed [OK]
      */
     @Test
     fun test_04_touchPadSwipesAndTap() {
@@ -212,7 +217,9 @@ class TvRemoteScreenTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         /** Then **/
-        assertEquals(listOf(TvRemoteButton.LEFT, TvRemoteButton.UP, TvRemoteButton.OK), pressed)
+        assertEquals(listOf(TvRemoteButton.LEFT, TvRemoteButton.UP), held)
+        assertEquals(listOf(TvRemoteButton.LEFT, TvRemoteButton.UP), released)
+        assertEquals(listOf(TvRemoteButton.OK), pressed)
     }
 
     /**
@@ -368,7 +375,7 @@ class TvRemoteScreenTest : BaseUiTest() {
      * When:
      * - 터치 패드 영역의 왼쪽 위 모서리(원 밖) 탭
      * Then:
-     * - pressed 비어 있음
+     * - pressed·held 비어 있음
      */
     @Test
     fun test_11_touchPadCornerOutsideCircleIgnored() {
@@ -382,6 +389,7 @@ class TvRemoteScreenTest : BaseUiTest() {
 
         /** Then **/
         assertEquals(emptyList<TvRemoteButton>(), pressed)
+        assertEquals(emptyList<TvRemoteButton>(), held)
     }
 
     /**
@@ -520,6 +528,45 @@ class TvRemoteScreenTest : BaseUiTest() {
         val keyPress = listOf(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.VIRTUAL_KEY_RELEASE)
         assertEquals(keyPress + keyPress, hapticView.feedbacks)
         assertEquals(listOf(TvRemoteButton.HOME, TvRemoteButton.OK), pressed)
+    }
+
+    /**
+     * 터치 패드를 끌어당긴 채 있으면 방향을 누르고 있다가 손을 뗄 때 떼는지 검증
+     *
+     * Given:
+     * - 리모컨을 쓸 수 있는 상태
+     * When:
+     * - 가운데를 누르고 오른쪽으로 너비 1/4만큼 끈 뒤 1초 유지, 위로 다시 끌고 1초 유지
+     * - 손을 뗌
+     * Then:
+     * - 떼기 전 held [RIGHT], released 비어 있음(처음 정한 방향 유지)
+     * - 뗀 뒤 released [RIGHT], pressed 비어 있음
+     */
+    @Test
+    fun test_16_touchPadDragHoldsDirectionUntilLift() {
+        /** Given **/
+        hostTvRemoteContent()
+        val touchPad = composeRule.onNodeWithTag(TvRemoteTestTags.TOUCH_PAD).performScrollTo()
+
+        /** When **/
+        touchPad.performTouchInput {
+            down(center)
+            moveBy(Offset(width / 4f, 0f), delayMillis = 100)
+            advanceEventTime(1_000)
+            moveBy(Offset(0f, -height / 4f), delayMillis = 100)
+            advanceEventTime(1_000)
+        }
+        composeRule.waitForIdle()
+        val heldBeforeLift = held.toList()
+        val releasedBeforeLift = released.toList()
+        touchPad.performTouchInput { up() }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        assertEquals(listOf(TvRemoteButton.RIGHT), heldBeforeLift)
+        assertEquals(emptyList<TvRemoteButton>(), releasedBeforeLift)
+        assertEquals(listOf(TvRemoteButton.RIGHT), released)
+        assertEquals(emptyList<TvRemoteButton>(), pressed)
     }
 
     /** [button] 리모컨 버튼의 루트 기준 가운데 좌표 */

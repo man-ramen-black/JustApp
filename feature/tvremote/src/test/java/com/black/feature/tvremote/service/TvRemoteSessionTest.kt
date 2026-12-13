@@ -39,6 +39,8 @@ class TvRemoteSessionTest : BaseTest() {
         coEvery { remote.send(any(), any()) } returns Result.success(Unit)
         coEvery { remote.register() } returns Result.success(Unit)
         coEvery { remote.connect(any()) } returns Result.success(Unit)
+        coEvery { remote.press(any(), any()) } returns Result.success(Unit)
+        coEvery { remote.release(any(), any()) } returns Result.success(Unit)
     }
 
     private fun TestScope.createSession() = TvRemoteSession(
@@ -215,5 +217,58 @@ class TvRemoteSessionTest : BaseTest() {
         /** Then **/
         coVerify(exactly = 1) { remote.connect(ADDRESS) }
         assertEquals(listOf(R.string.tv_remote_no_target, R.string.tv_remote_failed_connect), failures)
+    }
+
+    /**
+     * 누르고 있기와 떼기를 다른 요청과 받은 순서대로 눌림·뗌으로 보내는지 검증
+     *
+     * Given: 대상 기기 주소 저장됨
+     * When: hold(RIGHT), press(HOME), release(RIGHT)
+     * Then: press(RIGHT), send(HOME), release(RIGHT) 순서, 실패 없음
+     */
+    @Test
+    fun test_08_holdAndReleaseAreSentInOrder() = runTest {
+        /** Given **/
+        val session = createSession()
+
+        /** When **/
+        session.hold(TvRemoteButton.RIGHT)
+        session.press(TvRemoteButton.HOME)
+        session.release(TvRemoteButton.RIGHT)
+        runCurrent()
+
+        /** Then **/
+        coVerifyOrder {
+            remote.press(ADDRESS, HidRemoteKey.RIGHT)
+            remote.send(ADDRESS, HidRemoteKey.HOME)
+            remote.release(ADDRESS, HidRemoteKey.RIGHT)
+        }
+        assertEquals(emptyList<Int>(), failures)
+    }
+
+    /**
+     * 대상 기기를 고르지 않았으면 누르고 있기는 안내 문구를 알리고 떼기는 문구 없이 넘기는지 검증
+     *
+     * Given: 대상 기기 주소 없음
+     * When: hold(UP), release(UP)
+     * Then: press·release 호출 없음, 실패 [tv_remote_no_target] 한 번
+     */
+    @Test
+    fun test_09_holdWithoutTargetReportsOnce() = runTest {
+        /** Given **/
+        targetAddress = null
+        val session = createSession()
+
+        /** When **/
+        session.hold(TvRemoteButton.UP)
+        session.release(TvRemoteButton.UP)
+        runCurrent()
+
+        /** Then **/
+        coVerify(exactly = 0) {
+            remote.press(any(), any())
+            remote.release(any(), any())
+        }
+        assertEquals(listOf(R.string.tv_remote_no_target), failures)
     }
 }

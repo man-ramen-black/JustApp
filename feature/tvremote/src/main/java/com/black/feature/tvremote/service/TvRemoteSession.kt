@@ -40,6 +40,12 @@ class TvRemoteSession(
         data object Connect : Request
 
         data class Press(val button: TvRemoteButton) : Request
+
+        /** 눌림만 보냄(누르고 있기), [Release]로 뗌 */
+        data class Hold(val button: TvRemoteButton) : Request
+
+        /** [Hold]로 누른 버튼 뗌 */
+        data class Release(val button: TvRemoteButton) : Request
     }
 
     private val queue = SerialEventQueue<Request>()
@@ -69,12 +75,22 @@ class TvRemoteSession(
         queue.offer(Request.Press(button))
     }
 
+    fun hold(button: TvRemoteButton) {
+        queue.offer(Request.Hold(button))
+    }
+
+    fun release(button: TvRemoteButton) {
+        queue.offer(Request.Release(button))
+    }
+
     private suspend fun handle(request: Request) {
         idleJob?.cancel()
         val messageResId = when (request) {
             Request.Prepare -> remote.register().exceptionOrNull()?.let(::failureMessageResId)
             Request.Connect -> connectTarget()
             is Request.Press -> send(request.button)
+            is Request.Hold -> sendHold(request.button)
+            is Request.Release -> sendRelease(request.button)
         }
         messageResId?.let(onFailure)
         restartIdleTimer()
@@ -90,6 +106,18 @@ class TvRemoteSession(
     private suspend fun send(button: TvRemoteButton): Int? {
         val address = targetAddress() ?: return R.string.tv_remote_no_target
         return remote.send(address, button.key).exceptionOrNull()?.let(::failureMessageResId)
+    }
+
+    /** 실패 문구 리소스 ID, 성공하면 null */
+    private suspend fun sendHold(button: TvRemoteButton): Int? {
+        val address = targetAddress() ?: return R.string.tv_remote_no_target
+        return remote.press(address, button.key).exceptionOrNull()?.let(::failureMessageResId)
+    }
+
+    /** 실패 문구 리소스 ID, 성공하거나 대상 기기가 없으면 null(누를 때 이미 안내함) */
+    private suspend fun sendRelease(button: TvRemoteButton): Int? {
+        val address = targetAddress() ?: return null
+        return remote.release(address, button.key).exceptionOrNull()?.let(::failureMessageResId)
     }
 
     private fun restartIdleTimer() {

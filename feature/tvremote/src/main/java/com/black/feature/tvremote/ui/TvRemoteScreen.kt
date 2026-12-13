@@ -192,6 +192,8 @@ fun TvRemoteScreen(
         onPair = viewModel::pair,
         onPress = viewModel::press,
         onLongPress = viewModel::pinShortcut,
+        onHold = viewModel::hold,
+        onRelease = viewModel::release,
     )
 }
 
@@ -215,6 +217,8 @@ fun TvRemoteContent(
     onPair: () -> Unit,
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
+    onHold: (TvRemoteButton) -> Unit,
+    onRelease: (TvRemoteButton) -> Unit,
 ) {
     // 리모컨을 스크롤 없이 한 화면에 담도록 상단 바 아래 높이를 잼, ToolScreenScaffold가 상태 표시줄 여백과 상단 바를 위에 두는 구성과 맞춤
     BoxWithConstraints(modifier = modifier) {
@@ -270,6 +274,8 @@ fun TvRemoteContent(
                 enabled = uiState.remoteEnabled,
                 onPress = onPress,
                 onLongPress = onLongPress,
+                onHold = onHold,
+                onRelease = onRelease,
             )
         }
     }
@@ -289,6 +295,8 @@ private fun RemoteControl(
     enabled: Boolean,
     onPress: (TvRemoteButton) -> Unit,
     onLongPress: (TvRemoteButton) -> Unit,
+    onHold: (TvRemoteButton) -> Unit,
+    onRelease: (TvRemoteButton) -> Unit,
 ) {
     // 모든 버튼에 같은 활성 여부와 입력 콜백 전달
     @Composable
@@ -336,7 +344,9 @@ private fun RemoteControl(
             // 방향 패드 자리의 원형 터치 패드
             TvRemoteTouchPad(
                 enabled = enabled,
-                onInput = onPress,
+                onTap = onPress,
+                onHold = onHold,
+                onRelease = onRelease,
                 modifier = Modifier
                     .padding(top = rowGap)
                     .size(remoteWidth * TOUCH_PAD_FRACTION)

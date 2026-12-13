@@ -76,7 +76,13 @@ class TvRemoteService : BaseForegroundService() {
         if (!isStopping) {
             val name = intent?.getStringExtra(TvRemoteButton.EXTRA_BUTTON)
             when {
-                name != null -> TvRemoteButton.fromBroadcastName(name)?.let(session::press)
+                name != null -> TvRemoteButton.fromBroadcastName(name)?.let { button ->
+                    when (intent.getStringExtra(TvRemoteController.EXTRA_KEY_ACTION)) {
+                        TvRemoteController.KEY_ACTION_HOLD -> session.hold(button)
+                        TvRemoteController.KEY_ACTION_RELEASE -> session.release(button)
+                        else -> session.press(button)
+                    }
+                }
                 intent?.getBooleanExtra(TvRemoteController.EXTRA_CONNECT, false) == true -> session.connect()
                 else -> session.prepare()
             }

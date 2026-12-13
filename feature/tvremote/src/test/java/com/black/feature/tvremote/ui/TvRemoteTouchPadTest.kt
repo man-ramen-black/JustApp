@@ -5,12 +5,13 @@ import com.black.test.BaseTest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [resolveTouchPadInput]의 스와이프 방향·탭 판정과 [isInsideTouchPad]의 원형 영역 판정 검증 */
+/** [resolveTouchPadDirection]의 스와이프 방향 판정과 [isInsideTouchPad]의 원형 영역 판정 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class TvRemoteTouchPadTest : BaseTest() {
     companion object {
@@ -25,26 +26,26 @@ class TvRemoteTouchPadTest : BaseTest() {
      * Then: RIGHT, LEFT, DOWN, UP
      */
     @Test
-    fun test_01_swipesResolveToFourDirections() {
+    fun test_01_swipesResolveToFourDirections() = runTest {
         /** Given / When / Then **/
-        assertEquals(TvRemoteButton.RIGHT, resolveTouchPadInput(150f, 0f, THRESHOLD))
-        assertEquals(TvRemoteButton.LEFT, resolveTouchPadInput(-150f, 0f, THRESHOLD))
-        assertEquals(TvRemoteButton.DOWN, resolveTouchPadInput(0f, 150f, THRESHOLD))
-        assertEquals(TvRemoteButton.UP, resolveTouchPadInput(0f, -150f, THRESHOLD))
+        assertEquals(TvRemoteButton.RIGHT, resolveTouchPadDirection(150f, 0f, THRESHOLD))
+        assertEquals(TvRemoteButton.LEFT, resolveTouchPadDirection(-150f, 0f, THRESHOLD))
+        assertEquals(TvRemoteButton.DOWN, resolveTouchPadDirection(0f, 150f, THRESHOLD))
+        assertEquals(TvRemoteButton.UP, resolveTouchPadDirection(0f, -150f, THRESHOLD))
     }
 
     /**
-     * 기준보다 짧게 움직이면 탭(확인)으로 판정하는지 검증
+     * 기준보다 짧게 움직이면 방향 없음(탭 후보)으로 판정하는지 검증
      *
      * Given: 기준 100px
      * When: (0, 0), (60, 60) 이동(거리 약 85px)
-     * Then: OK
+     * Then: null
      */
     @Test
-    fun test_02_shortMoveIsTap() {
+    fun test_02_shortMoveHasNoDirection() = runTest {
         /** Given / When / Then **/
-        assertEquals(TvRemoteButton.OK, resolveTouchPadInput(0f, 0f, THRESHOLD))
-        assertEquals(TvRemoteButton.OK, resolveTouchPadInput(60f, 60f, THRESHOLD))
+        assertNull(resolveTouchPadDirection(0f, 0f, THRESHOLD))
+        assertNull(resolveTouchPadDirection(60f, 60f, THRESHOLD))
     }
 
     /**
@@ -55,10 +56,10 @@ class TvRemoteTouchPadTest : BaseTest() {
      * Then: RIGHT, DOWN
      */
     @Test
-    fun test_03_diagonalUsesDominantAxis() {
+    fun test_03_diagonalUsesDominantAxis() = runTest {
         /** Given / When / Then **/
-        assertEquals(TvRemoteButton.RIGHT, resolveTouchPadInput(120f, -80f, THRESHOLD))
-        assertEquals(TvRemoteButton.DOWN, resolveTouchPadInput(-30f, 140f, THRESHOLD))
+        assertEquals(TvRemoteButton.RIGHT, resolveTouchPadDirection(120f, -80f, THRESHOLD))
+        assertEquals(TvRemoteButton.DOWN, resolveTouchPadDirection(-30f, 140f, THRESHOLD))
     }
 
     /**

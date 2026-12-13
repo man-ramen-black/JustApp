@@ -24,6 +24,11 @@ object TvRemoteController {
     /** 서비스 시작 인텐트의 대상 기기 연결 요청 표시 */
     internal const val EXTRA_CONNECT = "com.black.feature.tvremote.extra.CONNECT"
 
+    /** 버튼 전송 방식 엑스트라([KEY_ACTION_HOLD]·[KEY_ACTION_RELEASE], 없으면 눌렀다 뗌) */
+    internal const val EXTRA_KEY_ACTION = "com.black.feature.tvremote.extra.KEY_ACTION"
+    internal const val KEY_ACTION_HOLD = "hold"
+    internal const val KEY_ACTION_RELEASE = "release"
+
     internal val mutableConnectionState = MutableStateFlow(HidRemoteState.UNREGISTERED)
 
     /** 서비스가 쥔 HID 연결 상태(서비스가 없으면 UNREGISTERED), 앱 프로세스 안에서 유효 */
@@ -32,6 +37,18 @@ object TvRemoteController {
     /** [button] 전송 요청, 서비스를 시작하지 못하면 false */
     fun send(context: Context, button: TvRemoteButton): Boolean =
         start(context) { putExtra(TvRemoteButton.EXTRA_BUTTON, button.broadcastName) }
+
+    /** [button] 누르고 있기 요청([release]로 뗌), 서비스를 시작하지 못하면 false */
+    fun hold(context: Context, button: TvRemoteButton): Boolean = start(context) {
+        putExtra(TvRemoteButton.EXTRA_BUTTON, button.broadcastName)
+        putExtra(EXTRA_KEY_ACTION, KEY_ACTION_HOLD)
+    }
+
+    /** [hold]로 누른 [button] 떼기 요청, 서비스를 시작하지 못하면 false */
+    fun release(context: Context, button: TvRemoteButton): Boolean = start(context) {
+        putExtra(TvRemoteButton.EXTRA_BUTTON, button.broadcastName)
+        putExtra(EXTRA_KEY_ACTION, KEY_ACTION_RELEASE)
+    }
 
     /** HID 앱 등록만 요청(이 기기에서 TV 기기와 페어링하기 전), 서비스를 시작하지 못하면 false */
     fun prepare(context: Context): Boolean = start(context) {}

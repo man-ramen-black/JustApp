@@ -50,14 +50,14 @@ private const val FLASH_ALPHA = 0.18f
 private const val ARC_GAP_DEGREES = 6f
 
 /**
- * 손을 뗄 때까지의 이동량([dragX], [dragY])으로 터치 패드 입력 판정
+ * 처음 닿은 자리부터의 이동량([dragX], [dragY])으로 스와이프 방향 판정
  *
- * 이동 거리가 [thresholdPx] 미만이면 탭(확인), 이상이면 가로·세로 중 더 많이 움직인 축의 방향 한 번.
+ * 이동 거리가 [thresholdPx] 미만이면 아직 스와이프가 아니라 null, 이상이면 가로·세로 중 더 많이 움직인 축의 방향.
  * 두 축 이동량이 같으면 가로로 봄.
  */
-fun resolveTouchPadInput(dragX: Float, dragY: Float, thresholdPx: Float): TvRemoteButton {
+fun resolveTouchPadDirection(dragX: Float, dragY: Float, thresholdPx: Float): TvRemoteButton? {
     if (hypot(dragX, dragY) < thresholdPx) {
-        return TvRemoteButton.OK
+        return null
     }
     if (abs(dragX) >= abs(dragY)) {
         return if (dragX > 0) TvRemoteButton.RIGHT else TvRemoteButton.LEFT
@@ -77,19 +77,26 @@ fun isInsideTouchPad(x: Float, y: Float, width: Float, height: Float): Boolean =
  * 미박스 리모컨 방향 패드 모양(바깥 고리와 가운데 원)의 원형 터치 패드
  *
  * 스와이프 방향으로 위·아래·왼쪽·오른쪽, 탭으로 확인을 보냄.
+ * 방향은 이동이 기준을 넘는 순간 [onHold]로 누르고 손을 뗄 때 [onRelease]로 떼어, 끌어당긴 채 있으면 버튼을 누르고 있는 것과 같음.
+ * 처음 정한 방향은 손을 뗄 때까지 바꾸지 않음(대각선 떨림으로 다른 방향 키가 섞이지 않도록).
+ * 탭은 손을 뗄 때 [onTap]으로 확인을 한 번 보냄.
  * 고리를 눌러도 방향 버튼이 아니라 탭(확인)이며, 원 밖 모서리에서 시작한 터치는 무시.
- * 길게 끌어도 손을 뗄 때 한 번만 보내고, 보낸 입력의 방향 호나 가운데 원을 잠깐 밝힘.
+ * 누른 방향 호는 손을 뗄 때까지 밝히고, 뗀 뒤나 탭한 가운데 원은 잠깐 밝혔다가 끔.
  * 하드웨어 리모컨처럼 손가락이 닿을 때와 뗄 때 짧게 진동.
  * 이동을 모두 소비해 화면의 세로 스크롤이 함께 움직이지 않음.
  */
 @Composable
 fun TvRemoteTouchPad(
     enabled: Boolean,
-    onInput: (TvRemoteButton) -> Unit,
+    onTap: (TvRemoteButton) -> Unit,
+    onHold: (TvRemoteButton) -> Unit,
+    onRelease: (TvRemoteButton) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val thresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
-    val currentOnInput by rememberUpdatedState(onInput)
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnHold by rememberUpdatedState(onHold)
+    val currentOnRelease by rememberUpdatedState(onRelease)
     val description = stringResource(R.string.tv_remote_touch_pad)
     val scope = rememberCoroutineScope()
     val haptics = rememberKeyPressHaptics()
@@ -112,31 +119,45 @@ fun TvRemoteTouchPad(
                     }
                     pressed = true
                     haptics.press()
-                    var last: Offset = down.position
-                    // 손을 뗄 때까지 마지막 위치 추적, 제스처가 취소돼도 눌림 표시를 끔
+                    var held: TvRemoteButton? = null
+                    var lifted = false
+                    // 손을 뗄 때까지 위치 추적, 이동이 처음 기준을 넘으면 그 방향을 누르고 밝혀 둠
+                    // 제스처가 취소돼도(화면 이탈·비활성) 누른 방향을 떼고 눌림 표시를 끔
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            last = change.position
                             change.consume()
+                            if (held == null) {
+                                val drag = change.position - down.position
+                                held = resolveTouchPadDirection(drag.x, drag.y, thresholdPx)?.also { direction ->
+                                    flashTarget = direction
+                                    scope.launch { flash.snapTo(1f) }
+                                    currentOnHold(direction)
+                                }
+                            }
                             if (!change.pressed) {
+                                lifted = true
                                 break
                             }
                         }
                     } finally {
                         pressed = false
+                        held?.let { currentOnRelease(it) }
                     }
-                    val drag = last - down.position
-                    val input = resolveTouchPadInput(drag.x, drag.y, thresholdPx)
 
-                    // 뗌 진동과 함께 보낸 입력 자리를 밝혔다가 서서히 끔
+                    // 뗌 진동과 함께 입력 자리를 밝혔다가 서서히 끔, 방향을 누르지 않고 뗐으면 탭(확인)
                     haptics.release()
-                    flashTarget = input
+                    val tapped = lifted && held == null
+                    if (tapped) {
+                        flashTarget = TvRemoteButton.OK
+                        currentOnTap(TvRemoteButton.OK)
+                    }
                     scope.launch {
-                        flash.snapTo(1f)
+                        if (tapped) {
+                            flash.snapTo(1f)
+                        }
                         flash.animateTo(0f, tween(FLASH_MILLIS))
                     }
-                    currentOnInput(input)
                 }
             },
     )
