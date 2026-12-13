@@ -354,4 +354,27 @@ class TvRemoteViewModelTest : BaseTest() {
         }
         assertEquals(listOf(TvRemoteViewModel.EventShowToast(R.string.tv_remote_start_denied)), events)
     }
+
+    /**
+     * 저장된 대상 기기 이름과 서비스의 연결 상태를 화면 상태에 반영하는지 검증
+     *
+     * Given: 저장된 대상 MIBOX, 연결 상태 UNREGISTERED
+     * When: ViewModel 생성 뒤 연결 상태가 CONNECTED로 바뀜
+     * Then: targetName "MIBOX4", 생성 직후 connectionState UNREGISTERED, 바뀐 뒤 CONNECTED
+     */
+    @Test
+    fun test_14_targetNameAndConnectionStateReflected() = runTest {
+        /** Given **/
+        val viewModel = createViewModel()
+        val stateAfterLoad = viewModel.uiState.value.connectionState
+
+        /** When **/
+        connectionState.value = HidRemoteState.CONNECTED
+        waitCoroutine()
+
+        /** Then **/
+        assertEquals(MIBOX.name, viewModel.uiState.value.targetName)
+        assertEquals(HidRemoteState.UNREGISTERED, stateAfterLoad)
+        assertEquals(HidRemoteState.CONNECTED, viewModel.uiState.value.connectionState)
+    }
 }

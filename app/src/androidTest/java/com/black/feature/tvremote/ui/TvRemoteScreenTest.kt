@@ -9,8 +9,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -38,7 +40,7 @@ import org.junit.runners.MethodSorters
 import kotlin.math.abs
 
 /**
- * [TvRemoteScreen]의 상태 표시, 기기 선택, 버튼·터치 패드 입력 연결, 버튼 배치와 접근성 설명을 검증하는 Compose UI 테스트
+ * [TvRemoteScreen]의 상태 표시, 리모컨 위 연결 상태 줄, 기기 선택, 버튼·터치 패드 입력 연결, 버튼 배치와 접근성 설명을 검증하는 Compose UI 테스트
  *
  * 권한·블루투스·HID 지원 여부가 기기 상태로 갈리므로 [TvRemoteContent]에 상태를 주입해 분기마다 고정된 기대값으로 검증.
  * 테스트 기기가 실제 미박스와 페어링돼 있어 실제 전송이 일어나는 Screen의 버튼은 누르지 않음.
@@ -57,6 +59,7 @@ class TvRemoteScreenTest : BaseUiTest() {
             ignoringBatteryOptimizations = true,
             pairedDevices = listOf(MIBOX),
             targetAddress = MIBOX.address,
+            targetName = MIBOX.name,
             settingsExpanded = true,
         )
     }
@@ -568,6 +571,78 @@ class TvRemoteScreenTest : BaseUiTest() {
         assertEquals(listOf(TvRemoteButton.RIGHT), released)
         assertEquals(emptyList<TvRemoteButton>(), pressed)
     }
+
+    /**
+     * 리모컨 위 연결 상태 줄이 대상 기기 이름과 연결 상태를 전원 버튼 위에 표시하는지 검증
+     *
+     * Given:
+     * - 연결 설정을 접은 상태, 대상 MIBOX4
+     * When:
+     * - connectionState를 CONNECTED, CONNECTING, REGISTERED로 차례로 바꾸고, 대상 기기를 지움
+     * Then:
+     * - 상태 줄 "MIBOX4 · 연결됨", "MIBOX4 · 연결 중", "MIBOX4 · 연결 안 됨"
+     * - 대상 기기가 없으면 "연결 안 됨"
+     * - 상태 줄 위쪽 좌표가 전원 버튼 위쪽 좌표보다 작음
+     */
+    @Test
+    fun test_17_connectionStatusShowsTargetAndState() {
+        /** Given **/
+        val collapsed = READY_STATE.copy(settingsExpanded = false)
+        contentUiState.value = collapsed
+        hostTvRemoteContent()
+
+        /** When **/
+        val stateTexts = listOf(HidRemoteState.CONNECTED, HidRemoteState.CONNECTING, HidRemoteState.REGISTERED).map { state ->
+            contentUiState.value = collapsed.copy(connectionState = state)
+            composeRule.waitForIdle()
+            connectionStatusText()
+        }
+        contentUiState.value = collapsed.copy(connectionState = HidRemoteState.REGISTERED, targetAddress = null, targetName = null)
+        composeRule.waitForIdle()
+        val noTargetText = connectionStatusText()
+
+        /** Then **/
+        assertEquals(listOf("MIBOX4 · 연결됨", "MIBOX4 · 연결 중", "MIBOX4 · 연결 안 됨"), stateTexts)
+        assertEquals("연결 안 됨", noTargetText)
+        val statusTop = tagTop(TvRemoteTestTags.CONNECTION_STATUS)
+        val powerTop = tagTop(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.POWER.broadcastName)
+        assertTrue("상태 줄 위 $statusTop, 전원 위 $powerTop", statusTop < powerTop)
+    }
+
+    /**
+     * 연결할 수 있을 때만 연결 상태 줄을 눌러 연결을 요청하는지 검증
+     *
+     * Given:
+     * - 연결 설정을 접은 상태, connectionState REGISTERED
+     * When:
+     * - 상태 줄 클릭, connectionState를 CONNECTING으로 바꾼 뒤 다시 클릭
+     * Then:
+     * - onConnect 한 번
+     * - CONNECTING 상태의 상태 줄에 클릭 동작 없음
+     */
+    @Test
+    fun test_18_connectionStatusConnectsOnlyWhenConnectable() {
+        /** Given **/
+        val collapsed = READY_STATE.copy(settingsExpanded = false)
+        contentUiState.value = collapsed.copy(connectionState = HidRemoteState.REGISTERED)
+        hostTvRemoteContent()
+
+        /** When **/
+        clickTag(TvRemoteTestTags.CONNECTION_STATUS)
+        contentUiState.value = collapsed.copy(connectionState = HidRemoteState.CONNECTING)
+        composeRule.waitForIdle()
+        clickTag(TvRemoteTestTags.CONNECTION_STATUS)
+
+        /** Then **/
+        assertEquals(1, connectCount)
+        assertTagMatches(TvRemoteTestTags.CONNECTION_STATUS, !hasClickAction())
+    }
+
+    /** 리모컨 위 연결 상태 줄의 병합된 문구 */
+    private fun connectionStatusText(): String = composeRule.onNodeWithTag(TvRemoteTestTags.CONNECTION_STATUS)
+        .fetchSemanticsNode()
+        .config[SemanticsProperties.Text]
+        .joinToString { it.text }
 
     /** [button] 리모컨 버튼의 루트 기준 가운데 좌표 */
     private fun tagCenter(button: TvRemoteButton): DpOffset {
