@@ -71,6 +71,7 @@ import { elapsedLabel, headTime } from './elapsed.js'
 import { skyPhase } from './sky.js'
 import { battleLayer, battleTracker, monsterBoxes, rankGlow } from './battle.js'
 import { cardHead, monsterPart, staffGamePart } from './game-card.js'
+import { hoverCardSpot } from './hover-card.js'
 import { monsterCard, staffCard } from './game-labels.js'
 import { AGENT_KEY, MONSTER_KEY, NEWS_COLOR, NEWS_SIZE, newsBoard, newsLines, newsStacks, newsTracker, placeNews } from './game-news.js'
 
@@ -2495,12 +2496,17 @@ function refreshCard() {
     tooltip.replaceChildren(...parts)
     tooltip.style.display = 'block'
   }
-  // clamp to the card's measured size so a tall or wide card stays inside the panel
-  const margin = 10
-  const x = Math.min(window.innerWidth - tooltip.offsetWidth - margin, pointer.x + 14)
-  const y = Math.min(window.innerHeight - tooltip.offsetHeight - margin, pointer.y + 14)
-  tooltip.style.left = `${Math.max(margin, x)}px`
-  tooltip.style.top = `${Math.max(margin, y)}px`
+  // 커서 그림 아래(모자라면 위)에 두고 잰 카드 크기로 패널 안에 맞춤
+  const spot = hoverCardSpot({
+    pointerX: pointer.x,
+    pointerY: pointer.y,
+    width: tooltip.offsetWidth,
+    height: tooltip.offsetHeight,
+    viewWidth: window.innerWidth,
+    viewHeight: window.innerHeight
+  })
+  tooltip.style.left = `${spot.x}px`
+  tooltip.style.top = `${spot.y}px`
 }
 
 canvas.addEventListener('mousemove', (event) => {

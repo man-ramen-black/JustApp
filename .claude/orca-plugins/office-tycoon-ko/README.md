@@ -158,6 +158,9 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 로프트: 책상 이름표와 책상을 떠난 캐릭터 이름표가 `src/loft.js`의 `nameplateSize`(10\~13px)를 함께 사용, 팀 이름, 잠든 책상 이름, 프로젝트 태그는 원본 크기
     - 벽돌: 책상 이름표 13px
     - 코디네이터가 돌아다닐 때 아래 이름(`drawChiefName`) 10\~12px
+- 마우스 카드를 커서 그림 아래에 띄움(`src/hover-card.js`의 `hoverCardSpot`, 테스트 `src/hover-card.test.ts`)
+    - 원본은 커서 끝에서 오른쪽 아래 14px라 손가락 커서가 카드 왼쪽 위를 가림
+    - 커서 끝에서 28px 아래, 패널 아래쪽이 모자라면 커서 끝보다 8px 위, 위도 모자라면 패널 안의 가장 아래 자리
 
 - 세로로 긴 패널에서 로프트의 빈 바닥을 빈 책상 섬과 장식으로 채움(`src/loft.js`)
     - 원본은 패널이 남긴 높이를 모두 업무 줄에 더해 섬 줄을 가운데 두므로, 좁고 긴 오른쪽 패널에서는 섬 위아래가 넓게 빔
