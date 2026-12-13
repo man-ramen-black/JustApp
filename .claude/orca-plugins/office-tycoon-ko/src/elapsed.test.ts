@@ -1,6 +1,6 @@
-// 경과 시간 문구와 완료 캐릭터 머리 위 표시 여부 (원본에 없는 한국어 사본 전용 테스트)
+// 경과 시간 문구와 머리 위 표시 여부(완료 후, 작업 중) (원본에 없는 한국어 사본 전용 테스트)
 import { assert, test } from 'orca/testing'
-import { doneAgo, doneBase, elapsedLabel } from './elapsed.js'
+import { doneAgo, doneBase, elapsedLabel, headTime, workingFor } from './elapsed.js'
 
 const NOW = 1_800_000_000_000
 
@@ -37,4 +37,26 @@ test('완료 캐릭터는 완료 후 경과 시간을 "전"으로 표시', () =>
   assert.equal(doneAgo('done', NOW - 12 * 60_000, undefined, NOW), '12분 전')
   assert.equal(doneAgo('done', 0, NOW - 30_000, NOW), '30초 전')
   assert.equal(doneAgo('done', 0, undefined, NOW), null)
+})
+
+test('작업 중 캐릭터는 이번 작업 차례 시작 후 경과 시간을 "째"로 표시', () => {
+  assert.equal(workingFor('working', NOW - 45_000, NOW), '45초째')
+  assert.equal(workingFor('working', NOW - 12 * 60_000, NOW), '12분째')
+  assert.equal(workingFor('working', NOW - 2 * 3_600_000, NOW), '2시간째')
+  // 상태 시작 시각이 없으면 그리지 않음
+  assert.equal(workingFor('working', 0, NOW), null)
+})
+
+test('작업 중이 아닌 상태에는 작업 경과 시간을 그리지 않음', () => {
+  for (const state of ['monitoring', 'waiting', 'blocked', 'done', 'idle', 'watching', 'asleep']) {
+    assert.equal(workingFor(state, NOW - 60_000, NOW), null, state)
+  }
+})
+
+test('머리 위 표는 완료면 완료 후, 작업 중이면 작업 경과 시간이고 그 밖에는 없음', () => {
+  assert.deepEqual(headTime('done', NOW - 60_000, undefined, NOW), { text: '1분 전', kind: 'done' })
+  assert.deepEqual(headTime('done', 0, NOW - 30_000, NOW), { text: '30초 전', kind: 'done' })
+  assert.deepEqual(headTime('working', NOW - 60_000, undefined, NOW), { text: '1분째', kind: 'working' })
+  assert.equal(headTime('waiting', NOW - 60_000, undefined, NOW), null)
+  assert.equal(headTime('monitoring', NOW - 60_000, undefined, NOW), null)
 })
