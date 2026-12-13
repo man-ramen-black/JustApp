@@ -41,6 +41,8 @@ const layout = atom({ plugin: 'conclaude-ko', key: 'layout' } as const, 'group')
 const fold = atom({ plugin: 'conclaude-ko', key: 'fold' } as const, {})
 // 이 세션이 코디네이터로 묶인 Orca Run(우편함을 읽을 때 씀)
 const orcaRun = atom({ plugin: 'conclaude-ko', key: 'orcaRun' } as const, null)
+// 지금 세션에서 지운 우편 행의 우편 id(우편함에는 남아 있어 다음 읽기가 다시 넣지 않게 함)
+const droppedMail = atom({ plugin: 'conclaude-ko', key: 'droppedMail' } as const, [])
 
 export const oneLine = (text: string, width: number) => {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -326,6 +328,7 @@ export const parseSaved = (text: string, pending: ReadonlySet<string> = new Set(
     const raw = JSON.parse(text) as SavedSession
     const isValid = raw?.version === 1 && typeof raw.sessionId === 'string' && typeof raw.cwd === 'string'
       && typeof raw.savedAt === 'number' && Array.isArray(raw.asked) && raw.asked.every(isAsked)
+      && (raw.droppedMail === undefined || (Array.isArray(raw.droppedMail) && raw.droppedMail.every(id => typeof id === 'string')))
     if (!isValid) return undefined
     const asked = raw.asked.slice(-KEEP)
       .map(one => ({ ...one, text: noControls(one.text), ...(one.tldr !== undefined && { tldr: noControls(one.tldr) }) }))
@@ -503,8 +506,9 @@ async function flush($: EngineInterface): Promise<SavedSession | undefined> {
   if (!dir || !id || (await read($, locked)) === id) return
   await update($, dirty, () => false)
   const list = await read($, asked)
+  const dropped = await read($, droppedMail)
   const path = `${dir}/${id}.json`
-  const file: SavedSession = { version: 1, sessionId: id, cwd: '', savedAt: await $.clock.now(), asked: list }
+  const file: SavedSession = { version: 1, sessionId: id, cwd: '', savedAt: await $.clock.now(), asked: list, ...(dropped.length && { droppedMail: dropped }) }
   try {
     file.cwd = await $.session.cwd()
     const isNothingToSave = list.length === 0 && (!(await $.fs.exists(path)) || (await $.fs.read(path)) === DELETED)
@@ -553,6 +557,7 @@ async function syncSession($: EngineInterface) {
   if (parked) await update($, unsaved, list => list.filter(one => one.sessionId !== id))
   await update($, locked, () => (failure ? id : null))
   await update($, asked, () => found?.asked ?? [])
+  await update($, droppedMail, () => found?.droppedMail ?? [])
   await update($, status, () => (failure ? { text: `저장된 세션을 읽지 못했습니다(${failure}). 이 세션은 자동 저장을 끕니다.` } : null))
   if (found?.asked.length) void $.ui.toast(parked ? `${plural(found.asked.length, '요청')}를 복원했습니다(아직 파일에 저장 안 됨)` : `저장된 세션에서 ${plural(found.asked.length, '요청')}를 복원했습니다`)
 }
@@ -940,6 +945,24 @@ export const isFolded = (group: { name: string }, folds: Record<string, boolean>
   folds[group.name] ?? group.name !== newest
 
 /**
+ * 주제 하나의 행을 뺀 목록과 뺀 행
+ *
+ * 창에 보이는 주제와 같게 [groupNames]로 가르므로, 원 요청을 따라 그 주제에 든 후속 요청과 보고 행도 함께 빠짐.
+ * 다른 주제로 손수 옮긴 후속 요청은 남음.
+ */
+export const removeGroup = (list: Asked[], name: string) => {
+  const names = groupNames(list)
+  const isIn = (one: Asked) => (names.get(one.id) ?? OTHER_GROUP) === name
+  return { list: list.filter(one => !isIn(one)), removed: list.filter(isIn) }
+}
+
+// 지울 행 수 글(요청 4개와 보고 3개)
+export const removedCount = (rows: Asked[]) => {
+  const mails = rows.filter(one => one.orca).length
+  return [rows.length - mails > 0 && plural(rows.length - mails, '요청'), mails > 0 && plural(mails, '보고')].filter(Boolean).join('와 ')
+}
+
+/**
  * 분류 지시문
  *
  * 어시스턴트 자신의 규칙과 작업 방식을 한 주제로 잡으면, Codex처럼 다른 AI 도구에 대한 요청도 그 주제에 들어감(주제 수 상한과 넓은 주제를 바라는 지시를 지워도 같음).
@@ -1111,10 +1134,11 @@ const ANNOUNCE_WAIT = 6_000
  * 새 우편을 우편 행으로 넣기
  *
  * 받은 시각 순서 자리에 넣어 시간순 보기에서 요청 사이에 놓임. `since`보다 앞서 온 우편(이 목록이 생기기 전)은 넣지 않음.
+ * `dropped`는 사용자가 목록에서 지운 우편으로, 우편함에는 남아 있으므로 다시 넣지 않음.
  * `announce`는 그 우편을 알린 Orca 알림으로, 아직 읽지 않은 가장 최근 우편 행이 이 알림의 턴(코디네이터 응답)을 받게 함.
  */
-export const addMail = (list: Asked[], mails: InboxMail[], o: { since: number; now: number; announce?: { prompt: string; isIdle: boolean } }) => {
-  const known = new Set(list.flatMap(one => (one.orca ? [one.orca.id] : [])))
+export const addMail = (list: Asked[], mails: InboxMail[], o: { since: number; now: number; dropped?: readonly string[]; announce?: { prompt: string; isIdle: boolean } }) => {
+  const known = new Set([...list.flatMap(one => (one.orca ? [one.orca.id] : [])), ...(o.dropped ?? [])])
   const fresh = mails.filter(mail => !known.has(mail.message.id) && mail.deliveredAt >= o.since).sort((a, b) => a.deliveredAt - b.deliveredAt)
   const rows = [...list]
   let id = nextMailId(list)
@@ -1309,10 +1333,11 @@ function pollMail($: EngineInterface, announce?: { prompt: string; isIdle: boole
     }
     const mails = parseInbox(await orcaJson($, ['orchestration', 'inbox', '--run', runId, '--limit', '40']), runId)
     const now = await $.clock.now()
+    const dropped = await read($, droppedMail)
     let announced = false
     await write($, list => {
       const since = (list.find(one => one.at !== undefined)?.at ?? now - MAIL_LOOKBACK) - 60_000
-      const added = addMail(list, mails, { since, now, announce })
+      const added = addMail(list, mails, { since, now, dropped, announce })
       announced = added.announced
       return added.list
     }, sessionId)
@@ -1419,6 +1444,63 @@ async function moveToGroup($: EngineInterface, arg: string) {
   await write($, rows => rows.map(one => (ids.includes(one.id) ? { ...one, group: name, groupBy: 'manual' as const } : one)))
   await update($, fold, folds => ({ ...folds, [name]: false }))
   return `${ids.join(', ')}번 요청을 "${name}" 주제로 옮겼습니다`
+}
+
+// 답변 파일에서 지운 행의 답변 빼기(읽지 못하는 파일은 덮어쓰지 않도록 예외를 그대로 던짐)
+async function dropAnswerKeys($: EngineInterface, dir: string, sessionId: string, keys: ReadonlySet<string>) {
+  const path = answersOf(dir, sessionId)
+  if (!keys.size || !(await $.fs.exists(path))) {
+    return
+  }
+  const answers = parseAnswers(await $.fs.read(path))
+  const kept = answers.filter(([turnId]) => !keys.has(turnId))
+  if (kept.length === answers.length) {
+    return
+  }
+  await $.fs.write(path, kept.length ? JSON.stringify(kept) : DELETED)
+  await update($, answersVersion, n => n + 1)
+}
+
+/**
+ * 지금 세션 목록에서 주제 하나를 지우기
+ *
+ * 그 주제의 요청과 보고 행, 다른 행과 함께 쓰지 않는 답변을 지움. 보고 행의 우편은 Orca 우편함에 남아 있으므로 지운 우편 id를 세션 파일에 남겨 다음 우편함 읽기가 다시 넣지 않게 함.
+ * 창을 그린 뒤 세션이 바뀌었으면 지우지 않고 undefined.
+ */
+async function deleteGroup($: EngineInterface, name: string, sessionId: string | null) {
+  return serial(async () => {
+    const id = await read($, session)
+    if (!id || id !== sessionId) {
+      return undefined
+    }
+    let removed: Asked[] = []
+    let kept: Asked[] = []
+    const mails = removeGroup(await read($, asked), name).removed.flatMap(one => (one.orca ? [one.orca.id] : []))
+    // 우편 id를 먼저 남겨, 행을 지운 직후의 우편함 읽기도 그 우편을 넣지 않게 함
+    if (mails.length) {
+      await update($, droppedMail, ids => [...ids.filter(one => !mails.includes(one)), ...mails].slice(-KEEP))
+    }
+    await edit($, list => {
+      const result = removeGroup(list, name)
+      removed = result.removed
+      kept = result.list
+      return result.list
+    })
+    await update($, fold, folds => Object.fromEntries(Object.entries(folds).filter(([key]) => key !== name)))
+    await flush($)
+    // 같은 턴에 들어간 다른 주제의 행이 쓰는 답변은 남김
+    const keys = new Set(removed.flatMap(one => (one.answerKey ? [one.answerKey] : [])))
+    for (const one of kept) {
+      if (one.answerKey) {
+        keys.delete(one.answerKey)
+      }
+    }
+    const dir = await sessionsDir($)
+    if (dir && kept.length && (await read($, locked)) !== id) {
+      await dropAnswerKeys($, dir, id, keys)
+    }
+    return removed
+  })
 }
 
 async function runCommand($: EngineInterface, e: CommandRunInput) {
@@ -1968,6 +2050,9 @@ export const register: Register = on => {
           const id = await read($, session)
           if (id !== sessionId) return false
           await update($, jobs, list => list.filter(job => job.sessionId !== id))
+          // 우편함에 남은 우편이 비운 목록에 다시 들어오지 않게 함
+          const mails = (await read($, asked)).flatMap(one => (one.orca ? [one.orca.id] : []))
+          await update($, droppedMail, ids => [...ids.filter(one => !mails.includes(one)), ...mails].slice(-KEEP))
           await edit($, () => [])
           await flush($)
           return true
@@ -1975,6 +2060,29 @@ export const register: Register = on => {
         await setView({ mode: 'current' })
         toast(isCleared ? `${plural(count, '요청')}를 지웠습니다` : '세션이 바뀌어 아무것도 지우지 않았습니다')
       })
+    }
+
+    if (v.mode === 'current' && v.confirm === 'group' && v.group !== undefined) {
+      const name = v.group
+      const target = groupsOf(list).find(group => group.name === name)
+      if (target) {
+        const isLocked = (await read($, locked)) === sessionId
+        const count = removedCount(target.rows)
+        const detail = [`${count}를 지웁니다.`, isLocked ? '저장된 사본을 읽지 못해 파일은 그대로 둡니다.' : '저장된 답변도 함께 지웁니다.', '되돌릴 수 없습니다.']
+        return confirmBlock(`"${name}" 주제를 지울까요?`, detail, isDesktop ? '주제 지우기' : '지우기', async () => {
+          try {
+            const removed = await deleteGroup($, name, sessionId)
+            await setView({ mode: 'current' })
+            toast(removed === undefined ? '세션이 바뀌어 아무것도 지우지 않았습니다'
+              : removed.length ? `"${name}" 주제의 ${removedCount(removed)}를 지웠습니다` : `"${name}" 주제가 이미 없습니다`)
+          } catch (err) {
+            await setView({ mode: 'current' })
+            toast(`주제를 지우지 못했습니다: ${(err as Error).message}`)
+          }
+        }, 'error')
+      }
+      // 확인을 기다리는 사이 주제가 없어졌으면 목록으로 돌아감
+      void setView({ mode: 'current' })
     }
 
     if (v.mode === 'detail' && v.detail && v.confirm === 'delete') {
@@ -2150,6 +2258,10 @@ export const register: Register = on => {
       void setView({ mode: 'current', confirm: 'clear' })
       void $.ui.scroll({ in: PANE, to: 'start' }).catch(() => undefined)
     }
+    const toDeleteGroup = (name: string) => {
+      void setView({ mode: 'current', confirm: 'group', group: name })
+      void $.ui.scroll({ in: PANE, to: 'start' }).catch(() => undefined)
+    }
     const problem = st || !dir ? st?.text ?? '자동 저장 꺼짐: 홈 폴더 없음' : undefined
     // 보기를 바꾸면 가장 최근 행이 보이게 맨 끝으로 내림(바뀐 목록이 그려지기 전에 내리면 맨 위에 남아 잠깐 기다림)
     const toggleLayout = () => void update($, layout, (now): PaneLayout => (now === 'group' ? 'time' : 'group'))
@@ -2280,6 +2392,12 @@ export const register: Register = on => {
             </Button>
           )}
           {rows(group.rows.slice(hidden), true, isNewest, { cells: inner, rowGap: 0, numW, resolved })}
+          {/* 펼친 주제에만 두어, 지울 주제를 펴서 고르게 함 */}
+          <Box flexDirection="row" justifyContent="flex-end">
+            <Button key={`group-delete-${group.name}`} plain label="주제 지우기" onPress={() => toDeleteGroup(group.name)}>
+              <Text color={INK.dim}>[주제 지우기]</Text>
+            </Button>
+          </Box>
         </Box>
       )
     }
@@ -2294,6 +2412,7 @@ export const register: Register = on => {
                 <Text weight="semibold">{`${folded ? '▸' : '▾'} ${group.name}`}</Text>
               </Button>
               {!folded && rows(group.rows, true, false, { resolved })}
+              {!folded && <Button key={`group-delete-${group.name}`} plain label="주제 지우기…" onPress={() => toDeleteGroup(group.name)} />}
             </Box>
           )
         })}

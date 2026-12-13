@@ -37,7 +37,8 @@ export type Asked = {
 
 export type SummaryJob = { turnId: string; answer: string; sessionId: string; tldr?: string; tries?: number }
 
-export type SavedSession = { version: 1; sessionId: string; cwd: string; savedAt: number; asked: Asked[] }
+// droppedMail: 지운 주제에 있던 우편 행의 우편 id(다음 우편함 읽기가 다시 넣지 않게 함)
+export type SavedSession = { version: 1; sessionId: string; cwd: string; savedAt: number; asked: Asked[]; droppedMail?: string[] }
 
 export type SavedMeta = { sessionId: string; cwd: string; savedAt: number; count: number; title: string }
 
@@ -45,7 +46,9 @@ export type PaneView = {
   mode: 'current' | 'saved' | 'detail'
   query?: string
   search?: string
-  confirm?: 'clear' | 'delete'
+  confirm?: 'clear' | 'delete' | 'group'
+  // 지우기를 묻는 주제 이름(confirm group)
+  group?: string
   detail?: SavedSession
   open?: { id: number; isFull?: boolean }
   seen?: number
@@ -73,6 +76,7 @@ declare module 'claude-code' {
       layout: PaneLayout
       fold: Record<string, boolean>
       orcaRun: { sessionId: string; runId: string } | null
+      droppedMail: string[]
     }
   }
 }

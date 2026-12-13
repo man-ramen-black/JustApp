@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { addMail, cleanGroupName, classifyPrompt, groupNames, groupsOf, isFolded, LANE, laneColor, laneOf, linkMail, nextPromptId, originOf, parseClassified, parseFollowUp, parseInbox, parseOrcaNotice, parseOrcaTime, parseTasks, orcaKind, promptLabel, relinkSharedTurns, resolvedAlerts, shortWhen } from '../hooks/register'
+import { addMail, cleanGroupName, classifyPrompt, groupNames, groupsOf, isFolded, LANE, laneColor, laneOf, linkMail, nextPromptId, OTHER_GROUP, originOf, parseClassified, removeGroup, removedCount, parseFollowUp, parseInbox, parseOrcaNotice, parseOrcaTime, parseTasks, orcaKind, promptLabel, relinkSharedTurns, resolvedAlerts, shortWhen } from '../hooks/register'
 import type { Asked } from '../types'
 import { attachRow, dayLabel, ownTldr, endNote, fillTldr, filterAsked, clipAnswer, isRowOf, isShortReply, noControls, withoutCutNote, plainInline, oneLine, parseSaved, previewOf, addAnswer, parseAnswers, stamp, stampTurn, stateOf, tldrColor, took, followUpDraft, INK, terminalTone, isOrcaNotice, oneLineCells } from '../hooks/register'
 
@@ -1623,4 +1623,86 @@ test('저절로 펼친 주제는 최근 행 세 개만 보여 주고, 이전 행
   await ui.press({ key: 'group-more-리모컨' })
   expect(await ui.find({ type: 'Button', key: 'jump-2' })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'group-more-리모컨' })).toBeUndefined()
+})
+
+test('주제 지우기는 그 주제의 행과 원 요청을 따라온 후속 요청, 보고 행을 빼고 다른 주제로 손수 옮긴 행은 남김', () => {
+  const list: Asked[] = [
+    { ...entry(1, 'TV 리모컨 키워줘', false), group: 'TV 리모컨', groupBy: 'auto' },
+    { ...entry(2, '메일 정리', false), group: '메일', groupBy: 'auto' },
+    { ...entry(3, '음소거도', false), followUpOf: 1, groupBy: 'link' },
+    { ...entry(-1, '리모컨 완료', false), followUpOf: 1, groupBy: 'link', orca: { id: 'm1', runId: MAIL_RUN, type: 'worker_done', subject: '리모컨 완료', body: '' } },
+    { ...entry(4, '리모컨 메일 알림', false), followUpOf: 1, group: '메일', groupBy: 'manual' },
+    entry(5, '아직 분류 전', false),
+  ]
+  const { list: kept, removed } = removeGroup(list, 'TV 리모컨')
+  expect(removed.map(one => one.id)).toEqual([1, 3, -1])
+  expect(kept.map(one => one.id)).toEqual([2, 4, 5])
+  expect(removedCount(removed)).toBe('요청 2개와 보고 1개')
+  expect(removeGroup(list, OTHER_GROUP).removed.map(one => one.id)).toEqual([5])
+})
+
+test('지운 우편은 우편함에 남아 있어도 우편 행으로 다시 넣지 않음', () => {
+  const mails = parseInbox(inbox(mail('m1', 1, { subject: '리모컨 완료' }), mail('m2', 2, { subject: '메일 완료' })), MAIL_RUN)
+  const { list } = addMail([], mails, { since: 0, now: BASE + 180_000, dropped: ['m1'] })
+  expect(list.map(one => one.orca?.id)).toEqual(['m2'])
+})
+
+test('펼친 주제의 주제 지우기는 먼저 묻고, 그 주제의 요청과 보고, 답변만 지우며 지운 보고는 다음 우편함 읽기에도 돌아오지 않음', async ($, on) => {
+  const world: Partial<World> = {
+    orca: {
+      inbox: inbox(mail('m1', 0.5, { subject: 'TV 리모컨 크기 확대 완료', taskId: 'task_1' })),
+      tasks: tasks({ id: 'task_1', title: 'TV 리모컨 버튼 크기 키우기', minutes: 0.2 }),
+    },
+    classify: prompt => [...prompt.split('<new>')[1]!.matchAll(/<item id="(-?\d+)"[^>]*>([^<]*)/g)]
+      .map(([, id, text]) => `${id}\t${text!.includes('메일') ? '개인 메일' : 'TV 리모컨'}`).join('\n'),
+  }
+  const { clock, files, toasts } = engine(on, world)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: 'TV 리모컨 버튼 키워줘', wait: false, origin: COMPOSER })
+  await $.turn.start({ text: 'TV 리모컨 버튼 키워줘', turnId: 't0' })
+  await clock.advance(20_000)
+  await $.turn.complete(answer('t0', '워커에 맡겼습니다.'))
+  await clock.advance(40_000)
+  await $.prompt.submit({ text: NOTICE, wait: false, origin: COMPOSER })
+  await $.turn.start({ text: NOTICE, turnId: 't1' })
+  await $.turn.complete(answer('t1', '리모컨 워커가 끝났습니다.'))
+  for (const [at, text] of ['개인 메일 정리하자', '메일 남은 거 알려줘'].entries()) {
+    await $.prompt.submit({ text, wait: false, origin: COMPOSER })
+    await $.turn.start({ text, turnId: `t${at + 2}` })
+    await $.turn.complete(answer(`t${at + 2}`, '했습니다.'))
+  }
+  await clock.advance(1000)
+  await clock.advance(1000)
+  expect(savedRows(files).map(one => one.id)).toEqual([1, -1, 2, 3])
+  const answersPath = `${DIR}/s1.answers.json`
+  expect(parseAnswers(files.get(answersPath)!).map(([turnId]) => turnId)).toEqual(['t0', 't1', 't2', 't3'])
+
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE, props: { ...PANE.props, bodyColumns: 60 } })
+  // 접힌 주제에는 지우기 버튼이 없고, 펼쳐야 고를 수 있음
+  expect(await ui.find({ type: 'Button', key: 'group-delete-TV 리모컨' })).toBeUndefined()
+  await ui.press({ key: 'group-TV 리모컨' })
+  await ui.press({ key: 'group-delete-TV 리모컨' })
+  expect(await ui.find({ type: 'Text', text: /"TV 리모컨" 주제를 지울까요\?/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /요청 1개와 보고 1개를 지웁니다\./ })).toBeDefined()
+  await ui.press({ key: 'no' })
+  expect(await ui.find({ type: 'Button', key: 'jump-1' })).toBeDefined()
+  await ui.press({ key: 'group-delete-TV 리모컨' })
+  await ui.press({ key: 'yes' })
+  expect(toasts).toContain('"TV 리모컨" 주제의 요청 1개와 보고 1개를 지웠습니다')
+  expect(await ui.find({ type: 'Button', key: 'jump-1' })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'jump--1' })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'jump-2' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'jump-3' })).toBeDefined()
+  const saved = JSON.parse(files.get(`${DIR}/s1.json`)!) as { asked: Asked[]; droppedMail?: string[] }
+  expect(saved.asked.map(one => [one.id, one.group])).toEqual([[2, '개인 메일'], [3, '개인 메일']])
+  expect(saved.droppedMail).toEqual(['m1'])
+  expect(parseAnswers(files.get(answersPath)!).map(([turnId]) => turnId)).toEqual(['t2', 't3'])
+
+  // 다음 턴이 끝나 우편함을 다시 읽어도 지운 보고는 돌아오지 않음
+  await $.prompt.submit({ text: '메일 하나 더', wait: false, origin: COMPOSER })
+  await $.turn.start({ text: '메일 하나 더', turnId: 't4' })
+  await $.turn.complete(answer('t4', '했습니다.'))
+  await clock.advance(1000)
+  await clock.advance(1000)
+  expect(savedRows(files).map(one => one.id)).toEqual([2, 3, 4])
 })
