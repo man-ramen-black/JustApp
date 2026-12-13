@@ -1,55 +1,17 @@
 package com.black.core.util
 
-import android.graphics.Rect
-import android.view.View
 import android.widget.ImageView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.databinding.BindingAdapter
 import androidx.databinding.InverseBindingAdapter
 import androidx.databinding.InverseBindingListener
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /*
 #twoway #databinding #양방향 #데이터바인딩
 https://developer.android.com/topic/libraries/data-binding/two-way
  */
-
-/** View */
-object ViewBindingAdapter {
-    @BindingAdapter(value = ["fitsStatusBar", "fitsNavigationBar"], requireAll = false)
-    @JvmStatic
-    fun setFitsSystemBars(view: View, fitsStatusBar: Boolean, fitsNavigationBar: Boolean) {
-        // 기존 padding 값을 저장한 후 사용
-        val padding = Rect(
-            view.paddingStart,
-            view.paddingTop,
-            view.paddingEnd,
-            view.paddingBottom,
-        )
-
-        /** [BottomNavigationView.applyWindowInsets] 참고하여 구현 */
-        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val statusBar = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navigationBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-
-            val statusBarHeight = if (fitsStatusBar) statusBar.top else 0
-            val navigationBarHeight = if (fitsNavigationBar) navigationBar.bottom else 0
-
-            ViewCompat.setPaddingRelative(
-                v,
-                padding.left,
-                padding.top + statusBarHeight,
-                padding.right,
-                padding.bottom + navigationBarHeight
-            )
-            insets
-        }
-    }
-}
 
 /** ImageView */
 object ImageViewBindingAdapter {

@@ -11,7 +11,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.core.animation.doOnEnd
@@ -24,7 +23,6 @@ import com.black.app.deeplink.Deeplink
 import com.black.app.deeplink.DeeplinkManager
 import com.black.app.service.ForegroundServiceController
 import com.black.app.ui.navigation.AppNavHost
-import com.black.app.ui.navigation.AppNavigator
 import com.black.app.ui.navigation.AppRoute
 import com.black.app.ui.navigation.applyDefaultNavOptions
 import com.black.core.ui.theme.BlackTheme
@@ -37,7 +35,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var deeplinkManager: DeeplinkManager
-    @Inject lateinit var appNavigator: AppNavigator
     @Inject lateinit var foregroundServiceController: ForegroundServiceController
 
     private val permissionHelper = PermissionHelper(this)
@@ -55,10 +52,6 @@ class MainActivity : AppCompatActivity() {
                 // Surface로 배경·콘텐츠 색(LocalContentColor) 적용
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val navController = rememberNavController()
-                    DisposableEffect(navController) {
-                        appNavigator.bind(navController)
-                        onDispose { appNavigator.unbind(navController) }
-                    }
                     AppNavHost(navController)
                     CollectDeeplink(navController)
                 }

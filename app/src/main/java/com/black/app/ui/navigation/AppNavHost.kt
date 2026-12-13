@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.fragment.compose.AndroidFragment
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.black.app.ui.main.MainFragment
+import com.black.app.ui.main.MainRoute
 import com.black.app.ui.main.etc.BlackFragment
 import com.black.app.ui.main.texteditor.TextEditorScreen
 import com.black.feature.appinstallnotification.ui.AppInstallNotificationScreen
@@ -43,7 +44,17 @@ fun AppNavHost(
         popEnterTransition = { fadeIn() },
         popExitTransition = { fadeOut() },
     ) {
-        composable<AppRoute.Main> { AndroidFragment<MainFragment>(Modifier.fillMaxSize()) }
+        composable<AppRoute.Main> { backStackEntry ->
+            MainRoute(
+                navigateTo = { route ->
+                    // 화면 전환 중 연타로 서로 다른 도구 화면이 연달아 쌓이지 않도록 메인이 RESUMED일 때만 이동
+                    if (backStackEntry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(route) { applyDefaultNavOptions() }
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         composable<AppRoute.Black> { AndroidFragment<BlackFragment>(Modifier.fillMaxSize()) }
         composable<AppRoute.TextEditor> {
             TextEditorScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize())

@@ -1,0 +1,8 @@
+<vector android:height="100dp" android:tint="#FFFFFF"
+    android:viewportHeight="960" android:viewportWidth="960"
+    android:width="100dp" xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Material Symbols Outlined 원본 좌표(y -960~0)를 뷰포트 안으로 옮김 -->
+    <group android:translateY="960">
+        <path android:fillColor="@android:color/white" android:pathData="M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm0-80h400q66 0 113-47t47-113q0-66-47-113t-113-47H280q-66 0-113 47t-47 113q0 66 47 113t113 47Zm485-75q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-285-85Z"/>
+    </group>
+</vector>
