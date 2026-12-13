@@ -2138,6 +2138,11 @@ async function openInOrca(seat) {
   }
   if (opening?.key !== seat.key) return
   opening = outcome.ok ? null : { key: seat.key, text: `Orca에서 열지 못했습니다: ${outcome.error}`, busy: false }
+  // 클릭으로 바로 열다 실패하면 그 자리의 상세 패널에 이유와 다시 열기 버튼을 띄움
+  if (!outcome.ok && selected !== seat.key) {
+    selected = seat.key
+    draw()
+  }
   renderDetail()
 }
 
@@ -2534,6 +2539,15 @@ canvas.addEventListener('click', (event) => {
   }
   // 직원과 겹친 자리는 직원이 먼저, 그다음 팀 몬스터(마우스 카드와 같은 순서)
   const hit = whoAt(ax, ay) ?? monsterAt(ax, ay)
+  // 직원과 찾아온 전문가는 마우스 카드와 같은 상세 패널을 열지 않고 그 에이전트 탭으로 바로 이동
+  // (봇은 홈 폴더를 앞으로 가져올 수 없고 몬스터는 이동할 화면이 없어 상세 패널을 그대로 둠)
+  const seat = hit && seatOf(hit)
+  if (seat?.staff.id) {
+    selected = null
+    openInOrca(seat)
+    draw()
+    return
+  }
   selected = hit && hit !== selected ? hit : null
   if (opening && seatOf(selected)?.key !== opening.key) opening = null
   renderDetail()
