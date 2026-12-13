@@ -154,6 +154,23 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 벽돌: 책상 이름표 13px
     - 코디네이터가 돌아다닐 때 아래 이름(`drawChiefName`) 10\~12px
 
+- 세로로 긴 패널에서 로프트의 빈 바닥을 빈 책상 섬과 장식으로 채움(`src/loft.js`)
+    - 원본은 패널이 남긴 높이를 모두 업무 줄에 더해 섬 줄을 가운데 두므로, 좁고 긴 오른쪽 패널에서는 섬 위아래가 넓게 빔
+    - 남는 높이 분배(`layoutLoft`): 64까지는 원본처럼 업무 줄에만 더하고, 넘는 만큼의 절반(최대 80)은 휴게 공간에 줌
+    - 업무 방의 빈 섬(`layoutLoft`의 `spareRows`): 마지막 팀 섬 줄 아래에 같은 모양의 빈 섬 줄을 같은 간격(반쪽 섬 58, 큰 섬 80)으로 들어가는 만큼 이어 놓음
+        - 섬 x는 마지막 팀의 첫 줄 섬을 그대로 따르고, 책상에는 컴퓨터 없이 의자와 깔개만 있음(`spare: true`, 칸은 모두 `null`)
+        - 팀 섬 줄과 빈 섬 줄을 묶어 방 높이 가운데에 둠
+    - 업무 방 장식(`roomDecor`): 빈 섬까지 놓고 남은 섬 위(뒤 커튼 앞)와 섬 아래(다음 커튼 앞) 빈 높이에 장식 줄이 36 간격으로 들어가는 만큼 놓음(한 줄이면 빈 높이 가운데)
+        - 장식: 책장, 화분, 복합기, 고무나무, 화이트보드, 정수기(종류와 순서는 방 이름 해시라 같은 방은 같은 모양)
+        - 섬, 머리 책상, 전투 자리, 서랍장, Palú 냄새 맡는 자리와 그림이 겹치지 않고, 장식 사이는 18 이상 띄움
+    - 휴게 공간(`hangout`의 `grow`): 늘어난 높이로 가구 줄 사이를 벌리고, 벌어진 틈에 화분, 스탠드 조명, 책장, 고무나무, 정수기를 한 줄씩 놓음
+        - 좁은 배치: 부엌 줄과 소파 줄 사이, 소파 줄과 맨 아래 줄 사이에 반씩
+        - 넓은 배치: 부엌과 깔개 사이에 절반, 맨 아래 줄 앞에 나머지
+        - 오른쪽 벽 옆 걷는 길, 휴식 자리와 앉은 사람, 문으로 드나드는 자리, Palú 자리를 피함(`hangKeepOut`)
+    - 장식은 걷는 길 장애물(`loftGeometry.obstacles`)에 발 자리만 넣고 장면 정렬로 그림(배경 캐시에 넣지 않음)
+    - 패널에 남는 높이가 없으면 빈 섬과 장식이 없고 배치는 원본과 같음
+    - 테스트: `src/loft.test.ts`의 `남는 바닥의 장식` 묶음(빈 섬 줄의 모양과 간격, 걷는 길 연결 영역 수, 일어서는 자리와 휴식 자리, 다른 그림과의 겹침)
+
 ## 원본을 따라갈 때 주의점
 
 - 이 사본의 원본 형상은 JustApp 커밋 `기타: agent-wrap-up, office-tycoon Orca 플러그인 원본 사본 추가`에 그대로 있음
@@ -165,6 +182,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 - manifest의 `id`와 `version`은 원본 값으로 되돌리지 않음(`-ko` id라야 원본과 따로 설치됨)
 - `src/loft.js`의 `layoutLoft`는 전투 자리를 계산하고, 자리가 모자란 팀의 섬 줄을 왼쪽으로 옮기며, 전투 자리 쪽(오른쪽) 모서리 서랍장을 세우지 않음
     - 원본이 섬 배치나 서랍장(`drawerBlocks`)을 바꾸면 전투 자리 계산과 `loft.test.ts`의 전투 자리 테스트를 함께 맞춤
+- `src/loft.js`의 `hangout`은 늘어난 높이(`grow`)로 가구 줄의 y를 옮기므로, 원본이 휴게 공간 가구 자리를 바꾸면 `grow` 분배와 `hangKeepOut` 상자를 함께 맞춤
 - `src/loft.js`의 `drawLoft`는 `world.battle`(장면, 덮개, 글자 층)과 이름표의 `world.classIcon`을 받고, `hashText`를 내보냄
 - `src/monster-art/`는 Agent Center `ui/engine/monster-*.js`를 그대로 복사한 것이라, Agent Center 쪽 파츠가 바뀌면 17개를 다시 복사(races.json id로 참조되어 일부만 고르면 안 됨)
 - `src/panel.js`의 `drawText`, `drawChiefName`, `drawSelection`은 그린 상자를 돌려주고(로프트에서 소식을 맨 마지막에 그려 피함), `drawText`는 `icon` 선택값을 받으며, `nameplate`는 `Lv`을 붙이고, 코디네이터 말과 전문가 카드는 `Lv` 없는 `seatName`을 씀
