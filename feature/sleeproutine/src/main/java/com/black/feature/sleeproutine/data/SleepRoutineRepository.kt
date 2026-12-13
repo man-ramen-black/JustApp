@@ -12,8 +12,8 @@ import javax.inject.Inject
 class SleepRoutineRepository @Inject constructor(@ApplicationContext context: Context) {
     private val dataStore = SleepRoutineDataStore(context)
 
-    /** 진행 중 세션 종료 시각(epoch ms), 진행 중이 아니면 null */
-    val sessionEndTime: Flow<Long?> = dataStore.sessionEndTimeFlow()
+    /** 진행 중 세션, 진행 중이 아니면 null */
+    val session: Flow<SleepRoutineSession?> = dataStore.sessionFlow()
 
     suspend fun getSettings(): SleepRoutineSettings = dataStore.getSettings()
 

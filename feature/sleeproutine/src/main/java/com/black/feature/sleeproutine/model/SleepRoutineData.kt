@@ -64,11 +64,13 @@ data class SleepRoutineSettings(
 /**
  * 진행 중인 수면 루틴 세션
  *
+ * @property startTimeMillis 시작 시각(epoch ms), 진행 중에 정지 시간을 바꿔 저장해도 진행 상태를 시작 때 길이로 계산하도록 저장
  * @property endTimeMillis 종료 시각(epoch ms)
  * @property disableDoNotDisturbOnFinish 마무리 때 방해 금지를 끌지 여부.
  * 시작 전 방해 금지가 꺼져(모두 허용) 있었을 때만 true라, 취침 모드·일정 기반 방해 금지처럼 이미 켜져 있던 방해 금지는 그대로 둠
  */
 data class SleepRoutineSession(
+    val startTimeMillis: Long,
     val endTimeMillis: Long,
     val disableDoNotDisturbOnFinish: Boolean,
 )

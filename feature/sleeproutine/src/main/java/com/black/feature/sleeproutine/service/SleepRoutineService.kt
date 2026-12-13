@@ -290,9 +290,11 @@ class SleepRoutineService : BaseForegroundService(), ServiceActivityTarget {
             showToast(R.string.sleep_routine_url_required)
             return
         }
+        val startTimeMillis = System.currentTimeMillis()
         val session = SleepRoutineSession(
+            startTimeMillis = startTimeMillis,
             // Int 곱셈은 넘칠 수 있어 Long으로 계산
-            endTimeMillis = System.currentTimeMillis() + settings.durationMinutes * 60_000L,
+            endTimeMillis = startTimeMillis + settings.durationMinutes * 60_000L,
             // 방해 금지를 켜기 전 상태로 판단해야 하므로 앱 실행 단계 전에 확인
             disableDoNotDisturbOnFinish = DoNotDisturbController(applicationContext).isOff(),
         )
