@@ -113,13 +113,17 @@ test('the fixed-height leisure module can dock to the bottom of a tall panel', (
   assert.equal(layout.common.y + layout.common.h + 6, 400)
 })
 
-test('a tall office centers a single workstation row vertically', () => {
+test('a tall office centers its workstation row and the spare islands below it vertically', () => {
   const compact = layoutLoft(office({ a: [desk('a', 1)] }), LOFT_MIN_W * 3, 3, helpers)
   const tall = layoutLoft(office({ a: [desk('a', 1)] }), LOFT_MIN_W * 3, 3, helpers, 400)
   const room = tall.rooms[0]
   const island = room.islands[0]
-  assert.ok(room.h > compact.rooms[0].h)
-  assert.equal(island.y - room.y, 14 + Math.floor((room.h - compact.rooms[0].h) / 2))
+  const slack = room.h - compact.rooms[0].h
+  const spare = room.islands.filter((i: any) => i.spare)
+  assert.ok(slack > 0)
+  assert.ok(spare.length > 0)
+  assert.equal(spare.length, Math.floor(slack / 58))
+  assert.equal(island.y - room.y, 14 + Math.floor((slack - spare.length * 58) / 2))
   assert.equal(tall.common.y + tall.common.h + 6, 400)
 })
 
@@ -786,4 +790,172 @@ test('몬스터 몸과 막대는 섬 그림, 명패, 서랍장, Palú 자리, �
     }
   }
   assert.ok(seen.band > 100 && seen.right > 100, `확인한 커튼 앞 자리 ${seen.band}개, 섬 옆 자리 ${seen.right}개`)
+})
+
+// ---- 남는 바닥의 장식 ------------------------------------------------------------------------
+
+/** 사용자 화면 구성: 팀 하나, 직원 셋(반쪽 섬 한 줄) */
+const oneHalfTeam = () => office({ JustApp: [1, 2, 3].map((n) => desk('JustApp', n)) })
+const decorOf = (layout: any) => [...layout.rooms.flatMap((r: any) => r.decor ?? []), ...(layout.common.decor ?? [])]
+const decorSprite = (d: any) => [d.x, d.base - d.h, d.w, d.h]
+const withoutDecor = (layout: any) => ({ ...layout, rooms: layout.rooms.map((r: any) => ({ ...r, decor: [] })), common: { ...layout.common, decor: [] } })
+/** 장식 그림이 피해야 하는 다른 그림: 섬, 명패, 서랍장, 몬스터와 막대, Palú 자리 */
+const pictures = (layout: any) => [
+  ...layout.rooms.flatMap((r: any) => r.islands).map(islandPicture),
+  ...layout.rooms.map(signBox),
+  ...layout.rooms.flatMap((r: any) => r.drawers ?? []).map(drawerBox),
+  ...layout.arenas.map(monsterBox),
+  ...paluBoxes(layout)
+]
+
+test('패널에 남는 높이가 없으면 장식이 없고 휴게 공간 높이와 배치가 그대로', () => {
+  for (const snapshot of [oneHalfTeam, realOffice, fourTeams, twoBigTeams]) {
+    for (const [width, scale] of [[456, 2.8], [900, 2], [1400, 3]] as const) {
+      const natural = layoutLoft(snapshot(), width, scale, helpers)
+      const fitted = layoutLoft(snapshot(), width, scale, helpers, natural.artH)
+      assert.deepEqual(decorOf(fitted), [])
+      assert.deepEqual(decorOf(natural), [])
+      assert.equal(fitted.common.h, natural.common.h)
+      const plan = (layout: any) => ({
+        size: [layout.artW, layout.artH, layout.building, layout.lines],
+        rooms: layout.rooms.map((r: any) => [r.x, r.y, r.w, r.h, r.drawers, r.arenas, r.islands.map((i: any) => [i.x, i.y])]),
+        seats: layout.seats.map((s: any) => [s.key, s.x, s.y, s.cx, s.stools]),
+        common: { ...layout.common, table: layout.common.table.length, sofa: layout.common.sofa.length }
+      })
+      assert.deepEqual(plan(fitted), plan(natural))
+    }
+  }
+})
+
+test('남는 높이가 64까지는 업무 줄만 늘고, 넘는 만큼의 절반을 80까지 휴게 공간이 받음', () => {
+  const natural = layoutLoft(oneHalfTeam(), 456, 2.8, helpers)
+  for (const [extra, grow] of [[30, 0], [64, 0], [66, 1], [124, 30], [224, 80], [400, 80]] as const) {
+    const layout = tallLoft(oneHalfTeam, 456, 2.8, extra)
+    assert.equal(layout.common.h - natural.common.h, grow, `남는 높이 ${extra}`)
+    assert.equal(layout.rooms[0].h - natural.rooms[0].h, extra - grow, `남는 높이 ${extra}`)
+    assert.equal(layout.common.y + layout.common.h + 6, natural.artH + extra)
+  }
+})
+
+const spareOf = (room: any) => room.islands.filter((i: any) => i.spare)
+const withoutSpare = (layout: any) => ({ ...layout, rooms: layout.rooms.map((r: any) => ({ ...r, islands: r.islands.filter((i: any) => !i.spare) })) })
+
+test('사용자 화면 구성의 세로로 긴 패널은 섬 아래에 같은 모양의 빈 섬을 같은 간격으로 놓고 높이가 늘수록 더 놓음', () => {
+  const counts = [0, 124, 270, 400].map((extra) => {
+    const layout = tallLoft(oneHalfTeam, 456, 2.8, extra)
+    const [room] = layout.rooms
+    const [team, ...spare] = room.islands
+    assert.equal(team.spare, undefined)
+    spare.forEach((island: any, i: number) => {
+      assert.equal(island.spare, true)
+      assert.equal(island.half, true)
+      assert.equal(island.x, team.x)
+      assert.equal(island.y, team.y + (i + 1) * 58)
+      assert.deepEqual(island.cells, [null, null, null])
+    })
+    if (extra >= 124) {
+      assert.ok(layout.common.decor.length >= 1, `남는 높이 ${extra}: 휴게 공간 장식 없음`)
+    }
+    return spare.length
+  })
+  assert.equal(counts[0], 0)
+  for (let i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1], `빈 섬 수 ${counts}`)
+})
+
+test('빈 섬 줄은 마지막 팀의 첫 줄 섬 x를 따라 같은 모양으로 마지막 섬 줄 아래에 이어지고 방 아래 커튼 앞에서 끝남', () => {
+  let seen = 0
+  for (const snapshot of [realOffice, fourTeams, bigAndSmall, twoBigTeams, threeTeams]) {
+    for (const [width, scale] of [[456, 2.8], [900, 2], [1400, 3]] as const) {
+      for (const extra of [100, 260, 500]) {
+        const layout = tallLoft(snapshot, width, scale, extra)
+        for (const room of layout.rooms) {
+          const spare = spareOf(room)
+          const team = room.islands.filter((i: any) => !i.spare)
+          if (!spare.length) {
+            continue
+          }
+          seen += spare.length
+          const where = `배율 ${scale} 폭 ${width} 늘린 높이 ${extra} ${room.name}`
+          const last = team.at(-1)
+          const firstRow = team.filter((i: any) => i.y === team[0].y).map((i: any) => i.x)
+          const pitch = last.half ? 58 : 80
+          for (const island of spare) {
+            assert.equal(island.half, last.half, where)
+            assert.ok(firstRow.includes(island.x), `${where}: 첫 줄 섬 x를 벗어남`)
+            assert.equal((island.y - last.y) % pitch, 0, `${where}: 섬 줄 간격이 다름`)
+            assert.ok(island.y > last.y, where)
+            assert.ok(island.cells.every((cell: any) => cell === null), `${where}: 빈 섬에 자리`)
+            // 섬 그림 아래 끝(다리와 그림자)이 아래 커튼 그림(커튼 줄 위 26) 위
+            assert.ok(island.y + (island.half ? 18 : 36) + 16 <= room.y + room.h - 26, `${where}: 아래 커튼 그림과 겹침`)
+          }
+          assert.equal(spare.length % firstRow.length, 0, `${where}: 빈 섬 줄이 첫 줄과 개수가 다름`)
+        }
+      }
+    }
+  }
+  assert.ok(seen > 50, `확인한 빈 섬 ${seen}개`)
+})
+
+const coordinatorBots = () => ({ list: [aBot('Chief', [], 'working')], coordinator: 'Chief' })
+
+test('빈 섬과 장식은 걷는 길을 끊지 않고 일어서는 자리, 휴식 자리, 다른 장애물, 다른 그림과 겹치지 않음', () => {
+  const sets: [() => any, any][] = [
+    [oneHalfTeam, null],
+    [realOffice, null],
+    [fourTeams, null],
+    [bigAndSmall, null],
+    [threeTeams, null],
+    [realOffice, coordinatorBots()],
+    [() => office({ a: [desk('a', 1)] }), { list: [aBot('Release notes', [botDesk('Release notes', 'web', 1)]), aBot('Idle')], coordinator: null }]
+  ]
+  let checked = 0
+  for (const [snapshot, bots] of sets) {
+    for (const scale of [2, 2.8]) {
+      for (let width = 340; width <= 1800; width += 130) {
+        for (const extra of [40, 90, 150, 260]) {
+          const natural = layoutLoft(snapshot(), width, scale, helpers, null, bots)
+          const layout = layoutLoft(snapshot(), width, scale, helpers, natural.artH + extra, bots)
+          const where = `배율 ${scale} 폭 ${width} 늘린 높이 ${extra}`
+          const decor = decorOf(layout)
+          checked += decor.length
+          const others = loftGeometry.obstacles(withoutDecor(layout))
+          const sprites = pictures(layout)
+          decor.forEach((d: any, i: number) => {
+            const box = decorSprite(d)
+            const foot = (loftGeometry.obstacles(layout) as number[][]).find((b) => b[0] >= d.x && b[0] + b[2] <= d.x + d.w && b[1] + b[3] === d.base)
+            assert.ok(foot, `${where}: ${d.kind}의 바닥 장애물 없음`)
+            for (const other of others) assert.equal(boxesOverlap(foot!, other), false, `${where}: ${d.kind} ${d.x},${d.base}가 장애물 ${other}와 겹침`)
+            for (const picture of sprites) assert.equal(boxesOverlap(box, picture), false, `${where}: ${d.kind} ${d.x},${d.base}가 ${picture}와 겹침`)
+            decor.forEach((e: any, j: number) => {
+              if (i !== j) {
+                assert.equal(boxesOverlap(box, decorSprite(e)), false, `${where}: 장식끼리 겹침`)
+              }
+            })
+          })
+          for (const room of layout.rooms) {
+            for (const d of room.decor) {
+              assert.ok(d.x >= room.x && d.x + d.w <= room.x + room.w, `${where}: ${room.name} 방 밖 장식`)
+              assert.ok(d.base - d.h >= room.y - 6, `${where}: ${room.name} 장식이 뒤 커튼 위로 넘음`)
+            }
+          }
+          // 한 열의 좁은 휴게 공간(전화 부스 하나)은 오른쪽 벽 옆 걷는 길을 비워 둠
+          if (layout.building.cols === 1 && layout.common.things.filter((t: any) => t.kind === 'booth').length === 1) {
+            for (const d of layout.common.decor) assert.ok(d.x + d.w <= layout.building.spineX, `${where}: 휴게 공간 오른쪽 걷는 길에 장식`)
+          }
+          const blocks = loftGeometry.obstacles(layout)
+          const clear = (spot: { x: number; y: number }) => !blocks.some((b: number[]) => overlap(b, feetAt(spot)))
+          for (const seat of layout.seats) {
+            assert.ok(clear(loftGeometry.homeOf(seat)), `${where}: ${seat.key} 일어서는 자리`)
+            for (const stool of seat.stools) assert.ok(clear(loftGeometry.stoolStops(seat, stool).aisle), `${where}: ${seat.key} 보조 의자 통로`)
+          }
+          const c: any = layout.common
+          for (const spot of [...c.spots, ...c.foos]) assert.ok(clear(spot), `${where}: ${spot.kind} 자리가 가구 안`)
+          const walk = (l: any) => walkRegions(l, true)
+          assert.equal(walk(layout), walk(withoutDecor(layout)), `${where}: 장식이 걷는 길을 끊음`)
+          assert.equal(walk(withoutDecor(layout)), walk(withoutSpare(withoutDecor(layout))), `${where}: 빈 섬이 걷는 길을 끊음`)
+        }
+      }
+    }
+  }
+  assert.ok(checked > 500, `확인한 장식 ${checked}개`)
 })

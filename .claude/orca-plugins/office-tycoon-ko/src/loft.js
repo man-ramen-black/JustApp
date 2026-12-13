@@ -231,7 +231,10 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
   const oneCol = cols === 1 ? spineX : null
   const naturalCommon = hangout(x0, WALL + naturalWorkH + 8, floorW, Boolean(coordBot), oneCol)
   const naturalH = naturalCommon.y + naturalCommon.h + 6
-  const extraWorkH = Math.max(0, (targetH ?? naturalH) - naturalH)
+  const extraH = Math.max(0, (targetH ?? naturalH) - naturalH)
+  // 남는 높이 중 HANG_GROW_FROM을 넘는 만큼의 절반(최대 HANG_GROW_MAX)은 휴게 공간, 나머지는 업무 줄
+  const hangGrow = Math.min(HANG_GROW_MAX, Math.max(0, Math.floor((extraH - HANG_GROW_FROM) / 2)))
+  const extraWorkH = extraH - hangGrow
   const perBand = bands.length ? Math.floor(extraWorkH / bands.length) : 0
   const remainder = bands.length ? extraWorkH % bands.length : 0
   bands.forEach((band, i) => {
@@ -248,8 +251,14 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
     const bottom = top + bands[b].h
     bands[b].band.forEach((plan, c) => {
       const room = { x: colX[c], y: top, w: colW, h: bottom - top, name: plan.map((t) => t.floor.repo).join(' · '), first: top === WALL, islands: [] }
-      const contentOffset = Math.floor((room.h - (26 + contentH(plan))) / 2)
+      // 패널이 남긴 높이로 마지막 팀 섬 줄 아래에 이어 놓는 빈 섬 줄 수(같은 모양, 같은 간격)
+      const last = plan.at(-1)
+      const sparePitch = last.units.length ? (last.half ? HALF_BLOCK : FULL_BLOCK) : 0
+      const slack = room.h - (26 + contentH(plan))
+      const spareRows = extraH > 0 && sparePitch ? Math.floor(slack / sparePitch) : 0
+      const contentOffset = Math.floor((slack - spareRows * sparePitch) / 2)
       let cursor = top + contentOffset
+      let lastRow = []
       // 섬 옆 전투 자리 폭이 모자라면 팀 섬 줄을 왼쪽으로 옮길 거리(봇 팀은 0)
       const shift = islandShift(plan, room.x, colW, perRowOf(false))
       for (const team of plan) {
@@ -281,6 +290,7 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
         }
         if (team.bot) for (const isl of isles) isl.bot = team.bot
         room.islands.push(...isles)
+        lastRow = isles.filter((isl) => isl.y === isles[0].y).map((isl) => ({ x: isl.x, y: isles.at(-1)?.y }))
         // 팀 전투 자리: 게임 정보와 무관하게 늘 계산(서랍장 자리가 게임 켜고 끌 때 바뀌지 않게)
         if (!team.bot && isles.length) {
           const arena = arenaBeside(room, isles, team.floor.repo)
@@ -327,6 +337,12 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
         }
         cursor += team.h
       }
+      // 빈 섬 줄: 마지막 팀의 첫 줄 섬 x를 그대로 따라 마지막 섬 줄 아래로 sparePitch마다(컴퓨터 없는 빈 책상만)
+      for (let r = 1; r <= spareRows; r++) {
+        for (const { x, y } of lastRow) {
+          room.islands.push({ x, y: y + r * sparePitch, half: last.half, cells: Array(last.half ? 3 : 6).fill(null), team: null, spare: true })
+        }
+      }
       // 바닥에 자리가 없는 팀: 방 위쪽 커튼(첫 줄은 창) 앞, 명패 오른쪽부터 차례로
       // 오른쪽 끝은 먼저 모서리 서랍장 자리 앞까지(서랍장 해시에 기대지 않게 서랍장이 없어도 비워 둠), 거기에 자리가 없으면 오른쪽 벽까지 쓰고
       // 그 모서리 서랍장을 세우지 않음(drawerBlocks)
@@ -347,12 +363,14 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
         bandX = spot.left + spot.w + 4
       }
       room.drawers = drawerBlocks(room)
+      // 패널이 남긴 높이로 생긴 섬 위아래 빈 바닥의 장식(마지막 줄의 아래 커튼은 휴게 공간 쪽 common.y)
+      room.decor = extraH > 0 ? roomDecor(room, spineX, b === bands.length - 1 ? bottom + 8 : bottom) : []
       rooms.push(room)
     })
     lines.push(bottom)
     top = bottom
   }
-  common = hangout(x0, top + 8, floorW, Boolean(coordBot), oneCol)
+  common = hangout(x0, top + 8, floorW, Boolean(coordBot), oneCol, hangGrow)
   let h = common.y + common.h + 6
   // The last curtain is the leisure area's own bulkhead. Keep it attached to the module when the
   // module docks to the bottom of a tall panel; the earlier lines remain workstation separators.
@@ -497,16 +515,228 @@ function drawerBlocks(room) {
     .map(({ x, roll }) => ({ x, base: room.y + 24, h: roll % 3 === 0 ? 22 : 30, top: [null, 'retro', 'plant', 'books'][(roll >>> 8) % 4] }))
 }
 
+// ---- 남는 바닥의 장식 ------------------------------------------------------------------------
+
+// 휴게 공간이 받는 남는 높이: HANG_GROW_FROM까지는 업무 줄만 늘려 섬을 가운데 두고, 넘는 만큼의 절반을 HANG_GROW_MAX까지
+const HANG_GROW_FROM = 64
+const HANG_GROW_MAX = 80
+const DECOR_H = 30 // 장식 그림의 가장 큰 높이
+const DECOR_MIN_H = 16 // 장식 그림의 가장 작은 높이(정수기)
+const DECOR_ROW = 36 // 장식 줄 사이 간격(발 줄 기준): 그림 높이와 그 앞을 지나는 길
+const DECOR_GAP = 18 // 장식 사이 가장 좁은 틈: Palú 옆모습 발(16)도 지나감
+const DECOR_PITCH = 34 // 한 줄에서 장식 하나가 차지하는 폭의 하한(빽빽하지 않게)
+
+/** 장식 종류별 폭과 높이(발 줄 위로 그려지는 높이) */
+const DECOR = {
+  bookshelf: { w: 20, h: 28 },
+  printer: { w: 18, h: 21 },
+  whiteboard: { w: 26, h: 30 },
+  ficus: { w: 12, h: 26 },
+  plant: { w: 9, h: 18 },
+  cooler: { w: 7, h: 16 },
+  lamp: { w: 8, h: 28 }
+}
+// 서랍장은 모서리 서랍장(drawerBlocks)과 겹쳐 보여 넣지 않음
+const OFFICE_DECOR = ['bookshelf', 'plant', 'printer', 'ficus', 'whiteboard', 'cooler']
+const LOUNGE_DECOR = ['plant', 'lamp', 'bookshelf', 'ficus', 'cooler']
+
+/**
+ * 업무 방 장식이 그림을 겹치면 안 되는 상자 [x, y, w, h]
+ *
+ * 앞쪽 항목은 섬과 머리 책상(일어서는 자리, 보조 의자, 이름표, Palú 낮잠 자리, 코디네이터가 들르는 자리 포함)이고 개수는 contentCount.
+ * 그 뒤는 전투 자리(몬스터, 막대, 글자 판), 서랍장(위 소품 포함), 방 위아래 커튼 줄 기둥 왼쪽의 Palú 냄새 맡는 자리(첫 줄 방 위는 창이라 없음).
+ */
+function roomKeepOut(room, spineX, lineBelow) {
+  const content = []
+  for (const isl of room.islands) {
+    const top = isl.half ? isl.y - 14 : isl.y - 34
+    content.push([isl.x - 8, top, ISL_W + 16, isl.y + (isl.half ? 0 : ID) + 48 - top])
+  }
+  const head = room.head
+  if (head?.station) {
+    content.push([head.x - STATION_L - 4, head.y - 24, STATION_W + 8, 58])
+  } else if (head) {
+    const top = Math.min(head.by - 30, head.y - head.depth) - 2
+    content.push([head.x - 4, top, HEAD_SPAN + 8, head.y + 34 - top])
+  }
+  const others = [
+    ...(room.arenas ?? []).map((a) => [a.x - Math.ceil(a.w / 2) - 4, a.base - 40, a.w + 8, 44]),
+    ...(room.drawers ?? []).map((d) => [d.x - 2, d.base - d.h - 10, DRAWER_W + 4, d.h + 12]),
+    ...(room.first ? [lineBelow] : [room.y, lineBelow]).map((line) => [spineX - 20, line - 9, 22, 14])
+  ]
+  return { boxes: [...content, ...others], contentCount: content.length }
+}
+
+/**
+ * 업무 방의 섬 위(뒤 커튼 앞)와 섬 아래(다음 커튼 앞) 빈 바닥에 놓는 장식
+ *
+ * 빈 높이에 장식 줄이 DECOR_ROW 간격으로 몇 줄 들어가는지 세어, 한 줄이면 가운데, 여러 줄이면 양 끝까지 고르게 놓음.
+ * 섬 줄 높이 범위에는 놓지 않아 섬 옆을 지나는 길과 일어서는 자리를 막지 않음.
+ */
+function roomDecor(room, spineX, lineBelow) {
+  const { boxes, contentCount } = roomKeepOut(room, spineX, lineBelow)
+  const content = boxes.slice(0, contentCount)
+  if (!content.length) {
+    return []
+  }
+  const top = Math.min(...content.map((b) => b[1]))
+  const bottom = Math.max(...content.map((b) => b[1] + b[3]))
+  // 위쪽은 서랍장과 같은 발 줄(방 위쪽 선 아래 24)부터, 아래쪽은 그림 위 끝이 섬 줄 아래에서 시작하고
+  // 다음 커튼 위 끝(lineBelow - 26)과 바닥이 조금 보이게 띄운 줄까지
+  const bases = [...decorBases(room.y + 24, top - 4), ...decorBases(bottom + DECOR_H + 2, lineBelow - 32)]
+  return bases.flatMap((base, row) => decorRow(room.x + 3, room.x + room.w - 3, base, OFFICE_DECOR, `${room.name}|${row}`, boxes, DECOR_H))
+}
+
+/** lo부터 hi까지의 발 줄에 DECOR_ROW 간격으로 들어가는 장식 줄(한 줄이면 가운데) */
+function decorBases(lo, hi) {
+  if (hi < lo) {
+    return []
+  }
+  const n = Math.floor((hi - lo) / DECOR_ROW) + 1
+  if (n === 1) {
+    return [lo + Math.floor((hi - lo) / 2)]
+  }
+  return Array.from({ length: n }, (_, i) => lo + Math.round(((hi - lo) * i) / (n - 1)))
+}
+
+/**
+ * 발 줄 base에 놓는 장식 한 줄
+ *
+ * from부터 to까지에서 그림 높이(maxH) 범위가 keepOut 상자와 겹치는 가로 구간을 빼고, 남은 구간마다 들어가는 만큼 장식을 골라 고르게 벌림.
+ * 종류는 seed 해시로 정해 같은 방은 같은 모양을 유지하고, 같은 종류가 이웃하지 않음.
+ * 장식 사이는 DECOR_GAP 이상, 구간 끝과는 그 절반 이상 띄움.
+ */
+function decorRow(from, to, base, kinds, seed, keepOut, maxH) {
+  const rowH = Math.min(DECOR_H, maxH)
+  const allowed = kinds.filter((kind) => DECOR[kind].h <= rowH)
+  if (!allowed.length) {
+    return []
+  }
+  // 이 줄 높이에 걸리는 상자를 뺀 가로 구간
+  let spans = [[from, to]]
+  for (const [kx, ky, kw, kh] of keepOut) {
+    if (ky >= base || ky + kh <= base - rowH) {
+      continue
+    }
+    spans = spans.flatMap(([a, b]) => (kx >= b || kx + kw <= a ? [[a, b]] : [[a, kx], [kx + kw, b]]).filter(([s, e]) => e > s))
+  }
+  const placed = []
+  let slot = 0
+  for (const [a, b] of spans) {
+    const width = b - a
+    const chosen = []
+    let used = 0
+    const most = Math.max(1, Math.floor(width / DECOR_PITCH))
+    // 해시 순서부터 남은 폭에 들어가는 종류를 고르되 앞 장식과 같은 종류는 건너뜀
+    while (chosen.length < most) {
+      const roll = hashText(`${seed}|decor|${slot}`)
+      const prev = chosen.at(-1)?.kind ?? placed.at(-1)?.kind
+      const room = width - used - DECOR_GAP * (chosen.length + 1)
+      let kind = null
+      for (let k = 0; k < allowed.length && !kind; k++) {
+        const candidate = allowed[(roll + k) % allowed.length]
+        if (candidate !== prev && DECOR[candidate].w <= room) {
+          kind = candidate
+        }
+      }
+      if (!kind) {
+        break
+      }
+      chosen.push({ kind, w: DECOR[kind].w, roll })
+      used += DECOR[kind].w
+      slot++
+    }
+    if (!chosen.length) {
+      continue
+    }
+    // 남는 폭을 장식 사이에 고르게, 양 끝에는 그 절반
+    const gap = (width - used) / chosen.length
+    let x = a + gap / 2
+    for (const { kind, w, roll } of chosen) {
+      placed.push({ kind, x: Math.round(x), base, w, h: DECOR[kind].h, roll })
+      x += w + gap
+    }
+  }
+  return placed
+}
+
+/** 장식이 서 있는 바닥 [x, y, w, h]: 걷는 사람이 피함 */
+function decorFootprint(d) {
+  switch (d.kind) {
+    case 'plant':
+      return [d.x + 1, d.base - 5, 8, 5]
+    case 'whiteboard':
+    case 'lamp':
+      return [d.x, d.base - 3, d.w, 3]
+    default:
+      return [d.x, d.base - 5, d.w, 5]
+  }
+}
+
+/**
+ * 휴게 공간 빈 바닥 from..to의 발 줄 base에 놓는 장식 한 줄
+ *
+ * 그림이 ceiling 아래에 들어가는 높이까지의 장식만 놓고, 가장 작은 장식(DECOR_MIN_H)도 들어가지 않으면 놓지 않음.
+ * 휴게 공간은 가구가 많아 한 자리에 한 줄만 둠.
+ */
+function loungeDecor(from, to, base, ceiling, seed, keepOut) {
+  if (base - ceiling < DECOR_MIN_H) {
+    return []
+  }
+  return decorRow(from, to, base, LOUNGE_DECOR, seed, keepOut, base - ceiling)
+}
+
+/**
+ * 휴게 공간 장식이 그림을 겹치면 안 되는 상자 [x, y, w, h]
+ *
+ * 가구 그림과 그 자리에 서거나 앉은 사람(커피 자리, 소파, 높은 의자, 축구 게임 앞뒤), Palú 자리(잠자리, 냄새 맡는 자리)와 밥그릇, 문으로 드나드는 자리.
+ * 탁자 의자는 의자 그림만 피해, 뒤쪽 의자에 앉은 사람의 머리가 그 뒤 장식 앞에 그려짐.
+ */
+function hangKeepOut(c) {
+  const boxes = []
+  for (const t of c.things) {
+    const box = {
+      booth: () => [t.x - 2, t.floor - 40, 24, 44],
+      counter: () => [t.x - 2, t.y - 11, t.w + 4, 36],
+      fridge: () => [t.x - 2, t.floor - 32, 17, 36],
+      cooler: () => [t.x - 2, t.floor - 18, 11, 22],
+      plant: () => [t.x - 2, t.y - 4, 13, 23],
+      sofa: () => [t.x - 5, t.y - 8, t.w + 10, 23],
+      coffeeTable: () => [t.x - 2, t.y - 2, 28, 12],
+      tulip: () => [t.x - 3, t.y - 6, 13, 19],
+      roundTable: () => [t.x - 2, t.y - 2, 20, 15],
+      foosball: () => [t.x - 2, t.y - 22, 32, 64],
+      barTable: () => [t.x - 2, t.y - 4, 32, 26],
+      barStool: () => [t.x - 3, t.y - 14, 13, 30],
+      tree: () => [t.x - 4, t.y - 10, 24, 34]
+    }[t.kind]
+    if (box) {
+      boxes.push(box())
+    }
+  }
+  // Palú가 냄새 맡는 자리(panel.js paluBox의 옆모습 상자)
+  for (const spot of c.things.flatMap(thingSniffs)) {
+    boxes.push([spot.x - 1, spot.y - 2, 20, 12])
+  }
+  boxes.push([c.bed.x - 2, c.bed.y - 4, 28, 16], [c.bowls.x - 2, c.bowls.y - 4, 17, 10], [0, c.doorY - 2, 22, 20])
+  return boxes
+}
+
 /** The hangout: phone booths, the coffee corner, the sofa on the pink rug, foosball, a bar. */
 const HANG_MAX = 330 // wider than this, the hangout keeps its size in the middle of the floor
 
-function hangout(fx, y, fw, coord = false, spine = null) {
+/**
+ * `grow` is the extra height the panel gives the hangout (0 keeps the plan as it is): it widens
+ * the gaps between its rows of furniture, and a gap that grows wide enough gets a row of decor
+ * (`c.decor`).
+ */
+function hangout(fx, y, fw, coord = false, spine = null, grow = 0) {
   const w = Math.min(fw, HANG_MAX)
   const x = fx + Math.floor((fw - w) / 2)
   const full = x + w
   // the coordinator's room takes the right end; the furniture lays itself out in what is left
   const R = coord ? full - COORD_W : full
-  const c = { x, y, w, things: [] }
+  const c = { x, y, w, things: [], decor: [] }
   const add = (kind, props) => {
     const thing = { kind, ...props }
     c.things.push(thing)
@@ -514,36 +744,47 @@ function hangout(fx, y, fw, coord = false, spine = null) {
   }
   const wide = coord ? R - x >= COORD_WIDE : w >= HANG_WIDE
   if (wide) {
-    c.h = 104
+    c.h = 104 + grow
+    // 늘어난 높이의 절반은 부엌과 깔개 사이(깔개와 그 위 가구, 축구 게임, 높은 탁자가 내려감), 나머지는 맨 아래 줄 앞
+    const mid = Math.floor(grow / 2)
     const booths = [add('booth', { x: x + 4, floor: y + 50 }), add('booth', { x: x + 27, floor: y + 50 })]
     // beside the coordinator's room the kitchen gets shorter
     const counterW = Math.max(56, Math.min(80, 80 - (HANG_WIDE - (R - x))))
     const counter = add('counter', { x: R - 30 - counterW, y: y + 6, w: counterW })
     add('fridge', { x: R - 28, floor: y + 21 })
     add('cooler', { x: counter.x - 10, floor: y + 22 })
-    const rug = add('rug', { x: x + 56, y: y + 18, w: Math.min(124, w - 166), h: 74 })
+    const rug = add('rug', { x: x + 56, y: y + 18 + mid, w: Math.min(124, w - 166), h: 74 })
     const sofa = add('sofa', { x: rug.x + 16, y: rug.y + 4, w: Math.max(40, rug.w - 68) })
     add('coffeeTable', { x: sofa.x + Math.floor(sofa.w / 2) - 12, y: rug.y + 24 })
-    const chairs = tableGroup(add, rug.x + rug.w - 48, y + 56)
-    const foos = add('foosball', { x: R - 120, y: y + 50 })
-    add('tree', { x: R - 82, y: y + 47 }) // in season, between the foosball and the high table
-    add('barStool', { x: R - 60, y: y + 54 })
-    add('barStool', { x: R - 14, y: y + 54 })
-    add('barTable', { x: R - 48, y: y + 48 })
-    add('barStool', { x: R - 45, y: y + 62 })
-    add('barStool', { x: R - 29, y: y + 62 })
+    const chairs = tableGroup(add, rug.x + rug.w - 48, y + 56 + mid)
+    const foos = add('foosball', { x: R - 120, y: y + 50 + mid })
+    add('tree', { x: R - 82, y: y + 47 + mid }) // in season, between the foosball and the high table
+    add('barStool', { x: R - 60, y: y + 54 + mid })
+    add('barStool', { x: R - 14, y: y + 54 + mid })
+    add('barTable', { x: R - 48, y: y + 48 + mid })
+    add('barStool', { x: R - 45, y: y + 62 + mid })
+    add('barStool', { x: R - 29, y: y + 62 + mid })
     add('plant', { x: rug.x + 2, y: y + 2 })
-    add('plant', { x: R - 22, y: y + 86 })
-    c.bed = { x: x + 20, y: y + 86 }
-    c.bowls = { x: x + 4, y: y + 91 }
-    c.doorY = y + 56
+    add('plant', { x: R - 22, y: y + 86 + grow })
+    c.bed = { x: x + 20, y: y + 86 + grow }
+    c.bowls = { x: x + 4, y: y + 91 + grow }
+    c.doorY = y + 56 + mid
     finish(c, { booths, counter, sofa, foos, chairs })
+    if (grow) {
+      const keep = hangKeepOut(c)
+      // 깔개 위 빈 바닥(소파 뒤), 깔개 오른쪽은 커피 자리에 선 사람(발 줄 y + 26) 아래부터 축구 게임 뒤쪽 자리 위까지
+      c.decor.push(...loungeDecor(rug.x, rug.x + rug.w, rug.y - 4, y + 8, 'hangout|rug', keep))
+      c.decor.push(...loungeDecor(rug.x + rug.w + 6, R - 4, y + 36 + mid, y + 28, 'hangout|kitchen', keep))
+    }
     if (coord) c.coord = coordinatorRoom(R, y, c.h, full < fx + fw - 1)
   } else {
     // The right edge stays clear: it lines up with the gaps in the curtain lines, so people walk
     // straight down from their rooms. Booth, fridge and counter stand against the curtain, the
     // sofa corner below them, foosball and Palú's corner below that.
-    c.h = 140
+    c.h = 140 + grow
+    // 늘어난 높이의 절반은 부엌 줄과 소파 줄 사이, 나머지는 소파 줄과 맨 아래 줄 사이에 들어감
+    const upper = Math.floor(grow / 2)
+    const lower = y + grow // 맨 아래 줄(축구 게임, Palú 자리, 높은 탁자)과 문의 기준
     // With the coordinator on one column, its room takes the walkway under the curtain's gap by
     // the right wall, and the lounge gets a gap of its own beside the room. On two columns the
     // room stands just left of the walkway.
@@ -554,29 +795,37 @@ function hangout(fx, y, fw, coord = false, spine = null) {
     add('cooler', { x: x + 44, floor: y + 22 })
     const counter = add('counter', { x: x + 54, y: y + 6, w: Math.max(30, clear - 12 - (x + 54)) })
     add('plant', { x: clear - 10, y: y + 6 })
-    const rug = add('rug', { x: x + 4, y: y + 52, w: clear - x - 4, h: 38 })
+    const rug = add('rug', { x: x + 4, y: y + 52 + upper, w: clear - x - 4, h: 38 })
     const sofaW = Math.max(40, Math.min(56, rug.w - 58))
     const sofa = add('sofa', { x: rug.x + 6, y: rug.y + 4, w: sofaW })
     add('coffeeTable', { x: sofa.x + Math.floor(sofa.w / 2) - 12, y: rug.y + 24 })
     const chairs = tableGroup(add, rug.x + rug.w - 40, rug.y + 2)
     // the last row: foosball, Palú's corner, and the high table with its stools when it fits
-    const foos = add('foosball', { x: x + 12, y: y + 112 })
-    c.bed = { x: x + 50, y: y + 118 }
-    c.bowls = { x: x + 52, y: y + 108 }
+    const foos = add('foosball', { x: x + 12, y: lower + 112 })
+    c.bed = { x: x + 50, y: lower + 118 }
+    c.bowls = { x: x + 52, y: lower + 108 }
     if (clear - (x + 80) >= 50) {
       const bx = clear - 40
-      add('barStool', { x: bx - 10, y: y + 104 })
-      add('barStool', { x: bx + 33, y: y + 104 })
-      add('barTable', { x: bx + 2, y: y + 98 })
-      add('barStool', { x: bx + 5, y: y + 112 })
-      add('barStool', { x: bx + 21, y: y + 112 })
+      add('barStool', { x: bx - 10, y: lower + 104 })
+      add('barStool', { x: bx + 33, y: lower + 104 })
+      add('barTable', { x: bx + 2, y: lower + 98 })
+      add('barStool', { x: bx + 5, y: lower + 112 })
+      add('barStool', { x: bx + 21, y: lower + 112 })
     }
     // in season, the tree stands between Palú's corner and the high table, or the right edge
     const treeL = x + 76
     const treeR = clear - (x + 80) >= 50 ? clear - 50 : clear
-    if (treeR - treeL >= 17) add('tree', { x: Math.round((treeL + treeR) / 2) - 7, y: y + 97 })
-    c.doorY = y + 94
+    if (treeR - treeL >= 17) add('tree', { x: Math.round((treeL + treeR) / 2) - 7, y: lower + 97 })
+    c.doorY = lower + 94
     finish(c, { booths, counter, sofa, foos, chairs })
+    if (grow) {
+      const keep = hangKeepOut(c)
+      // 소파 뒤: 그림 위 끝이 커피 자리에 선 사람(발 줄 y + 26) 아래, 소파 줄 아래: 깔개 아래부터 문으로 들어온 사람(문 높이 doorY) 위까지
+      if (upper >= 12) {
+        c.decor.push(...loungeDecor(x + 4, clear - 4, rug.y - 4, y + 28, 'hangout|sofa', keep))
+      }
+      c.decor.push(...loungeDecor(x + 4, clear - 4, c.doorY - 4, rug.y + rug.h + 2, 'hangout|games', keep))
+    }
     if (corner) {
       c.coord = coordinatorRoom(full - COORD_W, y, c.h, false, spine)
       c.loungeGap = { x: full - COORD_W - 22, w: 18 }
@@ -712,6 +961,8 @@ export const loftGeometry = {
       boxes.push([arena.x - MONSTER_SIZE / 2, arena.base - 4, MONSTER_SIZE, 4])
     }
     for (const room of layout.rooms) for (const d of room.drawers ?? []) boxes.push([d.x, d.base - 6, DRAWER_W, 6])
+    // 남는 바닥의 장식: 업무 방과 휴게 공간
+    for (const d of [...layout.rooms.flatMap((room) => room.decor ?? []), ...(c.decor ?? [])]) boxes.push(decorFootprint(d))
     return boxes
   },
   /** Places worth a sniff for Palú: where he stands with his nose to them. */
@@ -720,15 +971,21 @@ export const loftGeometry = {
     const fromLeft = (x, base) => ({ x: x - 18, y: base - 9, left: false })
     const spots = []
     for (const line of layout.lines) spots.push(fromLeft(layout.building.spineX, line + 3))
-    for (const t of layout.common.things) {
-      if (t.kind === 'plant') spots.push(fromRight(t.x + 9, t.y + 15))
-      else if (t.kind === 'sofa') spots.push(fromLeft(t.x - 3, t.y + 13), fromRight(t.x + t.w + 3, t.y + 13))
-      else if (t.kind === 'foosball') spots.push(fromLeft(t.x, t.y + 18), fromRight(t.x + 28, t.y + 18))
-      else if (t.kind === 'cooler' || t.kind === 'fridge') spots.push(fromLeft(t.x, t.floor))
-      else if (t.kind === 'booth') spots.push(fromRight(t.x + 20, t.floor))
-    }
+    for (const t of layout.common.things) spots.push(...thingSniffs(t))
     return spots
   }
+}
+
+/** Palú's sniffing spots around a piece of hangout furniture: where he stands, nose to it. */
+function thingSniffs(t) {
+  const fromRight = (x, base) => ({ x, y: base - 9, left: true })
+  const fromLeft = (x, base) => ({ x: x - 18, y: base - 9, left: false })
+  if (t.kind === 'plant') return [fromRight(t.x + 9, t.y + 15)]
+  if (t.kind === 'sofa') return [fromLeft(t.x - 3, t.y + 13), fromRight(t.x + t.w + 3, t.y + 13)]
+  if (t.kind === 'foosball') return [fromLeft(t.x, t.y + 18), fromRight(t.x + 28, t.y + 18)]
+  if (t.kind === 'cooler' || t.kind === 'fridge') return [fromLeft(t.x, t.floor)]
+  if (t.kind === 'booth') return [fromRight(t.x + 20, t.floor)]
+  return []
 }
 
 function curtainSegments(layout, line = null) {
@@ -1865,6 +2122,144 @@ function drawers(p, { x, base, h, top }, t) {
   }
 }
 
+// ---- 남는 바닥의 장식 그림: 발 줄 base 위로 DECOR의 높이만큼 ----------------------------------------
+
+/** 장식 하나(종류는 d.kind)를 그림 */
+function decorPiece(p, d, t) {
+  switch (d.kind) {
+    case 'plant':
+      return plant(p, { x: d.x, y: d.base - 15 }, t)
+    case 'cooler':
+      return cooler(p, { x: d.x, floor: d.base }, t)
+    case 'bookshelf':
+      return bookshelf(p, d)
+    case 'printer':
+      return printer(p, d, t)
+    case 'whiteboard':
+      return whiteboard(p, d)
+    case 'ficus':
+      return ficus(p, d, t)
+    case 'lamp':
+      return floorLamp(p, d)
+  }
+}
+
+const BOOK_COLORS = ['#4f7cff', '#f2b134', '#c4453c', '#4f9d5a', '#eceef2', '#7b4a78', '#e0786c']
+
+/** 나무 책장: 칸 셋에 색과 높이가 다른 책, 가끔 빈 틈(책 배치는 roll로 정해 늘 같음) */
+function bookshelf(p, { x, base, roll }) {
+  const y = base - 28
+  shadow(p, x + 1, base, 20, 2)
+  ol(p, (q) => {
+    q(x, y, 20, 28, '#9c6d3e')
+    q(x, y, 20, 2, '#b98552')
+  })
+  ;[y + 3, y + 11, y + 19].forEach((sy, shelf) => {
+    p(x + 2, sy, 16, 7, '#5c3d24')
+    p(x + 1, sy + 7, 18, 1, '#7a5230')
+    let bx = x + 2
+    for (let n = 0; bx < x + 17; n++) {
+      const h = hash(roll + shelf * 131 + n * 17)
+      const bw = 2 + (h % 2)
+      if (bx + bw > x + 18) {
+        break
+      }
+      // 일곱 권에 한 번꼴로 빈 틈
+      if ((h >>> 4) % 7 === 0) {
+        bx += 3
+        continue
+      }
+      const bh = 4 + ((h >>> 8) % 3)
+      p(bx, sy + 7 - bh, bw, bh, BOOK_COLORS[(h >>> 12) % BOOK_COLORS.length])
+      bx += bw
+    }
+  })
+}
+
+/** 서랍 수납장 위의 복합기: 종이가 꽂힌 급지대, 출력된 종이, 깜박이는 상태 불 */
+function printer(p, { x, base }, t) {
+  const y = base - 21
+  shadow(p, x + 1, base, 18, 2)
+  ol(p, (q) => {
+    q(x, y + 9, 18, 12, '#b9bccb')
+    q(x + 1, y + 2, 16, 7, '#eceef2')
+    q(x + 4, y, 10, 2, '#f8f6f0')
+  })
+  p(x, y + 9, 18, 1, '#d6d9e3')
+  p(x + 1, y + 2, 16, 1, C.white)
+  p(x + 3, y + 6, 12, 1, '#3a3b46')
+  p(x + 4, y + 7, 9, 2, C.white)
+  p(x + 14, y + 3, 1, 1, (t >> 3) % 2 ? C.green : '#2f6b4a')
+  // 수납장 서랍 둘과 손잡이
+  p(x + 1, y + 15, 16, 1, '#8e92a6')
+  p(x + 7, y + 12, 4, 1, '#eceef2')
+  p(x + 7, y + 18, 4, 1, '#eceef2')
+}
+
+/** 바퀴 달린 화이트보드: 마커 글씨 몇 줄, 작은 도표, 붙임쪽지(글씨 길이는 roll로 정함) */
+function whiteboard(p, { x, base, roll }) {
+  const y = base - 30
+  shadow(p, x + 1, base, 26, 2)
+  ol(p, (q) => {
+    q(x + 3, y + 18, 1, 11, '#8e92a6')
+    q(x + 22, y + 18, 1, 11, '#8e92a6')
+    q(x, y + 29, 7, 1, '#4b4a5e')
+    q(x + 19, y + 29, 7, 1, '#4b4a5e')
+    q(x, y, 26, 18, '#c9ccd8')
+  })
+  p(x + 1, y + 1, 24, 15, '#f8f8f4')
+  p(x + 2, y + 17, 22, 1, '#8e92a6')
+  p(x + 5, y + 16, 4, 1, C.red)
+  p(x + 10, y + 16, 4, 1, '#4f7cff')
+  // 글씨 세 줄
+  p(x + 3, y + 3, 7 + (roll % 5), 1, '#4f7cff')
+  p(x + 3, y + 5, 4 + ((roll >>> 3) % 7), 1, '#4f7cff')
+  p(x + 3, y + 7, 6 + ((roll >>> 6) % 5), 1, '#4f7cff')
+  // 상자 둘을 잇는 도표
+  p(x + 3, y + 10, 4, 3, '#c4453c')
+  p(x + 4, y + 11, 2, 1, '#f8f8f4')
+  p(x + 7, y + 11, 4, 1, '#3a3b46')
+  p(x + 11, y + 10, 4, 3, '#4f9d5a')
+  p(x + 12, y + 11, 2, 1, '#f8f8f4')
+  // 붙임쪽지
+  p(x + 18, y + 3, 4, 4, '#f6e27a')
+  p(x + 17, y + 9, 4, 4, '#f6c6d4')
+}
+
+/** 흰 화분의 키 큰 고무나무(시즌에는 장식 방울이 번갈아 빛남) */
+function ficus(p, { x, base }, t) {
+  const y = base - 26
+  shadow(p, x + 1, base, 12, 2)
+  ol(p, (q) => {
+    q(x + 2, y + 18, 8, 8, '#e9ebf2')
+    q(x + 5, y + 13, 2, 5, '#6b4a2e')
+    q(x, y + 4, 12, 10, '#4f9d5a')
+    q(x + 2, y, 8, 5, '#4f9d5a')
+  })
+  p(x + 2, y + 20, 8, 1, '#c9ccd8')
+  for (const [lx, ly] of [[2, 6], [7, 3], [8, 9], [3, 11], [5, 7]]) p(x + lx, y + ly, 2, 1, '#3a7a45')
+  for (const [lx, ly] of [[4, 1], [1, 8], [9, 6]]) p(x + lx, y + ly, 1, 1, '#6fbf6a')
+  if (festive()) {
+    const on = (t >> 2) % 2
+    p(x + 2, y + 8, 1, 1, on ? XMAS.ornamentRed : XMAS.ornamentGold)
+    p(x + 9, y + 11, 1, 1, on ? XMAS.ornamentBlue : XMAS.ornamentRed)
+    p(x + 5, y + 3, 1, 1, on ? XMAS.ornamentGold : XMAS.ornamentBlue)
+  }
+}
+
+/** 노란 갓의 스탠드 조명 */
+function floorLamp(p, { x, base }) {
+  const y = base - 28
+  shadow(p, x, base, 8, 2)
+  ol(p, (q) => {
+    q(x + 1, base - 2, 6, 2, '#2a2833')
+    q(x + 3, y + 6, 2, 20, '#2a2833')
+    q(x, y, 8, 6, '#f2cf55')
+  })
+  p(x + 1, y + 1, 6, 1, '#f6e7a1')
+  p(x + 1, y + 6, 6, 1, 'rgba(246, 231, 161, 0.45)')
+}
+
 function dogBed(p, { x, y }) {
   ol(p, (q) => {
     q(x, y + 1, 24, 8, '#8a5a3c')
@@ -2009,6 +2404,7 @@ export function drawLoft(ctx, layout, world) {
   }
   scene.push({ base: c.bowls.y + 4, paint: () => world.bowls(p, c.bowls) })
   for (const room of layout.rooms) for (const d of room.drawers ?? []) scene.push({ base: d.base, paint: () => drawers(p, d, t) })
+  for (const d of [...layout.rooms.flatMap((room) => room.decor ?? []), ...(c.decor ?? [])]) scene.push({ base: d.base, paint: () => decorPiece(p, d, t) })
   // A walker crossing a room must stay visible while it passes behind the static island/curtain
   // layers. Settled people remain in the normal depth-sorted scene, so sofas and tables still
   // occlude them naturally once they arrive.
