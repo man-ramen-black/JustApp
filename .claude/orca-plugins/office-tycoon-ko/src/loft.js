@@ -124,6 +124,15 @@ export function forgetSlots() {
   slotMemory.clear()
 }
 
+/**
+ * 캐릭터 이름표 글자 크기(CSS 픽셀): 책상 이름표와 책상을 떠난 캐릭터 이름표(panel.js drawAwayNames)가 함께 사용
+ *
+ * 팀 이름, 잠든 책상 이름, 프로젝트 태그보다 1px 큰 크기.
+ */
+export function nameplateSize(scale) {
+  return Math.max(10, Math.min(13, Math.round(scale * 3.4) + 1))
+}
+
 /** The project a desk's tag names in a bot's room, with its owner when another project there shares its name. */
 export function projectOf(desk) {
   return desk.org ? `${desk.org}/${desk.repo}` : desk.repo ?? ''
@@ -1148,11 +1157,30 @@ function island(p, g, isl, world) {
 
 // ---- the hall ------------------------------------------------------------------------------------
 
-function buildingWindow(p, artW, spineX, night = false) {
+/**
+ * 창밖 풍경, `phase`는 sky.js `skyPhase`의 시간대(`'day'`, `'dusk'`, `'night'`)
+ *
+ * 노을은 낮 풍경에 노을 하늘과 해, 노을빛 먼 건물을 그리고 거리와 건물에 붉은 빛을 덮어 표현(창틀은 낮 색 그대로).
+ */
+function buildingWindow(p, artW, spineX, phase = 'day') {
+  const night = phase === 'night'
+  const evening = phase === 'dusk'
   const sky = night ? '#101d3c' : '#72b5e6'
   const horizon = night ? '#1a3150' : '#9db07c'
   p(0, 0, artW, WALL, sky)
-  if (night) {
+  if (evening) {
+    // 위에서 지평선으로 갈수록 따뜻해지는 노을 띠와 지평선에 걸린 해
+    for (const [y, h, color] of [[0, 8, '#5a64a4'], [8, 8, '#8f6aa6'], [16, 10, '#d9748a'], [26, 10, '#f79c6a'], [36, 10, '#fccf86']]) p(0, y, artW, h, color)
+    const sx = Math.max(10, Math.round(artW * 0.12))
+    p(sx + 3, 10, 8, 1, '#fff1c4')
+    p(sx + 1, 11, 12, 2, '#fff1c4')
+    p(sx, 13, 14, 9, '#ffe6a6')
+    for (const [x, y, w] of [[12, 4, 26], [Math.round(artW * 0.48), 10, 34], [artW - 46, 2, 28]]) {
+      p(x, y + 4, w, 4, '#f3a98f')
+      p(x + 6, y + 2, Math.max(8, w - 12), 2, '#ffc8a8')
+      p(x + 12, y, Math.max(6, w - 24), 2, '#ffc8a8')
+    }
+  } else if (night) {
     for (let i = 0; i < artW / 3; i++) {
       const h = hash(i * 6151 + 17)
       p(h % artW, 5 + ((h >>> 9) % 30), (h & 3) === 0 ? 2 : 1, 1, ['#d9e8ff', '#8fb9e5', '#f7d889'][(h >>> 14) % 3])
@@ -1169,7 +1197,7 @@ function buildingWindow(p, artW, spineX, night = false) {
       p(x + 12, y, Math.max(6, w - 24), 2, '#ffffff')
     }
   }
-  skyline(p, artW, night)
+  skyline(p, artW, night, evening)
   // the street side: a kerb, a strip of verge, then a paved path along the glass, birches in their pits
   p(0, 46, artW, WALL - 46, horizon)
   p(0, 46, artW, 2, night ? '#2a3a58' : '#b9b6ad') // the far kerb
@@ -1200,6 +1228,8 @@ function buildingWindow(p, artW, spineX, night = false) {
     for (let i = 0; i < 6; i++) p(tx - 4 + i * 2, 60 + (i & 1), 1, 2, grass[(i + tx) % 4])
     birch(p, tx, night, kind)
   }
+  // 노을: 낮게 깔린 햇빛에 물든 건물과 거리
+  if (evening) p(0, 12, artW, WALL - 15, 'rgba(214, 104, 72, 0.2)')
   // the steel frame: two horizontal mullions, and concrete columns with their rusty edges
   const FR = night ? '#40557c' : '#4d5a53'
   p(0, 0, artW, 1, FR)
@@ -1323,14 +1353,15 @@ function avular(p, x, base, night) {
   return 40
 }
 
-function skyline(p, artW, night) {
+/** 거리 건너편 건물들, `evening`이면 뒤쪽 먼 건물을 노을빛으로 칠함 */
+function skyline(p, artW, night, evening = false) {
   const base = 46
   // a haze of taller blocks far behind, so the street never shows bare sky in its gaps
   for (let x = -6, i = 0; x < artW; i++) {
     const h = hash(i * 2713 + 11)
     const w = 14 + (h % 18)
     const top = base - 26 - ((h >>> 6) % 12)
-    p(x, top, w, base - top, night ? '#1b2a4a' : '#a9c4d6')
+    p(x, top, w, base - top, night ? '#1b2a4a' : evening ? '#c9919a' : '#a9c4d6')
     if (night) for (let k = 0; k < w / 3; k++) if ((hash(h + k) & 7) === 0) p(x + 2 + ((hash(h + k) >>> 4) % (w - 3)), top + 3 + ((hash(h + k) >>> 9) % (base - top - 5)), 1, 1, '#c9b56a')
     x += w
   }
@@ -1878,7 +1909,7 @@ const backgrounds = new Map() // floor geometry -> the hall's static floor and w
 
 function background(layout) {
   const { artW, building } = layout
-  const key = JSON.stringify([layout.dark === true, artW, building.h, building.doorY, building.spineX, layout.common.bed, layout.common.things.filter((t) => t.kind === 'rug')])
+  const key = JSON.stringify([layout.sky ?? 'day', artW, building.h, building.doorY, building.spineX, layout.common.bed, layout.common.things.filter((t) => t.kind === 'rug')])
   let canvas = backgrounds.get(key)
   if (canvas) return canvas
   canvas = new OffscreenCanvas(artW, building.h)
@@ -1887,7 +1918,7 @@ function background(layout) {
     g.fillStyle = c
     g.fillRect(x, y, w, h)
   }
-  buildingWindow(p, artW, building.spineX, layout.dark === true)
+  buildingWindow(p, artW, building.spineX, layout.sky ?? 'day')
   concrete(p, artW, WALL + 1, building.h)
   walls(p, artW, building.h, building.doorY)
   for (const t of layout.common.things) if (t.kind === 'rug') rug(p, t)
@@ -2018,6 +2049,7 @@ export function drawLoft(ctx, layout, world) {
     world.drawText(name, (k.in0 + 5) * s, (k.y - 20) * s, (w - 4) * s, C.white, { weight: 700, size: Math.max(8, Math.min(12, Math.round(s * 3.4), fits)) })
   }
   const size = Math.max(9, Math.min(12, Math.round(s * 3.4)))
+  const nameSize = nameplateSize(s)
   for (const seat of layout.seats) {
     if (!shown(seat.island.y + (seat.front ? seat.row0 + 25 : 5))) continue
     // 책상을 떠난 캐릭터는 빈 책상에 이름표를 남기지 않음
@@ -2030,8 +2062,8 @@ export function drawLoft(ctx, layout, world) {
     const maxW = (IW - 3) * s
     // Agent Center 직업 아이콘(게임 정보 없는 직원은 null)
     const icon = world.classIcon?.(seat) ?? null
-    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size, chip: '#2f3a52', icon })
-    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size, chip: '#f1efe8', icon })
+    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size: nameSize, chip: '#2f3a52', icon })
+    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size: nameSize, chip: '#f1efe8', icon })
     if (seat.island.bot) projectTag(world, seat, s, size)
   }
   for (const room of layout.rooms) {
