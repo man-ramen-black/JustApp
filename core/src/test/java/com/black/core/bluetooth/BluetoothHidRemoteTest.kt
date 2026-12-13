@@ -236,4 +236,56 @@ class BluetoothHidRemoteTest : BaseTest() {
         verify(exactly = 1) { hidDevice.connect(device) }
         assertEquals(listOf(1_000L, 1_000L), sentAt)
     }
+
+    /**
+     * press가 눌림 보고만 보내고 release가 그 보고의 뗌 보고를 보내는지 검증
+     *
+     * Given: 등록 안 됨, 대상 기기 연결 안 됨
+     * When: press(ADDRESS, RIGHT), 연결 상태가 된 뒤 release(ADDRESS, RIGHT)
+     * Then: press 뒤 보고 ID 3의 [0x4F]만 전송, release 뒤 보고 ID 3의 [0] 전송, 둘 다 성공
+     */
+    @Test
+    fun test_08_pressSendsPressedOnlyAndReleaseSendsReleased() = runTest {
+        /** Given **/
+        val remote = createRemote()
+        val sent = mutableListOf<List<Byte>>()
+        every { hidDevice.sendReport(device, 3, any()) } answers {
+            sent += thirdArg<ByteArray>().toList()
+            true
+        }
+
+        /** When **/
+        val pressResult = remote.press(ADDRESS, HidRemoteKey.RIGHT)
+        val sentAfterPress = sent.toList()
+        every { hidDevice.getConnectionState(device) } returns BluetoothProfile.STATE_CONNECTED
+        val releaseResult = remote.release(ADDRESS, HidRemoteKey.RIGHT)
+
+        /** Then **/
+        assertTrue(pressResult.isSuccess)
+        assertTrue(releaseResult.isSuccess)
+        assertEquals(listOf(listOf(0x4F.toByte())), sentAfterPress)
+        assertEquals(listOf(listOf(0x4F.toByte()), listOf(0.toByte())), sent)
+    }
+
+    /**
+     * 연결돼 있지 않으면 release가 연결하지 않고 보고 없이 성공하는지 검증
+     *
+     * Given: press로 등록·연결한 뒤 대상 기기 연결이 끊김(getConnectionState가 STATE_DISCONNECTED)
+     * When: release(ADDRESS, RIGHT)
+     * Then: 성공, connect 호출은 press의 한 번뿐, 뗌 보고 전송 없음
+     */
+    @Test
+    fun test_09_releaseWithoutConnectionSkipsReport() = runTest {
+        /** Given **/
+        val remote = createRemote()
+        remote.press(ADDRESS, HidRemoteKey.RIGHT)
+
+        /** When **/
+        val result = remote.release(ADDRESS, HidRemoteKey.RIGHT)
+
+        /** Then **/
+        assertTrue(result.isSuccess)
+        verify(exactly = 1) { hidDevice.connect(device) }
+        verify(exactly = 0) { hidDevice.sendReport(device, 3, byteArrayOf(0)) }
+    }
 }

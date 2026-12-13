@@ -45,7 +45,7 @@ class HidRemoteException(val reason: Reason) : Exception(reason.name) {
 /**
  * 이 기기를 블루투스 HID 리모컨으로 등록해 페어링된 기기에 [HidRemoteKey] 입력을 보내는 처리
  *
- * 순서: HID 기기 프로필 연결, HID 앱 등록(SDP 기록 게시), 대상 기기 연결, 눌림·뗌 보고 전송.
+ * 순서: HID 기기 프로필 연결, HID 앱 등록(SDP 기록 게시), 대상 기기 연결, 눌림·뗌 보고 전송(누르고 있기는 [press]·[release]로 나눠 보냄).
  * Android 12 이상에서 HID 앱 등록은 앱이 포그라운드일 때만 허용되고, 화면이 꺼지면 시스템이 등록을 풀 수 있음.
  * 연결 직후 보낸 입력은 받는 기기가 입력 장치를 만들기 전이라 빠지므로(미박스 실측) 새로 연결하면 [INPUT_READY_DELAY_MILLIS] 뒤에 보냄.
  * 받는 기기는 페어링할 때 보고 설명자를 저장해 두므로, 설명자를 바꾸면 다시 페어링해야 새 보고를 받음.
@@ -152,7 +152,39 @@ class BluetoothHidRemote(
             val hid = ensureRegistered()
             val device = requireNotNull(adapter).getRemoteDevice(address)
             connect(hid, device)
-            sendReport(hid, device, key)
+            sendReport(hid, device, key.report.id, key.pressedReport())
+            sendReport(hid, device, key.report.id, key.report.releasedReport())
+        }
+    }
+
+    /**
+     * [address] 기기에 [key] 눌림 보고만 전송(누르고 있기), 등록·연결이 안 돼 있으면 먼저 함
+     *
+     * 받는 기기(Android TV)는 뗌 보고가 올 때까지 키를 누른 상태로 보고 스스로 키 반복을 만듦.
+     * 반드시 [release]로 떼야 하며, 연결이 끊기면 받는 기기가 키를 뗀 것으로 처리함.
+     */
+    suspend fun press(address: String, key: HidRemoteKey): Result<Unit> = mutex.withLock {
+        runSuspendCatching {
+            val hid = ensureRegistered()
+            val device = requireNotNull(adapter).getRemoteDevice(address)
+            connect(hid, device)
+            sendReport(hid, device, key.report.id, key.pressedReport())
+        }
+    }
+
+    /**
+     * [address] 기기에 [key]가 속한 보고의 뗌 보고 전송([press]로 누른 키 떼기)
+     *
+     * 연결돼 있지 않으면 받는 기기가 이미 키를 뗀 것으로 처리했으므로 연결하지 않고 성공.
+     */
+    suspend fun release(address: String, key: HidRemoteKey): Result<Unit> = mutex.withLock {
+        runSuspendCatching {
+            val hid = hidDevice ?: return@runSuspendCatching
+            val device = requireNotNull(adapter).getRemoteDevice(address)
+            if (hid.getConnectionState(device) != BluetoothProfile.STATE_CONNECTED) {
+                return@runSuspendCatching
+            }
+            sendReport(hid, device, key.report.id, key.report.releasedReport())
         }
     }
 
@@ -227,10 +259,8 @@ class BluetoothHidRemote(
         delay(INPUT_READY_DELAY_MILLIS)
     }
 
-    private fun sendReport(hid: BluetoothHidDevice, device: BluetoothDevice, key: HidRemoteKey) {
-        val pressed = hid.sendReport(device, key.report.id, key.pressedReport())
-        val released = hid.sendReport(device, key.report.id, key.report.releasedReport())
-        if (!pressed || !released) {
+    private fun sendReport(hid: BluetoothHidDevice, device: BluetoothDevice, reportId: Int, data: ByteArray) {
+        if (!hid.sendReport(device, reportId, data)) {
             throw HidRemoteException(HidRemoteException.Reason.SEND_FAILED)
         }
     }
