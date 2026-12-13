@@ -7,7 +7,6 @@
     <string name="fragment_name_text_editor">메모</string>
     <string name="keep_screen_on_tile_label">화면 켜짐 유지</string>
     <string name="fragment_name_black">Blackout</string>
-    <string name="main_footer_hint">%1$d TOOLS · DARK ALWAYS</string>
 
     <string name="accessibility_service_label">JustApp</string>
     <string name="accessibility_service_description">선택한 앱을 사용할 때 앱 사용 타이머를 띄우고, 플로팅 버튼의 뒤로 가기와 수면 루틴의 화면 끄기를 실행합니다.</string>
@@ -26,4 +25,102 @@
     <string name="text_editor_select_document">문서 선택</string>
 
     <string name="app_notification_listener_label">기기 사용 기록</string>
+
+    <string name="main_group_record_routine">기록과 루틴</string>
+    <string name="main_group_quick_use">바로 쓰기</string>
+    <string name="main_group_notification_play">알림과 놀이</string>
+    <string name="main_time_just_now">방금</string>
+    <string name="main_time_minutes_ago">%1$d분 전</string>
+    <string name="main_time_clock">%1$s</string>
+    <string name="main_pin_limit">고정은 4개까지 할 수 있습니다.</string>
+    <string name="main_pin_save_failed">고정 상태를 저장하지 못했습니다.</string>
+
+    <!-- 메인 하단 탭 -->
+    <string name="main_tab_tools">도구</string>
+    <string name="main_tab_records">기록</string>
+    <string name="main_tab_permissions">권한</string>
+    <string name="main_overlay_permission_guide">이 도구는 다른 앱 위에 표시 권한이 있어야 동작합니다.</string>
+
+    <!-- 메인 도구 탭 -->
+    <string name="main_summary_on">켜짐 %1$d</string>
+    <string name="main_summary_needs_action">확인 필요 %1$d</string>
+    <string name="main_pinned_title">고정한 도구</string>
+    <string name="main_pin">고정</string>
+    <string name="main_unpin">고정 해제</string>
+    <string name="main_allow">허용</string>
+    <string name="main_allow_description">%1$s 허용</string>
+    <string name="main_allow_tool_description">%1$s의 %2$s 허용</string>
+    <string name="main_stop">종료</string>
+    <string name="main_remain_minutes">남은 %1$d분</string>
+
+    <!-- 메인 도구 행의 상태 글과 확인 필요 이유 -->
+    <string name="main_reason_permission_required">%1$s 허용 필요</string>
+    <string name="main_status_no_target_apps">대상 앱 없음</string>
+    <string name="main_status_target_apps">대상 앱 %1$d개</string>
+    <string name="main_status_recent_usage">최근 %1$d시간 %2$s</string>
+    <string name="main_status_paused_until">일시정지 · %1$s까지</string>
+    <string name="main_status_todo_not_connected">Notion 연결 안 됨</string>
+    <string name="main_status_todo_progress">%1$d개 중 %2$d개 완료</string>
+    <string name="main_status_synced">%1$s 동기화</string>
+    <string name="main_status_sync_failed">동기화 실패</string>
+    <string name="main_status_no_widget">위젯 없음</string>
+    <string name="main_status_dday_item">%1$s %2$s</string>
+    <string name="main_status_no_upcoming_event">다가오는 일정 없음</string>
+    <string name="main_status_dday_load_failed">일정 불러오기 실패</string>
+    <string name="main_status_last_send">마지막 전송 %1$s</string>
+    <string name="main_status_send_failed">전송 실패 %1$s</string>
+    <string name="main_status_in_progress">진행 중</string>
+    <string name="main_status_duration_minutes">정지 시간 %1$d분</string>
+    <string name="main_reason_service_off">앱 설치 알림이 꺼져 있어 동작하지 않음</string>
+    <string name="main_reason_no_contents">저장된 내용 없음</string>
+    <string name="main_status_contents">내용 %1$d개</string>
+    <string name="main_status_recent_file">최근 파일 %1$s</string>
+    <string name="main_status_connected_to">연결됨 · %1$s</string>
+    <string name="main_status_no_target_device">대상 기기 없음</string>
+
+    <!-- 메인 권한 탭 -->
+    <string name="main_permissions_title">권한</string>
+    <string name="main_permission_section_required">허용 필요 %1$d</string>
+    <string name="main_permission_section_not_granted">허용 안 됨 %1$d</string>
+    <string name="main_permission_section_granted">허용됨 %1$d</string>
+    <string name="main_permission_matrix_caption">권한 %1$d개 · 허용 필요 %2$d</string>
+    <string name="main_permission_matrix_status">상태</string>
+    <string name="main_permission_matrix_tools_description">쓰는 도구 %1$s</string>
+
+    <!-- 메인 권한 탭의 권한별 동작 조건 -->
+    <string name="main_permission_condition_exact_alarm">없으면 Todo 시각 알림과 수면 루틴 종료가 정한 시각보다 늦어질 수 있습니다.</string>
+    <string name="main_permission_condition_accessibility">없으면 대상 앱을 열 때 앱 사용 타이머가 뜨지 않고 플로팅 버튼 뒤로 가기와 수면 루틴 화면 끄기가 동작하지 않습니다.</string>
+    <string name="main_permission_condition_notification_listener">없으면 기기 사용 기록의 알림, Wi-Fi 기록, Todo 집 도착 알림, 수면 루틴의 YouTube 재생 확인, 치이카와 자동재생이 동작하지 않습니다.</string>
+    <string name="main_permission_condition_overlay">없으면 앱 사용 타이머, 플로팅 버튼, 스터디 팝업 창이 뜨지 않고 수면 루틴이 YouTube와 Sleep as Android를 띄우지 못합니다.</string>
+    <string name="main_permission_condition_notification">없으면 Todo 알림, 앱 설치 알림, 수면 루틴, 플로팅 버튼, TV 리모컨의 실행 중 알림이 보이지 않습니다.</string>
+    <string name="main_permission_condition_usage_access">없으면 앱 사용 타이머의 최근 사용 시간과 기기 사용 기록의 앱 사용 기록을 읽지 못합니다.</string>
+    <string name="main_permission_condition_battery_optimization">없으면 앱 설치 알림과 스터디 팝업 서비스가 시작되지 않고 TV 리모컨이 다른 앱의 요청으로 시작되지 못할 수 있습니다.</string>
+    <string name="main_permission_condition_do_not_disturb">없으면 수면 루틴이 방해 금지 모드를 켜지 못합니다.</string>
+    <string name="main_permission_condition_location">없으면 Wi-Fi 이름을 읽지 못해 집 도착, 출발 기록과 Todo 집 도착 알림이 동작하지 않습니다.</string>
+    <string name="main_permission_condition_sms_contacts">없으면 문자 기록을 남기지 못하고, 연락처 권한만 없으면 상대 이름 없이 남깁니다.</string>
+    <string name="main_permission_condition_calendar">없으면 디데이 위젯이 일정을 읽지 못합니다.</string>
+    <string name="main_permission_condition_nearby_devices">없으면 TV 리모컨이 블루투스로 연결하지 못합니다.</string>
+
+    <!-- 메인 기록 탭 -->
+    <string name="main_records_title">기록</string>
+    <string name="main_records_usage_title">앱 사용 시간</string>
+    <string name="main_records_usage_caption">최근 %1$d시간 · 대상 앱 %2$d개</string>
+    <string name="main_records_usage_caption_period">최근 %1$d시간</string>
+    <string name="main_records_no_target_apps">앱 사용 타이머 대상 앱이 없습니다.</string>
+    <string name="main_records_usage_failed">앱 사용 시간을 읽지 못했습니다.</string>
+    <string name="main_records_sync_title">동기화와 전송</string>
+    <string name="main_records_sync_caption">도구마다 마지막 결과</string>
+    <string name="main_records_todo_sync">마지막 동기화 %1$s</string>
+    <string name="main_records_usage_log_send">마지막 전송 %1$s</string>
+    <string name="main_records_unsent">미전송 %1$d건</string>
+    <string name="main_records_success">성공</string>
+    <string name="main_records_failure">실패</string>
+    <string name="main_records_device_title">최근 기기 기록</string>
+    <string name="main_records_device_caption">30일 보관</string>
+    <string name="main_records_device_off">기기 사용 기록 수집이 꺼져 있습니다.</string>
+    <string name="main_records_device_failed">최근 기기 기록을 읽지 못했습니다.</string>
+    <string name="main_records_device_all">전체 기록 보기</string>
+    <string name="main_records_today">오늘</string>
+    <string name="main_records_yesterday">어제</string>
+    <string name="main_records_month_day">%1$02d.%2$02d</string>
 </resources>
