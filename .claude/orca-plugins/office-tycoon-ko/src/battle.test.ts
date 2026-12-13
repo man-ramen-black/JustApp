@@ -381,8 +381,7 @@ function drawFrame(layout: any, gameValue: any) {
       bowls: () => {},
       nameplate: (seat: any) => seat.desk.name,
       drawText: (...args: any[]) => texts.push(args),
-      battle: battleLayer({ layout, games, tracker, now: 0, tick: 0, away: () => false }),
-      classIcon: (seat: any) => CLASS_ICONS[seat.staff.game?.class] ?? null
+      battle: battleLayer({ layout, games, tracker, now: 0, tick: 0, away: () => false })
     })
     return { fills, texts }
   } finally {
@@ -403,7 +402,7 @@ function textBox([, cssX, cssY, maxW, , options = {}]: any[]) {
 }
 const overlapping = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
 
-test('drawLoft는 전투 층의 몬스터, 막대, 글자와 이름표 직업 아이콘을 그림', () => {
+test('drawLoft는 전투 층의 몬스터, 막대, 글자를 그리고 이름표는 직업 아이콘 없이 이름만 그림', () => {
   const fight = game(500)
   // 커튼 앞 자리가 섬 줄 위에 서도록 패널 높이에 맞춰 늘린 배치
   const natural = layoutLoft(officeOf({ team: 2 }, fight), 900, 3, loftHelpers)
@@ -423,7 +422,7 @@ test('drawLoft는 전투 층의 몬스터, 막대, 글자와 이름표 직업 �
   const plates = texts.filter((call) => call[0] === 'team-1' || call[0] === 'team-2')
   assert.equal(plates.length, 2)
   for (const call of plates) {
-    assert.equal(call[5].icon, CLASS_ICONS.magical)
+    assert.equal(call[5].icon, undefined)
   }
 })
 

@@ -70,7 +70,6 @@ import {
 import { elapsedLabel, headTime } from './elapsed.js'
 import { skyPhase } from './sky.js'
 import { battleLayer, battleTracker, monsterBoxes, rankGlow } from './battle.js'
-import { CLASS_ICONS, paintGrid } from './battle-art.js'
 import { cardHead, monsterPart, staffGamePart } from './game-card.js'
 import { monsterCard, staffCard } from './game-labels.js'
 import { AGENT_KEY, MONSTER_KEY, NEWS_COLOR, NEWS_SIZE, newsBoard, newsLines, newsStacks, newsTracker, placeNews } from './game-news.js'
@@ -308,12 +307,6 @@ function since(ms) {
 
 /** What a seat's nameplate reads: the worker picks it from the conversation and workspace names. */
 function nameplate(seat) {
-  const name = seatName(seat)
-  return seat.staff.game ? `Lv${seat.staff.game.level} ${name}` : name
-}
-
-/** 이름표의 이름 부분: 코디네이터 말과 전문가 카드처럼 Agent Center 레벨 없이 부르는 자리에 사용 */
-function seatName(seat) {
   return seat.staff.label || seat.desk.name.split(/[\s/]+/)[0] || '워크스페이스'
 }
 
@@ -1471,7 +1464,7 @@ let chief = null
 function chiefRound(plan) {
   const needYou = layout.seats
     .filter((s) => (s.staff.state === 'waiting' || s.staff.state === 'blocked') && !walkers.has(s.key))
-    .map((s) => ({ at: homeOf(s), say: `${seatName(s)} 잘 되고 있나요?` }))
+    .map((s) => ({ at: homeOf(s), say: `${nameplate(s)} 잘 되고 있나요?` }))
   return [...needYou, ...plan.stops].slice(0, CHIEF_STOPS)
 }
 
@@ -1570,79 +1563,32 @@ function drawSeat(seat) {
   person(p, seat.staff, tick, walkers.has(seat.key), awaitingTask(seat))
 }
 
-/** 이름표 글자 앞 Agent Center 직업 아이콘 한 변(CSS 픽셀)과 글자와의 간격 */
-const ICON_SIDE = 10
-const ICON_GAP = 2
-const iconCanvases = new WeakMap() // 직업 아이콘 -> { pixelRatio, canvas }
-
-/**
- * 직업 아이콘을 화면 배율에 맞춰 한 번 그려 둔 캔버스, OffscreenCanvas가 없으면 null
- *
- * 이름표마다 매 프레임 fillRect를 최대 100번 부르지 않고 drawImage 한 번으로 그리기 위함.
- */
-function iconCanvas(icon) {
-  if (typeof OffscreenCanvas === 'undefined') {
-    return null
-  }
-  const pixelRatio = Math.max(1, Math.round(dpr()))
-  const cached = iconCanvases.get(icon)
-  if (cached?.pixelRatio === pixelRatio) {
-    return cached.canvas
-  }
-  const canvas = new OffscreenCanvas(ICON_SIDE * pixelRatio, ICON_SIDE * pixelRatio)
-  const brush = canvas.getContext('2d')
-  paintGrid((x, y, width, height, iconColor) => {
-    brush.fillStyle = iconColor
-    brush.fillRect(x, y, width, height)
-  }, icon.rows, icon.colors, 0, 0, pixelRatio)
-  iconCanvases.set(icon, { pixelRatio, canvas })
-  return canvas
-}
-
 /** 글자 한 줄, 그린 자리(CSS 픽셀, 글자 판 크기 [x, y, w, h])를 반환해 게임 소식이 피해 감 */
-function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left', size = 12, chip = null, icon = null } = {}) {
+function drawText(text, cssX, cssY, maxW, color, { weight = 600, align = 'left', size = 12, chip = null } = {}) {
   cssTransform()
   ctx.font = `${weight} ${size}px ui-monospace, 'SF Mono', Menlo, monospace`
   ctx.textBaseline = 'middle'
   ctx.textAlign = align
   ctx.fillStyle = color
-  // 아이콘이 있으면 글자는 아이콘 자리만큼 좁게 말줄임하고, 아이콘과 글자를 합친 줄을 정렬
-  const iconWidth = icon ? ICON_SIDE + ICON_GAP : 0
-  const textMaxWidth = Math.max(0, maxW - iconWidth)
   let label = text
-  if (ctx.measureText(label).width > textMaxWidth) {
-    while (label.length > 1 && ctx.measureText(label + '...').width > textMaxWidth) label = label.slice(0, -1)
+  if (ctx.measureText(label).width > maxW) {
+    while (label.length > 1 && ctx.measureText(label + '...').width > maxW) label = label.slice(0, -1)
     label += '...'
   }
   const textWidth = Math.ceil(ctx.measureText(label).width)
-  const lineLeft = align === 'center' ? cssX - (iconWidth + textWidth) / 2 : cssX
+  const lineLeft = align === 'center' ? cssX - textWidth / 2 : cssX
   if (chip) {
     // a little plate behind the text, as wide as the text
-    const w = textWidth + iconWidth + 6
+    const w = textWidth + 6
     const left = lineLeft - 3
     ctx.fillStyle = chip
     ctx.fillRect(Math.round(left), Math.round(cssY - size / 2 - 2), w, size + 3)
     ctx.fillStyle = color
   }
-  if (icon) {
-    const iconX = Math.round(lineLeft)
-    const iconY = Math.round(cssY - ICON_SIDE / 2)
-    const cached = iconCanvas(icon)
-    if (cached) {
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(cached, iconX, iconY, ICON_SIDE, ICON_SIDE)
-    } else {
-      paintGrid((x, y, width, height, iconColor) => {
-        ctx.fillStyle = iconColor
-        ctx.fillRect(x, y, width, height)
-      }, icon.rows, icon.colors, iconX, iconY, 1)
-    }
-    ctx.fillStyle = color
-  }
-  ctx.fillText(label, align === 'center' ? cssX + iconWidth / 2 : cssX + iconWidth, cssY)
+  ctx.fillText(label, cssX, cssY)
   ctx.textAlign = 'left'
   artTransform()
-  return [lineLeft - 3, cssY - size / 2 - 2, textWidth + iconWidth + 6, size + 3]
+  return [lineLeft - 3, cssY - size / 2 - 2, textWidth + 6, size + 3]
 }
 
 /** Where a bubble points for this key: the person, wherever they are, or the desk. */
@@ -1909,8 +1855,7 @@ function drawLoftScene() {
     },
     bots: { colors: botPalette, chiefSeated: chiefSeated() },
     view,
-    battle: battleLayer({ layout, games: floorGames, tracker: battles, now: Date.now(), tick, away: (seat) => walkers.has(seat.key) }),
-    classIcon: (seat) => CLASS_ICONS[seat.staff.game?.class] ?? null
+    battle: battleLayer({ layout, games: floorGames, tracker: battles, now: Date.now(), tick, away: (seat) => walkers.has(seat.key) })
   })
   drawAwayNames(people, taken)
   return taken
@@ -1919,7 +1864,7 @@ function drawLoftScene() {
 /**
  * 발아래 이름표 최대 폭(아트 픽셀)
  *
- * 책상 칸 폭(loft.js IW 36)에 묶이지 않아 책상 이름표보다 넓게 두어, 직업 아이콘을 붙여도 `Lv7 오케스트레이터`가 말줄임 없이 들어감.
+ * 책상 칸 폭(loft.js IW 36)에 묶이지 않아 책상 이름표보다 넓게 두어, `오케스트레이터`처럼 긴 이름도 말줄임 없이 들어감.
  * 글자 판은 글자 폭만큼만 그려짐(drawText).
  */
 const AWAY_NAME_W = 64
@@ -1940,9 +1885,7 @@ function drawAwayNames(people, taken) {
       continue
     }
     const x = person.chair ? person.chair.x + 4 : walker.x + 4
-    // 책상 이름표(loft.js drawLoft)처럼 직업 아이콘을 앞에 붙임
-    const icon = CLASS_ICONS[seat.staff.game?.class] ?? null
-    taken.push(drawText(nameplate(seat), x * scale, (person.base + 4) * scale, AWAY_NAME_W * scale, '#e4e8f2', { align: 'center', size, chip: '#2f3a52', icon }))
+    taken.push(drawText(nameplate(seat), x * scale, (person.base + 4) * scale, AWAY_NAME_W * scale, '#e4e8f2', { align: 'center', size, chip: '#2f3a52' }))
   }
   artTransform()
 }
@@ -2498,7 +2441,7 @@ function cardAt(ax, ay) {
     const host = seatOf(key)
     const lines = [stateLabel(spec.state)]
     if (spec.task) lines.push(spec.task)
-    if (host) lines.push(`${seatName(host)} 돕는 중`)
+    if (host) lines.push(`${nameplate(host)} 돕는 중`)
     return { key, title: spec.role ?? '전문가', lines }
   }
   const bot = key && botOf(key)

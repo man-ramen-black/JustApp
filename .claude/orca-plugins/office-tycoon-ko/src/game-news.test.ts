@@ -1,6 +1,5 @@
 // 게임 소식 말풍선 테스트: 새 소식 고르기, 문구, 보이는 시간, 자리와 겹침
 import { assert, test } from 'orca/testing'
-import { CLASS_ICONS } from './battle-art.js'
 import { battleLayer, battleTracker, newsAnchor } from './battle.js'
 import { LEGENDARY_NEWS_MS, MAX_NEWS_LINES, NEWS_FADE_MS, NEWS_MS, NEWS_RISE, NEWS_SIZE, newsBoard, newsLines, newsStacks, newsTracker, placeNews } from './game-news.js'
 import { drawLoft, layoutLoft, loftGeometry } from './loft.js'
@@ -272,8 +271,7 @@ function textsOf(layout: any, games: Map<string, any>) {
       bowls: () => {},
       nameplate: (seat: any) => seat.desk.name,
       drawText: (...args: any[]) => texts.push(args),
-      battle: battleLayer({ layout, games, tracker, now: 0, tick: 0, away: () => false }),
-      classIcon: (seat: any) => CLASS_ICONS[seat.staff.game?.class] ?? null
+      battle: battleLayer({ layout, games, tracker, now: 0, tick: 0, away: () => false })
     })
     return texts
   } finally {

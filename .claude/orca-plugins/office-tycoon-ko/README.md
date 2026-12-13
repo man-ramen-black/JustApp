@@ -123,7 +123,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 몬스터 머리 위 체력 막대(0.8초 동안 줄어듦, 보스는 금색), 팀 공용 기력 막대, 몬스터 이름 줄, 웨이브와 상태 줄(커튼 앞 자리는 `웨이브 9 · 서리 트롤`처럼 한 줄로 합치고, 쉬거나 멈추면 이름 대신 상태)
     - 쉼은 반투명과 `z`, 멈춤은 `!`(응답 대기 주황, 막힘 빨강), 둘 다 몬스터 머리 오른쪽 위 모서리, 처치는 1초 동안 `처치!`와 흩어지는 점
     - 전투 중 직원 자리에서 몬스터로 날아가는 직업별 공격(전사 칼날 파동과 X자 베기, 마법사 구슬, 수호자 방패, 치유사 빛 화살과 자기 자리 위 `+`), 맞는 순간 몬스터 몸 번쩍임과 밀림
-    - 직원 이름표의 직업 아이콘과 `Lv`(`Lv`은 벽돌 배치에도)
+    - 직원 이름표는 직업과 레벨 없이 이름만(좁은 이름표에서 이름이 잘리지 않게 함, 직업과 레벨은 정보 카드)
     - 게임 소식 말풍선(`src/game-news.js`): 처치 재료(`+ 문서 3, 인장 1`), 발견, 전설, 도감은 몬스터 위, 레벨업은 그 직원 머리 위, 2.6초(전설 5.2초), 자리마다 최대 3줄, 다른 글자나 말풍선, 완료 경과 시간 표와 겹치면 위로 올리고 자리가 없으면 그리지 않음
 - 마우스 카드와 클릭 상세 패널(`src/game-card.js`, 문구는 `src/game-labels.js`, 모양은 Agent Center 캐릭터 상세를 따름)
     - 직원: 직업 아이콘과 `치유사 · Lv 15`, 레벨 진행 막대, 채집 기술, 능력치 7개, 장비 3칸, 특성 배지
@@ -134,8 +134,8 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 그래도 모자라면 방 위쪽 커튼(첫 줄은 창) 앞 바닥, 명패 오른쪽(몸 아래쪽 절반이 커튼 앞 바닥에 서고 막대와 글자 한 줄이 커튼 높이 안)
         - 이 자리를 쓰는 방은 첫 섬 줄을 몬스터 발(방 위 13) 아래로 내림(`bandReserve`, 큰 섬 11, 반쪽 섬 13). 섬이 그 줄보다 위에 걸리면 섬 가로 범위가 막혀 좁은 패널에서 몬스터가 설 자리가 없어짐
         - 이 높이는 자연 높이에 더하고, 남는 높이로 빈 섬 줄을 놓기 전에 먼저 빼 둠. 명패 때문에 커튼 앞 폭이 안 나오는 방은 내리지 않음
-    - 그마저 없으면 몬스터 없이 직업과 레벨만
-- 책상을 떠난 캐릭터: 빈 책상 이름표를 숨기고 로프트에서는 캐릭터 발아래(소파·테이블은 앉은 자리 아래)에 직업 아이콘까지 같은 모양의 이름표
+    - 그마저 없으면 몬스터 없이 정보 카드의 직업과 레벨만
+- 책상을 떠난 캐릭터: 빈 책상 이름표를 숨기고 로프트에서는 캐릭터 발아래(소파·테이블은 앉은 자리 아래)에 같은 모양의 이름표
 - 라이선스: Agent Center(MIT)에서 옮긴 것은 파일마다 출처 머리 주석, 전문은 `licenses/agent-center-LICENSE`
     - 몬스터 조립기와 파츠 17개(`src/monster-art/`, `ui/engine/monster-*.js` 그대로)
     - 몬스터 몸체, 직업·장비 칸 아이콘, 잉크 색(`src/battle-art.js`)
@@ -189,7 +189,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 - `src/loft.js`의 `layoutLoft`는 전투 자리를 계산하고, 자리가 모자란 팀의 섬 줄을 왼쪽으로 옮기며, 전투 자리 쪽(오른쪽) 모서리 서랍장을 세우지 않음
     - 원본이 섬 배치나 서랍장(`drawerBlocks`)을 바꾸면 전투 자리 계산과 `loft.test.ts`의 전투 자리 테스트를 함께 맞춤
 - `src/loft.js`의 `hangout`은 늘어난 높이(`grow`)로 가구 줄의 y를 옮기므로, 원본이 휴게 공간 가구 자리를 바꾸면 `grow` 분배와 `hangKeepOut` 상자를 함께 맞춤
-- `src/loft.js`의 `drawLoft`는 `world.battle`(장면, 덮개, 글자 층)과 이름표의 `world.classIcon`을 받고, `hashText`를 내보냄
+- `src/loft.js`의 `drawLoft`는 `world.battle`(장면, 덮개, 글자 층)을 받고, `hashText`를 내보냄
 - `src/monster-art/`는 Agent Center `ui/engine/monster-*.js`를 그대로 복사한 것이라, Agent Center 쪽 파츠가 바뀌면 17개를 다시 복사(races.json id로 참조되어 일부만 고르면 안 됨)
-- `src/panel.js`의 `drawText`, `drawChiefName`, `drawSelection`은 그린 상자를 돌려주고(로프트에서 소식을 맨 마지막에 그려 피함), `drawText`는 `icon` 선택값을 받으며, `nameplate`는 `Lv`을 붙이고, 코디네이터 말과 전문가 카드는 `Lv` 없는 `seatName`을 씀
+- `src/panel.js`의 `drawText`, `drawChiefName`, `drawSelection`은 그린 상자를 돌려주고(로프트에서 소식을 맨 마지막에 그려 피함)
 - `src/walking.test.ts`의 `four hundred new routes asked for in one frame on a big floor never hold up a frame`는 프레임 시간을 재는 테스트라 PC 부하에 따라 실패할 수 있음(번역과 무관)
