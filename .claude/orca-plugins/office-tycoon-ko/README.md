@@ -30,7 +30,7 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
 - 봇은 자기 방에 앉고, 코디네이터로 고른 봇은 사무실을 순회
 - 머리글 컨트롤
     - 배치: `로프트`(기본)와 `벽돌`
-    - 어두운 화면 전환
+    - 어두운 화면 전환(장면 바깥 패널 UI 색만 바꿈, 사무실 장면과 창밖은 영향 없음)
     - ⏱ 완료 후 책상에 머무는 시간
     - 잠든 책상 숨김(로프트만)
     - 11월 15일\~1월 1일 크리스마스 장식
@@ -140,6 +140,15 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 
 - README용 이미지(`docs/*.png`, `docs/*.gif`)는 사본에서 빼고 manifest가 쓰는 `docs/catalog`만 남김
 - 원본 README를 이 문서로 바꿈
+- 어두운 화면 전환은 패널 UI 색만 바꿈
+    - 원본은 캔버스 전체에 필터(`brightness(0.68) saturate(0.78) hue-rotate(8deg)`)를 걸고 로프트 창밖을 밤으로 그렸으나, 이 사본의 `src/panel.js` `applyDark`는 필터를 걸지 않고 `layout.dark`도 두지 않음
+    - 이유: 장면 전체가 불을 끈 사무실처럼 칙칙해짐
+    - 원본이 `applyDark`나 `layout.dark`를 바꾸면 장면에 화면 모드가 다시 닿지 않도록 맞춤
+- 로프트 창밖은 이 PC의 현재 시각을 따름(`src/sky.js`의 `skyPhase`, 테스트 `src/sky.test.ts`)
+    - 시간대: 낮, 노을(일출 30분 전\~30분 후, 일몰 40분 전\~40분 후), 밤
+    - 일출, 일몰은 달마다 15일 기준 서울 시각표(12월은 07:33, 17:15)
+    - 패널이 1분마다 시간대를 다시 계산해 `layout.sky`에 넣고, `src/loft.js`의 배경 캐시 키와 `buildingWindow`가 이 값을 사용
+    - 노을 풍경: 낮 풍경에 노을 하늘 띠, 해, 노을빛 먼 건물(`skyline`의 `evening`)을 그리고 창밖 아래쪽에 붉은 빛을 덮음
 
 ## 원본을 따라갈 때 주의점
 

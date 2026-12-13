@@ -68,6 +68,7 @@ import {
   walkerShown
 } from './walking.js'
 import { doneAgo, elapsedLabel } from './elapsed.js'
+import { skyPhase } from './sky.js'
 import { battleLayer, battleTracker, monsterBoxes, rankGlow } from './battle.js'
 import { CLASS_ICONS, paintGrid } from './battle-art.js'
 import { cardHead, monsterPart, staffGamePart } from './game-card.js'
@@ -221,9 +222,16 @@ try {
 function applyDark() {
   document.documentElement.dataset.dark = String(dark)
   document.body?.setAttribute('data-dark', String(dark))
-  canvas.style.filter = dark ? 'brightness(0.68) saturate(0.78) hue-rotate(8deg)' : 'none'
+  // 화면 모드는 패널 UI 색만 바꿈, 장면은 캔버스 필터 없이 그대로이고 창밖은 현재 시각(sky)을 따름
 }
 applyDark()
+
+// 로프트 창밖 시간대: 이 PC의 현재 시각으로 낮, 노을, 밤(sky.js), 패널을 열어 둔 채 시간대가 바뀌면 다음 프레임부터 새 풍경
+let sky = skyPhase(new Date())
+setInterval(() => {
+  sky = skyPhase(new Date())
+  layout.sky = sky
+}, 60_000)
 
 // Christmas dresses either look from 15 Nov through 1 Jan: the tree button shows only then, on by
 // default, and a viewer who turns it off keeps it off.
@@ -650,7 +658,7 @@ function wholeCss(rows) {
 
 function resize(paint = true) {
   layout = fitLayout()
-  layout.dark = dark
+  layout.sky = sky
   const w = Math.round(layout.artW * layout.scale * dpr())
   const h = Math.round(layout.artH * layout.scale * dpr())
   // The floor takes the whole office's size, so the panel scrolls over it; the canvas is only as
@@ -2611,7 +2619,6 @@ function setDark(next) {
   applyDark()
   renderThemes()
   renderDetail()
-  layout.dark = dark
   draw()
 }
 
