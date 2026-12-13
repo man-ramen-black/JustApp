@@ -136,7 +136,7 @@ class UsageLogViewModelTest : BaseTest() {
     }
 
     /** ViewModel 생성 후 init의 Flow 수집 시작까지 대기 */
-    private fun createViewModel() = UsageLogViewModel(settings, repository, controller, collector, smsCollector, status, usageAccessStatus, installedAppResolver, scheduler)
+    private fun createViewModel() = UsageLogViewModel(settings, repository, controller, collector, smsCollector, status, usageAccessStatus, UsageLogRecordItemMapper(installedAppResolver), scheduler)
         .also { waitCoroutine() }
 
     /**

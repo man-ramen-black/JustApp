@@ -1,182 +1,481 @@
 package com.black.app.ui.main
 
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import com.black.app.R
 import com.black.app.testutil.BaseUiTest
+import com.black.app.ui.main.permission.PermissionItem
+import com.black.app.ui.main.permission.PermissionStatus
+import com.black.app.ui.main.permission.PermissionsTabTestTags
+import com.black.app.ui.main.records.RecordsTabTestTags
+import com.black.app.ui.main.tool.ToolClockTime
+import com.black.app.ui.main.tool.ToolKey
+import com.black.app.ui.main.tool.ToolProgress
+import com.black.app.ui.main.tool.ToolState
+import com.black.app.ui.main.tool.ToolStatus
+import com.black.app.ui.main.tool.ToolText
+import com.black.app.ui.main.tool.ToolTrailing
+import com.black.app.ui.main.tool.ToolsTabTestTags
 import com.black.core.ui.theme.BlackTheme
+import com.black.core.util.AppPermission
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
-import com.black.feature.pokerogue.R as PokeRogueR
 
 /**
- * [MainScreen]이 헤더·기능 리스트·푸터를 설계대로 노출하는지 검증하는 Compose UI 테스트
+ * [MainScreen]의 하단 탭 틀과 도구 탭을 검증하는 Compose UI 테스트
  *
- * HiltTestActivity에 setContent로 호스팅(ViewModel 없는 순수 Composable이라 임의 itemList 주입)
+ * 도구 상태가 권한, 서비스 실행 같은 기기 상태로 갈려 HiltTestActivity에 setContent로 [MainUiState]를 주입해 분기마다 검증.
+ * 폭은 기기 화면과 무관하게 `requiredWidth`로 고정.
  */
 @HiltAndroidTest
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MainScreenTest : BaseUiTest() {
 
+    private val clickedTools = mutableListOf<ToolKey>()
+    private val toggledTools = mutableListOf<Pair<ToolKey, Boolean>>()
+    private val pinnedTools = mutableListOf<ToolKey>()
+    private val allowedPermissions = mutableListOf<AppPermission>()
+    private var stopSleepRoutineCount = 0
+
     /**
-     * 헤더(날짜·타이틀)와 푸터가 정상 노출되는지 검증
+     * 도구 탭이 묶음 머리 셋과 도구 14개 행을 모두 그리는지 검증
      *
      * Given:
-     * - 11개 항목으로 MainScreen 호스팅
+     * - 휴대폰 폭에 기본 상태로 MainScreen 호스팅
+     * When:
+     * - 도구 목록을 묶음 머리와 행마다 스크롤
+     * Then:
+     * - 묶음 머리 "기록과 루틴", "바로 쓰기", "알림과 놀이" 표시
+     * - 도구 14개 행 표시
+     */
+    @Test
+    fun test_01_toolsTabShowsGroupsAndAllTools() {
+        /** Given **/
+        hostMainScreen()
+
+        /** When, Then **/
+        listOf("기록과 루틴", "바로 쓰기", "알림과 놀이").forEach { title ->
+            composeRule.onNodeWithTag(ToolsTabTestTags.LIST).performScrollToNode(hasText(title))
+            assertTextDisplayed(title)
+        }
+        ToolKey.entries.forEach { tool ->
+            scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.row(tool))
+            assertTagDisplayed(ToolsTabTestTags.row(tool))
+        }
+    }
+
+    /**
+     * 요약이 켜짐 개수와 확인 필요 개수를 보여 주는지 검증
+     *
+     * Given:
+     * - 켜짐 7개 + 진행 중 1개, 확인 필요 1개 상태
      * When:
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
-     * - 날짜 텍스트 영역 표시
-     * - 타이틀 "JustApp" 표시
-     * - 푸터 "11 TOOLS · DARK ALWAYS" 표시(화면 높이에 따라 스크롤 후)
+     * - "켜짐 8", "확인 필요 1" 표시
      */
     @Test
-    fun test_01_headerAndFooterDisplayed() {
+    fun test_02_summaryCounts() {
         /** Given **/
-        hostMainScreen(defaultItemList())
+        val onTools = listOf(
+            ToolKey.USAGE_TIMER,
+            ToolKey.DDAY,
+            ToolKey.USAGE_LOG,
+            ToolKey.STUDY_POPUP,
+            ToolKey.FLOATING_BUTTON,
+            ToolKey.TV_REMOTE,
+            ToolKey.APP_INSTALL_NOTIFICATION,
+        )
+        val statuses = onTools.map { ToolStatus(it, ToolState.ON) } +
+            runningSleepRoutine() +
+            ToolStatus(ToolKey.TODO, ToolState.NEEDS_ACTION, trailing = ToolTrailing.Allow(AppPermission.EXACT_ALARM))
+        hostMainScreen(uiState = MainUiState(tools = statusesWith(*statuses.toTypedArray())))
 
         /** When **/
         // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
 
         /** Then **/
-        assertTagDisplayed(MainTestTags.DATE)
-        assertTextDisplayed("JustApp")
-        assertTextDisplayed("11 TOOLS · DARK ALWAYS", scrollTo = true)
+        assertTextDisplayed("켜짐 8")
+        assertTextDisplayed("확인 필요 1")
     }
 
     /**
-     * 노출 항목 11개가 모두 표시되는지 검증
+     * 꺼진 도구의 행 끝 스위치를 누르면 켜기를 요청하고 스위치가 도구 이름으로 읽히는지 검증
      *
      * Given:
-     * - 실제 노출 구성과 동일한 이름의 11개 항목으로 MainScreen 호스팅
+     * - 기기 사용 기록 행 끝이 꺼진 스위치인 상태
      * When:
-     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * - 기기 사용 기록 스위치 클릭
      * Then:
-     * - 11개 항목 이름 모두 표시(화면 높이에 따라 스크롤 후)
+     * - 스위치 낭독 이름이 "기기 사용 기록"
+     * - onToggleTool(기기 사용 기록, true) 호출
      */
     @Test
-    fun test_02_allItemsDisplayed() {
+    fun test_03_switchInvokesToggle() {
         /** Given **/
-        hostMainScreen(defaultItemList())
+        val status = ToolStatus(ToolKey.USAGE_LOG, ToolState.OFF, trailing = ToolTrailing.Switch(checked = false))
+        hostMainScreen(uiState = MainUiState(tools = statusesWith(status)))
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.switch(ToolKey.USAGE_LOG))
 
         /** When **/
-        // 항목은 정적이므로 별도 조작 없이 검증
+        clickTag(ToolsTabTestTags.switch(ToolKey.USAGE_LOG))
 
         /** Then **/
-        assertTextDisplayed("앱 사용 타이머", scrollTo = true)
-        assertTextDisplayed("메모", scrollTo = true)
-        assertTextDisplayed("Todo", scrollTo = true)
-        assertTextDisplayed("계산기", scrollTo = true)
-        assertTextDisplayed("PokéRogue", scrollTo = true)
-        assertTextDisplayed("플로팅 버튼", scrollTo = true)
-        assertTextDisplayed("앱 설치 알림", scrollTo = true)
-        assertTextDisplayed("기기 사용 기록", scrollTo = true)
-        assertTextDisplayed("수면 루틴", scrollTo = true)
-        assertTextDisplayed("스터디 팝업", scrollTo = true)
-        assertTextDisplayed("Blackout", scrollTo = true)
-    }
-
-    /**
-     * 항목 row 클릭 시 해당 항목의 onClick이 호출되는지 검증
-     *
-     * Given:
-     * - 클릭 여부를 기록하는 항목으로 MainScreen 호스팅
-     * When:
-     * - "앱 사용 타이머" row 클릭
-     * Then:
-     * - 해당 항목 onClick 1회 호출, 다른 항목 onClick 미호출
-     */
-    @Test
-    fun test_03_clickItemInvokesOnClick() {
-        /** Given **/
-        val clickedNames = mutableListOf<String>()
-        val itemList = defaultItemList { clickedNames.add(it) }
-        hostMainScreen(itemList)
-
-        /** When **/
-        clickText("앱 사용 타이머")
-
-        /** Then **/
-        assertEquals(listOf("앱 사용 타이머"), clickedNames)
-    }
-
-    /**
-     * 푸터의 항목 수가 리스트 크기에서 파생되는지 검증
-     *
-     * Given:
-     * - 3개 항목으로 MainScreen 호스팅
-     * When:
-     * - 초기 렌더링 상태 유지(별도 조작 없음)
-     * Then:
-     * - 푸터 "3 TOOLS · DARK ALWAYS" 표시
-     */
-    @Test
-    fun test_04_footerCountDerivedFromListSize() {
-        /** Given **/
-        hostMainScreen(defaultItemList().take(3))
-
-        /** When **/
-        // 푸터는 정적이므로 별도 조작 없이 검증
-
-        /** Then **/
-        assertTextDisplayed("3 TOOLS · DARK ALWAYS")
-    }
-
-    /**
-     * 화면 높이가 리스트보다 작을 때 스크롤로 마지막 항목까지 내려가 클릭할 수 있는지 검증
-     *
-     * Given:
-     * - 팝업 창처럼 높이 240dp로 줄인 영역에 클릭 여부를 기록하는 항목으로 MainScreen 호스팅
-     * When:
-     * - 마지막 항목 "Blackout"까지 스크롤 후 클릭
-     * Then:
-     * - "Blackout" 항목 onClick만 1회 호출
-     */
-    @Test
-    fun test_05_scrollToLastItemInShortScreen() {
-        /** Given **/
-        val clickedNames = mutableListOf<String>()
-        hostMainScreen(defaultItemList { clickedNames.add(it) }, Modifier.height(240.dp))
-
-        /** When **/
-        clickText("Blackout", scrollTo = true)
-
-        /** Then **/
-        assertEquals(listOf("Blackout"), clickedNames)
-    }
-
-    /** 실제 노출 구성과 동일한 11개 항목 리스트 생성. [onClick]으로 클릭된 항목 이름 수집 */
-    private fun defaultItemList(onClick: (String) -> Unit = {}): List<MainItem> {
-        return listOf(
-            "앱 사용 타이머" to R.drawable.ic_timer,
-            "메모" to R.drawable.ic_editor,
-            "Todo" to R.drawable.ic_checklist,
-            "계산기" to R.drawable.ic_calculator,
-            "PokéRogue" to PokeRogueR.drawable.ic_poke_rogue,
-            "플로팅 버튼" to R.drawable.ic_floating,
-            "앱 설치 알림" to R.drawable.ic_app_install,
-            "기기 사용 기록" to R.drawable.ic_usage_log,
-            "수면 루틴" to R.drawable.ic_bedtime,
-            "스터디 팝업" to R.drawable.ic_quiz,
-            "Blackout" to R.drawable.ic_invisible,
-        ).map { (name, iconResId) ->
-            MainItem(name, iconResId) { onClick(name) }
+        assertTagMatches(ToolsTabTestTags.switch(ToolKey.USAGE_LOG), hasContentDescription("기기 사용 기록"))
+        composeRule.runOnIdle {
+            assertEquals(listOf(ToolKey.USAGE_LOG to true), toggledTools)
         }
     }
 
-    /** MainScreen을 HiltTestActivity에 setContent로 호스팅. [modifier]로 화면 크기 조정 */
-    private fun hostMainScreen(itemList: List<MainItem>, modifier: Modifier = Modifier) {
+    /**
+     * 켜거나 끄는 중인 도구는 결과가 올 때까지 스위치를 막는지 검증
+     *
+     * Given:
+     * - 기기 사용 기록 행 끝이 스위치이고 켜거나 끄는 중인 상태
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - 기기 사용 기록 스위치 비활성
+     */
+    @Test
+    fun test_04_switchDisabledWhileToggling() {
+        /** Given **/
+        val status = ToolStatus(ToolKey.USAGE_LOG, ToolState.OFF, trailing = ToolTrailing.Switch(checked = false))
+        hostMainScreen(uiState = MainUiState(tools = statusesWith(status), togglingTools = setOf(ToolKey.USAGE_LOG)))
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.switch(ToolKey.USAGE_LOG))
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        assertTagMatches(ToolsTabTestTags.switch(ToolKey.USAGE_LOG), isNotEnabled())
+    }
+
+    /**
+     * 확인 필요 행의 허용 버튼을 누르면 그 권한 허용을 요청하고 버튼이 도구와 권한 이름으로 읽히는지 검증
+     *
+     * Given:
+     * - Todo 행 끝이 정확한 알람 허용 버튼인 확인 필요 상태
+     * When:
+     * - Todo 허용 버튼 클릭
+     * Then:
+     * - 허용 버튼 낭독 문구가 "Todo의 정확한 알람 허용"
+     * - onAllowPermission(정확한 알람) 호출
+     */
+    @Test
+    fun test_05_allowInvokesPermission() {
+        /** Given **/
+        val status = ToolStatus(
+            ToolKey.TODO,
+            ToolState.NEEDS_ACTION,
+            needsActionReason = ToolText(R.string.main_reason_permission_required, listOf(ToolText(AppPermission.EXACT_ALARM.labelResId))),
+            trailing = ToolTrailing.Allow(AppPermission.EXACT_ALARM),
+        )
+        hostMainScreen(uiState = MainUiState(tools = statusesWith(status)))
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.allow(ToolKey.TODO))
+
+        /** When **/
+        clickTag(ToolsTabTestTags.allow(ToolKey.TODO))
+
+        /** Then **/
+        assertTagMatches(ToolsTabTestTags.allow(ToolKey.TODO), hasContentDescription("Todo의 정확한 알람 허용"))
+        composeRule.runOnIdle {
+            assertEquals(listOf(AppPermission.EXACT_ALARM), allowedPermissions)
+        }
+    }
+
+    /**
+     * 도구 행을 누르면 그 도구 화면 열기를 요청하는지 검증
+     *
+     * Given:
+     * - 기본 상태로 MainScreen 호스팅
+     * When:
+     * - 계산기 행 클릭
+     * Then:
+     * - onClickTool(계산기) 호출
+     */
+    @Test
+    fun test_06_rowClickOpensTool() {
+        /** Given **/
+        hostMainScreen()
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.row(ToolKey.CALCULATOR))
+
+        /** When **/
+        clickTag(ToolsTabTestTags.row(ToolKey.CALCULATOR))
+
+        /** Then **/
+        composeRule.runOnIdle {
+            assertEquals(listOf(ToolKey.CALCULATOR), clickedTools)
+        }
+    }
+
+    /**
+     * 진행 중인 고정 수면 루틴 타일이 남은 시간을 한 번만 보여 주고 종료 버튼으로 종료를 요청하는지 검증
+     *
+     * Given:
+     * - 수면 루틴이 고정돼 있고 진행 중(상태 글에 "남은 42분" 포함, 진행 막대 정보 있음)
+     * When:
+     * - 타일의 종료 버튼 클릭
+     * Then:
+     * - 타일 글 중 "남은 42분"은 한 번만 있음(상태 글에서 빠지고 진행 막대 옆에만 표시)
+     * - onStopSleepRoutine 한 번 호출
+     */
+    @Test
+    fun test_07_runningTileShowsStop() {
+        /** Given **/
+        hostMainScreen(uiState = MainUiState(tools = statusesWith(runningSleepRoutine()), pinned = listOf(ToolKey.SLEEP_ROUTINE)))
+
+        /** When **/
+        clickTag(ToolsTabTestTags.STOP_BUTTON)
+
+        /** Then **/
+        val tileTexts = composeRule.onNodeWithTag(ToolsTabTestTags.tile(ToolKey.SLEEP_ROUTINE))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .map { it.text }
+        assertEquals(1, tileTexts.count { it.contains("남은 42분") })
+        composeRule.runOnIdle {
+            assertEquals(1, stopSleepRoutineCount)
+        }
+    }
+
+    /**
+     * 고정 안 된 도구 행을 길게 누르면 고정 메뉴가 뜨고 고르면 고정을 요청하는지 검증
+     *
+     * Given:
+     * - 기본 상태(계산기는 고정 안 됨)로 MainScreen 호스팅
+     * When:
+     * - 계산기 행 길게 누름
+     * - 뜬 메뉴 항목 클릭
+     * Then:
+     * - 메뉴 항목 글자 "고정"
+     * - onPinTool(계산기) 호출
+     */
+    @Test
+    fun test_08_longPressPinMenu() {
+        /** Given **/
+        hostMainScreen()
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.row(ToolKey.CALCULATOR))
+
+        /** When **/
+        composeRule.onNodeWithTag(ToolsTabTestTags.row(ToolKey.CALCULATOR)).performTouchInput { longClick() }
+        assertTagTextContains(ToolsTabTestTags.PIN_MENU_ITEM, "고정")
+        clickTag(ToolsTabTestTags.PIN_MENU_ITEM)
+
+        /** Then **/
+        composeRule.runOnIdle {
+            assertEquals(listOf(ToolKey.CALCULATOR), pinnedTools)
+        }
+    }
+
+    /**
+     * 하단 탭을 누르면 그 탭 화면으로 바뀌는지 검증
+     *
+     * Given:
+     * - 기본 상태로 MainScreen 호스팅(도구 탭)
+     * When:
+     * - 기록 탭 클릭, 다음으로 권한 탭 클릭
+     * Then:
+     * - 기록 탭 클릭 뒤 기록 탭 목록 표시
+     * - 권한 탭 클릭 뒤 권한 탭 목록 표시, 기록 탭 목록 없음
+     */
+    @Test
+    fun test_09_tabSwitch() {
+        /** Given **/
+        hostMainScreen()
+
+        /** When, Then **/
+        clickTag(MainTestTags.tab(MainTab.RECORDS))
+        assertTagDisplayed(RecordsTabTestTags.LIST)
+        clickTag(MainTestTags.tab(MainTab.PERMISSIONS))
+        assertTagDisplayed(PermissionsTabTestTags.LIST)
+        assertTagNotExists(RecordsTabTestTags.LIST)
+    }
+
+    /**
+     * 허용 필요 권한이 있으면 권한 탭에 개수 배지와 "허용 필요 N" 낭독 설명을 두고 없으면 배지를 숨기는지 검증
+     *
+     * Given:
+     * - 허용 필요 권한 1개인 상태로 MainScreen 호스팅
+     * When:
+     * - 권한을 모두 허용됨으로 바꿈
+     * Then:
+     * - 바꾸기 전 배지 있음, 권한 탭 상태 설명 "허용 필요 1"
+     * - 바꾼 뒤 배지 없음
+     */
+    @Test
+    fun test_10_permissionBadge() {
+        /** Given **/
+        val required = PermissionItem(
+            AppPermission.EXACT_ALARM,
+            listOf(ToolKey.TODO, ToolKey.SLEEP_ROUTINE),
+            PermissionStatus.REQUIRED,
+            R.string.main_permission_condition_exact_alarm,
+        )
+        val uiState = mutableStateOf(MainUiState(permissions = listOf(required)))
+        hostMainScreen(uiState = uiState)
+        composeRule.onNodeWithTag(MainTestTags.PERMISSION_BADGE, useUnmergedTree = true).assertExists()
+        assertTagMatches(
+            MainTestTags.tab(MainTab.PERMISSIONS),
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "허용 필요 1"),
+        )
+
+        /** When **/
+        composeRule.runOnIdle {
+            uiState.value = MainUiState(permissions = listOf(required.copy(status = PermissionStatus.GRANTED)))
+        }
+
+        /** Then **/
+        assertTagNotExists(MainTestTags.PERMISSION_BADGE, useUnmergedTree = true)
+    }
+
+    /**
+     * 넓은 폭은 왼쪽 내비게이션 레일, 휴대폰 폭은 하단 내비게이션 바로 탭을 두는지 검증
+     *
+     * Given:
+     * - 폭 1280dp에 기본 상태로 MainScreen 호스팅
+     * When:
+     * - 폭을 390dp로 바꿈
+     * Then:
+     * - 1280dp는 레일 있음, 하단 바 없음
+     * - 390dp는 하단 바 있음, 레일 없음
+     */
+    @Test
+    fun test_11_railOnWideScreen() {
+        /** Given **/
+        val width = mutableStateOf(TABLET_LANDSCAPE_WIDTH)
+        hostMainScreen(width = width, uiState = mutableStateOf(MainUiState()))
+        assertTagExists(MainTestTags.NAVIGATION_RAIL)
+        assertTagNotExists(MainTestTags.NAVIGATION_BAR)
+
+        /** When **/
+        composeRule.runOnIdle {
+            width.value = PHONE_WIDTH
+        }
+
+        /** Then **/
+        assertTagDisplayed(MainTestTags.NAVIGATION_BAR)
+        assertTagNotExists(MainTestTags.NAVIGATION_RAIL)
+    }
+
+    /**
+     * 첫 상태를 받기 전 켜고 끄는 도구 행 끝에 스위치도 꺾쇠도 없이 스위치 폭만큼 빈 자리를 두는지 검증
+     *
+     * Given:
+     * - 기기 사용 기록 행 끝이 빈 스위치 자리, Todo 행 끝이 꺾쇠인 상태
+     * When:
+     * - 기기 사용 기록 상태가 와서 꺼진 스위치로 바뀜
+     * Then:
+     * - 바뀌기 전 기기 사용 기록 행에 빈 스위치 자리만 있고 스위치, 꺾쇠 없음(Todo 행에는 꺾쇠 있음)
+     * - 바뀐 뒤 스위치 폭이 빈 스위치 자리 폭과 같음
+     */
+    @Test
+    fun test_12_switchPlaceholderBeforeFirstStatus() {
+        /** Given **/
+        val uiState = mutableStateOf(
+            MainUiState(tools = statusesWith(ToolStatus(ToolKey.USAGE_LOG, trailing = ToolTrailing.SwitchPlaceholder))),
+        )
+        hostMainScreen(uiState)
+        // 지연 목록 스크롤이 찾은 행을 맨 위로 올려 위쪽 행이 빠지므로 행마다 스크롤한 뒤 확인
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.row(ToolKey.TODO))
+        composeRule.onNodeWithTag(ToolsTabTestTags.chevron(ToolKey.TODO), useUnmergedTree = true).assertExists()
+        scrollListToTag(ToolsTabTestTags.LIST, ToolsTabTestTags.row(ToolKey.USAGE_LOG))
+        assertTagNotExists(ToolsTabTestTags.switch(ToolKey.USAGE_LOG), useUnmergedTree = true)
+        assertTagNotExists(ToolsTabTestTags.chevron(ToolKey.USAGE_LOG), useUnmergedTree = true)
+        val placeholderWidth = composeRule
+            .onNodeWithTag(ToolsTabTestTags.switchPlaceholder(ToolKey.USAGE_LOG), useUnmergedTree = true)
+            .assertExists()
+            .getBoundsInRoot()
+            .width
+
+        /** When **/
+        composeRule.runOnIdle {
+            uiState.value = MainUiState(
+                tools = statusesWith(ToolStatus(ToolKey.USAGE_LOG, ToolState.OFF, trailing = ToolTrailing.Switch(checked = false))),
+            )
+        }
+
+        /** Then **/
+        assertTagNotExists(ToolsTabTestTags.switchPlaceholder(ToolKey.USAGE_LOG), useUnmergedTree = true)
+        val switchWidth = composeRule.onNodeWithTag(ToolsTabTestTags.switch(ToolKey.USAGE_LOG)).getBoundsInRoot().width
+        assertEquals(placeholderWidth, switchWidth)
+    }
+
+    /** 진행 중 수면 루틴 상태(남은 42분, 23:50부터 00:50까지) */
+    private fun runningSleepRoutine(): ToolStatus = ToolStatus(
+        tool = ToolKey.SLEEP_ROUTINE,
+        state = ToolState.RUNNING,
+        summary = listOf(ToolText(R.string.main_status_in_progress), ToolText(R.string.main_remain_minutes, listOf(42))),
+        progress = ToolProgress(
+            fraction = 0.3f,
+            remainMinutes = 42,
+            startTime = ToolClockTime(SLEEP_START_MILLIS),
+            endTime = ToolClockTime(SLEEP_START_MILLIS + SLEEP_DURATION_MILLIS),
+        ),
+    )
+
+    /** [overrides]만 바꾸고 나머지 도구는 상태 없음인 14개 상태([ToolKey] 순서) */
+    private fun statusesWith(vararg overrides: ToolStatus): List<ToolStatus> {
+        val byTool = overrides.associateBy { it.tool }
+        return ToolKey.entries.map { byTool[it] ?: ToolStatus(it) }
+    }
+
+    /** MainScreen을 [width] 폭, [uiState] 상태로 HiltTestActivity에 setContent로 호스팅 */
+    private fun hostMainScreen(width: Dp = PHONE_WIDTH, uiState: MainUiState = MainUiState()) =
+        hostMainScreen(mutableStateOf(width), mutableStateOf(uiState))
+
+    /** MainScreen을 [uiState] 상태로 호스팅(테스트 도중 상태를 바꿀 때 사용) */
+    private fun hostMainScreen(uiState: MutableState<MainUiState>) = hostMainScreen(mutableStateOf(PHONE_WIDTH), uiState)
+
+    /**
+     * MainScreen 호스팅
+     *
+     * 폭과 상태를 Compose 상태로 받아 테스트 도중 바꿀 수 있고, 콜백은 호출 기록 목록에 남김.
+     */
+    private fun hostMainScreen(width: MutableState<Dp>, uiState: MutableState<MainUiState>) {
         onHostActivity { activity ->
             activity.setContent {
                 BlackTheme {
-                    MainScreen(itemList, modifier)
+                    MainScreen(
+                        uiState = uiState.value,
+                        onClickTool = { clickedTools.add(it) },
+                        onToggleTool = { tool, enabled -> toggledTools.add(tool to enabled) },
+                        onPinTool = { pinnedTools.add(it) },
+                        onUnpinTool = {},
+                        onAllowPermission = { allowedPermissions.add(it) },
+                        onStopSleepRoutine = { stopSleepRoutineCount++ },
+                        modifier = Modifier.requiredWidth(width.value),
+                    )
                 }
             }
         }
+    }
+
+    private companion object {
+        val PHONE_WIDTH = 390.dp
+        val TABLET_LANDSCAPE_WIDTH = 1280.dp
+
+        /** 진행 중 수면 루틴 시작 시각(값은 표시 형식과 무관한 임의 시각) */
+        const val SLEEP_START_MILLIS = 1_765_727_400_000L
+        const val SLEEP_DURATION_MILLIS = 60 * 60_000L
     }
 }

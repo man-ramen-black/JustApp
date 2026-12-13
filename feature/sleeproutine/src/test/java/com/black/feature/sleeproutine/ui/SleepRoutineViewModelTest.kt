@@ -3,6 +3,7 @@ package com.black.feature.sleeproutine.ui
 import com.black.core.viewmodel.ViewModelEvent
 import com.black.feature.sleeproutine.R
 import com.black.feature.sleeproutine.data.SleepRoutineRepository
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import com.black.feature.sleeproutine.model.SleepRoutineSettings
 import com.black.test.BaseTest
 import com.black.test.collectDuring
@@ -40,12 +41,19 @@ class SleepRoutineViewModelTest : BaseTest() {
     lateinit var systemControl: SleepRoutineSystemControl
 
     private val running = MutableStateFlow(false)
-    private val sessionEndTime = MutableStateFlow<Long?>(null)
+    private val session = MutableStateFlow<SleepRoutineSession?>(null)
+
+    /** 시작 1_699_996_400_000, 종료 1_700_000_000_000인 60분 세션 */
+    private val leftoverSession = SleepRoutineSession(
+        startTimeMillis = 1_699_996_400_000L,
+        endTimeMillis = 1_700_000_000_000L,
+        disableDoNotDisturbOnFinish = true,
+    )
 
     @Before
     fun setupViewModel() {
         running.value = false
-        sessionEndTime.value = null
+        session.value = null
         every { systemControl.running } returns running
         every { systemControl.hasDoNotDisturbAccess() } returns true
         every { systemControl.canDrawOverlays() } returns true
@@ -55,7 +63,7 @@ class SleepRoutineViewModelTest : BaseTest() {
         every { systemControl.maxVolumeLevel() } returns 15
         every { systemControl.startRoutine() } just Runs
         every { systemControl.stopRoutine() } just Runs
-        every { repository.sessionEndTime } returns sessionEndTime
+        every { repository.session } returns session
         coEvery { repository.getSettings() } returns SleepRoutineSettings()
         coEvery { repository.saveSettings(any()) } returns Result.success(Unit)
     }
@@ -123,36 +131,36 @@ class SleepRoutineViewModelTest : BaseTest() {
     }
 
     /**
-     * 서비스 실행 여부와 세션 종료 시각 Flow 변경이 UiState에 반영되는지 검증
+     * 서비스 실행 여부와 세션 Flow 변경이 UiState에 반영되는지 검증
      *
      * Given: 서비스 멈춤, 세션 없음 상태로 ViewModel 생성
-     * When: 실행 여부 true·종료 시각 지정, 이어서 false·null로 변경
-     * Then: running·sessionEndTimeMillis·inProgress가 변경 순서대로 갱신
+     * When: 실행 여부 true·세션 지정, 이어서 false·null로 변경
+     * Then: running·session·inProgress가 변경 순서대로 갱신
      */
     @Test
-    fun test_02_runningAndSessionEndTimeChangesUpdateUiState() = runTest {
+    fun test_02_runningAndSessionChangesUpdateUiState() = runTest {
         /** Given **/
         val viewModel = createViewModel()
         assertFalse(viewModel.uiState.value.inProgress)
 
         /** When **/
         running.value = true
-        sessionEndTime.value = 1_700_000_000_000L
+        session.value = leftoverSession
         waitCoroutine()
 
         /** Then **/
         assertTrue(viewModel.uiState.value.running)
-        assertEquals(1_700_000_000_000L, viewModel.uiState.value.sessionEndTimeMillis)
+        assertEquals(leftoverSession, viewModel.uiState.value.session)
         assertTrue(viewModel.uiState.value.inProgress)
 
         /** When **/
         running.value = false
-        sessionEndTime.value = null
+        session.value = null
         waitCoroutine()
 
         /** Then **/
         assertFalse(viewModel.uiState.value.running)
-        assertNull(viewModel.uiState.value.sessionEndTimeMillis)
+        assertNull(viewModel.uiState.value.session)
         assertFalse(viewModel.uiState.value.inProgress)
     }
 
@@ -446,7 +454,7 @@ class SleepRoutineViewModelTest : BaseTest() {
     /**
      * 서비스가 멈췄어도 세션이 남아 있으면 진행 중으로 보고 종료로 서비스 마무리를 요청하는지 검증
      *
-     * Given: 서비스 멈춤, 세션 종료 시각 남음(앱 업데이트·강제 중지 뒤 상태)
+     * Given: 서비스 멈춤, 세션 남음(앱 업데이트·강제 중지 뒤 상태)
      * When: ViewModel 생성 후 stopRoutine 호출
      * Then: running false, inProgress true, systemControl.stopRoutine 1회
      */
@@ -454,7 +462,7 @@ class SleepRoutineViewModelTest : BaseTest() {
     fun test_14_leftoverSessionIsInProgressAndStops() = runTest {
         /** Given **/
         running.value = false
-        sessionEndTime.value = 1_700_000_000_000L
+        session.value = leftoverSession
 
         /** When **/
         val viewModel = createViewModel()

@@ -212,7 +212,7 @@ class SleepRoutineRunnerTest : BaseTest() {
         onFailure: (SleepRoutineFailure) -> Unit = { failures.add(it) },
     ) = SleepRoutineRunner(
         actions = actions,
-        session = SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish),
+        session = SleepRoutineSession(endTimeMillis - 60 * 60_000L, endTimeMillis, disableDoNotDisturbOnFinish),
         onFailure = onFailure,
         clock = ::wallClockMillis,
     )

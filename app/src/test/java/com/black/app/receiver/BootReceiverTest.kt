@@ -108,7 +108,7 @@ class BootReceiverTest : BaseTest() {
     @Test
     fun test_03_bootCompletedResumesSleepRoutineSession() = runTest {
         /** Given **/
-        SleepRoutineRepository(context).startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        SleepRoutineRepository(context).startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         context.sendBroadcast(Intent(Intent.ACTION_BOOT_COMPLETED).setClass(context, BootReceiver::class.java))

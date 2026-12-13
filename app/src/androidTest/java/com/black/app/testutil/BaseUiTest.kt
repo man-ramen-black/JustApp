@@ -359,6 +359,13 @@ abstract class BaseUiTest {
     protected fun tagTop(tag: String): Dp = composeRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
 
     /**
+     * 글자가 [text]인 노드의 루트 기준 위쪽 좌표
+     *
+     * testTag가 없는 섹션 머리의 세로 순서 비교에 사용. [tagTop]처럼 잘리지 않은 경계를 씀
+     */
+    protected fun textTop(text: String): Dp = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot().top
+
+    /**
      * testTag가 [tag]인 노드의 그려진 크기
      *
      * 격자 칸처럼 같은 크기여야 하는 요소끼리 비교할 때 사용. [useUnmergedTree]가 true면 부모에 병합되지 않은 트리에서 노드를 찾음

@@ -8,6 +8,7 @@ import com.black.core.util.OverlayPermissionStatus
 import com.black.feature.floatingbutton.R
 import com.black.feature.floatingbutton.data.datastore.FloatingDataStore
 import com.black.feature.floatingbutton.service.FloatingButtonController
+import com.black.feature.floatingbutton.service.FloatingButtonToggle
 import com.black.test.BaseTest
 import com.black.test.collectValues
 import io.mockk.Runs
@@ -55,7 +56,12 @@ class FloatingSettingViewModelTest : BaseTest() {
     }
 
     /** ViewModel 생성 후 init의 실행 상태 구독 시작까지 대기 */
-    private fun createViewModel() = FloatingSettingViewModel(controller, overlayPermissionStatus, dataStore)
+    private fun createViewModel() = FloatingSettingViewModel(
+        controller,
+        overlayPermissionStatus,
+        dataStore,
+        FloatingButtonToggle(controller, overlayPermissionStatus),
+    )
         .also { waitCoroutine() }
 
     /**

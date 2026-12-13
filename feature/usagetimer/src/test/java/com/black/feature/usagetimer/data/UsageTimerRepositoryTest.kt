@@ -14,13 +14,14 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** [UsageTimerRepository]의 선택 앱 저장/조회와 일시정지 종료 시각 계산, 일시정지 판정 검증 */
+/** [UsageTimerRepository]의 선택 앱 저장/조회와 일시정지 종료 시각 계산, 일시정지 판정, 일시정지 중 종료 시각 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class UsageTimerRepositoryTest : BaseTest() {
 
@@ -226,5 +227,54 @@ class UsageTimerRepositoryTest : BaseTest() {
 
         /** Then **/
         assertEquals(listOf(UsageTimerDefaults.POSITION), values)
+    }
+
+    /**
+     * 저장한 일시정지 종료 시각을 그대로 돌려주고 해제하면 0인지 검증
+     *
+     * Given: 종료 시각 1_700_000_000_000 저장
+     * When: 종료 시각 조회, 해제 후 다시 조회
+     * Then: 저장한 시각, 0
+     */
+    @Test
+    fun test_11_pauseEndTimeRoundTrip() = runTest {
+        /** Given **/
+        UsageTimerDataStore(context).updatePauseEndTime(1_700_000_000_000L)
+
+        /** When **/
+        val savedEndTime = repository.getPauseEndTime()
+        repository.cancelPause()
+        val canceledEndTime = repository.getPauseEndTime()
+
+        /** Then **/
+        assertEquals(1_700_000_000_000L, savedEndTime)
+        assertEquals(0L, canceledEndTime)
+    }
+
+    /**
+     * 일시정지 중일 때만 종료 시각을 돌려주는지 검증
+     *
+     * Given: 1분 뒤 종료 시각, 1초 전 종료 시각, 해제(0)를 차례로 저장
+     * When: 저장할 때마다 일시정지 중 종료 시각 조회
+     * Then: 1분 뒤 종료 시각은 그대로, 지난 시각과 해제는 null
+     */
+    @Test
+    fun test_12_activePauseEndTimeOnlyWhilePaused() = runTest {
+        /** Given **/
+        val dataStore = UsageTimerDataStore(context)
+        val futureEndTime = System.currentTimeMillis() + 60_000L
+
+        /** When **/
+        dataStore.updatePauseEndTime(futureEndTime)
+        val whilePaused = repository.getActivePauseEndTime()
+        dataStore.updatePauseEndTime(System.currentTimeMillis() - 1_000L)
+        val afterEndTime = repository.getActivePauseEndTime()
+        repository.cancelPause()
+        val afterCancel = repository.getActivePauseEndTime()
+
+        /** Then **/
+        assertEquals(futureEndTime, whilePaused)
+        assertNull(afterEndTime)
+        assertNull(afterCancel)
     }
 }

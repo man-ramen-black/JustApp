@@ -1,27 +1,38 @@
 package com.black.feature.sleeproutine.ui
 
+import android.text.format.DateFormat
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
 import com.black.app.testutil.BaseUiTest
+import com.black.core.ui.component.ToolProgressBarTestTags
 import com.black.core.ui.component.ToolTopBarTestTags
 import com.black.core.ui.theme.BlackTheme
 import com.black.feature.sleeproutine.R
+import com.black.feature.sleeproutine.model.SleepRoutineSession
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import java.util.Date
 import java.util.concurrent.TimeUnit
 
 /**
- * [SleepRoutineScreen]이 설정 입력·권한 상태·실행 섹션을 표시하는지 검증하는 Compose UI 테스트
+ * [SleepRoutineScreen]이 진행 상태 카드·설정 입력·권한 상태를 표시하는지 검증하는 Compose UI 테스트
  *
- * 상태 행·실행 섹션·설정 불러오기 전후는 기기의 권한·서비스 실행 상태에 따라 한 분기만 실행되지 않도록 [SleepRoutineContent]에
+ * 상태 행·진행 상태 카드·설정 불러오기 전후는 기기의 권한·서비스 실행 상태에 따라 한 분기만 실행되지 않도록 [SleepRoutineContent]에
  * 테스트가 고른 상태를 주입해 분기마다 고정된 기대값으로 검증하고, 입력·저장·시작·종료는 콜백 호출로 검증.
  * 계측 테스트는 개발 앱에서 돌아 실사용 앱의 설정·세션은 건드리지 않지만, 시작하면 기기 전체 방해 금지가 켜지고
  * YouTube·Sleep as Android가 실행되므로 Screen 호스팅 테스트에서는 시작·종료를 누르지 않음.
@@ -88,6 +99,21 @@ class SleepRoutineScreenTest : BaseUiTest() {
 
     /** 지금부터 1시간 뒤 시각(epoch ms), 아직 지나지 않은 세션 종료 시각으로 주입 */
     private fun futureEndTimeMillis(): Long = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1)
+
+    /** [endTimeMillis]에 끝나는 60분 세션 */
+    private fun sessionEndingAt(endTimeMillis: Long): SleepRoutineSession = SleepRoutineSession(
+        startTimeMillis = endTimeMillis - TimeUnit.MINUTES.toMillis(60),
+        endTimeMillis = endTimeMillis,
+        disableDoNotDisturbOnFinish = true,
+    )
+
+    /** 화면과 같은 기기 12·24시간 설정을 따른 시각 문구 */
+    private fun formatTime(timeMillis: Long): String = DateFormat.getTimeFormat(context).format(Date(timeMillis))
+
+    /** [matcher]에 맞는 노드가 status_card 안에 있는지 검증 */
+    private fun assertInStatusCard(matcher: SemanticsMatcher) {
+        composeRule.onNode(matcher and hasAnyAncestor(hasTestTag(SleepRoutineTestTags.STATUS_CARD))).assertExists()
+    }
 
     /**
      * 제목·입력 칸·저장 버튼이 표시되는지 검증
@@ -274,7 +300,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
      * 실행 중이면 종료 시각 문구와 종료 버튼이 표시되고 누르면 종료를 요청하는지 검증
      *
      * Given:
-     * - running true, 1시간 뒤 sessionEndTimeMillis 상태로 SleepRoutineContent 호스팅
+     * - running true, 1시간 뒤 끝나는 세션 상태로 SleepRoutineContent 호스팅
      * When:
      * - stop_button 클릭
      * Then:
@@ -285,7 +311,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
     fun test_06_runningShowsEndTimeAndStopButton() {
         /** Given **/
         var stopClickCount = 0
-        contentUiState.value = loadedUiState.copy(running = true, sessionEndTimeMillis = futureEndTimeMillis())
+        contentUiState.value = loadedUiState.copy(running = true, session = sessionEndingAt(futureEndTimeMillis()))
         hostSleepRoutineContent(onClickStop = { stopClickCount++ })
 
         /** When **/
@@ -303,7 +329,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
      * 서비스가 멈췄어도 세션이 남아 있으면 종료 시각 문구와 종료 버튼이 표시되고 누르면 종료를 요청하는지 검증
      *
      * Given:
-     * - running false, 1시간 뒤 sessionEndTimeMillis 상태(앱 업데이트·강제 중지 뒤 세션 잔류)로 SleepRoutineContent 호스팅
+     * - running false, 1시간 뒤 끝나는 세션 상태(앱 업데이트·강제 중지 뒤 세션 잔류)로 SleepRoutineContent 호스팅
      * When:
      * - stop_button 클릭
      * Then:
@@ -314,7 +340,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
     fun test_07_leftoverSessionShowsStopButton() {
         /** Given **/
         var stopClickCount = 0
-        contentUiState.value = loadedUiState.copy(running = false, sessionEndTimeMillis = futureEndTimeMillis())
+        contentUiState.value = loadedUiState.copy(running = false, session = sessionEndingAt(futureEndTimeMillis()))
         hostSleepRoutineContent(onClickStop = { stopClickCount++ })
 
         /** When **/
@@ -494,7 +520,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
      * 서비스는 실행 중인데 세션이 아직 기록되지 않았으면 종료 버튼만 표시되는지 검증
      *
      * Given:
-     * - running true, sessionEndTimeMillis null 상태(서비스 시작 직후)로 SleepRoutineContent 호스팅
+     * - running true, session null 상태(서비스 시작 직후)로 SleepRoutineContent 호스팅
      * When:
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
@@ -504,7 +530,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
     @Test
     fun test_14_runningWithoutSessionShowsOnlyStopButton() {
         /** Given **/
-        contentUiState.value = loadedUiState.copy(running = true, sessionEndTimeMillis = null)
+        contentUiState.value = loadedUiState.copy(running = true, session = null)
         hostSleepRoutineContent()
 
         /** When **/
@@ -520,7 +546,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
      * 서비스가 멈추고 종료 시각이 지난 세션만 남았으면 지난 시각 대신 종료로 마무리하라는 안내가 표시되는지 검증
      *
      * Given:
-     * - running false, 아주 과거(1970년)의 sessionEndTimeMillis 상태로 SleepRoutineContent 호스팅
+     * - running false, 아주 과거(1970년)에 끝난 세션 상태로 SleepRoutineContent 호스팅
      * When:
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
@@ -530,7 +556,7 @@ class SleepRoutineScreenTest : BaseUiTest() {
     @Test
     fun test_15_passedEndTimeShowsFinishGuide() {
         /** Given **/
-        contentUiState.value = loadedUiState.copy(running = false, sessionEndTimeMillis = 1_000L)
+        contentUiState.value = loadedUiState.copy(running = false, session = sessionEndingAt(1_000L))
         hostSleepRoutineContent()
 
         /** When **/
@@ -581,5 +607,107 @@ class SleepRoutineScreenTest : BaseUiTest() {
         }
         assertEquals(0, saveClickCount)
         assertEquals(0, startClickCount)
+    }
+
+    /**
+     * 진행 중이면 상태 카드가 맨 위에 진행 문구·남은 시간·경과 막대·시작과 종료 시각을 표시하고 권한 섹션이 맨 아래인지 검증
+     *
+     * Given:
+     * - running true, 18분 전 시작·42분 뒤 종료 세션 상태로 SleepRoutineContent 호스팅
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - status_card 위쪽 끝이 YouTube URL 입력 칸보다 위, 저장 버튼이 YouTube URL 입력 칸보다 아래, 방해 금지 접근 행이 저장 버튼보다 아래
+     * - "수면 루틴 진행 중", remaining_text "남은 42분", progress_minutes_text "18 / 60분" 표시
+     * - 진행 막대 현재 값 18/60
+     * - status_card 안에 "(시작 시각) 시작", "(종료 시각) 종료" 문구와 end_time_text, stop_button 있음
+     * - 바로가기 안내 없음
+     */
+    @Test
+    fun test_17_statusCardFirstWhenInProgress() {
+        /** Given **/
+        val nowMillis = System.currentTimeMillis()
+        val session = SleepRoutineSession(
+            startTimeMillis = nowMillis - TimeUnit.MINUTES.toMillis(18),
+            endTimeMillis = nowMillis + TimeUnit.MINUTES.toMillis(42),
+            disableDoNotDisturbOnFinish = true,
+        )
+        contentUiState.value = loadedUiState.copy(running = true, session = session)
+        hostSleepRoutineContent()
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        assertTrue(tagTop(SleepRoutineTestTags.STATUS_CARD) < tagTop(SleepRoutineTestTags.YOUTUBE_URL_INPUT))
+        assertTrue(tagTop(SleepRoutineTestTags.SAVE_BUTTON) > tagTop(SleepRoutineTestTags.YOUTUBE_URL_INPUT))
+        assertTrue(tagTop(SleepRoutineTestTags.DO_NOT_DISTURB_STATUS) > tagTop(SleepRoutineTestTags.SAVE_BUTTON))
+        assertTextDisplayed("수면 루틴 진행 중")
+        assertTagText(SleepRoutineTestTags.REMAINING_TEXT, "남은 42분")
+        assertTagText(SleepRoutineTestTags.PROGRESS_MINUTES_TEXT, "18 / 60분")
+        val progress = composeRule.onNodeWithTag(ToolProgressBarTestTags.BAR)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(18f / 60f, progress.current, 0.001f)
+        assertInStatusCard(hasText("${formatTime(session.startTimeMillis)} 시작"))
+        assertInStatusCard(hasText("${formatTime(session.endTimeMillis)} 종료"))
+        assertInStatusCard(hasTestTag(SleepRoutineTestTags.END_TIME_TEXT))
+        assertInStatusCard(hasTestTag(SleepRoutineTestTags.STOP_BUTTON))
+        assertTextNotExists(context.getString(R.string.sleep_routine_shortcut_guide))
+    }
+
+    /**
+     * 진행 중이 아니면 상태 카드에 지금 시작 버튼만 있고 진행 막대·남은 시간이 없는지 검증
+     *
+     * Given:
+     * - running false, session null 상태로 SleepRoutineContent 호스팅
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - status_card 안에 start_button "지금 시작"과 바로가기 안내 표시
+     * - 진행 막대·remaining_text·stop_button 없음
+     */
+    @Test
+    fun test_18_startButtonInCardWhenIdle() {
+        /** Given **/
+        contentUiState.value = loadedUiState.copy(running = false, session = null)
+        hostSleepRoutineContent()
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        assertInStatusCard(hasTestTag(SleepRoutineTestTags.START_BUTTON))
+        assertTagTextContains(SleepRoutineTestTags.START_BUTTON, "지금 시작")
+        assertInStatusCard(hasText(context.getString(R.string.sleep_routine_shortcut_guide)))
+        assertTextDisplayed(context.getString(R.string.sleep_routine_shortcut_guide))
+        assertTagNotExists(ToolProgressBarTestTags.BAR)
+        assertTagNotExists(SleepRoutineTestTags.REMAINING_TEXT)
+        assertTagNotExists(SleepRoutineTestTags.STOP_BUTTON)
+    }
+
+    /**
+     * 서비스가 실행 중이면 종료 시각이 지나도 지난 시각 안내 대신 종료 시각 문구가 표시되는지 검증
+     *
+     * Given:
+     * - running true, 아주 과거(1970년)에 끝난 세션 상태(종료 시각 순간 세션을 지우기 직전)로 SleepRoutineContent 호스팅
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - end_time_text에 "에 종료합니다." 포함
+     * - "종료 예정 시각이 지났습니다." 문구 없음
+     */
+    @Test
+    fun test_19_runningPassedEndTimeHidesFinishGuide() {
+        /** Given **/
+        contentUiState.value = loadedUiState.copy(running = true, session = sessionEndingAt(1_000L))
+        hostSleepRoutineContent()
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        assertTagTextContains(SleepRoutineTestTags.END_TIME_TEXT, "에 종료합니다.", substring = true, scrollTo = true)
+        assertTextNotExists("종료 예정 시각이 지났습니다.", substring = true)
     }
 }

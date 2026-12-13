@@ -2,6 +2,9 @@ package com.black.feature.dday.ui
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import com.black.app.testutil.BaseUiTest
@@ -12,6 +15,7 @@ import com.black.feature.dday.model.DdayStyle
 import com.black.feature.dday.model.DdayStyleField
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
@@ -54,7 +58,7 @@ class DdayScreenTest : BaseUiTest() {
     }
 
     /**
-     * 권한이 없으면 권한 행만 보이고 캘린더 목록은 없는지 검증
+     * 권한이 없으면 권한 행은 보이고 캘린더 목록은 없는지 검증
      *
      * Given:
      * - preview NoPermission(권한 없음)
@@ -64,7 +68,7 @@ class DdayScreenTest : BaseUiTest() {
      * - permission_row 표시, calendar_list 없음
      */
     @Test
-    fun test_01_noPermissionShowsPermissionRowOnly() {
+    fun test_01_noPermissionShowsPermissionRowWithoutCalendars() {
         /** Given **/
         contentUiState.value = DdayUiState(loaded = true, preview = DdayLoadResult.NoPermission)
 
@@ -72,7 +76,7 @@ class DdayScreenTest : BaseUiTest() {
         hostDdayContent()
 
         /** Then **/
-        assertTagDisplayed(DdayTestTags.PERMISSION_ROW)
+        assertTagDisplayed(DdayTestTags.PERMISSION_ROW, scrollTo = true)
         assertTagNotExists(DdayTestTags.CALENDAR_LIST)
     }
 
@@ -98,9 +102,9 @@ class DdayScreenTest : BaseUiTest() {
             ),
         )
         hostDdayContent(onCalendarIncludedChange = { id, included -> changes.add(id to included) })
-        assertTagDisplayed(DdayTestTags.CALENDAR_LIST)
-        assertTextDisplayed(personalCalendar.displayName)
-        assertTextDisplayed(workCalendar.displayName)
+        assertTagDisplayed(DdayTestTags.CALENDAR_LIST, scrollTo = true)
+        assertTextDisplayed(personalCalendar.displayName, scrollTo = true)
+        assertTextDisplayed(workCalendar.displayName, scrollTo = true)
 
         /** When **/
         clickTag(DdayTestTags.calendarSwitch(workCalendar.id), scrollTo = true)
@@ -263,5 +267,68 @@ class DdayScreenTest : BaseUiTest() {
         assertTextDisplayed("일정을 불러오지 못했습니다.", scrollTo = true)
         assertTextNotExists("D-Day")
         assertTextNotExists("D-9")
+    }
+
+    /**
+     * 권한이 있으면 미리보기가 맨 위, 캘린더 권한 행이 글씨와 간격 섹션보다 아래에 놓이는지 검증
+     *
+     * Given:
+     * - 권한 허용, 캘린더 1개, preview Loaded(빈 목록)
+     * When:
+     * - DdayContent 호스팅
+     * Then:
+     * - 미리보기 < 캘린더 목록 < 글씨와 간격의 마지막 행(안쪽 여백) < 권한 행 순서로 위에서 아래
+     * - 권한 행 "허용됨" 표시
+     */
+    @Test
+    fun test_09_permissionRowLast() {
+        /** Given **/
+        contentUiState.value = DdayUiState(
+            loaded = true,
+            calendars = listOf(DdayCalendarOption(personalCalendar, included = true)),
+            preview = DdayLoadResult.Loaded(emptyList()),
+        )
+
+        /** When **/
+        hostDdayContent()
+
+        /** Then **/
+        val previewTop = tagTop(DdayTestTags.PREVIEW)
+        val calendarListTop = tagTop(DdayTestTags.CALENDAR_LIST)
+        val lastStyleRowTop = tagTop(DdayTestTags.styleValue(DdayStyleField.PADDING))
+        val permissionRowTop = tagTop(DdayTestTags.PERMISSION_ROW)
+        assertTrue(previewTop < calendarListTop)
+        assertTrue(calendarListTop < lastStyleRowTop)
+        assertTrue(lastStyleRowTop < permissionRowTop)
+        assertTagTextContains(DdayTestTags.PERMISSION_ROW, "캘린더", "허용됨", scrollTo = true)
+    }
+
+    /**
+     * 권한이 없으면 맨 위 미리보기 자리에 예시 일정 대신 위젯과 같은 권한 필요 문구가 보이는지 검증
+     *
+     * Given:
+     * - preview NoPermission(권한 없음)
+     * When:
+     * - DdayContent 호스팅
+     * Then:
+     * - 미리보기 안에 "캘린더 권한이 필요합니다." 표시, 예시 일정 D-Day·D-9 없음
+     * - 미리보기가 권한 행보다 위, 권한 행 "허용 필요" 표시
+     */
+    @Test
+    fun test_10_noPermissionNoticeAtPreview() {
+        /** Given **/
+        contentUiState.value = DdayUiState(loaded = true, preview = DdayLoadResult.NoPermission)
+
+        /** When **/
+        hostDdayContent()
+
+        /** Then **/
+        composeRule.onNode(
+            hasText("캘린더 권한이 필요합니다.") and hasAnyAncestor(hasTestTag(DdayTestTags.PREVIEW)),
+        ).assertExists()
+        assertTextNotExists("D-Day")
+        assertTextNotExists("D-9")
+        assertTrue(tagTop(DdayTestTags.PREVIEW) < tagTop(DdayTestTags.PERMISSION_ROW))
+        assertTagTextContains(DdayTestTags.PERMISSION_ROW, "캘린더", "허용 필요", scrollTo = true)
     }
 }

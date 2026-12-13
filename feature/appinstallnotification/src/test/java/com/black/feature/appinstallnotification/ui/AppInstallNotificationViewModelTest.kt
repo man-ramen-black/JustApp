@@ -6,6 +6,7 @@ import com.black.core.util.InstalledAppResolver
 import com.black.core.viewmodel.ViewModelEvent
 import com.black.feature.appinstallnotification.R
 import com.black.feature.appinstallnotification.notification.AppInstallNotificationStatus
+import com.black.feature.appinstallnotification.notification.AppInstallNotificationToggle
 import com.black.test.BaseTest
 import com.black.test.collectDuring
 import com.black.test.mockInstalledApps
@@ -70,7 +71,12 @@ class AppInstallNotificationViewModelTest : BaseTest() {
     }
 
     /** ViewModel 생성 후 init의 실행 설정·실행 상태 수집 시작까지 대기 */
-    private fun createViewModel() = AppInstallNotificationViewModel(foregroundServiceController, notificationStatus, installedAppResolver)
+    private fun createViewModel() = AppInstallNotificationViewModel(
+        foregroundServiceController,
+        notificationStatus,
+        AppInstallNotificationToggle(foregroundServiceController, notificationStatus),
+        installedAppResolver,
+    )
         .also { waitCoroutine() }
 
     /**

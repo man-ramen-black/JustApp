@@ -5,6 +5,7 @@ import com.black.core.service.ForegroundServiceControl
 import com.black.core.util.OverlayPermissionStatus
 import com.black.feature.studypopup.R
 import com.black.feature.studypopup.data.StudyPopupRepository
+import com.black.feature.studypopup.data.StudyPopupToggle
 import com.black.test.BaseTest
 import com.black.test.collectDuring
 import io.mockk.Runs
@@ -64,7 +65,12 @@ class StudyPopupSettingViewModelTest : BaseTest() {
     }
 
     /** ViewModel 생성 후 init의 비동기 초기 로드 완료까지 대기 */
-    private fun createViewModel() = StudyPopupSettingViewModel(repository, overlayPermissionStatus, foregroundServiceController)
+    private fun createViewModel() = StudyPopupSettingViewModel(
+        repository,
+        overlayPermissionStatus,
+        StudyPopupToggle(repository, overlayPermissionStatus),
+        foregroundServiceController,
+    )
         .also { waitCoroutine() }
 
     /**

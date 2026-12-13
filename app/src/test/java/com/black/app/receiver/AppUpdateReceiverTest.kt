@@ -95,7 +95,7 @@ class AppUpdateReceiverTest : BaseTest() {
     fun test_02_packageReplacedResumesSleepRoutineSession() = runTest {
         /** Given **/
         dataStore.updateActivated(false)
-        SleepRoutineRepository(application).startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        SleepRoutineRepository(application).startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         application.sendBroadcast(Intent(Intent.ACTION_MY_PACKAGE_REPLACED).setClass(application, AppUpdateReceiver::class.java))
@@ -140,7 +140,7 @@ class AppUpdateReceiverTest : BaseTest() {
         /** Given **/
         dataStore.updateActivated(true)
         ForegroundServiceTestFixture.setIgnoringBatteryOptimizations(application, true)
-        SleepRoutineRepository(application).startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        SleepRoutineRepository(application).startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val startedAtReschedule = CompletableDeferred<Intent?>()
         ForegroundServiceStartReceiver.createAlarmRescheduler = {
             TodoReminderRescheduler { startedAtReschedule.complete(shadowOf(application).peekNextStartedService()) }

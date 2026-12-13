@@ -31,7 +31,7 @@ import org.robolectric.RuntimeEnvironment
 import java.io.IOException
 import android.util.Log as AndroidLog
 
-/** [BaseDataStore] 하위 DataStore의 손상 파일 복구, 저장 실패 전달, 기본값 Flow, 읽고 고쳐 쓰기, 여러 키 함께 저장, 전체 삭제, 저장 로그 끄기, 저장소 로그 끄기 검증 */
+/** [BaseDataStore] 하위 DataStore의 손상 파일 복구, 저장 실패 전달, 기본값 Flow, 읽고 고쳐 쓰기, 여러 키 함께 저장, 전체 삭제, 저장 로그 끄기, 저장소 로그 끄기, 저장값 없음을 구분하는 읽고 고쳐 쓰기 검증 */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class BaseDataStoreTest : BaseTest() {
 
@@ -520,5 +520,48 @@ class BaseDataStoreTest : BaseTest() {
         /** Then **/
         assertEquals(null, before)
         assertEquals("saved", after)
+    }
+
+    /** 저장값 없음을 구분하는 읽고 고쳐 쓰기 검증용 DataStore */
+    private class UpdateNullableWithTestDataStore(context: Context) : BaseDataStore(context) {
+        companion object {
+            private val Context.updateNullableWithTestDataStore by blackDataStore("updateNullableWithTest")
+
+            private val KEY_TEXT = stringPreferencesKey("text")
+        }
+
+        override fun getDataStore(context: Context): DataStore<Preferences> = context.updateNullableWithTestDataStore
+
+        suspend fun update(transform: (String?) -> String?): Result<String?> = updateNullableWith(KEY_TEXT, transform = transform)
+
+        suspend fun getTextOrNull(): String? = getOrNull(KEY_TEXT)
+    }
+
+    /**
+     * 저장값 없음을 null로 받아 변환하고 null을 돌려주면 키를 지우는지 검증
+     *
+     * Given: 값을 지운 DataStore
+     * When: 받은 값을 기록하며 "a" 저장, 받은 값에 "b"를 붙여 저장, null을 돌려줘 삭제
+     * Then: 첫 변환은 null을 받고 "a", 둘째 변환은 "a"를 받고 "ab", 삭제 결과 null과 저장값 없음
+     */
+    @Test
+    fun test_15_updateNullableWithDistinguishesAbsentValue() = runTest {
+        /** Given **/
+        val dataStore = UpdateNullableWithTestDataStore(context)
+        dataStore.update { null }
+        val received = mutableListOf<String?>()
+
+        /** When **/
+        val first = dataStore.update { saved -> received += saved; "a" }
+        val second = dataStore.update { saved -> received += saved; saved + "b" }
+        val removed = dataStore.update { saved -> received += saved; null }
+
+        /** Then **/
+        assertEquals(listOf(null, "a", "ab"), received)
+        assertEquals("a", first.getOrNull())
+        assertEquals("ab", second.getOrNull())
+        assertTrue(removed.isSuccess)
+        assertEquals(null, removed.getOrNull())
+        assertEquals(null, dataStore.getTextOrNull())
     }
 }

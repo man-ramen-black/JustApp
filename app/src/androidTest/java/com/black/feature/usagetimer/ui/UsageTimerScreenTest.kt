@@ -424,8 +424,9 @@ class UsageTimerScreenTest : BaseUiTest() {
         )
 
         /** When **/
-        clickTag(UsageTimerTestTags.ACCESSIBILITY_STATUS)
-        clickTag(UsageTimerTestTags.OVERLAY_STATUS)
+        // 권한 섹션이 화면 맨 끝이라 좁은 화면에서 가려질 수 있어 스크롤 후 클릭
+        clickTag(UsageTimerTestTags.ACCESSIBILITY_STATUS, scrollTo = true)
+        clickTag(UsageTimerTestTags.OVERLAY_STATUS, scrollTo = true)
 
         /** Then **/
         val requiredValue = context.getString(R.string.permission_status_required)
@@ -720,7 +721,7 @@ class UsageTimerScreenTest : BaseUiTest() {
         )
 
         /** When **/
-        clickTag(UsageTimerTestTags.USAGE_ACCESS_STATUS)
+        clickTag(UsageTimerTestTags.USAGE_ACCESS_STATUS, scrollTo = true)
 
         /** Then **/
         assertEquals(1, usageAccessClickCount)
@@ -1239,5 +1240,33 @@ class UsageTimerScreenTest : BaseUiTest() {
 
         /** Then **/
         assertTagNotExists(UsageTimerTestTags.SHOW_BUTTON)
+    }
+
+    /**
+     * 섹션이 일시정지, 타이머 대상 앱, 표시 위치, 권한 순서로 놓이는지 검증
+     *
+     * Given:
+     * - 일시정지 값을 읽었고 일시정지 중이 아닌 UsageTimerContent 호스팅
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - 일시정지 입력 칸 < 대상 앱 타일 격자 < 표시 위치 머리 < 권한 섹션 첫 행(접근성 서비스) 순서로 위에서 아래
+     */
+    @Test
+    fun test_33_permissionSectionLast() {
+        /** Given **/
+        hostUsageTimerContent(uiState = UsageTimerUiState(pauseStateLoaded = true))
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        val pauseInputTop = tagTop(UsageTimerTestTags.PAUSE_DURATION_INPUT)
+        val targetAppsTop = tagTop(UsageTimerTestTags.SELECTED_APPS_LIST)
+        val positionHeaderTop = tagTop(UsageTimerTestTags.POSITION_HEADER)
+        val permissionTop = tagTop(UsageTimerTestTags.ACCESSIBILITY_STATUS)
+        assertTrue(pauseInputTop < targetAppsTop)
+        assertTrue(targetAppsTop < positionHeaderTop)
+        assertTrue(positionHeaderTop < permissionTop)
     }
 }

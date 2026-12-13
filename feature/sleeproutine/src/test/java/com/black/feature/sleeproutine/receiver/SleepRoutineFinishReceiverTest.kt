@@ -114,7 +114,7 @@ class SleepRoutineFinishReceiverTest : BaseTest() {
     fun test_02_alarmFinishesSavedSessionWithoutService() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 60 * 60_000L, System.currentTimeMillis(), disableDoNotDisturbOnFinish = true))
 
         /** When **/
         sendFinishAlarm()
@@ -137,7 +137,7 @@ class SleepRoutineFinishReceiverTest : BaseTest() {
     fun test_03_alarmKeepsDoNotDisturbEnabledBeforeStart() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), disableDoNotDisturbOnFinish = false))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 60 * 60_000L, System.currentTimeMillis(), disableDoNotDisturbOnFinish = false))
 
         /** When **/
         sendFinishAlarm()
@@ -159,7 +159,7 @@ class SleepRoutineFinishReceiverTest : BaseTest() {
     fun test_04_alarmRequestsStopWhileServiceRunning() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 60 * 60_000L, System.currentTimeMillis(), disableDoNotDisturbOnFinish = true))
         val controller = Robolectric.buildService(SleepRoutineService::class.java).create()
 
         /** When **/

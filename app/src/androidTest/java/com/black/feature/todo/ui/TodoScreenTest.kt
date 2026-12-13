@@ -1,11 +1,18 @@
 package com.black.feature.todo.ui
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import com.black.app.testutil.BaseUiTest
 import com.black.core.ui.theme.BlackTheme
 import com.black.feature.todo.R
@@ -40,6 +47,8 @@ class TodoScreenTest : BaseUiTest() {
 
     /** [contentUiState]를 주입한 TodoContent를 HiltTestActivity에 setContent로 호스팅 */
     private fun hostTodoContent(
+        modifier: Modifier = Modifier,
+        onRefresh: () -> Unit = {},
         onToggleDoneSection: () -> Unit = {},
         onToggleSettings: () -> Unit = {},
         onClickTask: (Todo) -> Unit = {},
@@ -59,6 +68,7 @@ class TodoScreenTest : BaseUiTest() {
                 BlackTheme {
                     TodoContent(
                         uiState = contentUiState.value,
+                        modifier = modifier,
                         onNavigateUp = {},
                         onToggleDoneSection = onToggleDoneSection,
                         onToggleSettings = onToggleSettings,
@@ -68,7 +78,7 @@ class TodoScreenTest : BaseUiTest() {
                         onClickConnectionGuide = onClickConnectionGuide,
                         onDismissConnectionGuide = onDismissConnectionGuide,
                         onClickOpenDeveloperPortal = onClickOpenDeveloperPortal,
-                        onRefresh = {},
+                        onRefresh = onRefresh,
                         onClickTask = onClickTask,
                         onToggleAddSection = onToggleAddSection,
                         onNewTitleChange = {},
@@ -779,6 +789,39 @@ class TodoScreenTest : BaseUiTest() {
 
         /** Then **/
         assertEquals(1, openCount)
+    }
+
+    /**
+     * 넓은 화면에서 목록 항목 폭이 640dp 콘텐츠 폭 안으로 제한되고, 좌우 여백에서도 당겨서 새로고침이 동작하는지 검증
+     *
+     * Given:
+     * - 폭 1000dp로 호스팅, 기한 없는 항목 하나 주입
+     * When:
+     * - 목록의 왼쪽 여백 좌표에서 아래로 끎
+     * Then:
+     * - 항목 행 폭이 592dp 이하(640dp에서 좌우 기본 여백 24dp씩 제외)
+     * - onRefresh 1회 이상 호출
+     */
+    @Test
+    fun test_23_wideScreenLimitsContentWidthAndRefreshWorksInMargin() {
+        /** Given **/
+        var refreshCount = 0
+        contentUiState.value = TodoUiState(
+            connectionLoaded = true,
+            configured = true,
+            taskSections = listOf(TodoSection(TodoSectionType.NO_DUE, listOf(task("a", "기한 없는 일")))),
+        )
+        hostTodoContent(modifier = Modifier.requiredWidth(1000.dp), onRefresh = { refreshCount++ })
+
+        /** When **/
+        composeRule.onNodeWithTag(TodoTestTags.TASK_LIST).performTouchInput {
+            swipe(start = Offset(10f, 100f), end = Offset(10f, 900f), durationMillis = 400)
+        }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        assertTrue(tagSize(TodoTestTags.taskRow("a")).width <= 592.dp)
+        assertTrue(refreshCount >= 1)
     }
 
     private companion object {

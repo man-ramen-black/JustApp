@@ -101,7 +101,7 @@ class UsageLogScreenTest : BaseUiTest() {
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
      * - 제목 "기기 사용 기록" 표시
-     * - 섹션 "수집", "권한", "집 Wi-Fi", "전송", "최근 기록" 표시
+     * - 섹션 "수집", "전송", "최근 기록", "집 Wi-Fi", "권한" 표시
      */
     @Test
     fun test_01_titleAndSectionsDisplayed() {
@@ -114,10 +114,10 @@ class UsageLogScreenTest : BaseUiTest() {
         /** Then **/
         assertTagText(UsageLogTestTags.TITLE, context.getString(R.string.fragment_name_usage_log))
         assertTextDisplayed(context.getString(R.string.usage_log_section_collection))
-        assertTextDisplayed(context.getString(R.string.permission_section_title), scrollTo = true)
-        assertTextDisplayed(context.getString(R.string.usage_log_section_home_wifi), scrollTo = true)
         assertTextDisplayed(context.getString(R.string.usage_log_section_send), scrollTo = true)
         assertTextDisplayed(context.getString(R.string.usage_log_section_recent), scrollTo = true)
+        assertTextDisplayed(context.getString(R.string.usage_log_section_home_wifi), scrollTo = true)
+        assertTextDisplayed(context.getString(R.string.permission_section_title), scrollTo = true)
     }
 
     /**
@@ -850,5 +850,42 @@ class UsageLogScreenTest : BaseUiTest() {
         assertTextDisplayed("문자 받음 · 홍길동, 0212345678 · 모임 안내", scrollTo = true)
         assertTextDisplayed("문자 받음 · 본문", scrollTo = true)
         assertTextDisplayed("문자 보냄 · 0212345678", scrollTo = true)
+    }
+
+    /**
+     * 섹션이 수집, 전송, 최근 기록, 집 Wi-Fi, 권한 순서로 배치되는지 검증
+     *
+     * Given:
+     * - 최근 기록과 집 Wi-Fi가 있는 고정 상태로 UsageLogContent 호스팅
+     * When:
+     * - 초기 렌더링 상태 유지(별도 조작 없음)
+     * Then:
+     * - 다섯 섹션 머리의 세로 위치가 수집, 전송, 최근 기록, 집 Wi-Fi, 권한 순서로 아래로 내려감
+     */
+    @Test
+    fun test_24_permissionSectionLast() {
+        /** Given **/
+        contentUiState.value = UsageLogUiState(
+            homeSsids = listOf("HomeWifi"),
+            recentRecords = listOf(UsageLogRecordItem(1L, ScreenOnRecord(time = 1_700_000_000_000L))),
+        )
+        hostUsageLogContent()
+
+        /** When **/
+        // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
+
+        /** Then **/
+        val sectionTitles = listOf(
+            context.getString(R.string.usage_log_section_collection),
+            context.getString(R.string.usage_log_section_send),
+            context.getString(R.string.usage_log_section_recent),
+            context.getString(R.string.usage_log_section_home_wifi),
+            context.getString(R.string.permission_section_title),
+        )
+        val tops = sectionTitles.map { title ->
+            textTop(title)
+        }
+        assertEquals(tops.sorted(), tops)
+        assertEquals(tops.size, tops.toSet().size)
     }
 }

@@ -176,7 +176,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_03_stopIntentFinishesSavedSession() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
 
         /** When **/
@@ -222,7 +222,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_05_resumePastSessionFinishes() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis() - 61 * 60_000L, System.currentTimeMillis() - 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         val controller = startServiceWithoutIntent()
@@ -273,7 +273,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_07_destroyWithoutStopIntentFinishesRoutine() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val controller = startServiceWithoutIntent()
         awaitRoutineStarted(controller.get())
 
@@ -298,7 +298,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_08_startWithPendingSessionResumes() = runTest {
         /** Given **/
         val endTimeMillis = System.currentTimeMillis() + 60 * 60_000L
-        repository.startSession(SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(endTimeMillis - 60 * 60_000L, endTimeMillis, disableDoNotDisturbOnFinish = true))
         val startIntent = Intent(application, SleepRoutineService::class.java)
 
         /** When **/
@@ -353,7 +353,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_10_stopIntentKeepsDoNotDisturbEnabledBeforeStart() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = false))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = false))
         val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
 
         /** When **/
@@ -375,7 +375,7 @@ class SleepRoutineServiceTest : BaseTest() {
     @Test
     fun test_11_restoreSessionStartsResume() = runTest {
         /** Given **/
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
 
         /** When **/
         val started = SleepRoutineService.restoreSession(application)
@@ -418,7 +418,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_13_stopIntentStopsAfterCleanup() = runTest {
         /** Given **/
         enableDoNotDisturb()
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
 
         /** When **/
@@ -445,7 +445,7 @@ class SleepRoutineServiceTest : BaseTest() {
     fun test_14_resumeSchedulesFinishAlarmAndFinishCancelsIt() = runTest {
         /** Given **/
         val endTimeMillis = System.currentTimeMillis() + 60 * 60_000L
-        repository.startSession(SleepRoutineSession(endTimeMillis, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(endTimeMillis - 60 * 60_000L, endTimeMillis, disableDoNotDisturbOnFinish = true))
         val alarmManager = application.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         /** When **/
@@ -469,7 +469,7 @@ class SleepRoutineServiceTest : BaseTest() {
     @Test
     fun test_15_startRightAfterStopWaitsForCleanup() = runTest {
         /** Given **/
-        repository.startSession(SleepRoutineSession(System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
+        repository.startSession(SleepRoutineSession(System.currentTimeMillis(), System.currentTimeMillis() + 60 * 60_000L, disableDoNotDisturbOnFinish = true))
         val stopIntent = BaseForegroundService.createStopIntent(application, SleepRoutineService::class.java)
 
         /** When **/
