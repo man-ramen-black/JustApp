@@ -166,6 +166,36 @@ abstract class BaseDataStore(private val context: Context) {
     }
 
     /**
+     * 저장된 값(없으면 null)을 [transform]으로 바꿔 저장하는 일을 DataStore `edit` 한 번 안에서 처리
+     *
+     * [updateWith]와 같되 저장값 없음과 기본값을 구분해야 하는 키에 씀. [transform]이 null을 돌려주면 키를 삭제.
+     * 받은 값을 그대로 돌려주면 저장 내용이 바뀌지 않음. 성공이면 저장한 값(삭제했으면 null)을 돌려주고 실패 처리는 [update]와 같음.
+     * [logValue]가 false면 값 없이 키 이름만 기록.
+     */
+    protected suspend fun <T> updateNullableWith(
+        key: Preferences.Key<T>,
+        logValue: Boolean = true,
+        transform: (T?) -> T?,
+    ): Result<T?> {
+        return runSuspendCatching {
+            var saved: T? = null
+            getDataStore(context).edit {
+                saved = transform(it[key])
+                val value = saved
+                if (value == null) {
+                    it.remove(key)
+                } else {
+                    it[key] = value
+                }
+            }
+            if (logAccess) {
+                Log.v(if (logValue) "[${key.name}] $saved" else "[${key.name}]")
+            }
+            saved
+        }.onFailure { Log.e(it) }
+    }
+
+    /**
      * 여러 키를 DataStore `edit` 한 번에 저장
      *
      * 모두 저장되거나 하나도 저장되지 않아, 함께 맞아야 하는 값이 나눠 저장되다 중간에 끊기지 않음.
