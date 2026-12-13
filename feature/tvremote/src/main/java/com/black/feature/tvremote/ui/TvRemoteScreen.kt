@@ -7,6 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -42,6 +46,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -52,6 +58,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.black.core.bluetooth.HidRemoteState
 import com.black.core.ui.component.ActionButton
+import com.black.core.ui.component.NavigationChevron
 import com.black.core.ui.component.PermissionStatusRow
 import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
@@ -94,10 +101,19 @@ object TvRemoteTestTags {
     /** 뒤에 [TvRemoteButton.broadcastName]을 붙인 리모컨 버튼 */
     const val BUTTON_PREFIX = "tv_remote_button_"
     const val TOUCH_PAD = "tv_remote_touch_pad"
+
+    /** 리모컨 위 연결 상태 줄(설정의 연결 행은 [CONNECTION_ROW]) */
+    const val CONNECTION_STATUS = "tv_remote_connection_status"
 }
 
 /** 리모컨 너비 상한, 태블릿에서도 한 손 리모컨 비율 유지 */
 private val REMOTE_MAX_WIDTH = 400.dp
+
+/** 리모컨 위 연결 상태 줄 높이, 눌러 연결할 수 있을 때의 Android 권장 최소 터치 높이 */
+private val CONNECTION_STATUS_HEIGHT = 48.dp
+
+/** 연결 상태 점 지름 */
+private val CONNECTION_DOT_SIZE = 8.dp
 
 /** 리모컨 너비 하한, 높이가 낮은 창(분할 화면 등)에서는 버튼이 너무 작아지지 않게 이 너비를 지키고 스크롤 */
 private val REMOTE_MIN_WIDTH = 240.dp
@@ -220,9 +236,10 @@ fun TvRemoteContent(
     onHold: (TvRemoteButton) -> Unit,
     onRelease: (TvRemoteButton) -> Unit,
 ) {
-    // 리모컨을 스크롤 없이 한 화면에 담도록 상단 바 아래 높이를 잼, ToolScreenScaffold가 상태 표시줄 여백과 상단 바를 위에 두는 구성과 맞춤
+    // 리모컨을 스크롤 없이 한 화면에 담도록 상단 바와 연결 상태 줄 아래 높이를 잼, ToolScreenScaffold가 상태 표시줄 여백과 상단 바를 위에 두는 구성과 맞춤
     BoxWithConstraints(modifier = modifier) {
-        val remoteAvailableHeight = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding() - TOOL_TOP_BAR_HEIGHT
+        val remoteAvailableHeight = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding() -
+            TOOL_TOP_BAR_HEIGHT - CONNECTION_STATUS_HEIGHT
         ToolScreenScaffold(
             title = stringResource(R.string.fragment_name_tv_remote),
             onNavigateUp = onNavigateUp,
@@ -269,6 +286,11 @@ fun TvRemoteContent(
             if (uiState.settingsExpanded) {
                 SectionHeader(title = stringResource(R.string.tv_remote_section_remote))
             }
+            ConnectionStatus(
+                connectionState = uiState.connectionState,
+                targetName = uiState.targetName,
+                onConnect = if (uiState.connectable) onConnect else null,
+            )
             RemoteControl(
                 availableHeight = remoteAvailableHeight,
                 enabled = uiState.remoteEnabled,
@@ -380,6 +402,74 @@ private fun RemoteControl(
             }
         }
     }
+}
+
+/**
+ * 리모컨 위 대상 기기 이름과 연결 상태 줄
+ *
+ * 연결 설정을 접어도 연결 여부가 보이도록 리모컨 바로 위에 둠.
+ * [onConnect]가 있으면 [StatusRow]의 조치가 필요한 상태값처럼 상자 버튼(상태 + 꺾쇠)으로 그리고 줄 전체를 눌러 연결.
+ * 기기 이름이 길면 꺾쇠 자리를 남기고 문구를 말줄임.
+ */
+@Composable
+private fun ConnectionStatus(
+    connectionState: HidRemoteState,
+    targetName: String?,
+    onConnect: (() -> Unit)?,
+) {
+    val stateLabel = stringResource(connectionLabelResId(connectionState))
+    val text = if (targetName.isNullOrEmpty()) stateLabel else stringResource(R.string.tv_remote_connection_status, targetName, stateLabel)
+    val actionable = onConnect != null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(CONNECTION_STATUS_HEIGHT)
+            .then(if (onConnect == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onConnect))
+            // 상태 점과 문구를 한 노드로 읽고 검증하도록 병합
+            .semantics(mergeDescendants = true) {}
+            .testTag(TvRemoteTestTags.CONNECTION_STATUS),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 꺾쇠 벡터 오른쪽의 빈 여백(약 6dp)을 감안해 버튼일 때 끝 여백을 줄임
+        Row(
+            modifier = (if (actionable) Modifier.containerBox() else Modifier)
+                .padding(start = 12.dp, end = if (actionable) 6.dp else 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ConnectionDot(connectionState)
+            Text(
+                text = text,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(start = 8.dp),
+                style = if (actionable) AppTypography.StatusActionValue else AppTypography.StatusValue,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (actionable) {
+                NavigationChevron(size = 18.dp)
+            }
+        }
+    }
+}
+
+/**
+ * 연결 상태 점
+ *
+ * 무채색 체계에 맞춰 색 대신 밝기와 모양으로 구분(연결됨 흰 점, 연결 중 회색 점, 연결 안 됨 회색 테두리 원).
+ * 상태는 옆 문구가 읽으므로 스크린 리더 설명을 두지 않음.
+ */
+@Composable
+private fun ConnectionDot(state: HidRemoteState) {
+    val dot = Modifier.size(CONNECTION_DOT_SIZE)
+    Box(
+        modifier = when (state) {
+            HidRemoteState.CONNECTED -> dot.background(AppColors.Title, CircleShape)
+            HidRemoteState.CONNECTING -> dot.background(AppColors.Caption, CircleShape)
+            HidRemoteState.UNREGISTERED, HidRemoteState.REGISTERED -> dot.border(1.5.dp, AppColors.Caption, CircleShape)
+        },
+    )
 }
 
 /** 설명, 상태, 대상 기기 구획으로 이뤄진 연결 설정 */

@@ -19,6 +19,8 @@
     <string name="tv_remote_connection_disconnected">연결 안 됨</string>
     <string name="tv_remote_connection_connecting">연결 중</string>
     <string name="tv_remote_connection_connected">연결됨</string>
+    <!-- 리모컨 위 연결 상태 줄(대상 기기 이름 · 연결 상태) -->
+    <string name="tv_remote_connection_status">%1$s · %2$s</string>
     <string name="tv_remote_battery">배터리 최적화 예외</string>
     <string name="tv_remote_unsupported_message">이 기기는 블루투스 HID 기기 프로필을 지원하지 않아 리모컨으로 쓸 수 없습니다.</string>
 
