@@ -14,10 +14,20 @@ object BlackThemeColors {
 /** 메인·도구 화면 공용 색 */
 object AppColors {
     val ScreenBackground = Color(0xFF000000)
-    val Title = Color(0xFFFFFFFF)
+    /**
+     * 제목 글자색
+     *
+     * 가장 밝은 글자색이며 순백은 쓰지 않음.
+     */
+    val Title = Color(0xFFDDDDDD)
     /** 보조 문구(섹션 제목·설명), 검은 배경 대비 5.2:1로 본문 권장 대비 4.5:1 이상 */
     val Caption = Color(0xFF7A7F88)
-    val ItemName = Color(0xFFF5F5F5)
+    /**
+     * 항목 이름 글자색
+     *
+     * 가장 밝은 글자색이며 순백은 쓰지 않음.
+     */
+    val ItemName = Color(0xFFDDDDDD)
     val Icon = Color(0xFFD6D6D8)
     /** 날짜·시각 같은 보조 값 색(위젯과 그 미리보기) */
     val SubText = Color(0xFFBBBBBB)

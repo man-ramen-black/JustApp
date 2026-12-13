@@ -33,10 +33,16 @@ import com.black.core.ui.theme.AppTypography
  * 도구 화면 섹션 위 디바이더 + 한글 캡션
  *
  * [trailing]이 있으면 캡션 줄 끝에 붙여 표시(접고 펴는 구획의 상태 아이콘 등).
+ *
+ * @param topPadding 디바이더 위 여백(한 화면에 행을 더 담아야 하는 넓은 배치에서 줄임)
  */
 @Composable
-fun SectionHeader(title: String, trailing: (@Composable () -> Unit)? = null) {
-    HorizontalDivider(modifier = Modifier.padding(top = 24.dp))
+fun SectionHeader(
+    title: String,
+    trailing: (@Composable () -> Unit)? = null,
+    topPadding: Dp = 24.dp,
+) {
+    HorizontalDivider(modifier = Modifier.padding(top = topPadding))
     if (trailing == null) {
         Text(
             text = title,
@@ -135,19 +141,46 @@ fun SwitchRow(
                 )
             }
         }
-        Switch(
+        // 흐림은 행 전체에 주므로 스위치는 활성 모양 그대로 둠
+        AppSwitch(
             checked = checked,
             onCheckedChange = null,
-            // 테마 primary(#121212)가 검은 배경과 구분되지 않아 토큰 색 지정
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = AppColors.ScreenBackground,
-                checkedTrackColor = AppColors.Title,
-                uncheckedThumbColor = AppColors.UncheckedControl,
-                uncheckedTrackColor = AppColors.ContainerBackground,
-                uncheckedBorderColor = AppColors.UncheckedControl,
-            ),
         )
     }
+}
+
+/**
+ * 앱 공용 스위치
+ *
+ * 테마 primary(#121212)가 검은 배경과 구분되지 않아 토큰 색을 지정하고, [enabled]가 false면 [ActionButton]처럼 흐리게 보이고 눌리지 않음.
+ * [onCheckedChange]가 null이면 모양만 그림([SwitchRow]처럼 행 전체가 토글을 받을 때).
+ */
+@Composable
+fun AppSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        enabled = enabled,
+        // 흐림은 투명도로 주므로 비활성 색은 활성 색과 같게 둠(기본 비활성 색은 테마 색에서 만들어져 토큰 색과 어긋남)
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = AppColors.ScreenBackground,
+            checkedTrackColor = AppColors.Title,
+            uncheckedThumbColor = AppColors.UncheckedControl,
+            uncheckedTrackColor = AppColors.ContainerBackground,
+            uncheckedBorderColor = AppColors.UncheckedControl,
+            disabledCheckedThumbColor = AppColors.ScreenBackground,
+            disabledCheckedTrackColor = AppColors.Title,
+            disabledUncheckedThumbColor = AppColors.UncheckedControl,
+            disabledUncheckedTrackColor = AppColors.ContainerBackground,
+            disabledUncheckedBorderColor = AppColors.UncheckedControl,
+        ),
+    )
 }
 
 /**
@@ -208,13 +241,13 @@ private fun StatusActionButton(value: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (value.isNotEmpty()) {
-            // 조치가 필요한 상태값은 흰색으로 강조
+            // 조치가 필요한 상태값은 가장 밝은 색으로 강조
             Text(
                 text = value,
                 style = AppTypography.StatusActionValue,
             )
         }
-        NavigationChevron(size = 18.dp)
+        NavigationChevron(size = 18.dp, tint = AppColors.Icon)
     }
 }
 
@@ -248,7 +281,7 @@ fun PermissionStatusRow(
 fun NavigationChevron(
     modifier: Modifier = Modifier,
     size: Dp = 20.dp,
-    tint: Color = AppColors.Icon,
+    tint: Color = AppColors.Caption,
 ) {
     Icon(
         painter = painterResource(R.drawable.ic_chevron_right),

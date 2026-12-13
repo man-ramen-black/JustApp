@@ -41,7 +41,7 @@ object ToolTopBarTestTags {
 /**
  * 메인 목록에서 들어가는 도구 화면의 공통 틀(상단 바 + 스크롤 콘텐츠)
  *
- * 상단 바는 고정하고 [content]만 스크롤. 콘텐츠가 스크롤되면 상단 바 아래에 구분선 표시
+ * 상단 바는 고정하고 [content]만 스크롤. 콘텐츠는 [toolContentWidth]로 최대 폭을 제한해 가운데 정렬. 콘텐츠가 스크롤되면 상단 바 아래에 구분선 표시
  *
  * @param titleModifier 상단 바 제목에 적용(화면마다 testTag 지정에 사용)
  * @param actions 상단 바 오른쪽 동작 버튼
@@ -72,13 +72,19 @@ fun ToolScreenScaffold(
         if (scrollState.canScrollBackward) {
             HorizontalDivider()
         }
+        // 스크롤은 화면 폭 전체 컨테이너에 두어 어디를 끌어도 스크롤되게 하고, 안쪽 콘텐츠만 폭 제한
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp),
-            content = content,
-        )
+                .verticalScroll(scrollState),
+        ) {
+            Column(
+                modifier = Modifier
+                    .toolContentWidth()
+                    .padding(horizontal = 24.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -86,7 +92,8 @@ fun ToolScreenScaffold(
  * 도구 화면 상단 바(왼쪽 위 뒤로 가기 + 제목 + 오른쪽 [actions])
  *
  * Material 3 small top app bar 규격(높이 64dp, 버튼 터치 영역 48dp, 아이콘 24dp)을 따르고,
- * 뒤로 가기·액션 아이콘의 바깥 끝을 화면 콘텐츠 좌우 여백(24dp)에 맞춤
+ * 뒤로 가기·액션 아이콘의 바깥 끝을 화면 가장자리에서 24dp 안쪽에 맞춤.
+ * 콘텐츠 폭이 640dp로 제한된 넓은 화면에서는 콘텐츠 여백과 정렬되지 않음
  *
  * @param titleModifier 제목에 적용(화면마다 testTag 지정에 사용)
  */

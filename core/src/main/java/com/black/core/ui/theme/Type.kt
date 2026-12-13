@@ -47,7 +47,7 @@ object AppTypography {
         letterSpacing = 2.5.sp,
     )
 
-    /** 제목 위 영문 대문자 모노스페이스 캡션(날짜·TOOL) */
+    /** 굵기를 한 단계 올린 영문 대문자 모노스페이스 캡션 */
     val MonoHeaderCaption = MonoCaption.copy(fontWeight = FontWeight.Medium)
 
     /** 한글 캡션(섹션 머리·보조 라벨) */

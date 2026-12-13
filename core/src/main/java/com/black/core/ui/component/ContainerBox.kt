@@ -39,6 +39,7 @@ fun Modifier.containerBox(
  * 누르는 아이콘은 터치 영역을 넓힌 [ContainerIconButton] 사용
  *
  * @param background 상자 배경색(밝은 미리보기 타일처럼 테두리만 같은 상자에서 변경)
+ * @param borderColor 테두리 색(진행 중인 도구처럼 켜진 상태를 밝은 테두리로 강조할 때 변경)
  */
 @Composable
 fun ContainerIconBox(
@@ -49,11 +50,12 @@ fun ContainerIconBox(
     iconSize: Dp = 18.dp,
     tint: Color = AppColors.Icon,
     background: Color = AppColors.ContainerBackground,
+    borderColor: Color = AppColors.ContainerBorder,
 ) {
     Box(
         modifier = modifier
             .size(boxSize)
-            .containerBox(background = background),
+            .containerBox(background = background, borderColor = borderColor),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
