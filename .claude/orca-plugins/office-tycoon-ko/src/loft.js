@@ -217,7 +217,8 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
   const small = []
   for (const team of teams) (team.half ? small : roomPlans).push([team])
   for (let i = 0; i < small.length; i += 2) roomPlans.push(small.slice(i, i + 2).map((t) => t[0]))
-  const contentH = (plan) => plan.reduce((n, t) => n + t.h, 0)
+  // 커튼 앞 전투 자리를 비우려고 첫 섬 줄 위에 두는 높이를 더한 방 내용 높이
+  const contentH = (plan) => plan.reduce((n, t) => n + t.h, 0) + bandReserve(plan, colW, perRowOf(false))
 
   // Rows of rooms. When the panel is taller than the natural floor plan, the extra height is
   // distributed across these rows so each office can center its workstations vertically.
@@ -256,7 +257,7 @@ export function layoutLoft(snapshot, cssW, scale, helpers, targetH = null, bots 
       const sparePitch = last.units.length ? (last.half ? HALF_BLOCK : FULL_BLOCK) : 0
       const slack = room.h - (26 + contentH(plan))
       const spareRows = extraH > 0 && sparePitch ? Math.floor(slack / sparePitch) : 0
-      const contentOffset = Math.floor((slack - spareRows * sparePitch) / 2)
+      const contentOffset = bandReserve(plan, colW, perRowOf(false)) + Math.floor((slack - spareRows * sparePitch) / 2)
       let cursor = top + contentOffset
       let lastRow = []
       // 섬 옆 전투 자리 폭이 모자라면 팀 섬 줄을 왼쪽으로 옮길 거리(봇 팀은 0)
@@ -411,10 +412,7 @@ function islandShift(plan, roomX, roomW, perRow) {
     if (team.bot || !team.units.length) {
       continue
     }
-    const inRow = team.half ? 1 : Math.min(perRow, team.islands)
-    const rowW = inRow * ISL_W + (inRow - 1) * 8
-    const start = roomX + Math.floor((roomW - rowW) / 2)
-    const freeRight = roomX + roomW - 2 - (start + rowW + 8)
+    const { start, freeRight } = centeredRow(team, roomX, roomW, perRow)
     need = Math.max(need, ARENA_MIN - freeRight)
     leftmost = Math.min(leftmost, start)
   }
@@ -433,6 +431,35 @@ function islandShift(plan, roomX, roomW, perRow) {
     return leftmost - byWall
   }
   return 0
+}
+
+/** 팀 첫 섬 줄을 방 가운데에 놓았을 때의 왼쪽 끝 x와 섬 장애물 상자(좌우 8) 오른쪽 빈 폭 */
+function centeredRow(team, roomX, roomW, perRow) {
+  const inRow = team.half ? 1 : Math.min(perRow, team.islands)
+  const rowW = inRow * ISL_W + (inRow - 1) * 8
+  const start = roomX + Math.floor((roomW - rowW) / 2)
+  return { start, freeRight: roomX + roomW - 2 - (start + rowW + 8) }
+}
+
+/**
+ * 커튼 앞 전투 자리를 쓰는 방에서 첫 섬 줄 위에 비워 두는 높이
+ *
+ * islandShift로 옮겨도 섬 옆 자리(arenaBeside)가 나지 않는 팀이 있으면, 첫 섬 줄의 islandTop이 커튼 앞 자리 발 줄(방 위 BAND_BASE)보다 위로 올라가지 않게 내림.
+ * 섬이 그 줄보다 위에 걸리면 bandBlocked가 섬 상자 가로 범위를 막아, 섬이 방 폭 대부분을 차지하는 좁은 패널에서 몬스터가 설 자리가 없어짐.
+ * 남는 높이로 빈 섬 줄(spareRows)을 놓기 전에 이 높이를 먼저 빼 둠.
+ * 명패 때문에 커튼 앞 자리 폭이 나오지 않는 방은 내리지 않음.
+ */
+function bandReserve(plan, roomW, perRow) {
+  const shift = islandShift(plan, 0, roomW, perRow)
+  const banded = plan.some((team) => !team.bot && team.units.length && centeredRow(team, 0, roomW, perRow).freeRight + shift < ARENA_MIN)
+  // 명패 오른쪽부터 오른쪽 벽까지 커튼 앞 자리 폭이 안 나오는 방은 내려도 몬스터가 서지 못함
+  const name = plan.map((team) => team.floor.repo).join(' · ')
+  const bandRoom = roomW - 2 - (4 + signW({ w: roomW, name }) + 4)
+  if (!banded || bandRoom < ARENA_MIN) {
+    return 0
+  }
+  // islandTop: 반쪽 섬은 cursor + 14 - 14, 큰 섬은 cursor + 22 - 20
+  return plan[0].half ? BAND_BASE : BAND_BASE - 2
 }
 
 /**
