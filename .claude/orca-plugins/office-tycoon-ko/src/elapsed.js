@@ -1,4 +1,4 @@
-// 경과 시간 문구: 상세 패널·마우스 카드의 상태 조합(`완료 12분째`)과 완료 캐릭터 머리 위 표시(`12분 전`)가 함께 사용
+// 경과 시간 문구: 상세 패널·마우스 카드의 상태 조합(`완료 12분째`)과 머리 위 표시(완료 `12분 전`, 작업 중 `12분째`)가 함께 사용
 // (원본에 없는 한국어 사본 전용 파일)
 
 /**
@@ -29,4 +29,27 @@ export function doneBase(state, since, doneAt) {
 export function doneAgo(state, since, doneAt, now) {
   const from = doneBase(state, since, doneAt)
   return from ? `${elapsedLabel(from, now)} 전` : null
+}
+
+/**
+ * 작업 중 캐릭터 머리 위에 그릴 작업 경과 시간 문구(`12분째`), 그리지 않을 때는 null
+ *
+ * 기준은 워커가 준 상태 시작 시각(`since`, 이번 작업 차례가 시작된 시각). 백그라운드 작업을 기다리는 monitoring은
+ * 자리를 비우고 쉬는 상태라 그리지 않음.
+ */
+export function workingFor(state, since, now) {
+  if (state !== 'working' || !since) return null
+  return `${elapsedLabel(since, now)}째`
+}
+
+/**
+ * 머리 위 경과 시간 표 하나의 문구와 종류(`done`: 완료 후, `working`: 작업 중), 그리지 않을 때는 null
+ *
+ * 완료 기준 시각은 [doneBase]와 같음.
+ */
+export function headTime(state, since, doneAt, now) {
+  const ago = doneAgo(state, since, doneAt, now)
+  if (ago) return { text: ago, kind: 'done' }
+  const working = workingFor(state, since, now)
+  return working ? { text: working, kind: 'working' } : null
 }

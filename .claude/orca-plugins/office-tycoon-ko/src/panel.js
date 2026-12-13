@@ -67,7 +67,7 @@ import {
   walkGrid,
   walkerShown
 } from './walking.js'
-import { doneAgo, elapsedLabel } from './elapsed.js'
+import { elapsedLabel, headTime } from './elapsed.js'
 import { skyPhase } from './sky.js'
 import { battleLayer, battleTracker, monsterBoxes, rankGlow } from './battle.js'
 import { CLASS_ICONS, paintGrid } from './battle-art.js'
@@ -1722,11 +1722,11 @@ function drawBubble(anchor, text, kind = 'speech') {
   artTransform()
 }
 
-// 완료 경과 시간 문구 캐시: 초가 바뀌거나 새 스냅숏이 오면 다시 계산
-const doneTimes = new Map() // 자리·봇 키 -> 경과 시간 문구
+// 머리 위 경과 시간(완료 후, 작업 중) 문구 캐시: 초가 바뀌거나 새 스냅숏이 오면 다시 계산
+const doneTimes = new Map() // 자리·봇 키 -> { text, kind }(elapsed.js headTime)
 let doneTimesSecond = null
 
-/** 지금 완료 상태인 자리·봇의 경과 시간 문구 */
+/** 지금 완료 상태이거나 작업 중인 자리·봇의 경과 시간 문구와 종류 */
 function doneTimesNow() {
   const now = Date.now()
   const second = Math.floor(now / 1000)
@@ -1734,18 +1734,18 @@ function doneTimesNow() {
   doneTimesSecond = second
   doneTimes.clear()
   for (const seat of layout.seats) {
-    const text = doneAgo(seat.staff.state, seat.staff.since, doneAt.get(seat.key), now)
-    if (text) doneTimes.set(seat.key, text)
+    const time = headTime(seat.staff.state, seat.staff.since, doneAt.get(seat.key), now)
+    if (time) doneTimes.set(seat.key, time)
   }
   for (const bot of shownBots) {
-    const text = doneAgo(bot.state, bot.since, undefined, now)
-    if (text) doneTimes.set(botKey(bot), text)
+    const time = headTime(bot.state, bot.since, undefined, now)
+    if (time) doneTimes.set(botKey(bot), time)
   }
   return doneTimes
 }
 
 /**
- * 완료 캐릭터 머리 위 경과 시간 표시
+ * 완료 캐릭터와 작업 중 캐릭터 머리 위 경과 시간 표시
  *
  * 위치는 [bubbleAnchor]로 정해 휴게 공간으로 걷거나 책상에서 졸 때도 캐릭터를 따라감. 말풍선이 있으면
  * 말풍선 위, 위에 자리가 없으면 말풍선 옆. `bubbles`는 이번 프레임에 그릴 말풍선 자리(키 -> [bubbleBox]).
@@ -1754,19 +1754,25 @@ function doneTimesNow() {
 function drawDoneTimes(bubbles) {
   // 휴게 공간 소파처럼 붙어 앉은 캐릭터끼리 표가 겹치지 않도록 이미 그린 표와 말풍선 자리 기록
   const taken = [...bubbles.values()].map((b) => [b.x, b.y, b.w, b.h])
-  for (const [key, text] of doneTimesNow()) {
+  for (const [key, { text, kind }] of doneTimesNow()) {
     const anchor = bubbleAnchor(key)
-    if (anchor) taken.push(drawDoneTime(anchor, text, bubbles.get(key), taken))
+    if (anchor) taken.push(drawDoneTime(anchor, text, kind, bubbles.get(key), taken))
   }
   return taken
 }
 
+/** 머리 위 경과 시간 표 색: 완료는 완료 말풍선과 같은 초록, 작업 중은 파랑 */
+const HEAD_TIME_COLORS = {
+  done: { fill: '#e9fbef', stroke: '#3a8f5c', text: '#2f6b47' },
+  working: { fill: '#eaf1ff', stroke: '#4f7cff', text: '#2c4fa8' }
+}
+
 /**
- * 경과 시간 표 하나: 완료 말풍선과 같은 색의 작은 둥근 표
+ * 경과 시간 표 하나: `kind`(완료 후, 작업 중)별 색의 작은 둥근 표
  *
  * `taken`(CSS 픽셀 상자)과 겹치면 최대 두 줄까지 위로 올림. 그린 자리를 반환.
  */
-function drawDoneTime(anchor, text, bubble, taken) {
+function drawDoneTime(anchor, text, kind, bubble, taken) {
   const s = layout.scale
   cssTransform()
   const size = Math.max(10, Math.min(11, Math.round(s * 3)))
@@ -1791,14 +1797,15 @@ function drawDoneTime(anchor, text, bubble, taken) {
   x = Math.round(Math.max(2, Math.min(x, right - w - 2)))
   y = Math.round(Math.max(2, y))
   for (let lift = 0; lift < 2 && y - h - 1 >= 2 && taken.some((box) => overlaps(box, [x, y, w, h])); lift++) y -= h + 1
-  ctx.fillStyle = '#e9fbef'
-  ctx.strokeStyle = '#3a8f5c'
+  const colors = HEAD_TIME_COLORS[kind]
+  ctx.fillStyle = colors.fill
+  ctx.strokeStyle = colors.stroke
   ctx.lineWidth = 1
   ctx.beginPath()
   ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 4)
   ctx.fill()
   ctx.stroke()
-  ctx.fillStyle = '#2f6b47'
+  ctx.fillStyle = colors.text
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
   ctx.fillText(text, x + w / 2, y + h / 2 + 1)

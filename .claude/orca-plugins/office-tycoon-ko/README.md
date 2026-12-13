@@ -1,7 +1,7 @@
 # 오피스 타이쿤 (Office Tycoon for Orca 한국어 사본)
 
 Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국어로 바꾼 사본입니다.
-원본에 없는 기능으로 완료 상태 캐릭터의 머리 위에 완료 후 경과 시간(`12분 전`)을 늘 표시합니다.
+원본에 없는 기능으로 완료 상태 캐릭터의 머리 위에 완료 후 경과 시간(`12분 전`)을, 작업 중 캐릭터의 머리 위에 작업 경과 시간(`12분째`)을 늘 표시합니다.
 폴더에서 설치하면 설치 키가 `local.office-tycoon-ko`가 되며 원본 `palulabs.office-tycoon`을 대체합니다.
 
 ## 원본
@@ -37,10 +37,13 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
 - 워커가 `orca worktree ps --json`을 읽고 패널이 3초마다 받아 캔버스 하나에 초당 8프레임으로 그림
 - 실행 프로필은 `trusted-worker`이며 다른 권한(capabilities)은 요청하지 않음
 
-## 추가 기능: 완료 경과 시간 표시
+## 추가 기능: 완료·작업 경과 시간 표시
 
-- 완료(done) 상태인 에이전트와 봇의 머리 위에 완료 후 경과 시간을 작은 표로 늘 표시(`35초 전`, `12분 전`, `2시간 전`)
-- 기준 시각
+- 완료(done) 상태인 에이전트와 봇의 머리 위에 완료 후 경과 시간을 초록 작은 표로 늘 표시(`35초 전`, `12분 전`, `2시간 전`)
+- 작업 중(working) 상태인 에이전트와 봇의 머리 위에 이번 작업 차례가 시작된 뒤 경과 시간을 파란 작은 표로 늘 표시(`45초째`, `12분째`, `2시간째`)
+    - 기준은 워커가 주는 상태 시작 시각(`stateStartedAt`)이며, 없으면 표시하지 않음
+    - 백그라운드 작업을 기다리는 monitoring은 자리를 비우고 쉬는 상태라 표시하지 않음
+- 완료 기준 시각
     - 워커가 주는 상태 시작 시각(`orca worktree ps`의 `stateStartedAt`)
     - 그 값이 없으면 패널이 완료를 본 시각
     - 둘 다 없으면 표시하지 않음
@@ -96,12 +99,12 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 
 ### 추가한 것
 
-- `src/elapsed.js`: 경과 시간 문구(`elapsedLabel`), 완료 기준 시각(`doneBase`), 머리 위 문구(`doneAgo`)
+- `src/elapsed.js`: 경과 시간 문구(`elapsedLabel`), 완료 기준 시각(`doneBase`), 머리 위 문구(완료 `doneAgo`, 작업 중 `workingFor`, 둘을 고르는 `headTime`)
 - `src/elapsed.test.ts`: 위 함수들의 테스트
 - `src/panel.js`
     - `since`가 `elapsedLabel`을 사용
     - 말풍선 자리 계산을 `bubbleBox`로 분리
-    - `drawSelection`이 말풍선을 모아 경과 시간 표(`drawDoneTimes`)를 먼저 그리고 말풍선을 그 위에 그림
+    - `drawSelection`이 말풍선을 모아 경과 시간 표(`drawDoneTimes`, 완료는 초록, 작업 중은 파랑 `HEAD_TIME_COLORS`)를 먼저 그리고 말풍선을 그 위에 그림
 
 #### Agent Center 전투 표시
 
