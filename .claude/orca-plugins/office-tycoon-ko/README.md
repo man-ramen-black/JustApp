@@ -8,7 +8,7 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
 
 - 이름: Office Tycoon for Orca (`palulabs.office-tycoon`)
 - 원본 버전: 0.2.14
-- 사본 버전: `0.2.14-ko.3`
+- 사본 버전: `0.2.14-ko.4`
 - 원본 커밋: `410e6d4ba7328f5779c03a157616f947d53d5da6`
 - 원본 저장소: [palulabs/orca-tycoon](https://github.com/palulabs/orca-tycoon)
 - 미러 태그: `palulabs/orca-tycoon/0.2.14`
@@ -36,6 +36,15 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
     - 11월 15일\~1월 1일 크리스마스 장식
 - 워커가 `orca worktree ps --json`을 읽고 패널이 3초마다 받아 캔버스 하나에 초당 8프레임으로 그림
 - 실행 프로필은 `trusted-worker`이며 다른 권한(capabilities)은 요청하지 않음
+
+## 추가 기능: 편집기 탭으로 열기
+
+- Orca 플러그인 패널은 오른쪽 사이드바에만 들어가고 한 번에 하나만 보여, 다른 패널(토큰 현황 등)을 열면 사무실이 가려짐
+    - manifest 패널 항목에 위치를 정하는 값이 없고 `sidebarCards`는 비어 있어야 하는 예약 항목이라 왼쪽 사이드바에는 둘 수 없음(Orca 1.4.308, `orca-plugin.v2.schema.json` 기준)
+- 그래서 `.officetycoon` 파일을 여는 편집기(`customEditors`의 `office-tab`)를 더해 가운데 편집기 탭으로도 사무실을 띄움
+    - 탭 막대의 `+` 메뉴나 명령 팔레트의 `오피스 타이쿤`이 새 `.officetycoon` 파일을 만들어 이 편집기로 엶(`newFiles`)
+    - 탭을 왼쪽 분할 칸으로 옮기면 오른쪽 사이드바에 다른 패널을 연 채 사무실을 함께 봄
+- 탭은 사이드바 패널과 같은 `src/panel.html`을 쓰며 파일 내용은 읽지 않음(Agent Center 탭과 같은 방식)
 
 ## 추가 기능: 완료·작업 경과 시간 표시
 
