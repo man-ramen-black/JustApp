@@ -3,7 +3,6 @@ package com.black.feature.usagelog.ui
 import androidx.annotation.StringRes
 import com.black.core.crypto.AesGcmCipher
 import com.black.core.network.discord.DiscordWebhook
-import com.black.core.util.InstalledAppResolver
 import com.black.core.util.Log
 import com.black.core.util.UsageAccessStatus
 import com.black.core.util.runSuspendCatching
@@ -15,10 +14,7 @@ import com.black.feature.usagelog.data.UsageLogSettingsRepository
 import com.black.feature.usagelog.data.usecase.SmsCollector
 import com.black.feature.usagelog.data.usecase.UsageLogCollectionController
 import com.black.feature.usagelog.data.usecase.UsageStatsCollector
-import com.black.feature.usagelog.model.NotificationPostedRecord
-import com.black.feature.usagelog.model.NotificationRemovedRecord
 import com.black.feature.usagelog.model.SendReason
-import com.black.feature.usagelog.model.StoredUsageLogRecord
 import com.black.feature.usagelog.ui.UsageLogScreen
 import com.black.feature.usagelog.worker.UsageLogScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,7 +38,7 @@ class UsageLogViewModel @Inject constructor(
     private val smsCollector: SmsCollector,
     private val status: UsageLogSystemStatus,
     private val usageAccessStatus: UsageAccessStatus,
-    private val installedAppResolver: InstalledAppResolver,
+    private val recordItemMapper: UsageLogRecordItemMapper,
     private val scheduler: UsageLogScheduler,
 ) : EventViewModel() {
 
@@ -118,7 +114,7 @@ class UsageLogViewModel @Inject constructor(
         launch {
             // 앱 이름 조회가 블로킹 호출이라 화면용 항목 변환은 IO 디스패처에서 실행
             repository.recentRecords(RECENT_RECORD_LIMIT)
-                .map(::toRecordItems)
+                .map(recordItemMapper::map)
                 .flowOn(Dispatchers.IO)
                 .collect { records ->
                     mutableUiState.update { it.copy(recentRecords = records) }
@@ -299,24 +295,6 @@ class UsageLogViewModel @Inject constructor(
 
     fun openBatteryOptimizationSettings() {
         sendEvent(EventOpenBatteryOptimizationSettings)
-    }
-
-    /**
-     * 저장된 기록을 화면용 항목으로 변환
-     *
-     * 알림 제거 기록의 앱 이름은 같은 목록의 같은 key 알림 게시 기록에서 가져오고, 없을 때만 패키지별로 기억해 두는 조회([InstalledAppResolver.cachedLabel])를 씀.
-     */
-    private fun toRecordItems(records: List<StoredUsageLogRecord>): List<UsageLogRecordItem> {
-        val postedAppNames = records.mapNotNull { it.record as? NotificationPostedRecord }
-            .associate { it.key to it.appName }
-        return records.map { stored ->
-            val record = stored.record
-            val appLabel = (record as? NotificationRemovedRecord)?.let { removed ->
-                postedAppNames[removed.key]
-                    ?: installedAppResolver.cachedLabel(removed.packageName)
-            }
-            UsageLogRecordItem(stored.id, record, appLabel)
-        }
     }
 
     private companion object {

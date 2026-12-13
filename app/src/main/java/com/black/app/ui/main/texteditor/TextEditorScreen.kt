@@ -31,6 +31,7 @@ import com.black.core.file.OpenTextDocumentAt
 import com.black.core.ui.component.ConfirmDialog
 import com.black.core.ui.component.ToolTopBar
 import com.black.core.ui.component.TopBarIconButton
+import com.black.core.ui.component.toolContentWidth
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.viewmodel.CollectEvents
@@ -171,35 +172,42 @@ private fun TextEditorContent(
                 modifier = Modifier.testTag(TextEditorTestTags.NEW_BUTTON),
             )
         }
-        // 연 문서 이름
-        if (uiState.fileName.isNotEmpty()) {
-            Text(
-                text = uiState.fileName,
+        // 본문 영역은 최대 폭 안에 가운데 정렬(상단 바는 화면 폭 그대로)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .toolContentWidth(),
+        ) {
+            // 연 문서 이름
+            if (uiState.fileName.isNotEmpty()) {
+                Text(
+                    text = uiState.fileName,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .testTag(TextEditorTestTags.FILE_NAME),
+                    // 한글 파일 이름이 있어 영문 대문자용 캡션이 아닌 스터디 팝업 파일 이름과 같은 한글 본문 스타일
+                    style = AppTypography.BrightBody,
+                )
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp))
+
+            // 본문 에디터
+            BasicTextField(
+                value = uiState.text,
+                onValueChange = onTextChanged,
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .testTag(TextEditorTestTags.FILE_NAME),
-                // 한글 파일 이름이 있어 영문 대문자용 캡션이 아닌 스터디 팝업 파일 이름과 같은 한글 본문 스타일
-                style = AppTypography.BrightBody,
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                    .testTag(TextEditorTestTags.EDITOR_INPUT),
+                textStyle = AppTypography.BrightBody.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                ),
+                cursorBrush = SolidColor(AppColors.Title),
             )
         }
-
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp))
-
-        // 본문 에디터
-        BasicTextField(
-            value = uiState.text,
-            onValueChange = onTextChanged,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-                .testTag(TextEditorTestTags.EDITOR_INPUT),
-            textStyle = AppTypography.BrightBody.copy(
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-            ),
-            cursorBrush = SolidColor(AppColors.Title),
-        )
     }
 }
 

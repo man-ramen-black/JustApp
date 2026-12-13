@@ -32,9 +32,13 @@
     <string name="sleep_routine_permission_notification_listener">알림 접근</string>
     <string name="sleep_routine_permission_notification">알림 표시</string>
     <string name="sleep_routine_permission_guide">다른 앱 위에 표시는 YouTube와 홈 화면을 띄우는 데 필요합니다.\n알림 접근은 YouTube 재생 상태를 확인하는 데 필요합니다.\n접근성 서비스는 YouTube를 백그라운드 재생으로 넘긴 뒤 화면을 끄는 데 필요합니다.</string>
-    <string name="sleep_routine_section_run">실행</string>
     <string name="sleep_routine_start">지금 시작</string>
     <string name="sleep_routine_stop">종료</string>
+    <string name="sleep_routine_in_progress">수면 루틴 진행 중</string>
+    <string name="sleep_routine_remaining_minutes">남은 %1$d분</string>
+    <string name="sleep_routine_progress_minutes">%1$d / %2$d분</string>
+    <string name="sleep_routine_start_time">%1$s 시작</string>
+    <string name="sleep_routine_end_time_label">%1$s 종료</string>
     <string name="sleep_routine_end_time">%1$s에 종료합니다.</string>
     <string name="sleep_routine_end_time_passed">종료 예정 시각이 지났습니다.\n종료를 눌러 마무리해주세요.</string>
     <string name="sleep_routine_shortcut_guide">JustApp 아이콘을 길게 눌러 수면 루틴 바로가기를 홈 화면에 추가할 수 있습니다.</string>

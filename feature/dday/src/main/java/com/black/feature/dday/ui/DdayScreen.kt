@@ -199,15 +199,11 @@ fun DdayContent(
         onNavigateUp = onNavigateUp,
         modifier = modifier,
     ) {
-        // 첫 불러오기 전에는 권한 필요 상태가 잠깐 보이지 않도록 숨김
-        if (uiState.loaded) {
-            PermissionStatusRow(
-                label = stringResource(R.string.dday_permission_label),
-                granted = uiState.permissionGranted,
-                onClick = onRequestPermission,
-                modifier = Modifier.testTag(DdayTestTags.PERMISSION_ROW),
-            )
-        }
+        // 미리보기 섹션
+        SectionHeader(title = stringResource(R.string.dday_section_preview))
+        DdayPreview(style = uiState.style, preview = uiState.preview)
+
+        // 캘린더 선택 섹션
         if (uiState.loaded && uiState.permissionGranted) {
             SectionHeader(title = stringResource(R.string.dday_section_calendars))
             Column(modifier = Modifier.testTag(DdayTestTags.CALENDAR_LIST)) {
@@ -216,13 +212,24 @@ fun DdayContent(
                 }
             }
         }
-        SectionHeader(title = stringResource(R.string.dday_section_preview))
-        DdayPreview(style = uiState.style, preview = uiState.preview)
+
+        // 표시, 글씨와 간격 섹션
         SectionHeader(title = stringResource(R.string.dday_section_display))
         StyleAdjustRow(field = DdayStyleField.ITEM_COUNT, style = uiState.style, onAdjustStyle = onAdjustStyle)
         SectionHeader(title = stringResource(R.string.dday_section_style))
         DdayStyleField.entries.filter { it != DdayStyleField.ITEM_COUNT }.forEach { field ->
             StyleAdjustRow(field = field, style = uiState.style, onAdjustStyle = onAdjustStyle)
+        }
+
+        // 권한 섹션. 첫 불러오기 전에는 권한 필요 상태가 잠깐 보이지 않도록 숨김
+        if (uiState.loaded) {
+            SectionHeader(title = stringResource(R.string.permission_section_title))
+            PermissionStatusRow(
+                label = stringResource(R.string.dday_permission_label),
+                granted = uiState.permissionGranted,
+                onClick = onRequestPermission,
+                modifier = Modifier.testTag(DdayTestTags.PERMISSION_ROW),
+            )
         }
         Spacer(modifier = Modifier.height(24.dp))
     }
@@ -258,8 +265,8 @@ private fun CalendarRow(
 /**
  * 위젯과 같은 배치·색·남은 날짜 칸 너비로 그리는 미리보기
  *
- * 실제 일정이 없거나 권한이 없으면 스타일 조절 결과를 볼 수 있도록 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
- * 조회에 실패하면 위젯도 실패 문구를 보이므로, 예시 일정으로 가리지 않고 실패 문구를 보임.
+ * 실제 일정이 없으면 스타일 조절 결과를 볼 수 있도록 오늘 기준 D-Day·D-9·D-14 예시 일정을 보임.
+ * 권한이 없거나 조회에 실패하면 위젯도 권한 필요·실패 문구를 보이므로, 예시 일정으로 가리지 않고 그 문구를 보임.
  * 위젯처럼 설정한 일정 개수([DdayStyle.itemCount])만 보임.
  * 위젯 본문은 Glance라 같은 Composable을 쓸 수 없어 일반 Compose로 따로 그리되, 글꼴([PREVIEW_TEXT_STYLE])과 남은 날짜 칸을 맞추는 방식은 위젯과 같음.
  * 위젯처럼 항목 묶음을 가로 가운데에 놓고, 가장 넓은 항목 너비(`IntrinsicSize.Max`)로 모든 항목 폭을 맞춰 남은 날짜 칸의 시작 위치를 맞춤.
@@ -280,9 +287,14 @@ private fun DdayPreview(style: DdayStyle, preview: DdayLoadResult) {
             .padding(style.padding.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (preview == DdayLoadResult.Failed) {
+        val messageResId = when (preview) {
+            DdayLoadResult.NoPermission -> R.string.dday_permission_required
+            DdayLoadResult.Failed -> R.string.dday_load_failed
+            is DdayLoadResult.Loaded -> null
+        }
+        if (messageResId != null) {
             BasicText(
-                text = stringResource(R.string.dday_load_failed),
+                text = stringResource(messageResId),
                 style = PREVIEW_TEXT_STYLE.copy(fontSize = style.titleTextSize.sp, textAlign = TextAlign.Center),
             )
             return@Column

@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -37,6 +38,13 @@ object UsageTimerGlobal {
      * @see UsageTimerViewModel
      */
     const val SESSION_GRACE_MILLIS = 10_000L
+
+    /**
+     * 선택 앱 사용 시간을 보여 줄 기간(지금부터 거슬러 올라감)
+     *
+     * 사용 타이머 화면과 메인 화면(도구 상태, 기록 탭)이 같은 기간을 씀
+     */
+    val RECENT_USAGE_PERIOD = 24.hours
 
     /** 세션 시작 시각(elapsedRealtime ms). 진행 중 세션 없으면 null */
     private var sessionStartElapsedMillis: Long? = null

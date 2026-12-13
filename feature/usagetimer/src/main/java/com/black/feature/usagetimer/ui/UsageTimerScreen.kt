@@ -230,27 +230,6 @@ fun UsageTimerContent(
         modifier = modifier,
         titleModifier = Modifier.testTag(UsageTimerTestTags.TITLE),
     ) {
-        // 권한 섹션
-        SectionHeader(stringResource(R.string.permission_section_title))
-        PermissionStatusRow(
-            label = stringResource(R.string.permission_accessibility_service),
-            granted = uiState.accessibilityServiceEnabled,
-            onClick = onClickAccessibility,
-            modifier = Modifier.testTag(UsageTimerTestTags.ACCESSIBILITY_STATUS),
-        )
-        PermissionStatusRow(
-            label = stringResource(R.string.permission_overlay),
-            granted = uiState.overlayPermissionGranted,
-            onClick = onClickOverlaySettings,
-            modifier = Modifier.testTag(UsageTimerTestTags.OVERLAY_STATUS),
-        )
-        PermissionStatusRow(
-            label = stringResource(R.string.permission_usage_access),
-            granted = uiState.usageAccessGranted,
-            onClick = onClickUsageAccess,
-            modifier = Modifier.testTag(UsageTimerTestTags.USAGE_ACCESS_STATUS),
-        )
-
         // 일시정지 섹션. 저장된 값을 읽기 전에는 그리지 않아 일시정지 중 버튼을 잘못 보이지 않음
         SectionHeader(stringResource(R.string.usage_timer_section_pause))
         if (uiState.pauseStateLoaded) {
@@ -262,6 +241,13 @@ fun UsageTimerContent(
                 onFinishTimer = onFinishTimer,
             )
         }
+
+        // 타이머 대상 앱 섹션
+        TargetAppsSection(
+            uiState = uiState,
+            onClickAppTile = onClickAppTile,
+            onClickSelectApp = onClickSelectApp,
+        )
 
         // 표시 위치 섹션. 자주 바꾸지 않아 기본으로 접어 둠
         var positionExpanded by rememberSaveable { mutableStateOf(false) }
@@ -287,12 +273,27 @@ fun UsageTimerContent(
             )
         }
 
-        // 타이머 대상 앱 섹션. 길이가 바뀌는 구간 목록이 다른 조작을 밀어내지 않도록 맨 끝에 둠
-        TargetAppsSection(
-            uiState = uiState,
-            onClickAppTile = onClickAppTile,
-            onClickSelectApp = onClickSelectApp,
+        // 권한 섹션. 현재 상태와 주된 조작을 먼저 보이도록 맨 끝에 둠
+        SectionHeader(stringResource(R.string.permission_section_title))
+        PermissionStatusRow(
+            label = stringResource(R.string.permission_accessibility_service),
+            granted = uiState.accessibilityServiceEnabled,
+            onClick = onClickAccessibility,
+            modifier = Modifier.testTag(UsageTimerTestTags.ACCESSIBILITY_STATUS),
         )
+        PermissionStatusRow(
+            label = stringResource(R.string.permission_overlay),
+            granted = uiState.overlayPermissionGranted,
+            onClick = onClickOverlaySettings,
+            modifier = Modifier.testTag(UsageTimerTestTags.OVERLAY_STATUS),
+        )
+        PermissionStatusRow(
+            label = stringResource(R.string.permission_usage_access),
+            granted = uiState.usageAccessGranted,
+            onClick = onClickUsageAccess,
+            modifier = Modifier.testTag(UsageTimerTestTags.USAGE_ACCESS_STATUS),
+        )
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -429,7 +430,7 @@ private fun TargetAppsSection(
     val recentUsageState = uiState.recentUsageState
     // 조회에 실패하면 기간 동안의 사용 시간을 보여 주지 못하므로 제목에서 기간을 뺌
     val usageAvailable = uiState.usageAccessGranted && recentUsageState !is RecentUsageState.Unavailable
-    val periodHours = UsageTimerViewModel.RECENT_USAGE_PERIOD.inWholeHours
+    val periodHours = UsageTimerGlobal.RECENT_USAGE_PERIOD.inWholeHours
     SectionHeader(
         if (usageAvailable && uiState.selectedApps.isNotEmpty()) {
             stringResource(R.string.usage_timer_section_target_apps_with_period, periodHours)
@@ -493,7 +494,7 @@ private fun StatusText(text: String, tag: String) {
     Text(
         text = text,
         modifier = Modifier
-            .padding(top = 12.dp, bottom = 24.dp)
+            .padding(top = 12.dp)
             .testTag(tag),
         style = AppTypography.DimBody,
     )
@@ -716,7 +717,6 @@ private fun UsageSessionList(
                 .testTag(UsageTimerTestTags.USAGE_SESSIONS_MORE),
         )
     }
-    Spacer(modifier = Modifier.height(24.dp))
 }
 
 /**

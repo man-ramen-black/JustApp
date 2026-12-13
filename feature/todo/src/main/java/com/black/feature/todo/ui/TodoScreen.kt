@@ -12,6 +12,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,6 +67,7 @@ import com.black.core.ui.component.SectionHeader
 import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.ToolTopBar
 import com.black.core.ui.component.TopBarIconButton
+import com.black.core.ui.component.toolContentHorizontalPadding
 import com.black.core.ui.theme.AppColors
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.Extensions.activity
@@ -76,7 +78,6 @@ import com.black.feature.todo.model.Todo
 import com.black.feature.todo.model.TodoDue
 import com.black.feature.todo.model.TodoReminder
 import com.black.feature.todo.model.TodoSyncState
-import com.black.feature.todo.model.TodoSyncStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -292,81 +293,85 @@ fun TodoContent(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag(TodoTestTags.TASK_LIST),
-                state = listState,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                // 목록이 비면 문구를 구획 아래 남은 높이의 가운데에 둠
-                verticalArrangement = if (uiState.taskSections.isEmpty()) EmptyMessageArrangement else Arrangement.Top,
-            ) {
-                // 연결 설정은 미설정이면 처음부터 펼쳐져 있고, 목록은 연결 여부와 상관없이 그 아래에 둠
-                if (uiState.settingsExpanded) {
-                    item(key = SETTINGS_SECTION_KEY) {
-                        SettingsSection(
-                            uiState = uiState,
-                            onTokenChange = onTokenChange,
-                            onDataSourceIdChange = onDataSourceIdChange,
-                            onClickSaveConnection = onClickSaveConnection,
-                            onClickConnectionGuide = onClickConnectionGuide,
-                            onClickTodoNotifications = onClickTodoNotifications,
-                            onClickExactAlarmPermission = onClickExactAlarmPermission,
-                        )
-                    }
-                }
-                // Todo 추가 구획은 연결된 뒤 펼쳤을 때만 연결 설정 구획 아래, 목록 위에 둠
-                if (addSectionShown) {
-                    item(key = ADD_SECTION_KEY) {
-                        AddSection(
-                            uiState = uiState,
-                            onNewTitleChange = onNewTitleChange,
-                            onNewDueDateChange = onNewDueDateChange,
-                            onNewDueTimeChange = onNewDueTimeChange,
-                            onNewReminderChange = onNewReminderChange,
-                            onClickAdd = onClickAdd,
-                        )
-                    }
-                }
-                uiState.lastSync?.let { lastSync ->
-                    item {
-                        SyncStatus(lastSync = lastSync, zone = zone)
-                    }
-                }
-                for (section in uiState.taskSections) {
-                    val isDoneSection = section.type == TodoSectionType.DONE
-                    item(key = "header_${section.type}") {
-                        SectionHeaderRow(
-                            type = section.type,
-                            expanded = uiState.doneExpanded.takeIf { isDoneSection },
-                            onClick = onToggleDoneSection.takeIf { isDoneSection },
-                        )
-                    }
-                    // 완료 구획은 접혀 있으면 머리만 보임
-                    val expanded = section.type != TodoSectionType.DONE || uiState.doneExpanded
-                    if (expanded) {
-                        items(section.tasks, key = { it.pageId }) { task ->
-                            TaskRow(
-                                task = task,
-                                zone = zone,
-                                onClick = { onClickTask(task) },
-                                // 완료 체크는 연결된 뒤에만 씀(연결 전에 바꾼 항목은 연결하며 저장본을 비울 때 사라짐)
-                                onToggleDone = { onToggleDone(task) }.takeIf { uiState.configured },
+            // 목록은 화면 폭 그대로 두고 좌우 여백으로 콘텐츠 폭을 제한(여백에서도 스크롤·당겨서 새로고침이 동작)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val horizontalPadding = toolContentHorizontalPadding(maxWidth, TASK_LIST_HORIZONTAL_PADDING)
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag(TodoTestTags.TASK_LIST),
+                    state = listState,
+                    contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
+                    // 목록이 비면 문구를 구획 아래 남은 높이의 가운데에 둠
+                    verticalArrangement = if (uiState.taskSections.isEmpty()) EmptyMessageArrangement else Arrangement.Top,
+                ) {
+                    // 연결 설정은 미설정이면 처음부터 펼쳐져 있고, 목록은 연결 여부와 상관없이 그 아래에 둠
+                    if (uiState.settingsExpanded) {
+                        item(key = SETTINGS_SECTION_KEY) {
+                            SettingsSection(
+                                uiState = uiState,
+                                onTokenChange = onTokenChange,
+                                onDataSourceIdChange = onDataSourceIdChange,
+                                onClickSaveConnection = onClickSaveConnection,
+                                onClickConnectionGuide = onClickConnectionGuide,
+                                onClickTodoNotifications = onClickTodoNotifications,
+                                onClickExactAlarmPermission = onClickExactAlarmPermission,
                             )
                         }
                     }
-                }
-                // 빈 목록 문구를 목록 영역 가운데에 두어 Todo가 표시될 자리를 드러냄
-                if (uiState.taskSections.isEmpty()) {
-                    item(key = EMPTY_MESSAGE_KEY) {
-                        Text(
-                            text = stringResource(R.string.todo_empty),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag(TodoTestTags.EMPTY_MESSAGE),
-                            style = AppTypography.DimBody,
-                            textAlign = TextAlign.Center,
-                        )
+                    // Todo 추가 구획은 연결된 뒤 펼쳤을 때만 연결 설정 구획 아래, 목록 위에 둠
+                    if (addSectionShown) {
+                        item(key = ADD_SECTION_KEY) {
+                            AddSection(
+                                uiState = uiState,
+                                onNewTitleChange = onNewTitleChange,
+                                onNewDueDateChange = onNewDueDateChange,
+                                onNewDueTimeChange = onNewDueTimeChange,
+                                onNewReminderChange = onNewReminderChange,
+                                onClickAdd = onClickAdd,
+                            )
+                        }
+                    }
+                    uiState.lastSync?.let { lastSync ->
+                        item {
+                            SyncStatus(lastSync = lastSync, zone = zone)
+                        }
+                    }
+                    for (section in uiState.taskSections) {
+                        val isDoneSection = section.type == TodoSectionType.DONE
+                        item(key = "header_${section.type}") {
+                            SectionHeaderRow(
+                                type = section.type,
+                                expanded = uiState.doneExpanded.takeIf { isDoneSection },
+                                onClick = onToggleDoneSection.takeIf { isDoneSection },
+                            )
+                        }
+                        // 완료 구획은 접혀 있으면 머리만 보임
+                        val expanded = section.type != TodoSectionType.DONE || uiState.doneExpanded
+                        if (expanded) {
+                            items(section.tasks, key = { it.pageId }) { task ->
+                                TaskRow(
+                                    task = task,
+                                    zone = zone,
+                                    onClick = { onClickTask(task) },
+                                    // 완료 체크는 연결된 뒤에만 씀(연결 전에 바꾼 항목은 연결하며 저장본을 비울 때 사라짐)
+                                    onToggleDone = { onToggleDone(task) }.takeIf { uiState.configured },
+                                )
+                            }
+                        }
+                    }
+                    // 빈 목록 문구를 목록 영역 가운데에 두어 Todo가 표시될 자리를 드러냄
+                    if (uiState.taskSections.isEmpty()) {
+                        item(key = EMPTY_MESSAGE_KEY) {
+                            Text(
+                                text = stringResource(R.string.todo_empty),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag(TodoTestTags.EMPTY_MESSAGE),
+                                style = AppTypography.DimBody,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
@@ -379,6 +384,9 @@ fun TodoContent(
         }
     }
 }
+
+/** 목록 좌우 기본 여백 */
+private val TASK_LIST_HORIZONTAL_PADDING = 24.dp
 
 /** 연결 설정 구획 목록 항목 키 */
 private const val SETTINGS_SECTION_KEY = "settings_section"
@@ -528,7 +536,7 @@ private fun SyncStatus(lastSync: TodoSyncState, zone: ZoneId) {
             text = stringResource(R.string.todo_last_sync, time),
             style = AppTypography.Caption,
         )
-        syncFailureMessageResId(lastSync.status)?.let { messageResId ->
+        todoSyncFailureMessageResId(lastSync.status)?.let { messageResId ->
             Text(
                 text = stringResource(messageResId),
                 modifier = Modifier.padding(top = 4.dp),
@@ -536,21 +544,6 @@ private fun SyncStatus(lastSync: TodoSyncState, zone: ZoneId) {
             )
         }
     }
-}
-
-/**
- * 동기화 결과에 대응하는 문구 리소스
- *
- * 성공과 미설정은 문구 없이 null.
- */
-@StringRes
-private fun syncFailureMessageResId(status: TodoSyncStatus): Int? = when (status) {
-    TodoSyncStatus.SUCCESS, TodoSyncStatus.NOT_CONFIGURED -> null
-    TodoSyncStatus.AUTH_ERROR -> R.string.todo_sync_auth_error
-    TodoSyncStatus.NETWORK_ERROR -> R.string.todo_sync_network_error
-    TodoSyncStatus.SERVER_ERROR -> R.string.todo_sync_server_error
-    TodoSyncStatus.REQUEST_ERROR -> R.string.todo_sync_request_error
-    TodoSyncStatus.STORAGE_ERROR -> R.string.todo_sync_storage_error
 }
 
 /**

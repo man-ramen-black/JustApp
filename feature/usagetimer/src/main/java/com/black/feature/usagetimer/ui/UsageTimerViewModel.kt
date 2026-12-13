@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.hours
 
 /** [UsageTimerScreen]의 상태·이벤트 관리 ViewModel */
 @HiltViewModel
@@ -115,7 +114,7 @@ class UsageTimerViewModel @Inject constructor(
     }
 
     /**
-     * 선택 앱의 최근 [RECENT_USAGE_PERIOD] 사용 구간을 조회해 UiState에 반영
+     * 선택 앱의 최근 [UsageTimerGlobal.RECENT_USAGE_PERIOD] 사용 구간을 조회해 UiState에 반영
      *
      * 권한이 없거나 조회에 실패하면 [RecentUsageState.Unavailable]로 표시. 앱 사이를 잠깐 오간 구간을 이어 붙이는 간격은
      * 오버레이 타이머의 유예 [UsageTimerGlobal.SESSION_GRACE_MILLIS]와 같은 값을 씀. 다만 오버레이는 타이머를 숨긴 시각
@@ -138,7 +137,7 @@ class UsageTimerViewModel @Inject constructor(
             val recentUsage = runSuspendCatching {
                 appUsageTimeRepository.getRecentUsageSessions(
                     repository.getSelectedApps(),
-                    RECENT_USAGE_PERIOD,
+                    UsageTimerGlobal.RECENT_USAGE_PERIOD,
                     UsageTimerGlobal.SESSION_GRACE_MILLIS,
                 )
             }.onFailure { failure ->
@@ -277,10 +276,5 @@ class UsageTimerViewModel @Inject constructor(
     private suspend fun updatePauseRemainTime() {
         val pauseRemainTimeMillis = repository.getPauseRemainTimeMillis()
         mutableUiState.update { it.copy(pauseRemainTimeMillis = pauseRemainTimeMillis) }
-    }
-
-    companion object {
-        /** 선택 앱 사용 시간을 보여 줄 기간(지금부터 거슬러 올라감) */
-        val RECENT_USAGE_PERIOD = 24.hours
     }
 }

@@ -47,15 +47,15 @@ class SleepRoutineViewModel @Inject constructor(
     init {
         refreshStatus()
         launch { loadSettings() }
-        // 알림의 지금 종료·종료 시각 도달로 서비스가 멈춘 경우도 실행 섹션에 반영
+        // 알림의 지금 종료·종료 시각 도달로 서비스가 멈춘 경우도 상태 카드에 반영
         launch {
             systemControl.running.collect { running ->
                 mutableUiState.update { it.copy(running = running) }
             }
         }
         launch {
-            repository.sessionEndTime.collect { endTimeMillis ->
-                mutableUiState.update { it.copy(sessionEndTimeMillis = endTimeMillis) }
+            repository.session.collect { session ->
+                mutableUiState.update { it.copy(session = session) }
             }
         }
     }
@@ -166,7 +166,7 @@ class SleepRoutineViewModel @Inject constructor(
     /**
      * 입력 검증 후 저장, 저장 성공 여부 반환
      *
-     * 검증에 실패하면 저장하지 않고 해당 입력란에 오류를 표시하며, 실행 버튼이 스크롤 아래에 있어 오류 칸이 화면 밖일 수 있으므로 입력 확인 토스트도 표시.
+     * 검증에 실패하면 저장하지 않고 해당 입력란에 오류를 표시하며, 저장 버튼이 입력 칸보다 아래에 있고 시작 버튼은 입력 칸과 떨어진 상태 카드에 있어 오류 칸이 화면 밖일 수 있으므로 입력 확인 토스트도 표시.
      * 저장에 실패하면 실패 토스트 표시
      */
     private suspend fun saveInputs(): Boolean {

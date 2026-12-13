@@ -49,24 +49,9 @@ import com.black.core.ui.component.StatusRow
 import com.black.core.ui.component.SwitchRow
 import com.black.core.ui.component.ToolScreenScaffold
 import com.black.core.ui.theme.AppTypography
-import com.black.core.util.DataUtil
 import com.black.core.util.PermissionHelper
 import com.black.core.viewmodel.CollectEvents
 import com.black.feature.usagelog.R
-import com.black.feature.usagelog.model.AppUsageRecord
-import com.black.feature.usagelog.model.GapCause
-import com.black.feature.usagelog.model.GapRecord
-import com.black.feature.usagelog.model.NotificationPostedRecord
-import com.black.feature.usagelog.model.NotificationRemovedRecord
-import com.black.feature.usagelog.model.RemovalReason
-import com.black.feature.usagelog.model.ScreenOffRecord
-import com.black.feature.usagelog.model.ScreenOnRecord
-import com.black.feature.usagelog.model.SmsDirection
-import com.black.feature.usagelog.model.SmsRecord
-import com.black.feature.usagelog.model.UnlockRecord
-import com.black.feature.usagelog.model.WifiConnectedRecord
-import com.black.feature.usagelog.model.WifiDisconnectedRecord
-import com.black.feature.usagelog.model.WifiRecord
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -214,7 +199,7 @@ fun UsageLogContent(
 ) {
     val locationRequiredResId = locationRequiredStatusResId(uiState)
     // 기록 시각 형식은 목록 전체가 하나를 공유
-    val timeFormat = remember { SimpleDateFormat(RECORD_TIME_PATTERN, Locale.getDefault()) }
+    val timeFormat = remember { SimpleDateFormat(USAGE_LOG_RECORD_TIME_PATTERN, Locale.getDefault()) }
     ToolScreenScaffold(
         title = stringResource(R.string.fragment_name_usage_log),
         onNavigateUp = onNavigateUp,
@@ -228,6 +213,62 @@ fun UsageLogContent(
             checked = uiState.collectionEnabled,
             onCheckedChange = onCollectionEnabledChange,
             modifier = Modifier.testTag(UsageLogTestTags.COLLECTION_SWITCH),
+        )
+
+        // 전송 섹션
+        SendSection(
+            uiState = uiState,
+            timeFormat = timeFormat,
+            onWebhookUrlChange = onWebhookUrlChange,
+            onClickCopyKey = onClickCopyKey,
+            onClickRegenerateKey = onClickRegenerateKey,
+            onClickSendNow = onClickSendNow,
+        )
+
+        // 최근 기록 섹션
+        SectionHeader(title = stringResource(R.string.usage_log_section_recent))
+        if (uiState.recentRecords.isEmpty()) {
+            Text(
+                text = stringResource(R.string.usage_log_empty_records),
+                modifier = Modifier.testTag(UsageLogTestTags.EMPTY_RECORDS),
+                style = AppTypography.Body,
+            )
+        } else {
+            Column(
+                modifier = Modifier.testTag(UsageLogTestTags.RECENT_RECORDS),
+            ) {
+                uiState.recentRecords.forEach { item ->
+                    key(item.id) {
+                        RecordRow(item = item, timeFormat = timeFormat)
+                    }
+                }
+            }
+        }
+
+        // 집 Wi-Fi 섹션
+        SectionHeader(title = stringResource(R.string.usage_log_section_home_wifi))
+        if (uiState.homeSsids.isEmpty()) {
+            Text(
+                text = stringResource(R.string.usage_log_empty_home_wifi),
+                modifier = Modifier.testTag(UsageLogTestTags.EMPTY_HOME_WIFI),
+                style = AppTypography.Body,
+            )
+        } else {
+            uiState.homeSsids.forEach { ssid ->
+                HomeWifiRow(ssid = ssid, onClickDelete = { onClickDeleteWifi(ssid) })
+            }
+        }
+        ActionButton(
+            text = uiState.currentSsid
+                ?.let { stringResource(R.string.usage_log_register_wifi, it) }
+                ?: stringResource(R.string.usage_log_register_wifi_unknown),
+            onClick = onClickRegisterWifi,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .testTag(UsageLogTestTags.REGISTER_WIFI_BUTTON),
+            // 이름을 읽지 못한 상태는 눌렀을 때 안내 토스트를 보여야 해서 활성 유지
+            enabled = uiState.currentSsid == null || uiState.currentSsid !in uiState.homeSsids,
         )
 
         // 권한 섹션
@@ -271,69 +312,9 @@ fun UsageLogContent(
         )
         Text(
             text = stringResource(R.string.usage_log_permission_guide),
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
             style = AppTypography.ParagraphCaption,
         )
-
-        // 집 Wi-Fi 섹션
-        SectionHeader(title = stringResource(R.string.usage_log_section_home_wifi))
-        if (uiState.homeSsids.isEmpty()) {
-            Text(
-                text = stringResource(R.string.usage_log_empty_home_wifi),
-                modifier = Modifier.testTag(UsageLogTestTags.EMPTY_HOME_WIFI),
-                style = AppTypography.Body,
-            )
-        } else {
-            uiState.homeSsids.forEach { ssid ->
-                HomeWifiRow(ssid = ssid, onClickDelete = { onClickDeleteWifi(ssid) })
-            }
-        }
-        ActionButton(
-            text = uiState.currentSsid
-                ?.let { stringResource(R.string.usage_log_register_wifi, it) }
-                ?: stringResource(R.string.usage_log_register_wifi_unknown),
-            onClick = onClickRegisterWifi,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .testTag(UsageLogTestTags.REGISTER_WIFI_BUTTON),
-            // 이름을 읽지 못한 상태는 눌렀을 때 안내 토스트를 보여야 해서 활성 유지
-            enabled = uiState.currentSsid == null || uiState.currentSsid !in uiState.homeSsids,
-        )
-
-        // 전송 섹션
-        SendSection(
-            uiState = uiState,
-            timeFormat = timeFormat,
-            onWebhookUrlChange = onWebhookUrlChange,
-            onClickCopyKey = onClickCopyKey,
-            onClickRegenerateKey = onClickRegenerateKey,
-            onClickSendNow = onClickSendNow,
-        )
-
-        // 최근 기록 섹션
-        SectionHeader(title = stringResource(R.string.usage_log_section_recent))
-        if (uiState.recentRecords.isEmpty()) {
-            Text(
-                text = stringResource(R.string.usage_log_empty_records),
-                modifier = Modifier
-                    .padding(bottom = 24.dp)
-                    .testTag(UsageLogTestTags.EMPTY_RECORDS),
-                style = AppTypography.Body,
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .padding(bottom = 24.dp)
-                    .testTag(UsageLogTestTags.RECENT_RECORDS),
-            ) {
-                uiState.recentRecords.forEach { item ->
-                    key(item.id) {
-                        RecordRow(item = item, timeFormat = timeFormat)
-                    }
-                }
-            }
-        }
     }
 
     if (uiState.showRegenerateKeyConfirm) {
@@ -531,7 +512,7 @@ private fun RecordRow(
             style = AppTypography.Caption,
         )
         Text(
-            text = recordDescription(item, timeFormat),
+            text = usageLogRecordDescription(item, timeFormat),
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp),
@@ -542,81 +523,5 @@ private fun RecordRow(
     }
 }
 
-/**
- * 기록 종류별 한 줄 설명
- *
- * 최근 기록은 사용자가 수집 결과를 폰에서 바로 확인하는 용도라 알림 제목·본문, 문자 상대·본문, Wi-Fi 이름, 집 여부도 그대로 표시함.
- */
-@Composable
-private fun recordDescription(
-    item: UsageLogRecordItem,
-    timeFormat: SimpleDateFormat,
-): String = when (val record = item.record) {
-    is AppUsageRecord -> stringResource(
-        R.string.usage_log_record_app_usage,
-        record.appName,
-        DataUtil.milliSecondsToTimeString("H:mm:ss", (record.end - record.start).coerceAtLeast(0L)),
-    )
-    is ScreenOnRecord -> stringResource(R.string.usage_log_record_screen_on)
-    is ScreenOffRecord -> stringResource(R.string.usage_log_record_screen_off)
-    is UnlockRecord -> stringResource(R.string.usage_log_record_unlock)
-    is NotificationPostedRecord -> listOfNotNull(record.appName, record.title, record.text).joinToString(RECORD_SEPARATOR)
-    is NotificationRemovedRecord -> stringResource(
-        R.string.usage_log_record_notification_removed,
-        item.appLabel ?: record.packageName,
-        stringResource(removalReasonResId(record.reason)),
-    )
-    is WifiConnectedRecord -> stringResource(R.string.usage_log_record_wifi_connected, wifiDescription(record))
-    is WifiDisconnectedRecord -> stringResource(R.string.usage_log_record_wifi_disconnected, wifiDescription(record))
-    is GapRecord -> stringResource(
-        R.string.usage_log_record_gap,
-        stringResource(gapCauseResId(record.cause)),
-        timeFormat.format(Date(record.end)),
-    )
-    is SmsRecord -> listOfNotNull(
-        stringResource(smsDirectionResId(record.direction)),
-        record.peers.joinToString(", ") { it.name ?: it.address }.ifEmpty { null },
-        record.text ?: record.subject,
-    ).joinToString(RECORD_SEPARATOR)
-}
-
-/**
- * Wi-Fi 기록 설명
- *
- * Wi-Fi 이름 뒤에 집이면 (집), 추정이면 (추정)을 이어 붙이며, 이름을 모르면 이름 대신 안내 문구를 씀.
- */
-@Composable
-private fun wifiDescription(record: WifiRecord): String = listOfNotNull(
-    record.ssid ?: stringResource(R.string.usage_log_wifi_name_unknown),
-    if (record.home == true) stringResource(R.string.usage_log_record_home) else null,
-    if (record.inferred) stringResource(R.string.usage_log_record_inferred) else null,
-).joinToString(" ")
-
-@StringRes
-private fun removalReasonResId(reason: RemovalReason): Int = when (reason) {
-    RemovalReason.CLICK -> R.string.usage_log_removal_click
-    RemovalReason.DISMISS -> R.string.usage_log_removal_dismiss
-    RemovalReason.APP_CANCEL -> R.string.usage_log_removal_app_cancel
-    RemovalReason.OTHER -> R.string.usage_log_removal_other
-}
-
-@StringRes
-private fun smsDirectionResId(direction: SmsDirection): Int = when (direction) {
-    SmsDirection.RECEIVED -> R.string.usage_log_record_sms_received
-    SmsDirection.SENT -> R.string.usage_log_record_sms_sent
-}
-
-@StringRes
-private fun gapCauseResId(cause: GapCause): Int = when (cause) {
-    GapCause.COLLECTION_OFF -> R.string.usage_log_gap_collection_off
-    GapCause.USAGE_EVENTS_EXPIRED -> R.string.usage_log_gap_usage_events_expired
-    GapCause.UNSENT_DELETED -> R.string.usage_log_gap_unsent_deleted
-    GapCause.PROGRESS_LOST -> R.string.usage_log_gap_progress_lost
-    GapCause.NOTIFICATION_LISTENER_STOPPED -> R.string.usage_log_gap_notification_listener_stopped
-    GapCause.DATABASE_RESET -> R.string.usage_log_gap_database_reset
-}
-
-private const val RECORD_TIME_PATTERN = "MM-dd HH:mm"
-private const val RECORD_SEPARATOR = " · "
 private const val MASK_VISIBLE_HEAD = 4
 private const val MASK_VISIBLE_TAIL = 3

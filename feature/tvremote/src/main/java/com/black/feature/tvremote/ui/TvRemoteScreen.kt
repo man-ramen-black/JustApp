@@ -417,7 +417,7 @@ private fun ConnectionStatus(
     targetName: String?,
     onConnect: (() -> Unit)?,
 ) {
-    val stateLabel = stringResource(connectionLabelResId(connectionState))
+    val stateLabel = stringResource(tvRemoteConnectionLabelResId(connectionState))
     val text = if (targetName.isNullOrEmpty()) stateLabel else stringResource(R.string.tv_remote_connection_status, targetName, stateLabel)
     val actionable = onConnect != null
     Row(
@@ -448,7 +448,7 @@ private fun ConnectionStatus(
                 overflow = TextOverflow.Ellipsis,
             )
             if (actionable) {
-                NavigationChevron(size = 18.dp)
+                NavigationChevron(size = 18.dp, tint = AppColors.Icon)
             }
         }
     }
@@ -510,7 +510,7 @@ private fun ConnectionSettings(
     )
     StatusRow(
         label = stringResource(R.string.tv_remote_connection),
-        value = stringResource(connectionLabelResId(uiState.connectionState)),
+        value = stringResource(tvRemoteConnectionLabelResId(uiState.connectionState)),
         onClick = if (uiState.connectable) onConnect else null,
         modifier = Modifier.testTag(TvRemoteTestTags.CONNECTION_ROW),
     )
@@ -613,10 +613,4 @@ private fun supportLabelResId(support: TvRemoteSupport): Int = when (support) {
     TvRemoteSupport.CHECKING -> R.string.tv_remote_support_checking
     TvRemoteSupport.SUPPORTED -> R.string.tv_remote_support_supported
     TvRemoteSupport.UNSUPPORTED -> R.string.tv_remote_support_unsupported
-}
-
-private fun connectionLabelResId(state: HidRemoteState): Int = when (state) {
-    HidRemoteState.UNREGISTERED, HidRemoteState.REGISTERED -> R.string.tv_remote_connection_disconnected
-    HidRemoteState.CONNECTING -> R.string.tv_remote_connection_connecting
-    HidRemoteState.CONNECTED -> R.string.tv_remote_connection_connected
 }

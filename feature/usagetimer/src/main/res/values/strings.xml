@@ -33,5 +33,5 @@
     <string name="usage_timer_pause_canceled">일시정지를 해제했습니다.</string>
     <string name="usage_timer_pause_duration_invalid">일시정지 시간은 1분 이상으로 입력해주세요.</string>
     <string name="usage_timer_save_failed">저장에 실패했습니다.</string>
-    <string name="usage_timer_overlay_permission_guide">타이머를 띄우려면 다른 앱 위에 표시 권한이 필요합니다.\n설정에서 JustApp을 허용해주세요.</string>
+    <string name="usage_timer_overlay_permission_guide">타이머를 띄우려면 다른 앱 위에 표시 권한이 필요합니다.</string>
 </resources>
