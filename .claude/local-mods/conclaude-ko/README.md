@@ -132,7 +132,7 @@ f: 찾기  g: 시간순  v: 저장된 세션  x: 지우기  q: 닫기
   - Orca 코디네이터 우편함의 보고 행(`pollMail`, `parseInbox`, `addMail`)과 작업을 만든 요청 잇기(`linkTasks`, `originOf`, `linkMail`)
   - 주제 분류(`groupNames`, `groupsOf`, `classify`), 손으로 옮기기(`moveToGroup`), 관제판 보기(`laneOf`, 상태 수 타일, 주제 표)
   - 주제 하나 지우기(`removeGroup`, `deleteGroup`), 지운 보고가 우편함에서 다시 들어오지 않게 우편 id 남기기(`droppedMail`)
-  - 터미널 색을 배경 `#18181b`, 전경 `#e4e4e7`과 상태 표시줄 마스코트 색(본체 `#bc745c`, 금 `#d5b56d`, 파랑 `#79a4d8`, 빨강 `#ce5555`)에 맞추고, 완료 초록은 금과 빨강에서 색각 이상으로도 갈리는 `#4f9d8e`로 둠(`INK`, `TINT`, `LANE`, `terminalTone`)
+  - 터미널 색을 배경 `#18181b`, 전경 `#e4e4e7`과 Clawd 색(본체 `#bc745c`, 금 `#d5b56d`, 파랑 `#79a4d8`, 빨강 `#ce5555`)에 맞추고, 완료 초록은 금과 빨강에서 색각 이상으로도 갈리는 `#4f9d8e`로 둠(`INK`, `TINT`, `LANE`, `terminalTone`)
     - 제목은 본체 색, 요청은 전경색, 요약은 회색, 번호와 시각은 흐린 회색, 조작 버튼은 흐리게
     - 색은 상태(진행 중, 확인 필요, 완료)와 `[후속 요청]`에만 씀
   - 터미널 요청 줄을 한글 두 칸 기준으로 자름(`oneLineCells`), 원본은 글자 수로 잘라 한글 요청이 줄을 넘침

@@ -24,7 +24,6 @@
     "feature-dev@claude-plugins-official": true,
     "fluent-korean@fluent-korean": true,
     "korean-skills@korean-skills": true,
-    "claude-code-mascot-statusline@claude-code-mascot-statusline": true,
     "claude-hud@claude-hud": true
   },
   "extraKnownMarketplaces": {
@@ -36,9 +35,6 @@
     },
     "korean-skills": {
       "source": { "source": "github", "repo": "DaleSeo/korean-skills" }
-    },
-    "claude-code-mascot-statusline": {
-      "source": { "source": "github", "repo": "TeXmeijin/claude-code-mascot-statusline" }
     },
     "claude-hud": {
       "source": { "source": "github", "repo": "jarrodwatts/claude-hud" }
@@ -98,6 +94,13 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/require-test-skill.mjs"]
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/require-single-gradle.mjs"],
+            "if": "Bash(*gradlew*)",
+            "timeout": 30
           }
         ]
       }
