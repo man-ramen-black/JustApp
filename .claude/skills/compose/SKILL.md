@@ -6,7 +6,7 @@ argument-hint: [대상 화면 또는 Fragment]
 
 # Compose 화면 스킬
 
-참고 구현: `TextEditorScreen`(ViewModel·이벤트·다이얼로그·ActivityResult), `UsageTimerScreen`(기존 DialogFragment 연동), `MainScreen`(Fragment 안 `ComposeView` 호스팅).
+참고 구현: `TextEditorScreen`(ViewModel·이벤트·다이얼로그·ActivityResult), `UsageTimerScreen`(기존 DialogFragment 연동).
 
 ## 파일 구성
 
@@ -31,16 +31,16 @@ SleepRoutineContent(
 
 - Context가 필요한 동작(토스트·`startActivity`·ActivityResult 실행·`supportFragmentManager`)은 ViewModel이 하지 않고 Screen이 한다. ActivityResult는 Screen의 `rememberLauncherForActivityResult`로 만든다.
 - 화면 생명주기 처리는 `LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshStatus() }`처럼 Screen에서 한다.
-- 메인 목록에서 들어가는 하위 화면은 Material 3 small top app bar처럼 뒤로 가기와 제목을 한 줄에 둔 상단 바를 쓰고, 그 아래에 큰 제목을 따로 두지 않는다. Screen은 `onNavigateUp`을 필수 매개변수로 받고, 화면 틀은 core의 `ToolScreenScaffold`(상단 바 + 스크롤 콘텐츠)를 쓴다. 스크롤하지 않는 화면은 `ToolTopBar`만 쓰고 화면 동작 버튼은 상단 바 `actions`에 `TopBarIconButton`으로 둔다(`TextEditorScreen`).
+- 메인 도구 탭에서 들어가는 도구 화면은 Material 3 small top app bar처럼 뒤로 가기와 제목을 한 줄에 둔 상단 바를 쓰고, 그 아래에 큰 제목을 따로 두지 않는다. Screen은 `onNavigateUp`을 필수 매개변수로 받고, 화면 틀은 core의 `ToolScreenScaffold`(상단 바 + 스크롤 콘텐츠)를 쓴다. 스크롤하지 않는 화면은 `ToolTopBar`만 쓰고 화면 동작 버튼은 상단 바 `actions`에 `TopBarIconButton`으로 둔다(`TextEditorScreen`).
 - 다이얼로그는 표시 여부를 `uiState`(예: `showResetConfirm`)에 두고 Screen에서 core `ConfirmDialog`로 그린다. 제목·입력 칸 같은 본문이 필요하면 `content` 슬롯 오버로드를, 다른 앱 위에 표시 권한 안내는 `OverlayPermissionDialog`를 쓰고, Material3 `AlertDialog` 틀을 화면에서 다시 짜지 않는다. 아직 전환되지 않은 `DialogFragment`는 Screen에서 `supportFragmentManager`로 띄운다(`UsageTimerScreen`의 `SelectAppDialogFragment`).
 
 ## 네비게이션 등록
 
 1. `ui/navigation/AppRoute.kt`에 `@Serializable data object Xxx : AppRoute` 추가
 2. `ui/navigation/AppNavHost.kt`에 `composable<AppRoute.Xxx> { XxxScreen(onNavigateUp = { navController.navigateUp() }, modifier = Modifier.fillMaxSize()) }` 등록
-3. 다른 화면에서 이동할 때 Fragment는 주입받은 `AppNavigator`의 `navigate(AppRoute.Xxx)`(연타 방지가 필요하면 `navigateSafely`)를 쓴다.
+3. 메인 도구 탭에서 여는 화면이면 `ui/main/tool/ToolModels.kt`의 `ToolKey` 항목 `route`에 `AppRoute.Xxx`를 넣는다. 메인에서의 이동은 `AppNavHost`가 `MainRoute`에 넘기는 `navigateTo`가 맡고, 화면 전환 중 연타로 화면이 쌓이지 않게 메인이 RESUMED일 때만 이동한다. 도구 화면끼리의 이동은 Screen이 콜백을 받고 `AppNavHost`에서 `navController.navigate`로 연결한다(`StudyPopupSettingScreen`의 `onOpenAppInstallNotification`).
 
-`AppNavHost`는 `MainActivity`에서 `BlackTheme` + `Surface` 안에 있으므로 등록된 Screen은 테마를 다시 감싸지 않는다. Fragment 안에 `ComposeView`로 호스팅할 때만 `BlackTheme`으로 감싸고 `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed`를 설정한다(`MainFragment`).
+`AppNavHost`는 `MainActivity`에서 `BlackTheme` + `Surface` 안에 있으므로 등록된 Screen은 테마를 다시 감싸지 않는다.
 
 ## 작성 규칙
 
