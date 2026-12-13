@@ -2,7 +2,8 @@
 // 상태 표시줄(claude-hud) 사용자 레벨 설치기 (macOS·Windows 공통)
 //
 // 처리 항목
-//   1) ~/.claude/settings.json의 statusLine을 claude-hud로 설정하고 HUD 플러그인과 마켓플레이스 등록 (기존 파일은 백업)
+//   1) 진입 스크립트(statusline.mjs) 복사, ~/.claude/settings.json의 statusLine을 그 스크립트로 설정하고
+//      HUD 플러그인과 마켓플레이스 등록 (기존 파일은 백업)
 //   2) 예전 Clawd 마스코트 상태 표시줄의 렌더 스크립트 삭제와 마스코트 플러그인 끄기
 //   3) HUD 플러그인 설정(config.json) 반영
 //   4) HUD 설치 상태 점검과 안내
@@ -28,6 +29,11 @@ const HUD = {
   configSource: path.join(HERE, "claude-hud-config.json"),
   configDest: path.join(CLAUDE_DIR, "plugins", "claude-hud", "config.json"),
   entry: path.join(CLAUDE_DIR, "plugins", "marketplaces", "claude-hud", "dist", "index.js"),
+};
+// claude-hud를 실행하고 로그인 계정 줄을 덧붙이는 진입 스크립트
+const ENTRY = {
+  source: path.join(HERE, "statusline.mjs"),
+  dest: path.join(CLAUDE_DIR, "statusline", "statusline.mjs"),
 };
 // 예전 상태 표시줄(Clawd 마스코트 렌더 + HUD 병합)과 그 상태 기록용 플러그인
 const LEGACY_MASCOT = {
@@ -77,9 +83,12 @@ if (existsSync(SETTINGS)) {
   copyFileSync(SETTINGS, `${SETTINGS}.bak-statusline`);
   ok(`기존 settings.json 백업: ${SETTINGS}.bak-statusline`);
 }
+mkdirSync(path.dirname(ENTRY.dest), { recursive: true });
+copyFileSync(ENTRY.source, ENTRY.dest);
+ok(`진입 스크립트 복사: ${ENTRY.dest}`);
 settings.statusLine = {
   type: "command",
-  command: `node "${HUD.entry.split(path.sep).join("/")}"`,
+  command: `node "${ENTRY.dest.split(path.sep).join("/")}"`,
   refreshInterval: REFRESH_SECONDS,
 };
 settings.enabledPlugins = settings.enabledPlugins ?? {};
@@ -93,7 +102,7 @@ if (settings.enabledPlugins[LEGACY_MASCOT.pluginId]) {
   ok("예전 마스코트 플러그인 끔");
 }
 writeJson(SETTINGS, settings);
-ok(`statusLine 설정(claude-hud, ${REFRESH_SECONDS}초 주기), HUD 플러그인 등록`);
+ok(`statusLine 설정(claude-hud와 계정 줄, ${REFRESH_SECONDS}초 주기), HUD 플러그인 등록`);
 if (existsSync(LEGACY_MASCOT.script)) {
   rmSync(LEGACY_MASCOT.script);
   ok(`예전 마스코트 렌더 스크립트 삭제: ${LEGACY_MASCOT.script}`);

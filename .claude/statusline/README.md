@@ -1,6 +1,6 @@
 # 상태 표시줄 (claude-hud)
 
-Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/claude-hud) 정보(모델, effort, 프로젝트, 브랜치, 컨텍스트, 사용량, 세션 시간)를 보여 준다.
+Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/claude-hud) 정보(모델, effort, 프로젝트, 브랜치, 컨텍스트, 사용량, 세션 시간)와 로그인 계정(이메일, Vertex 세션이면 Vertex 프로젝트)을 보여 준다.
 
 상태 표시줄은 사용자 레벨(`~/.claude`) 설정이라 모든 프로젝트에 적용된다. 이 폴더는 그 설정을 다른 PC에 똑같이 옮기기 위한 원본과 설치기다.
 
@@ -9,7 +9,13 @@ Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/clau
 | 파일 | 역할 |
 |---|---|
 | `install.mjs` | 사용자 레벨 설치기 |
+| `statusline.mjs` | 상태 표시줄 진입 스크립트(`~/.claude/statusline/statusline.mjs`로 복사). claude-hud를 같은 프로세스에서 실행하고 계정 줄을 덧붙임 |
 | `claude-hud-config.json` | HUD 표시 항목 설정(`~/.claude/plugins/claude-hud/config.json`) |
+
+## 계정 줄
+
+- claude-hud에는 로그인 계정 표시 항목이 없고 `customLine`은 고정 문자열만 받아, 진입 스크립트가 HUD 출력 뒤에 `~/.claude.json`의 `oauthAccount.emailAddress`를 덧붙인다.
+- `CLAUDE_CODE_USE_VERTEX`가 켜진 세션은 구독 계정을 쓰지 않으므로 이메일 대신 Vertex 프로젝트를 보여 준다.
 
 ## 갱신 주기와 실행 시간
 
@@ -23,7 +29,7 @@ Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/clau
    ```
    node .claude/statusline/install.mjs
    ```
-   - `~/.claude/settings.json`의 `statusLine`과 플러그인 등록(기존 파일은 `settings.json.bak-statusline`으로 백업), HUD 설정 반영을 한 번에 한다.
+   - 진입 스크립트 복사, `~/.claude/settings.json`의 `statusLine`과 플러그인 등록(기존 파일은 `settings.json.bak-statusline`으로 백업), HUD 설정 반영을 한 번에 한다.
    - 예전 Clawd 마스코트 상태 표시줄이 남아 있으면 렌더 스크립트(`~/.claude/statusline/clawd-quadrant.mjs`)를 지우고 마스코트 플러그인(`claude-code-mascot-statusline`)을 끈다.
    - HUD 플러그인이 아직 없으면 설치할 `/plugin` 명령을 알려 준다. 설치한 뒤 설치기를 한 번 더 실행한다.
    - 여러 번 실행해도 결과가 같다.
@@ -31,8 +37,8 @@ Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/clau
 
 ## 수정과 미리 보기
 
-- HUD 표시 항목은 `claude-hud-config.json`을 고치고 설치기를 다시 실행한다.
+- HUD 표시 항목은 `claude-hud-config.json`, 계정 줄은 `statusline.mjs`를 고치고 설치기를 다시 실행한다.
 - 미리 보기:
   ```
-  echo '{"cwd":".","model":{"display_name":"Opus"},"effort":{"level":"high"}}' | node ~/.claude/plugins/marketplaces/claude-hud/dist/index.js
+  echo '{"cwd":".","model":{"display_name":"Opus"},"effort":{"level":"high"}}' | node ~/.claude/statusline/statusline.mjs
   ```
