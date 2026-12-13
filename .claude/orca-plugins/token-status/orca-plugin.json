@@ -1,0 +1,79 @@
+{
+  "manifestVersion": 2,
+  "id": "token-status",
+  "name": "토큰 현황",
+  "version": "0.1.0",
+  "description": "cswap에 등록된 Claude 계정과 Codex의 한도별 사용률, 균등 사용 기준, 소진 예상, 초기화 시각을 상태 표시줄과 사이드바 패널에 보여 줍니다.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "status",
+        "title": "토큰 현황",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "tokenStatus.toggle",
+        "title": "토큰 현황: 오른쪽 사이드바 보이기 또는 숨기기"
+      },
+      {
+        "id": "tokenStatus.refresh",
+        "title": "토큰 현황: 지금 새로 고침"
+      }
+    ],
+    "settings": [
+      {
+        "key": "refreshMinutes",
+        "title": "자동 새로 고침 간격(분)",
+        "description": "cswap 조회와 Codex app-server 실행을 이 간격으로 반복합니다. 패널의 새로 고침 버튼은 간격과 상관없이 바로 조회합니다.",
+        "type": "integer",
+        "default": 5,
+        "minimum": 2,
+        "maximum": 60
+      },
+      {
+        "key": "cswapPath",
+        "title": "cswap 실행 파일 경로",
+        "description": "비워 두면 ~/.local/bin/cswap.exe, 없으면 PATH의 cswap을 씁니다.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "codexLimitsModule",
+        "title": "Codex 한도 조회 모듈 경로",
+        "description": "home-agent의 ai-limits.mjs 경로입니다. 이 모듈의 readCodexLimits로 Codex 한도를 읽습니다.",
+        "type": "string",
+        "default": "~/home-agent/briefing/ai-limits.mjs"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "summary",
+        "text": "토큰",
+        "icon": "gauge",
+        "tooltip": "토큰 현황",
+        "command": "tokenStatus.toggle"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ]
+}
