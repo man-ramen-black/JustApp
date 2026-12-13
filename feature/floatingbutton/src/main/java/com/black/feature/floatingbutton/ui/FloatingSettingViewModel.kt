@@ -1,13 +1,16 @@
 package com.black.feature.floatingbutton.ui
 
 import androidx.annotation.StringRes
+import com.black.core.tool.ToolToggleResult
 import com.black.core.ui.component.OverlayPositionInput
+import com.black.core.util.AppPermission
 import com.black.core.util.OverlayPermissionStatus
 import com.black.core.viewmodel.EventViewModel
 import com.black.core.viewmodel.ViewModelEvent
 import com.black.feature.floatingbutton.R
 import com.black.feature.floatingbutton.data.datastore.FloatingDataStore
 import com.black.feature.floatingbutton.service.FloatingButtonController
+import com.black.feature.floatingbutton.service.FloatingButtonToggle
 import com.black.feature.floatingbutton.ui.FloatingSettingScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +26,7 @@ class FloatingSettingViewModel @Inject constructor(
     private val controller: FloatingButtonController,
     private val overlayPermissionStatus: OverlayPermissionStatus,
     private val dataStore: FloatingDataStore,
+    private val toggle: FloatingButtonToggle,
 ) : EventViewModel() {
 
     /** 플로팅 버튼 설정 화면 일회성 이벤트 */
@@ -65,16 +69,14 @@ class FloatingSettingViewModel @Inject constructor(
 
     /** 플로팅 버튼 서비스 시작·중지 */
     fun setRunning(running: Boolean) {
-        if (!running) {
-            controller.stop()
-            return
+        when (val result = toggle.setEnabled(running)) {
+            is ToolToggleResult.PermissionRequired -> when (result.permission) {
+                AppPermission.OVERLAY -> showOverlayPermissionDialog()
+                else -> Unit
+            }
+            is ToolToggleResult.Failed -> sendEvent(EventShowToast(result.messageResId))
+            ToolToggleResult.Done -> Unit
         }
-        // 권한 없이 시작하면 버튼을 띄우지 못하므로 시작하지 않고 권한부터 안내
-        if (!overlayPermissionStatus.canDrawOverlays()) {
-            showOverlayPermissionDialog()
-            return
-        }
-        controller.start()
     }
 
     fun showOverlayPermissionDialog() {

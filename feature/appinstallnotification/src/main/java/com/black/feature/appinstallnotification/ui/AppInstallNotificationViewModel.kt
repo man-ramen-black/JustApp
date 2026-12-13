@@ -2,13 +2,14 @@ package com.black.feature.appinstallnotification.ui
 
 import androidx.annotation.StringRes
 import com.black.core.service.ForegroundServiceControl
-import com.black.core.service.ForegroundServiceControl.StartResult
+import com.black.core.tool.ToolToggleResult
 import com.black.core.ui.selectapp.selectedAppUiItem
+import com.black.core.util.AppPermission
 import com.black.core.util.InstalledAppResolver
 import com.black.core.viewmodel.EventViewModel
 import com.black.core.viewmodel.ViewModelEvent
-import com.black.feature.appinstallnotification.R
 import com.black.feature.appinstallnotification.notification.AppInstallNotificationStatus
+import com.black.feature.appinstallnotification.notification.AppInstallNotificationToggle
 import com.black.feature.appinstallnotification.ui.AppInstallNotificationScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import javax.inject.Inject
 class AppInstallNotificationViewModel @Inject constructor(
     private val foregroundServiceController: ForegroundServiceControl,
     private val notificationStatus: AppInstallNotificationStatus,
+    private val toggle: AppInstallNotificationToggle,
     installedAppResolver: InstalledAppResolver,
 ) : EventViewModel() {
 
@@ -81,23 +83,14 @@ class AppInstallNotificationViewModel @Inject constructor(
 
     fun setEnabled(enabled: Boolean) {
         launch {
-            if (!enabled) {
-                // 저장에 실패하면 서비스를 멈추지 않으므로 스위치도 저장값(켜짐)을 따라 켜진 채 표시
-                foregroundServiceController.deactivate()
-                    .onFailure { sendEvent(EventShowToast(R.string.app_install_notification_save_failed)) }
-                return@launch
-            }
-            when (foregroundServiceController.activate()) {
-                // 스위치는 켜 둔 채 예외 허용으로 안내, 허용 후 화면 복귀 때 refreshStatus에서 시작
-                StartResult.BatteryOptimizationRequired -> sendEvent(EventOpenBatteryOptimizationSettings)
-                // 서비스는 돌아도 알림을 표시할 수 없으면 설치 알림이 보이지 않아 알림 설정으로 안내
-                StartResult.Started -> if (!notificationStatus.canShowNotification()) {
-                    sendEvent(EventOpenNotificationSettings)
+            when (val result = toggle.setEnabled(enabled)) {
+                is ToolToggleResult.PermissionRequired -> when (result.permission) {
+                    AppPermission.BATTERY_OPTIMIZATION -> sendEvent(EventOpenBatteryOptimizationSettings)
+                    AppPermission.NOTIFICATION -> sendEvent(EventOpenNotificationSettings)
+                    else -> Unit
                 }
-                // 시작 직전 다른 경로에서 설정이 꺼진 경우, 스위치는 저장값을 따라 꺼진 채 표시
-                StartResult.NotActivated -> Unit
-                // 스위치는 저장값을 따라 꺼진 채 표시
-                StartResult.SaveFailed -> sendEvent(EventShowToast(R.string.app_install_notification_save_failed))
+                is ToolToggleResult.Failed -> sendEvent(EventShowToast(result.messageResId))
+                ToolToggleResult.Done -> Unit
             }
         }
     }
