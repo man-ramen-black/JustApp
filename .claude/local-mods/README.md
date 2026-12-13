@@ -5,7 +5,7 @@
 | 모드 | 하는 일 | 원본 |
 |---|---|---|
 | `whats-agent-doing-ko` | 프롬프트 위 상자에 Claude가 지금 하는 일, 도는 백그라운드 작업, 지난 동작을 한국어로 보여 줌 | [tzafrir/whats-agent-doing](https://github.com/tzafrir/whats-agent-doing) 0.4.3 |
-| `conclaude-ko` | 대화 옆 창에 이 세션에서 보낸 요청과 답변 한 줄 요약을 모으고, 누르면 그 요청 위치로 스크롤, `이어서`로 그 요청을 붙인 초안을 입력창에 넣음(`/conClaude`) | [walangstudio/conclaude](https://github.com/walangstudio/conclaude) 0.2.0 |
+| `conclaude-ko` | 대화 옆 창에 이 세션에서 보낸 요청과 답변 한 줄 요약을 모으고, 누르면 그 요청 위치로 스크롤, `[후속 요청]`으로 그 요청을 붙인 초안을 입력창에 넣음, Orca 워커 보고도 받아 요청과 함께 주제별로 보여 줌(`/conClaude`) | [walangstudio/conclaude](https://github.com/walangstudio/conclaude) 0.2.0 |
 
 모드는 사용자 레벨(`~/.claude`) 플러그인이라 모든 프로젝트에 적용된다. 이 폴더는 각 PC의 `~/.claude/local-mods`(폴더 마켓플레이스 `local-mods`)를 다른 PC에 똑같이 옮기기 위한 사본이다.
 
