@@ -51,7 +51,7 @@ import {
   botColors,
   brickBot
 } from './sprites.js'
-import { loftGeometry, loftMinW, drawLoft, forgetSlots, layoutLoft, lounging, outlinedAt, projectOf, sitting, standing, standingBot } from './loft.js'
+import { loftGeometry, loftMinW, drawLoft, forgetSlots, layoutLoft, lounging, nameplateSize, outlinedAt, projectOf, sitting, standing, standingBot } from './loft.js'
 import {
   breakWalk,
   coordinatorSeated,
@@ -1925,7 +1925,7 @@ const AWAY_NAME_W = 64
  */
 function drawAwayNames(people, taken) {
   const scale = layout.scale
-  const size = Math.max(9, Math.min(12, Math.round(scale * 3.4)))
+  const size = nameplateSize(scale)
   for (const person of people) {
     const walker = walkers.get(person.key)
     const seat = walker && seatOf(person.key)
@@ -2064,7 +2064,7 @@ function draw() {
     }
     const color = seat === seatOf(selected) ? '#2a1f6b' : '#2a2633'
     // as wide as the desk itself (DESK_W), less a margin, so neighbouring nameplates never touch
-    drawText(nameplate(seat), (seat.x + SEAT_W / 2) * s, (seat.y + SEAT_H + 2.5) * s, DESK_W * s - 2, color, { align: 'center' })
+    drawText(nameplate(seat), (seat.x + SEAT_W / 2) * s, (seat.y + SEAT_H + 2.5) * s, DESK_W * s - 2, color, { align: 'center', size: 13 })
     // in a bot's room, the project each desk works in, small, under its nameplate
     if (seat.room.bot) drawText(projectOf(seat.desk), (seat.x + SEAT_W / 2) * s, (seat.y + SEAT_H + 7.5) * s, DESK_W * s - 2, '#23212b', { align: 'center', size: 9, chip: '#f1efe8' })
   }
@@ -2080,7 +2080,7 @@ function draw() {
 function drawChiefName() {
   if (!chief || !layout.coordinator || chiefSeated()) return null
   const s = layout.scale
-  const size = Math.max(9, Math.min(11, Math.round(s * 3)))
+  const size = Math.max(10, Math.min(12, Math.round(s * 3) + 1))
   return drawText(layout.coordinator.bot.name, (chief.x + 4) * s, (chief.y + 19) * s, 90, '#e4e8f2', { align: 'center', size, chip: '#2f3a52' })
 }
 

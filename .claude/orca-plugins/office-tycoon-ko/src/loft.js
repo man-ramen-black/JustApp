@@ -124,6 +124,15 @@ export function forgetSlots() {
   slotMemory.clear()
 }
 
+/**
+ * 캐릭터 이름표 글자 크기(CSS 픽셀): 책상 이름표와 책상을 떠난 캐릭터 이름표(panel.js drawAwayNames)가 함께 사용
+ *
+ * 팀 이름, 잠든 책상 이름, 프로젝트 태그보다 1px 큰 크기.
+ */
+export function nameplateSize(scale) {
+  return Math.max(10, Math.min(13, Math.round(scale * 3.4) + 1))
+}
+
 /** The project a desk's tag names in a bot's room, with its owner when another project there shares its name. */
 export function projectOf(desk) {
   return desk.org ? `${desk.org}/${desk.repo}` : desk.repo ?? ''
@@ -2040,6 +2049,7 @@ export function drawLoft(ctx, layout, world) {
     world.drawText(name, (k.in0 + 5) * s, (k.y - 20) * s, (w - 4) * s, C.white, { weight: 700, size: Math.max(8, Math.min(12, Math.round(s * 3.4), fits)) })
   }
   const size = Math.max(9, Math.min(12, Math.round(s * 3.4)))
+  const nameSize = nameplateSize(s)
   for (const seat of layout.seats) {
     if (!shown(seat.island.y + (seat.front ? seat.row0 + 25 : 5))) continue
     // 책상을 떠난 캐릭터는 빈 책상에 이름표를 남기지 않음
@@ -2052,8 +2062,8 @@ export function drawLoft(ctx, layout, world) {
     const maxW = (IW - 3) * s
     // Agent Center 직업 아이콘(게임 정보 없는 직원은 null)
     const icon = world.classIcon?.(seat) ?? null
-    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size, chip: '#2f3a52', icon })
-    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size, chip: '#f1efe8', icon })
+    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size: nameSize, chip: '#2f3a52', icon })
+    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size: nameSize, chip: '#f1efe8', icon })
     if (seat.island.bot) projectTag(world, seat, s, size)
   }
   for (const room of layout.rooms) {

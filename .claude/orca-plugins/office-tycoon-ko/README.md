@@ -149,6 +149,10 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
     - 일출, 일몰은 달마다 15일 기준 서울 시각표(12월은 07:33, 17:15)
     - 패널이 1분마다 시간대를 다시 계산해 `layout.sky`에 넣고, `src/loft.js`의 배경 캐시 키와 `buildingWindow`가 이 값을 사용
     - 노을 풍경: 낮 풍경에 노을 하늘 띠, 해, 노을빛 먼 건물(`skyline`의 `evening`)을 그리고 창밖 아래쪽에 붉은 빛을 덮음
+- 캐릭터 이름표 글자를 원본보다 1px 키움
+    - 로프트: 책상 이름표와 책상을 떠난 캐릭터 이름표가 `src/loft.js`의 `nameplateSize`(10\~13px)를 함께 사용, 팀 이름, 잠든 책상 이름, 프로젝트 태그는 원본 크기
+    - 벽돌: 책상 이름표 13px
+    - 코디네이터가 돌아다닐 때 아래 이름(`drawChiefName`) 10\~12px
 
 ## 원본을 따라갈 때 주의점
 
