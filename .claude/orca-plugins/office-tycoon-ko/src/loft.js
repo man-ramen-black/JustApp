@@ -2483,10 +2483,8 @@ export function drawLoft(ctx, layout, world) {
     // a chip sized to the label, never wider than the desk: on the back of a front-row chair, which
     // stays put while its agent is on a break, and on the back of a back-row monitor
     const maxW = (IW - 3) * s
-    // Agent Center 직업 아이콘(게임 정보 없는 직원은 null)
-    const icon = world.classIcon?.(seat) ?? null
-    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size: nameSize, chip: '#2f3a52', icon })
-    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size: nameSize, chip: '#f1efe8', icon })
+    if (seat.front) world.drawText(label, seat.cx * s, (seat.island.y + seat.row0 + 25) * s, maxW, '#e4e8f2', { align: 'center', size: nameSize, chip: '#2f3a52' })
+    else world.drawText(label, seat.cx * s, (seat.island.y + 5) * s, maxW, '#23212b', { align: 'center', size: nameSize, chip: '#f1efe8' })
     if (seat.island.bot) projectTag(world, seat, s, size)
   }
   for (const room of layout.rooms) {
