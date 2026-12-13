@@ -15,5 +15,14 @@
     "showDirty": true,
     "showAheadBehind": false,
     "showFileStats": false
+  },
+  "colors": {
+    "context": "#7ee787",
+    "usage": "#79c0ff",
+    "warning": "#e3b341",
+    "usageWarning": "#d2a8ff",
+    "critical": "#ff7b72",
+    "barFilled": "▰",
+    "barEmpty": "▱"
   }
 }
