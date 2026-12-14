@@ -4,6 +4,9 @@ import com.black.app.R
 import com.black.app.ui.main.tool.ToolKey
 import com.black.app.ui.main.tool.ToolText
 import com.black.app.ui.main.tool.clockText
+import com.black.core.data.featureusage.FeatureUsageCount
+import com.black.core.data.featureusage.FeatureUsageKind
+import com.black.core.data.featureusage.FeatureUsageRepository
 import com.black.core.system.AppUsageSession
 import com.black.core.system.AppUsageTimeRepository
 import com.black.core.system.RecentAppUsage
@@ -53,7 +56,7 @@ import org.junit.runners.MethodSorters
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** [RecordsStateLoader]의 앱 사용 시간 합계, 동기화 결과 행, 최근 기기 기록 날짜 묶음, 섹션별 실패 처리와 재조회 검증 */
+/** [RecordsStateLoader]의 앱 사용 시간 합계, 동기화 결과 행, 최근 기기 기록 날짜 묶음, 자주 연 도구, 섹션별 실패 처리와 재조회 검증 */
 @OptIn(ExperimentalCoroutinesApi::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class RecordsStateLoaderTest : BaseTest() {
@@ -79,6 +82,9 @@ class RecordsStateLoaderTest : BaseTest() {
     @MockK
     lateinit var usageLogRepository: UsageLogRepository
 
+    @MockK
+    lateinit var featureUsageRepository: FeatureUsageRepository
+
     @Before
     fun setupDependencies() {
         coEvery { usageTimerRepository.getSelectedApps() } returns listOf(YOUTUBE, CHROME, KAKAO_TALK)
@@ -91,6 +97,7 @@ class RecordsStateLoaderTest : BaseTest() {
         every { usageLogSettingsRepository.collectionEnabled } returns flowOf(false)
         every { usageLogRepository.unsentCount() } returns flowOf(0)
         every { usageLogRepository.recentRecords(any()) } returns flowOf(emptyList())
+        coEvery { featureUsageRepository.counts(any(), any()) } returns emptyList()
     }
 
     /**
@@ -108,6 +115,7 @@ class RecordsStateLoaderTest : BaseTest() {
         usageLogSettingsRepository,
         usageLogRepository,
         UsageLogRecordItemMapper(installedAppResolver),
+        featureUsageRepository,
         UnconfinedTestDispatcher(testDispatcherRule.testDispatcher.scheduler),
         clock,
     )
@@ -661,6 +669,67 @@ class RecordsStateLoaderTest : BaseTest() {
         val expected = DeviceLogSection.On(listOf(DeviceLogDay(ToolText(R.string.main_records_today), listOf(screenOn.toItem()))))
         assertEquals(expected, states.last().deviceLog)
         assertEquals(2, subscribeCount)
+    }
+
+    /**
+     * 자주 연 도구가 최근 30일 화면 진입 기록 중 도구 화면만 최대 5개 횟수 순으로 담기는지 검증
+     *
+     * Given: 화면 진입 횟수 순으로 Main 9회, 도구 화면 6개(Todo 7회 등), 라우트가 없는 이름 1회
+     * When: refresh 한 번
+     * Then: 30일 전 시각부터 화면 기록을 조회하고 Main, 모르는 이름을 뺀 도구 5개가 횟수 순
+     */
+    @Test
+    fun test_21_toolOpensFromScreenCounts() = runTest {
+        /** Given **/
+        fun count(name: String, count: Int) = FeatureUsageCount(name = name, target = null, count = count, lastTime = NOON)
+        coEvery { featureUsageRepository.counts(FeatureUsageKind.SCREEN, any()) } returns listOf(
+            count("Main", 9),
+            count("Todo", 7),
+            count("UsageTimer", 5),
+            count("Unknown", 4),
+            count("Dday", 3),
+            count("Calculator", 2),
+            count("TvRemote", 1),
+            count("Black", 1),
+        )
+
+        /** When **/
+        val state = loadOnce()
+
+        /** Then **/
+        assertEquals(
+            ToolOpenSection.Loaded(
+                listOf(
+                    ToolOpenItem(ToolKey.TODO, 7),
+                    ToolOpenItem(ToolKey.USAGE_TIMER, 5),
+                    ToolOpenItem(ToolKey.DDAY, 3),
+                    ToolOpenItem(ToolKey.CALCULATOR, 2),
+                    ToolOpenItem(ToolKey.TV_REMOTE, 1),
+                ),
+            ),
+            state.toolOpens,
+        )
+        coVerify(exactly = 1) { featureUsageRepository.counts(FeatureUsageKind.SCREEN, NOON - 30 * 24 * HOUR_MILLIS) }
+    }
+
+    /**
+     * 기능 사용 기록 조회 실패가 자주 연 도구 섹션만 실패로 두는지 검증
+     *
+     * Given: 기능 사용 기록 조회가 예외
+     * When: refresh 한 번
+     * Then: 자주 연 도구는 Failed, 앱 사용 시간은 그대로 Loaded
+     */
+    @Test
+    fun test_22_toolOpensFailureKeepsOtherSections() = runTest {
+        /** Given **/
+        coEvery { featureUsageRepository.counts(any(), any()) } throws IllegalStateException("database")
+
+        /** When **/
+        val state = loadOnce()
+
+        /** Then **/
+        assertEquals(ToolOpenSection.Failed, state.toolOpens)
+        assertTrue(state.usage is UsageSection.Loaded)
     }
 
     /** 수집하면 바로 예외를 던지는 Flow */

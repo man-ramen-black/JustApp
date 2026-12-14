@@ -154,7 +154,7 @@ private const val RUNNING_TILE_SPAN = 2
 @Composable
 fun ToolsTab(
     uiState: MainUiState,
-    onClickTool: (ToolKey) -> Unit,
+    onClickTool: (ToolKey, ToolOpenSource) -> Unit,
     onToggleTool: (ToolKey, Boolean) -> Unit,
     onPinTool: (ToolKey) -> Unit,
     onUnpinTool: (ToolKey) -> Unit,
@@ -172,7 +172,7 @@ fun ToolsTab(
             status = status,
             toggling = status.tool in uiState.togglingTools,
             pinned = status.tool in uiState.pinned,
-            onClick = { onClickTool(status.tool) },
+            onClick = { onClickTool(status.tool, ToolOpenSource.LIST) },
             onToggle = { enabled -> onToggleTool(status.tool, enabled) },
             onPin = { onPinTool(status.tool) },
             onUnpin = { onUnpinTool(status.tool) },
@@ -216,7 +216,7 @@ fun ToolsTab(
                         PinnedTileRow(
                             statuses = statuses,
                             layout = pinnedLayout,
-                            onClickTool = onClickTool,
+                            onClickTool = { tool -> onClickTool(tool, ToolOpenSource.PINNED) },
                             onStopSleepRoutine = onStopSleepRoutine,
                             modifier = Modifier.padding(top = if (index == 0) 0.dp else tileGap),
                         )
@@ -259,7 +259,7 @@ fun ToolsTab(
                         PinnedTileRow(
                             statuses = statuses,
                             layout = pinnedLayout,
-                            onClickTool = onClickTool,
+                            onClickTool = { tool -> onClickTool(tool, ToolOpenSource.PINNED) },
                             onStopSleepRoutine = onStopSleepRoutine,
                             modifier = Modifier.padding(top = if (index == 0) 0.dp else tileGap),
                         )

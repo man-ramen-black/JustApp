@@ -9,11 +9,14 @@ import com.black.app.ui.main.permission.PermissionStatus
 import com.black.app.ui.main.records.RecordsStateLoader
 import com.black.app.ui.main.records.RecordsUiState
 import com.black.app.ui.main.tool.ToolKey
+import com.black.app.ui.main.tool.ToolOpenSource
 import com.black.app.ui.main.tool.ToolState
 import com.black.app.ui.main.tool.ToolStatus
 import com.black.app.ui.main.tool.ToolTrailing
 import com.black.app.ui.main.tool.source.ToggleableToolStatusSource
 import com.black.app.ui.main.tool.source.ToolStatusSource
+import com.black.core.data.featureusage.FeatureUsageKind
+import com.black.core.data.featureusage.FeatureUsageRepository
 import com.black.core.service.ForegroundServiceControl
 import com.black.core.tool.ToolToggleResult
 import com.black.core.util.AppPermission
@@ -44,6 +47,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -52,7 +57,7 @@ import org.junit.Test
 import org.junit.runners.MethodSorters
 import com.black.feature.usagelog.R as UsageLogR
 
-/** [MainViewModel]의 첫 상태 전 행 끝, 도구 상태 모으기, 개수, 재조회, 실패한 공급 회복(실패 중 들어온 재조회 포함), 권한 행, 메인 스위치 결과 이벤트, 고정, 권한 이동, 수면 루틴 종료 검증 */
+/** [MainViewModel]의 첫 상태 전 행 끝, 도구 상태 모으기, 상태 갱신, 재조회, 실패한 공급 회복(실패 중 들어온 재조회 포함), 권한 행, 메인 스위치 결과 이벤트, 고정, 권한 이동, 수면 루틴 종료, 기능 사용 기록과 내보내기 검증 */
 @OptIn(ExperimentalCoroutinesApi::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MainViewModelTest : BaseTest() {
@@ -77,6 +82,9 @@ class MainViewModelTest : BaseTest() {
 
     @MockK
     lateinit var sleepRoutineSystemControl: SleepRoutineSystemControl
+
+    @MockK
+    lateinit var featureUsageRepository: FeatureUsageRepository
 
     /** 기기 사용 기록 공급이 내는 상태(refresh와 함께 묶어 내보냄) */
     private val usageLogStatus = MutableStateFlow(
@@ -112,6 +120,7 @@ class MainViewModelTest : BaseTest() {
         every { recordsStateLoader.state(any()) } returns flowOf(RecordsUiState())
         coEvery { foregroundServiceControl.startIfActivated() } returns ForegroundServiceControl.StartResult.Started
         every { sleepRoutineSystemControl.stopRoutine() } just runs
+        every { featureUsageRepository.record(any(), any(), any(), any()) } just runs
     }
 
     /** 권한 판정은 [grantedPermissions]로 하고([failingPermissions]는 예외) 호출 수를 세며, 테스트 스케줄러의 디스패처에서 실행 */
@@ -122,6 +131,7 @@ class MainViewModelTest : BaseTest() {
         recordsStateLoader,
         foregroundServiceControl,
         sleepRoutineSystemControl,
+        featureUsageRepository,
         isPermissionGranted = { permission ->
             permissionCheckCount++
             if (permission in failingPermissions) {
@@ -711,5 +721,74 @@ class MainViewModelTest : BaseTest() {
         /** Then **/
         assertEquals(ToolState.ON, viewModel.uiState.value.statusOf(ToolKey.TODO).state)
         assertEquals(2, subscribeCount)
+    }
+
+    /**
+     * 메인 동작마다 기능 사용 기록을 남기는지 검증
+     *
+     * Given: 화면 구독 후 refresh, 기기 사용 기록 켜기는 바로 Done
+     * When: 고정 타일로 Todo 열기, 기기 사용 기록 켜기, 계산기 고정과 고정 해제, 캘린더 허용, 수면 루틴 종료, 기록 탭 전환
+     * Then: 동작 이름, 대상, 덧붙임(연 위치, 켬)이 담긴 ACTION 기록 7건
+     */
+    @Test
+    fun test_21_actionsRecordFeatureUsage() = runTest {
+        /** Given **/
+        coEvery { usageLogSource.setEnabled(true) } returns ToolToggleResult.Done
+        coEvery { mainRepository.pin(ToolKey.CALCULATOR) } returns PinResult.PINNED
+        coEvery { mainRepository.unpin(ToolKey.CALCULATOR) } returns true
+        val viewModel = createResumedViewModel()
+
+        /** When **/
+        viewModel.openTool(ToolKey.TODO, ToolOpenSource.PINNED)
+        viewModel.setToolEnabled(ToolKey.USAGE_LOG, true)
+        waitCoroutine()
+        viewModel.pinTool(ToolKey.CALCULATOR)
+        viewModel.unpinTool(ToolKey.CALCULATOR)
+        viewModel.allowPermission(AppPermission.CALENDAR)
+        viewModel.stopSleepRoutine()
+        viewModel.recordTabSelection(MainTab.RECORDS)
+        waitCoroutine()
+
+        /** Then **/
+        verify(exactly = 1) {
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "open_tool", "TODO", "PINNED")
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "toggle_tool", "USAGE_LOG", "on")
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "pin_tool", "CALCULATOR", null)
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "unpin_tool", "CALCULATOR", null)
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "allow_permission", "CALENDAR", null)
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "stop_sleep_routine", null, null)
+            featureUsageRepository.record(FeatureUsageKind.ACTION, "select_main_tab", "RECORDS", null)
+        }
+    }
+
+    /**
+     * 기능 사용 기록 내보내기 결과를 토스트로 알리는지 검증
+     *
+     * Given: 첫 내보내기는 파일 경로, 두 번째는 예외
+     * When: 내보내기 두 번
+     * Then: 저장 위치 토스트(절대 경로 인자), 실패 토스트 순
+     */
+    @Test
+    fun test_22_exportFeatureUsageShowsResult() = runTest {
+        /** Given **/
+        val file = File("/storage/emulated/0/Android/data/com.black.app/files/feature-usage/feature-usage.jsonl")
+        coEvery { featureUsageRepository.exportJsonLines() } returns file andThenThrows IOException("disk full")
+        val viewModel = createResumedViewModel()
+
+        /** When **/
+        viewModel.exportFeatureUsage()
+        waitCoroutine()
+        viewModel.exportFeatureUsage()
+        waitCoroutine()
+        val receivedEvents = viewModel.events.collectValues(count = 2)
+
+        /** Then **/
+        assertEquals(
+            listOf(
+                MainViewModel.EventShowToast(R.string.main_feature_usage_export_done, listOf(file.absolutePath)),
+                MainViewModel.EventShowToast(R.string.main_feature_usage_export_failed),
+            ),
+            receivedEvents,
+        )
     }
 }

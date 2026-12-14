@@ -47,6 +47,18 @@ enum class ToolKey(
     CHIIKAWA_PLAYER(R.string.fragment_name_chiikawa_player, R.drawable.ic_play_circle, ToolGroup.GAME_VIDEO, AppRoute.ChiikawaPlayer),
 }
 
+/** 도구를 연 위치(기능 사용 기록용) */
+enum class ToolOpenSource {
+    /** 도구 탭의 고정한 도구 타일 */
+    PINNED,
+
+    /** 도구 탭의 묶음별 도구 행 */
+    LIST,
+
+    /** 기록 탭 */
+    RECORDS,
+}
+
 /** 도구 상태 종류 */
 enum class ToolState { NONE, OFF, ON, RUNNING, NEEDS_ACTION }
 

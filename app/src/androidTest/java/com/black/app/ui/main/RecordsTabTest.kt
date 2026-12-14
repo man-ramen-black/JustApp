@@ -20,6 +20,8 @@ import com.black.app.ui.main.records.RecordsTab
 import com.black.app.ui.main.records.RecordsTabTestTags
 import com.black.app.ui.main.records.RecordsUiState
 import com.black.app.ui.main.records.SyncItem
+import com.black.app.ui.main.records.ToolOpenItem
+import com.black.app.ui.main.records.ToolOpenSection
 import com.black.app.ui.main.records.UsageSection
 import com.black.app.ui.main.tool.ToolKey
 import com.black.app.ui.main.tool.ToolText
@@ -52,6 +54,7 @@ class RecordsTabTest : BaseUiTest() {
 
     private val clickedTools = mutableListOf<ToolKey>()
     private val allowedPermissions = mutableListOf<AppPermission>()
+    private var exportCount = 0
 
     /**
      * 앱 사용 시간을 읽었으면 합계와 앱별 사용 시간을 보여 주는지 검증
@@ -288,6 +291,57 @@ class RecordsTabTest : BaseUiTest() {
         composeRule.onNode(hasText("9:30까지", substring = true) and !hasText(todayMonthDay, substring = true)).assertIsDisplayed()
     }
 
+    /**
+     * 자주 연 도구를 횟수 순 막대로 보여 주고 내보내기 버튼으로 내보내기를 요청하는지 검증
+     *
+     * Given:
+     * - 자주 연 도구 Todo 7회, 디데이 위젯 3회
+     * When:
+     * - 자주 연 도구 섹션까지 스크롤 후 내보내기 버튼 클릭
+     * Then:
+     * - 머리 캡션 "최근 30일", 도구 이름과 "7회", "3회" 표시
+     * - onExportFeatureUsage 한 번 호출
+     */
+    @Test
+    fun test_08_toolOpensLoadedAndExport() {
+        /** Given **/
+        val toolOpens = ToolOpenSection.Loaded(listOf(ToolOpenItem(ToolKey.TODO, 7), ToolOpenItem(ToolKey.DDAY, 3)))
+        hostRecordsTab(RecordsUiState(deviceLog = DeviceLogSection.Off, toolOpens = toolOpens))
+        scrollListToTag(RecordsTabTestTags.LIST, RecordsTabTestTags.EXPORT_BUTTON)
+
+        /** When **/
+        clickTag(RecordsTabTestTags.EXPORT_BUTTON)
+
+        /** Then **/
+        listOf("최근 30일", "Todo", "디데이 위젯", "7회", "3회").forEach { assertTextDisplayed(it) }
+        composeRule.runOnIdle {
+            assertEquals(1, exportCount)
+        }
+    }
+
+    /**
+     * 연 도구가 없어도 빈 안내와 내보내기 버튼을 두는지 검증
+     *
+     * Given:
+     * - 자주 연 도구 빈 목록
+     * When:
+     * - 자주 연 도구 섹션까지 스크롤
+     * Then:
+     * - "최근 30일 동안 연 도구가 없습니다." 표시, 내보내기 버튼 표시
+     */
+    @Test
+    fun test_09_toolOpensEmptyKeepsExport() {
+        /** Given **/
+        hostRecordsTab(RecordsUiState(deviceLog = DeviceLogSection.Off, toolOpens = ToolOpenSection.Loaded(emptyList())))
+
+        /** When **/
+        scrollListToTag(RecordsTabTestTags.LIST, RecordsTabTestTags.EXPORT_BUTTON)
+
+        /** Then **/
+        assertTextDisplayed("최근 30일 동안 연 도구가 없습니다.")
+        assertTagDisplayed(RecordsTabTestTags.EXPORT_BUTTON)
+    }
+
     /** 기록 목록을 [text]가 있는 항목이 보일 때까지 스크롤(화면 밖 지연 목록 항목은 의미 트리에 없음) */
     private fun scrollToText(text: String) {
         composeRule.onNodeWithTag(RecordsTabTestTags.LIST).performScrollToNode(hasText(text, substring = true))
@@ -306,6 +360,7 @@ class RecordsTabTest : BaseUiTest() {
                         records = records,
                         onClickTool = { clickedTools.add(it) },
                         onAllowPermission = { allowedPermissions.add(it) },
+                        onExportFeatureUsage = { exportCount++ },
                         modifier = Modifier.requiredWidth(390.dp),
                     )
                 }

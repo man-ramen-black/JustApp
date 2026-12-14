@@ -47,6 +47,7 @@ import com.black.app.ui.main.MainTabTitle
 import com.black.app.ui.main.isMainTabWide
 import com.black.app.ui.main.tool.ToolKey
 import com.black.app.ui.main.tool.resolve
+import com.black.core.ui.component.ActionButton
 import com.black.core.ui.component.ContainerIconBox
 import com.black.core.ui.component.NavigationChevron
 import com.black.core.ui.component.PermissionStatusRow
@@ -79,13 +80,15 @@ object RecordsTabTestTags {
     const val USAGE = "records_tab_usage"
     const val SYNC = "records_tab_sync"
     const val DEVICE_LOG = "records_tab_device_log"
+    const val TOOL_OPENS = "records_tab_tool_opens"
+    const val EXPORT_BUTTON = "records_tab_export_button"
 }
 
 /**
  * [MainScreen]의 기록 탭
  *
- * 위에서부터 제목, 앱 사용 시간, 동기화와 전송, 최근 기기 기록 섹션. 넓은 배치는 왼쪽 열에 앱 사용 시간과 동기화,
- * 오른쪽 열에 최근 기기 기록을 둠. 동기화와 전송은 보여 줄 결과(노션 연결된 Todo, 전송한 적 있는 기기 사용 기록)가 없으면 숨김.
+ * 위에서부터 제목, 앱 사용 시간, 동기화와 전송, 최근 기기 기록, 자주 연 도구 섹션. 넓은 배치는 왼쪽 열에 앱 사용 시간, 동기화,
+ * 자주 연 도구, 오른쪽 열에 최근 기기 기록을 둠. 동기화와 전송은 보여 줄 결과(노션 연결된 Todo, 전송한 적 있는 기기 사용 기록)가 없으면 숨김.
  * 상태가 오기 전 첫 프레임은 섹션마다 빈 자리만 둬 진행 표시가 화면을 막지 않음.
  */
 @Composable
@@ -93,6 +96,7 @@ fun RecordsTab(
     records: RecordsUiState,
     onClickTool: (ToolKey) -> Unit,
     onAllowPermission: (AppPermission) -> Unit,
+    onExportFeatureUsage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -116,6 +120,12 @@ fun RecordsTab(
                 onClickTool = onClickTool,
             )
         }
+        val toolOpensSection: @Composable () -> Unit = {
+            ToolOpensSectionContent(
+                toolOpens = records.toolOpens,
+                onExportFeatureUsage = onExportFeatureUsage,
+            )
+        }
 
         if (wide) {
             Column(
@@ -136,6 +146,7 @@ fun RecordsTab(
                         if (records.syncs.isNotEmpty()) {
                             syncSection()
                         }
+                        toolOpensSection()
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         deviceLogSection()
@@ -166,6 +177,9 @@ fun RecordsTab(
                 }
                 item(key = "device_log") {
                     deviceLogSection()
+                }
+                item(key = "tool_opens") {
+                    toolOpensSection()
                 }
             }
         }
@@ -432,6 +446,77 @@ private fun DeviceLogSectionContent(
 }
 
 /**
+ * 자주 연 도구 섹션
+ *
+ * 도구별 화면 진입 횟수를 앱 사용 시간 섹션과 같은 막대로 보여 주고(가장 많이 연 도구가 막대 끝), 맨 아래 기능 사용 기록 내보내기 버튼.
+ * 내보내기는 기록이 없어도 빈 파일로 동작해 섹션 상태와 상관없이 둠.
+ */
+@Composable
+private fun ToolOpensSectionContent(
+    toolOpens: ToolOpenSection,
+    onExportFeatureUsage: () -> Unit,
+) {
+    Column(modifier = Modifier.testTag(RecordsTabTestTags.TOOL_OPENS)) {
+        RecordsSectionHeader(
+            title = stringResource(R.string.main_records_tool_opens_title),
+            caption = stringResource(R.string.main_records_tool_opens_caption, TOOL_OPEN_PERIOD_DAYS),
+        )
+        when (toolOpens) {
+            ToolOpenSection.Loading -> LoadingPlaceholder()
+            ToolOpenSection.Failed -> NoticeText(text = stringResource(R.string.main_records_tool_opens_failed))
+            is ToolOpenSection.Loaded -> if (toolOpens.items.isEmpty()) {
+                NoticeText(text = stringResource(R.string.main_records_tool_opens_empty, TOOL_OPEN_PERIOD_DAYS))
+            } else {
+                ToolOpensLoadedContent(items = toolOpens.items)
+            }
+        }
+        ActionButton(
+            text = stringResource(R.string.main_records_export_feature_usage),
+            onClick = onExportFeatureUsage,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .testTag(RecordsTabTestTags.EXPORT_BUTTON),
+        )
+    }
+}
+
+/** 도구별 진입 횟수 막대(막대 길이는 가장 많이 연 도구 대비 비율) */
+@Composable
+private fun ToolOpensLoadedContent(items: List<ToolOpenItem>) {
+    val maxCount = items.maxOf { it.count }
+    Column(
+        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items.forEach { item ->
+            Row(
+                modifier = Modifier.heightIn(min = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(item.tool.nameResId),
+                    modifier = Modifier.width(TOOL_OPEN_NAME_WIDTH),
+                    style = AppNameStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                UsageBar(
+                    fraction = item.count.toFloat() / maxCount,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.main_records_tool_open_count, item.count),
+                    modifier = Modifier.widthIn(min = TOOL_OPEN_COUNT_MIN_WIDTH),
+                    style = UsageValueStyle,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
  * 기기 기록 한 줄
  *
  * 시각 + 종류별 내용.
@@ -577,6 +662,16 @@ private val USAGE_APP_NAME_WIDTH = 72.dp
  * "23시간 59분"까지 막대 끝이 줄마다 맞음.
  */
 private val USAGE_VALUE_MIN_WIDTH = 72.dp
+
+/**
+ * 자주 연 도구 막대 앞 도구 이름 칸 폭
+ *
+ * "치이카와 자동재생"까지 말줄임 없이 들어가는 폭.
+ */
+private val TOOL_OPEN_NAME_WIDTH = 128.dp
+
+/** 자주 연 도구 횟수 칸 최소 폭("999회"까지 막대 끝이 줄마다 맞음) */
+private val TOOL_OPEN_COUNT_MIN_WIDTH = 48.dp
 
 private val UsageTotalStyle = AppTypography.ResultValue.copy(fontWeight = FontWeight.Black, lineHeight = 40.sp)
 

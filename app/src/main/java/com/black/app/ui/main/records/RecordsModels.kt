@@ -9,7 +9,33 @@ data class RecordsUiState(
     val usage: UsageSection = UsageSection.Loading,
     val syncs: List<SyncItem> = emptyList(),
     val deviceLog: DeviceLogSection = DeviceLogSection.Loading,
+    val toolOpens: ToolOpenSection = ToolOpenSection.Loading,
 )
+
+/** 기록 탭 자주 연 도구 섹션의 조회 기간(일) */
+const val TOOL_OPEN_PERIOD_DAYS = 30
+
+/** 기록 탭 자주 연 도구 섹션에 보여 줄 최대 도구 수 */
+const val TOOL_OPEN_LIMIT = 5
+
+/** 기록 탭의 자주 연 도구 섹션 */
+sealed interface ToolOpenSection {
+    /** 첫 조회 중 */
+    data object Loading : ToolOpenSection
+
+    /** 기능 사용 기록 조회가 예외로 실패(다음 refresh에서 다시 조회) */
+    data object Failed : ToolOpenSection
+
+    /**
+     * 조회 기간 안 화면 진입 횟수가 많은 도구
+     *
+     * @property items 횟수 내림차순 최대 [TOOL_OPEN_LIMIT]개, 연 도구가 없으면 빈 목록
+     */
+    data class Loaded(val items: List<ToolOpenItem>) : ToolOpenSection
+}
+
+/** 도구 한 개의 조회 기간 안 화면 진입 횟수 */
+data class ToolOpenItem(val tool: ToolKey, val count: Int)
 
 /** 기록 탭의 앱 사용 시간 섹션 */
 sealed interface UsageSection {

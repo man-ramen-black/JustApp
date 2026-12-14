@@ -59,6 +59,7 @@ import com.black.app.R
 import com.black.app.ui.main.permission.PermissionsTab
 import com.black.app.ui.main.records.RecordsTab
 import com.black.app.ui.main.tool.ToolKey
+import com.black.app.ui.main.tool.ToolOpenSource
 import com.black.app.ui.main.tool.ToolsTab
 import com.black.core.ui.component.containerBox
 import com.black.core.ui.theme.AppColors
@@ -116,21 +117,31 @@ private val TAB_INDICATOR_HEIGHT = 32.dp
  * 도구 상태가 권한, 서비스 실행 같은 기기 상태로 갈려 계측 테스트가 [uiState]를 주입해 분기마다 검증하도록 상태를 받는 함수로 공개
  * (ViewModel 연결은 [MainRoute]).
  *
+ * @param onClickTool 도구 행, 타일을 누름(연 위치는 기능 사용 기록용)
+ * @param onSelectTab 다른 탭으로 바꿈(기능 사용 기록용, 탭 상태는 이 화면이 보관)
  * @param initialTab 처음 보여 줄 탭(계측 테스트가 기록, 권한 탭을 바로 띄울 때 사용)
  */
 @Composable
 fun MainScreen(
     uiState: MainUiState,
-    onClickTool: (ToolKey) -> Unit,
+    onClickTool: (ToolKey, ToolOpenSource) -> Unit,
     onToggleTool: (ToolKey, Boolean) -> Unit,
     onPinTool: (ToolKey) -> Unit,
     onUnpinTool: (ToolKey) -> Unit,
     onAllowPermission: (AppPermission) -> Unit,
     onStopSleepRoutine: () -> Unit,
+    onSelectTab: (MainTab) -> Unit,
+    onExportFeatureUsage: () -> Unit,
     modifier: Modifier = Modifier,
     initialTab: MainTab = MainTab.TOOLS,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+    val selectTab: (MainTab) -> Unit = { tab ->
+        if (tab != selectedTab) {
+            selectedTab = tab
+            onSelectTab(tab)
+        }
+    }
     // 탭을 바꿨다 돌아와도 그 탭의 스크롤 위치를 유지하도록 탭마다 저장 상태를 따로 둠
     val tabStateHolder = rememberSaveableStateHolder()
     val tabContent: @Composable () -> Unit = {
@@ -147,8 +158,9 @@ fun MainScreen(
                 )
                 MainTab.RECORDS -> RecordsTab(
                     records = uiState.records,
-                    onClickTool = onClickTool,
+                    onClickTool = { tool -> onClickTool(tool, ToolOpenSource.RECORDS) },
                     onAllowPermission = onAllowPermission,
+                    onExportFeatureUsage = onExportFeatureUsage,
                 )
                 MainTab.PERMISSIONS -> PermissionsTab(
                     permissions = uiState.permissions,
@@ -168,7 +180,7 @@ fun MainScreen(
                 MainNavigationRail(
                     selectedTab = selectedTab,
                     permissionBadgeCount = uiState.permissionBadgeCount,
-                    onSelectTab = { selectedTab = it },
+                    onSelectTab = selectTab,
                 )
                 VerticalDivider(color = AppColors.Divider)
                 // 레일이 왼쪽 시스템 바 여백을 맡으므로 콘텐츠는 아래, 오른쪽 내비게이션 바 여백만 둠
@@ -194,7 +206,7 @@ fun MainScreen(
                 MainNavigationBar(
                     selectedTab = selectedTab,
                     permissionBadgeCount = uiState.permissionBadgeCount,
-                    onSelectTab = { selectedTab = it },
+                    onSelectTab = selectTab,
                 )
             }
         }
