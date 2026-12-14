@@ -64,7 +64,7 @@ class MainScreenTest : BaseUiTest() {
      * When:
      * - 도구 목록을 묶음 머리와 행마다 스크롤
      * Then:
-     * - 묶음 머리 "기록과 루틴", "바로 쓰기", "알림과 놀이" 표시
+     * - 묶음 머리 "기록과 루틴", "간편 도구", "게임과 영상" 표시
      * - 도구 14개 행 표시
      */
     @Test
@@ -73,7 +73,7 @@ class MainScreenTest : BaseUiTest() {
         hostMainScreen()
 
         /** When, Then **/
-        listOf("기록과 루틴", "바로 쓰기", "알림과 놀이").forEach { title ->
+        listOf("기록과 루틴", "간편 도구", "게임과 영상").forEach { title ->
             composeRule.onNodeWithTag(ToolsTabTestTags.LIST).performScrollToNode(hasText(title))
             assertTextDisplayed(title)
         }
@@ -84,17 +84,17 @@ class MainScreenTest : BaseUiTest() {
     }
 
     /**
-     * 요약이 켜짐 개수와 확인 필요 개수를 보여 주는지 검증
+     * 켜진 도구와 확인 필요 도구가 있어도 머리 아래에 개수 요약을 두지 않는지 검증
      *
      * Given:
      * - 켜짐 7개 + 진행 중 1개, 확인 필요 1개 상태
      * When:
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
-     * - "켜짐 8", "확인 필요 1" 표시
+     * - "켜짐", "확인 필요" 글이 없음
      */
     @Test
-    fun test_02_summaryCounts() {
+    fun test_02_noSummaryCounts() {
         /** Given **/
         val onTools = listOf(
             ToolKey.USAGE_TIMER,
@@ -114,8 +114,8 @@ class MainScreenTest : BaseUiTest() {
         // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
 
         /** Then **/
-        assertTextDisplayed("켜짐 8")
-        assertTextDisplayed("확인 필요 1")
+        assertTextNotExists("켜짐", substring = true)
+        assertTextNotExists("확인 필요", substring = true)
     }
 
     /**

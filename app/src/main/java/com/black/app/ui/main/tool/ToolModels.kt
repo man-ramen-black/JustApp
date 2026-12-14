@@ -10,8 +10,8 @@ import com.black.feature.pokerogue.R as PokeRogueR
 /** 메인 도구 탭 묶음 */
 enum class ToolGroup(@StringRes val titleResId: Int) {
     RECORD_ROUTINE(R.string.main_group_record_routine),
-    QUICK_USE(R.string.main_group_quick_use),
-    NOTIFICATION_PLAY(R.string.main_group_notification_play),
+    SIMPLE_TOOLS(R.string.main_group_simple_tools),
+    GAME_VIDEO(R.string.main_group_game_video),
 }
 
 /**
@@ -32,19 +32,19 @@ enum class ToolKey(
     USAGE_LOG(R.string.fragment_name_usage_log, R.drawable.ic_usage_log, ToolGroup.RECORD_ROUTINE, AppRoute.UsageLog),
     SLEEP_ROUTINE(R.string.fragment_name_sleep_routine, R.drawable.ic_bedtime, ToolGroup.RECORD_ROUTINE, AppRoute.SleepRoutine),
     STUDY_POPUP(R.string.fragment_name_study_popup, R.drawable.ic_quiz, ToolGroup.RECORD_ROUTINE, AppRoute.StudyPopup),
-    TEXT_EDITOR(R.string.fragment_name_text_editor, R.drawable.ic_editor, ToolGroup.QUICK_USE, AppRoute.TextEditor),
-    CALCULATOR(R.string.fragment_name_calculator, R.drawable.ic_calculator, ToolGroup.QUICK_USE, AppRoute.Calculator),
-    FLOATING_BUTTON(R.string.fragment_name_floating, R.drawable.ic_floating, ToolGroup.QUICK_USE, AppRoute.Floating),
-    TV_REMOTE(R.string.fragment_name_tv_remote, R.drawable.ic_tv_remote, ToolGroup.QUICK_USE, AppRoute.TvRemote),
-    BLACKOUT(R.string.fragment_name_black, R.drawable.ic_invisible, ToolGroup.QUICK_USE, AppRoute.Black),
-    POKEROGUE(PokeRogueR.string.poke_rogue, PokeRogueR.drawable.ic_poke_rogue, ToolGroup.NOTIFICATION_PLAY, AppRoute.PokeRogue),
     APP_INSTALL_NOTIFICATION(
         R.string.fragment_name_app_install_notification,
         R.drawable.ic_app_install,
-        ToolGroup.NOTIFICATION_PLAY,
+        ToolGroup.RECORD_ROUTINE,
         AppRoute.AppInstallNotification,
     ),
-    CHIIKAWA_PLAYER(R.string.fragment_name_chiikawa_player, R.drawable.ic_play_circle, ToolGroup.NOTIFICATION_PLAY, AppRoute.ChiikawaPlayer),
+    TEXT_EDITOR(R.string.fragment_name_text_editor, R.drawable.ic_editor, ToolGroup.SIMPLE_TOOLS, AppRoute.TextEditor),
+    CALCULATOR(R.string.fragment_name_calculator, R.drawable.ic_calculator, ToolGroup.SIMPLE_TOOLS, AppRoute.Calculator),
+    FLOATING_BUTTON(R.string.fragment_name_floating, R.drawable.ic_floating, ToolGroup.SIMPLE_TOOLS, AppRoute.Floating),
+    TV_REMOTE(R.string.fragment_name_tv_remote, R.drawable.ic_tv_remote, ToolGroup.SIMPLE_TOOLS, AppRoute.TvRemote),
+    BLACKOUT(R.string.fragment_name_black, R.drawable.ic_invisible, ToolGroup.SIMPLE_TOOLS, AppRoute.Black),
+    POKEROGUE(PokeRogueR.string.poke_rogue, PokeRogueR.drawable.ic_poke_rogue, ToolGroup.GAME_VIDEO, AppRoute.PokeRogue),
+    CHIIKAWA_PLAYER(R.string.fragment_name_chiikawa_player, R.drawable.ic_play_circle, ToolGroup.GAME_VIDEO, AppRoute.ChiikawaPlayer),
 }
 
 /** 도구 상태 종류 */
@@ -103,13 +103,3 @@ data class ToolStatus(
     val trailing: ToolTrailing = ToolTrailing.Chevron,
     val progress: ToolProgress? = null,
 )
-
-/** 요약 개수 */
-data class MainToolCounts(val onCount: Int, val needsActionCount: Int) {
-    companion object {
-        fun from(statuses: Collection<ToolStatus>) = MainToolCounts(
-            onCount = statuses.count { it.state == ToolState.ON || it.state == ToolState.RUNNING },
-            needsActionCount = statuses.count { it.state == ToolState.NEEDS_ACTION },
-        )
-    }
-}

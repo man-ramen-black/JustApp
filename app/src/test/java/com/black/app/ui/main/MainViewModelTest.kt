@@ -170,28 +170,24 @@ class MainViewModelTest : BaseTest() {
     }
 
     /**
-     * 켜짐과 진행 중을 켜짐 개수로 세고 공급 상태가 바뀌면 개수도 바뀌는지 검증
+     * 공급 상태가 바뀌면 화면 상태도 바뀌는지 검증
      *
      * Given: 기기 사용 기록 켜짐, 수면 루틴 진행 중
      * When: 화면 구독 후 refresh, 이어서 기기 사용 기록이 확인 필요로 바뀜
-     * Then: 처음 켜짐 2개, 확인 필요 0개, 바뀐 뒤 켜짐 1개, 확인 필요 1개
+     * Then: 기기 사용 기록은 확인 필요, 수면 루틴은 진행 중 그대로
      */
     @Test
-    fun test_02_countsFromStatuses() = runTest {
-        /** Given / When **/
+    fun test_02_statusUpdatesFromSource() = runTest {
+        /** Given **/
         val viewModel = createResumedViewModel()
-
-        /** Then **/
-        assertEquals(2, viewModel.uiState.value.counts.onCount)
-        assertEquals(0, viewModel.uiState.value.counts.needsActionCount)
 
         /** When **/
         usageLogStatus.value = ToolStatus(ToolKey.USAGE_LOG, ToolState.NEEDS_ACTION)
         waitCoroutine()
 
         /** Then **/
-        assertEquals(1, viewModel.uiState.value.counts.onCount)
-        assertEquals(1, viewModel.uiState.value.counts.needsActionCount)
+        assertEquals(ToolState.NEEDS_ACTION, viewModel.uiState.value.statusOf(ToolKey.USAGE_LOG).state)
+        assertEquals(ToolState.RUNNING, viewModel.uiState.value.statusOf(ToolKey.SLEEP_ROUTINE).state)
     }
 
     /**

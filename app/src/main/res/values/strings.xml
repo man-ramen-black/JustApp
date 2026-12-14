@@ -27,8 +27,8 @@
     <string name="app_notification_listener_label">기기 사용 기록</string>
 
     <string name="main_group_record_routine">기록과 루틴</string>
-    <string name="main_group_quick_use">바로 쓰기</string>
-    <string name="main_group_notification_play">알림과 놀이</string>
+    <string name="main_group_simple_tools">간편 도구</string>
+    <string name="main_group_game_video">게임과 영상</string>
     <string name="main_time_just_now">방금</string>
     <string name="main_time_minutes_ago">%1$d분 전</string>
     <string name="main_time_clock">%1$s</string>
@@ -42,8 +42,6 @@
     <string name="main_overlay_permission_guide">이 도구는 다른 앱 위에 표시 권한이 있어야 동작합니다.</string>
 
     <!-- 메인 도구 탭 -->
-    <string name="main_summary_on">켜짐 %1$d</string>
-    <string name="main_summary_needs_action">확인 필요 %1$d</string>
     <string name="main_pinned_title">고정한 도구</string>
     <string name="main_pin">고정</string>
     <string name="main_unpin">고정 해제</string>

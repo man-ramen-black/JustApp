@@ -1,6 +1,5 @@
 package com.black.app.ui.main.tool
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -88,7 +85,6 @@ import java.util.Locale
 object ToolsTabTestTags {
     const val LIST = "tools_tab_list"
     const val DATE = "tools_tab_date"
-    const val SUMMARY = "tools_tab_summary"
     const val STOP_BUTTON = "tools_tab_stop_button"
     const val PIN_MENU_ITEM = "tools_tab_pin_menu_item"
 
@@ -150,7 +146,7 @@ private const val RUNNING_TILE_SPAN = 2
 /**
  * [MainScreen]의 도구 탭
  *
- * 위에서부터 머리(앱 이름과 날짜), 켜짐과 확인 필요 요약, 고정한 도구 타일, 묶음별 도구 행.
+ * 위에서부터 머리(앱 이름과 날짜), 고정한 도구 타일, 묶음별 도구 행.
  * 콘텐츠 폭에 들어가는 만큼 묶음을 열로 나란히 놓고(최대 세 열), 한 열이면 지연 목록, 여러 열이면 세로 스크롤 열로 그림.
  * 묶음이 세 열이면 고정 타일을 한 줄 4칸에 놓고 진행 중 타일은 두 칸에 진행 막대를 옆으로 둠.
  * 상태가 오기 전 첫 프레임([MainUiState] 기본값)도 그대로 그림.
@@ -205,9 +201,9 @@ fun ToolsTab(
                 contentPadding = PaddingValues(start = MAIN_TAB_HORIZONTAL_PADDING, end = MAIN_TAB_HORIZONTAL_PADDING, bottom = 24.dp),
             ) {
                 item(key = "header") {
-                    ToolsHeader(
-                        counts = uiState.counts,
+                    AppTitle(
                         wide = false,
+                        modifier = Modifier.padding(top = 20.dp),
                     )
                 }
                 if (pinnedRows.isNotEmpty()) {
@@ -250,9 +246,9 @@ fun ToolsTab(
                     .testTag(ToolsTabTestTags.LIST)
                     .padding(start = MAIN_TAB_HORIZONTAL_PADDING, end = MAIN_TAB_HORIZONTAL_PADDING, bottom = 24.dp),
             ) {
-                ToolsHeader(
-                    counts = uiState.counts,
+                AppTitle(
                     wide = true,
+                    modifier = Modifier.padding(top = 20.dp),
                 )
                 if (pinnedRows.isNotEmpty()) {
                     SectionHeader(
@@ -290,34 +286,6 @@ fun ToolsTab(
             }
         }
     }
-}
-
-/** 머리(앱 이름과 날짜) + 요약, 넓은 화면은 요약을 머리 줄 끝에 둠 */
-@Composable
-private fun ToolsHeader(
-    counts: MainToolCounts,
-    wide: Boolean,
-) {
-    if (wide) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppTitle(wide = true, modifier = Modifier.weight(1f))
-            ToolsSummary(counts = counts)
-        }
-        return
-    }
-    AppTitle(
-        wide = false,
-        modifier = Modifier.padding(top = 20.dp),
-    )
-    ToolsSummary(
-        counts = counts,
-        modifier = Modifier.padding(top = 12.dp),
-    )
 }
 
 /**
@@ -364,68 +332,6 @@ private fun AppTitle(
             wide = false,
         )
         dateText(Modifier.padding(top = 2.dp))
-    }
-}
-
-/**
- * 켜짐 N, 확인 필요 N 요약
- *
- * 확인 필요 0이면 숨김.
- * 누를 수 없는 정보라 상자, 테두리 없이 아이콘과 글자만 둠.
- */
-@Composable
-private fun ToolsSummary(
-    counts: MainToolCounts,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.testTag(ToolsTabTestTags.SUMMARY),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SummaryItem(
-            iconResId = R.drawable.ic_toggle_on,
-            text = highlightNumber(stringResource(R.string.main_summary_on, counts.onCount), counts.onCount),
-            alert = false,
-        )
-        if (counts.needsActionCount > 0) {
-            SummaryItem(
-                iconResId = R.drawable.ic_error,
-                text = highlightNumber(
-                    stringResource(R.string.main_summary_needs_action, counts.needsActionCount),
-                    counts.needsActionCount,
-                ),
-                alert = true,
-            )
-        }
-    }
-}
-
-/**
- * 요약 한 항목
- *
- * 확인 필요는 가장 밝은 색과 굵기로 강조.
- */
-@Composable
-private fun SummaryItem(
-    @DrawableRes iconResId: Int,
-    text: AnnotatedString,
-    alert: Boolean,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(iconResId),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = if (alert) AppColors.Title else AppColors.Icon,
-        )
-        Text(
-            text = text,
-            style = if (alert) SummaryAlertStyle else SummaryStyle,
-        )
     }
 }
 
@@ -948,18 +854,6 @@ private fun pinnedTileRows(statuses: List<ToolStatus>, columns: Int): List<List<
     return rows
 }
 
-/** [text] 안의 [number]만 숫자 전용 모노스페이스와 가장 밝은 색으로 강조 */
-private fun highlightNumber(text: String, number: Int): AnnotatedString {
-    val numberText = number.toString()
-    val start = text.lastIndexOf(numberText)
-    return buildAnnotatedString {
-        append(text)
-        if (start >= 0) {
-            addStyle(NumberSpanStyle.copy(color = AppColors.Title), start, start + numberText.length)
-        }
-    }
-}
-
 /**
  * 숫자 전용 모노스페이스
  *
@@ -968,15 +862,6 @@ private fun highlightNumber(text: String, number: Int): AnnotatedString {
 private val NumberSpanStyle = SpanStyle(fontFamily = FontFamily.Monospace, letterSpacing = 0.sp)
 
 private val DateStyle = AppTypography.Caption.copy(lineHeight = 16.sp)
-
-private val SummaryStyle = AppTypography.Caption.copy(
-    color = AppColors.SubText,
-    fontWeight = FontWeight.Bold,
-    letterSpacing = 0.sp,
-    lineHeight = 18.sp,
-)
-
-private val SummaryAlertStyle = SummaryStyle.copy(color = AppColors.Title, fontWeight = FontWeight.ExtraBold)
 
 /**
  * 행과 타일의 상태 글
