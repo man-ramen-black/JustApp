@@ -121,9 +121,16 @@ private val ROW_MIN_HEIGHT = 64.dp
 /**
  * 묶음이 여러 열인 넓은 화면의 고정한 도구 섹션 머리 위 여백
  *
- * 태블릿 가로(1280x800dp)에서 가장 긴 묶음(6행)까지 첫 화면에 들어가도록 휴대폰 섹션 머리 위 여백(24dp)보다 줄임.
+ * 태블릿 가로(1280x800dp)에서 가장 긴 묶음(7행)까지 첫 화면에 들어가도록 휴대폰 섹션 머리 위 여백(24dp)보다 줄임.
  */
 private val WIDE_PINNED_HEADER_TOP_PADDING = 8.dp
+
+/**
+ * 넓은 화면 가로 배치 고정 타일 최소 높이
+ *
+ * 아이콘 상자와 위아래 안쪽 여백(16dp)을 합친 높이.
+ */
+private val HORIZONTAL_TILE_MIN_HEIGHT = 72.dp
 
 /**
  * 묶음이 여러 열인 넓은 화면의 묶음 섹션 머리 위 여백
@@ -148,7 +155,7 @@ private const val RUNNING_TILE_SPAN = 2
  *
  * 위에서부터 머리(앱 이름과 날짜), 고정한 도구 타일, 묶음별 도구 행.
  * 콘텐츠 폭에 들어가는 만큼 묶음을 열로 나란히 놓고(최대 세 열), 한 열이면 지연 목록, 여러 열이면 세로 스크롤 열로 그림.
- * 묶음이 세 열이면 고정 타일을 한 줄 4칸에 놓고 진행 중 타일은 두 칸에 진행 막대를 옆으로 둠.
+ * 묶음이 세 열이면 고정 타일을 한 줄 4칸에 놓고 타일 안을 가로로 배치함(일반 타일은 아이콘 옆에 이름, 진행 중 타일은 두 칸에 진행 막대를 옆으로).
  * 상태가 오기 전 첫 프레임([MainUiState] 기본값)도 그대로 그림.
  */
 @Composable
@@ -189,7 +196,7 @@ fun ToolsTab(
             columns = pinnedColumns,
             unitWidth = (contentWidth - tileGap * (pinnedColumns - 1)) / pinnedColumns,
             gap = tileGap,
-            horizontalRunning = pinnedColumns == PINNED_COLUMNS_WIDE,
+            horizontalTiles = pinnedColumns == PINNED_COLUMNS_WIDE,
         )
         val pinnedRows = pinnedTileRows(pinnedStatuses, pinnedColumns)
 
@@ -339,13 +346,13 @@ private fun AppTitle(
  * 고정 타일 배치
  *
  * @property unitWidth 한 칸 폭(두 칸 타일은 두 칸과 그 사이 간격을 합친 폭이라 줄마다 칸 경계가 맞음)
- * @property horizontalRunning 진행 중 타일의 진행 막대를 이름 옆에 둘지(아니면 이름 아래)
+ * @property horizontalTiles 타일 안을 가로로 배치할지(일반 타일은 이름을 아이콘 옆에, 진행 중 타일은 진행 막대를 이름 옆에)
  */
 private data class PinnedLayout(
     val columns: Int,
     val unitWidth: Dp,
     val gap: Dp,
-    val horizontalRunning: Boolean,
+    val horizontalTiles: Boolean,
 ) {
     fun width(span: Int): Dp = unitWidth * span + gap * (span - 1)
 }
@@ -375,7 +382,7 @@ private fun PinnedTileRow(
             if (status.state == ToolState.RUNNING) {
                 RunningToolTile(
                     status = status,
-                    horizontal = layout.horizontalRunning,
+                    horizontal = layout.horizontalTiles,
                     onClick = { onClickTool(status.tool) },
                     onStopSleepRoutine = onStopSleepRoutine,
                     modifier = tileModifier,
@@ -383,6 +390,7 @@ private fun PinnedTileRow(
             } else {
                 ToolTile(
                     status = status,
+                    horizontal = layout.horizontalTiles,
                     onClick = { onClickTool(status.tool) },
                     modifier = tileModifier,
                 )
@@ -395,17 +403,40 @@ private fun PinnedTileRow(
  * 일반 고정 타일
  *
  * 아이콘 상자 + 이름 + 상태 글, 타일 안에 스위치를 두지 않음.
+ * 가로 배치는 태블릿 가로(1280x800dp)에서 가장 긴 묶음(7행)까지 첫 화면에 들어가도록 타일 높이를 줄인 넓은 화면용.
+ *
+ * @param horizontal true면 아이콘 옆에 이름과 상태 글, false면 아이콘 아래
  */
 @Composable
 private fun ToolTile(
     status: ToolStatus,
+    horizontal: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tileModifier = modifier
+        .containerBox(clip = true)
+        .clickable(role = Role.Button, onClick = onClick)
+    if (horizontal) {
+        Row(
+            modifier = tileModifier
+                .heightIn(min = HORIZONTAL_TILE_MIN_HEIGHT)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolIconBox(
+                status = status,
+                background = AppColors.ScreenBackground,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                ToolTileTexts(status = status)
+            }
+        }
+        return
+    }
     Column(
-        modifier = modifier
-            .containerBox(clip = true)
-            .clickable(role = Role.Button, onClick = onClick)
+        modifier = tileModifier
             .heightIn(min = 116.dp)
             .padding(16.dp),
     ) {
@@ -413,25 +444,31 @@ private fun ToolTile(
             status = status,
             background = AppColors.ScreenBackground,
         )
+        Column(modifier = Modifier.padding(top = 12.dp)) {
+            ToolTileTexts(status = status)
+        }
+    }
+}
+
+/** 일반 고정 타일의 이름 + 상태 글(확인 필요면 이유를, 아니면 상태 글) */
+@Composable
+private fun ToolTileTexts(status: ToolStatus) {
+    Text(
+        text = stringResource(status.tool.nameResId),
+        style = TileNameStyle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    val reason = status.needsActionReason
+    val stateText = if (reason != null) reason.resolve() else status.summary.resolveJoined()
+    if (stateText.isNotEmpty()) {
         Text(
-            text = stringResource(status.tool.nameResId),
-            modifier = Modifier.padding(top = 12.dp),
-            style = TileNameStyle,
-            maxLines = 1,
+            text = stateText,
+            modifier = Modifier.padding(top = 2.dp),
+            style = if (reason != null) ReasonTextStyle else StateTextStyle,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        // 확인 필요면 이유를, 아니면 상태 글을 보여 줌
-        val reason = status.needsActionReason
-        val stateText = if (reason != null) reason.resolve() else status.summary.resolveJoined()
-        if (stateText.isNotEmpty()) {
-            Text(
-                text = stateText,
-                modifier = Modifier.padding(top = 2.dp),
-                style = if (reason != null) ReasonTextStyle else StateTextStyle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
