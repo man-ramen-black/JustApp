@@ -88,10 +88,19 @@ function filesSection(files: FileChange[], note: string | null, openDiff: (index
     : null
   return h(
     'div',
-    { class: 'section' },
+    { class: 'section files-area' },
     h('div', { class: 'files-title' }, `${files.length} file${files.length === 1 ? '' : 's'} changed`, note ? h('span', { class: 'muted' }, note) : null, treeTools),
     ...(rows.length ? rows : [h('div', { class: 'muted' }, 'No changes')])
   )
+}
+
+/**
+ * 고정 높이(`--files-h`)의 바뀐 파일 목록, 앱이 끌어서 높이를 바꾸는 분할선, 따로 스크롤되는 `rest` 순서의 배치
+ *
+ * 파일이 많은 커밋에서도 커밋 메시지가 화면 밖으로 밀려나지 않게 하는 용도
+ */
+function splitDetails(files: HTMLElement, ...rest: (HTMLElement | null)[]): HTMLElement[] {
+  return [files, h('div', { class: 'splitter files-split', title: 'Drag to resize the changed files' }), h('div', { class: 'details-rest' }, ...rest)]
 }
 
 /** Several commits: the files they changed together, then the commits. `files` is null while loading. */
@@ -102,22 +111,24 @@ export function renderMany(
   host: Pick<DetailsHost, 'select'> & { openDiff(files: FileChange[], index: number): void }
 ): void {
   container.replaceChildren(
-    Array.isArray(files)
-      ? filesSection(files, '(in the selected commits)', (index) => host.openDiff(files, index))
-      : h('div', { class: 'section muted' }, files ?? 'Loading the changed files…'),
-    h(
-      'div',
-      { class: 'section' },
-      h('div', { class: 'subject' }, `${commits.length} commits selected`),
-      ...commits.slice(0, 50).map((c) =>
-        h(
-          'div',
-          { class: 'file openable', title: `${c.hash}\nClick to select only this commit`, onclick: () => host.select(c.hash) },
-          h('span', { class: 'mono muted' }, shortHash(c.hash)),
-          h('span', { class: 'name' }, c.subject)
-        )
-      ),
-      commits.length > 50 ? h('div', { class: 'muted' }, `… and ${commits.length - 50} more`) : null
+    ...splitDetails(
+      Array.isArray(files)
+        ? filesSection(files, '(in the selected commits)', (index) => host.openDiff(files, index))
+        : h('div', { class: 'section files-area muted' }, files ?? 'Loading the changed files…'),
+      h(
+        'div',
+        { class: 'section' },
+        h('div', { class: 'subject' }, `${commits.length} commits selected`),
+        ...commits.slice(0, 50).map((c) =>
+          h(
+            'div',
+            { class: 'file openable', title: `${c.hash}\nClick to select only this commit`, onclick: () => host.select(c.hash) },
+            h('span', { class: 'mono muted' }, shortHash(c.hash)),
+            h('span', { class: 'name' }, c.subject)
+          )
+        ),
+        commits.length > 50 ? h('div', { class: 'muted' }, `… and ${commits.length - 50} more`) : null
+      )
     )
   )
 }
@@ -129,33 +140,34 @@ export function renderDetails(container: HTMLElement, d: CommitDetails, host: De
     h('span', null, i ? ', ' : '', h('a', { class: 'hash-link mono', title: p, onclick: () => host.select(p) }, shortHash(p)))
   )
   container.replaceChildren(
-    filesSection(d.files, d.parents.length > 1 ? '(vs. first parent)' : null, (index) => host.openDiff(index)),
-
-    h(
-      'div',
-      { class: 'section' },
-      h('div', { class: 'subject' }, subject),
-      body ? h('div', { class: 'body' }, body) : null,
+    ...splitDetails(
+      filesSection(d.files, d.parents.length > 1 ? '(vs. first parent)' : null, (index) => host.openDiff(index)),
       h(
         'div',
-        { class: 'meta' },
-        h('div', null, h('span', { class: 'mono' }, shortHash(d.hash)), ' ', h('span', { class: 'muted' }, 'by'), ' ', h('strong', null, d.author), ' ', h('span', { class: 'muted' }, `<${d.email}>`)),
-        h('div', { class: 'muted' }, `on ${fullDate(d.authorTime)}`),
-        d.committer !== d.author || d.commitTime !== d.authorTime
-          ? h('div', { class: 'muted' }, `committed by ${d.committer} on ${fullDate(d.commitTime)}`)
-          : null,
-        parents.length ? h('div', null, h('span', { class: 'muted' }, parents.length > 1 ? 'Parents: ' : 'Parent: '), ...parents) : null,
-        h('div', { class: 'mono muted', style: 'user-select:text' }, d.hash)
-      ),
-      h(
-        'div',
-        { class: 'branches-line' },
-        d.branches.length
-          ? [h('span', { class: 'muted' }, `In ${d.branches.length}${d.branches.length >= 50 ? '+' : ''} branch${d.branches.length === 1 ? '' : 'es'}: `), d.branches.join(', ')].reduce<HTMLElement>(
-              (el, part) => (el.append(part), el),
-              h('span', null)
-            )
-          : h('span', { class: 'muted' }, 'Not in any branch')
+        { class: 'section' },
+        h('div', { class: 'subject' }, subject),
+        body ? h('div', { class: 'body' }, body) : null,
+        h(
+          'div',
+          { class: 'meta' },
+          h('div', null, h('span', { class: 'mono' }, shortHash(d.hash)), ' ', h('span', { class: 'muted' }, 'by'), ' ', h('strong', null, d.author), ' ', h('span', { class: 'muted' }, `<${d.email}>`)),
+          h('div', { class: 'muted' }, `on ${fullDate(d.authorTime)}`),
+          d.committer !== d.author || d.commitTime !== d.authorTime
+            ? h('div', { class: 'muted' }, `committed by ${d.committer} on ${fullDate(d.commitTime)}`)
+            : null,
+          parents.length ? h('div', null, h('span', { class: 'muted' }, parents.length > 1 ? 'Parents: ' : 'Parent: '), ...parents) : null,
+          h('div', { class: 'mono muted', style: 'user-select:text' }, d.hash)
+        ),
+        h(
+          'div',
+          { class: 'branches-line' },
+          d.branches.length
+            ? [h('span', { class: 'muted' }, `In ${d.branches.length}${d.branches.length >= 50 ? '+' : ''} branch${d.branches.length === 1 ? '' : 'es'}: `), d.branches.join(', ')].reduce<HTMLElement>(
+                (el, part) => (el.append(part), el),
+                h('span', null)
+              )
+            : h('span', { class: 'muted' }, 'Not in any branch')
+        )
       )
     )
   )

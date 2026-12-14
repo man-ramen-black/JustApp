@@ -494,6 +494,7 @@ textarea {
 .viewport {
   flex: 1;
   overflow: auto;
+  overflow-x: hidden;
   position: relative;
   outline: 0;
 }
@@ -542,6 +543,12 @@ textarea {
   align-items: center;
   padding-left: 2px;
   min-width: 0;
+  /* 칸보다 긴 브랜치 라벨은 옆 칸 위로 이어 그림, 덮인 칸은 spillRefs()가 숨김 */
+  overflow: visible;
+}
+
+.cell.covered {
+  visibility: hidden;
 }
 
 .cell.subject .text {
@@ -611,9 +618,8 @@ textarea {
 .refs {
   display: flex;
   gap: 8px;
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
+  /* 브랜치·태그 이름은 전체 폭을 유지하고 옆 커밋 제목이 대신 줄어듦 */
+  flex: none;
   margin-left: 8px;
   justify-content: flex-end;
 }
@@ -623,14 +629,13 @@ textarea {
   align-items: center;
   gap: 3px;
   white-space: nowrap;
-  min-width: 0;
+  flex: none;
   color: color-mix(in srgb, var(--fg) 85%, var(--bg));
   font-size: 11.5px;
 }
 
 .ref span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ref .icon {
@@ -755,8 +760,46 @@ textarea {
 .details {
   width: var(--details-w, 340px);
   flex: none;
-  overflow: auto;
+  overflow: hidden;
   user-select: text;
+}
+
+/* 바뀐 파일 목록은 끌어서 바꾸는 고정 높이, 아래 커밋 메시지는 따로 스크롤 */
+.details .section.files-area {
+  flex: none;
+  height: var(--files-h, 260px);
+  max-height: calc(100% - 64px);
+  overflow: auto;
+  padding-top: 0;
+}
+
+.details .files-area .files-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  margin-bottom: 0;
+  padding: 8px 0 4px;
+}
+
+.details .section.files-area.muted {
+  padding-top: 8px;
+}
+
+.splitter.files-split {
+  width: auto;
+  height: 1px;
+  cursor: row-resize;
+}
+
+.splitter.files-split::after {
+  inset: -3px 0;
+}
+
+.details-rest {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 #app.narrow .details {

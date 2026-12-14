@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "git-log",
-  "name": "Git Log",
-  "version": "0.3.1",
+  "name": "Git Log (local)",
+  "version": "0.3.1-local.4",
   "description": "Git log: commit graph, branches, filters, details and file diffs, with multi-select squash, fixup, drop, reword, interactive rebase, cherry-pick, revert and reset from a right-click menu.",
   "license": "MIT",
   "repository": "https://github.com/emamalet/Orca-git-log-panel",
@@ -43,6 +43,9 @@
         "extensions": [".gitdiff"],
         "entry": "src/ui/diff.html"
       }
+    ],
+    "newFiles": [
+      { "id": "log-tab", "title": "Git Log", "extension": ".gitlog" }
     ],
     "commands": [
       { "id": "open-tab", "title": "Git Log: Open in Editor Tab", "when": "workspace" }

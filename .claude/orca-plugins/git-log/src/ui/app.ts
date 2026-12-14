@@ -21,6 +21,8 @@ interface Prefs {
   branchesWidth: number
   detailsWidth: number
   detailsHeight: number
+  /** 상세 영역 위쪽 바뀐 파일 목록의 높이 */
+  filesHeight: number
   collapsed: string[]
   /** Workspace picked by the user, keyed by the ids of the same-named workspaces it was picked among. */
   picked: Record<string, string>
@@ -36,6 +38,7 @@ const prefs: Prefs = {
   branchesWidth: 220,
   detailsWidth: 340,
   detailsHeight: 220,
+  filesHeight: 260,
   collapsed: ['tags'],
   picked: {},
   ...(() => {
@@ -158,6 +161,7 @@ function applyLayout(): void {
   app.style.setProperty('--branches-w', `${prefs.branchesWidth}px`)
   app.style.setProperty('--details-w', `${prefs.detailsWidth}px`)
   app.style.setProperty('--details-h', `${prefs.detailsHeight}px`)
+  app.style.setProperty('--files-h', `${prefs.filesHeight}px`)
 }
 
 new ResizeObserver(() => {
@@ -188,6 +192,25 @@ dragSplitter(branchesSplit, (dx, _dy, start) => (prefs.branchesWidth = clamp(sta
 dragSplitter(detailsSplit, (dx, dy, start) => {
   if (app.classList.contains('narrow')) prefs.detailsHeight = clamp(start.detailsHeight - dy, 80, innerHeight - 120)
   else prefs.detailsWidth = clamp(start.detailsWidth - dx, 200, 900)
+})
+// 파일 분할선은 커밋을 보일 때마다 새로 만들어지므로 끌기는 상세 영역에서 받아 처리
+detailsPane.addEventListener('mousedown', (event) => {
+  const splitter = (event.target as HTMLElement).closest('.files-split')
+  if (!splitter) return
+  event.preventDefault()
+  const start = prefs.filesHeight
+  const max = Math.max(60, detailsPane.clientHeight - 60)
+  const move = (e: MouseEvent) => {
+    prefs.filesHeight = clamp(start + e.clientY - event.clientY, 60, max)
+    applyLayout()
+  }
+  const up = () => {
+    removeEventListener('mousemove', move)
+    removeEventListener('mouseup', up)
+    savePrefs()
+  }
+  addEventListener('mousemove', move)
+  addEventListener('mouseup', up)
 })
 
 // ---------- Banner ----------
@@ -367,9 +390,24 @@ function renderRows(): void {
       children.push(h('div', { class: 'loading-more', style: `top:${rows.length * ROW_HEIGHT}px` }, h('div', { class: 'spin' })))
     }
     sizer.replaceChildren(...children)
+    spillRefs()
     renderEmpty()
     if (hasMore && !loading && !loadError && last >= rows.length - 40) void loadMore()
   })
+}
+
+/**
+ * 제목 칸을 넘친 브랜치 라벨이 덮는 옆 칸을 그 행에서만 숨김
+ *
+ * 라벨은 줄어들지 않아 제목 칸보다 길면 옆 칸 위로 이어 그려지고, 덮인 칸을 숨겨 이름 전체가 보이게 함
+ */
+function spillRefs(): void {
+  for (const refsEl of sizer.querySelectorAll<HTMLElement>('.refs')) {
+    const end = refsEl.getBoundingClientRect().right
+    for (const cell of refsEl.closest('.row')!.querySelectorAll<HTMLElement>('.cell:not(.subject)')) {
+      cell.classList.toggle('covered', cell.getBoundingClientRect().left < end)
+    }
+  }
 }
 
 viewport.addEventListener('scroll', renderRows, { passive: true })
