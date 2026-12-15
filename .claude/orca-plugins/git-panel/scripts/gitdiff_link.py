@@ -41,9 +41,14 @@ def safe(text):
 def link_name(files, index, label):
     path = files[index]["path"]
     name = path.rsplit("/", 1)[-1]
-    parts = path.split("/")
-    twin = len(parts) > 1 and any(i != index and f["path"].rsplit("/", 1)[-1] == name for i, f in enumerate(files))
-    return f"{safe(name)}{f' ({safe(parts[-2])})' if twin else ''} @{label}.gitpanel"
+    dirs = path.split("/")[:-1]
+    twins = [f["path"].split("/")[:-1] for i, f in enumerate(files) if i != index and f["path"].rsplit("/", 1)[-1] == name]
+    # 같은 이름 파일이 있으면 서로 갈리는 만큼 위 폴더를 이름 뒤에 붙임
+    depth = 0
+    while twins and depth < len(dirs) and any(t[len(t) - depth - 1:] == dirs[len(dirs) - depth - 1:] for t in twins):
+        depth += 1
+    where = "/".join(dirs[len(dirs) - depth - 1:]) if twins and dirs else ""
+    return f"{safe(name)}{f' ({safe(where)})' if where else ''} @{label}.gitpanel"
 
 
 def changed_files(root, base, tip):
