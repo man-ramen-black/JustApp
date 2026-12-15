@@ -18,7 +18,7 @@
         "CLAUDE.md"
       ],
       "target": "CLAUDE.md",
-      "reviewed": "231684307c76"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-commit",
@@ -28,7 +28,7 @@
         ".claude/skills/commit/SKILL.md"
       ],
       "target": ".claude/skills/commit/SKILL.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-squash",
@@ -38,7 +38,7 @@
         ".claude/skills/squash/SKILL.md"
       ],
       "target": ".claude/skills/squash/SKILL.md",
-      "reviewed": "231684307c76"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-merge",
@@ -58,7 +58,7 @@
         ".claude/skills/compose/SKILL.md"
       ],
       "target": ".claude/skills/compose/SKILL.md",
-      "reviewed": "231684307c76"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-unittest",
@@ -68,7 +68,7 @@
         ".claude/skills/unittest/SKILL.md"
       ],
       "target": ".claude/skills/unit-test/SKILL.md",
-      "reviewed": "231684307c76"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-reflexion",
@@ -88,7 +88,7 @@
         ".claude/skills/rule-edit/SKILL.md"
       ],
       "target": ".claude/skills/rule-edit/SKILL.md",
-      "reviewed": "64a872bc272d"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-rule-ablation",
@@ -109,7 +109,7 @@
         ".claude/hooks/skill_context.sh"
       ],
       "target": ".claude/hooks/skill-context.mjs",
-      "reviewed": "64a872bc272d"
+      "reviewed": "69c04f280358"
     },
     {
       "id": "nm-auto-git-add",
