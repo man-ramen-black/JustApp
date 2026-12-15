@@ -12,7 +12,6 @@ node .claude/orca-plugins/install.mjs
 |---|---|---|---|
 | `agent-center-ko/` | `local.agent-center-ko` | klausbegnis.agent-center 0.4.1 (영어 화면) | 화면 문구와 게임 모드 한국어화, Windows에서 Orca CLI를 찾지 못하던 문제 수정, 오피스 타이쿤 그림의 오피스 테마와 사무실 보기, 완료 말풍선과 경과 시간 추가 |
 | `office-tycoon-ko/` | `local.office-tycoon-ko` | palulabs.office-tycoon 0.2.14 (영어 화면) | 화면 문구 한국어화, 완료 캐릭터 머리 위 경과 시간과 작업 중·백그라운드 작업 대기·응답 대기·막힘 캐릭터 머리 위 상태별 경과 시간 표시 추가, 팀 구역에 Agent Center 전투와 직원 직업, 레벨, 게임 소식, 직원과 몬스터 정보 카드 표시 추가, 어두운 화면 전환은 패널 UI 색만 바꾸고 로프트 창밖은 현재 시각을 따르게 변경, 캐릭터 이름표 글자 1px 키움, 세로로 긴 패널에서 로프트 섬 아래에 빈 책상 섬 줄 추가, 남은 빈 바닥과 휴게 공간에 장식 추가, 가운데 편집기 탭으로 여는 `.officetycoon` 편집기 추가 |
-| `git-log/` | `local.git-log` | emamalet.git-log 0.3.1 (영어 화면, 번역 안 함) | 커밋 상세의 바뀐 파일 목록 고정 높이와 끌어서 높이 조절, 그래프의 브랜치 이름이 잘리지 않게 변경, 편집기 탭 막대 + 메뉴에 Git Log 추가, diff 링크 파일을 만드는 `scripts/gitdiff_link.py` 추가 |
 | `git-panel/` | `local.git-panel` | omerfarukgzr.git-panel 0.1.14 (영어 화면, 번역 안 함) | 편집기 탭에서 숨긴 Git 도구 창(커밋 그래프)을 다시 여는 버튼을 위쪽 막대와 가운데 빈 영역에 추가 |
 
 ## 자체 플러그인 목록
@@ -26,7 +25,7 @@ node .claude/orca-plugins/install.mjs
 ## 사본 공통
 
 - 원본 버전·커밋, 파일별로 바꾼 곳, 원본을 따라갈 때 주의점은 각 사본 폴더의 `README.md`에 있다.
-- 플러그인 id는 원본 뒤에 `-ko`를 붙여 원본과 겹치지 않는다. 화면 문구를 번역하지 않은 사본(`git-log`·`git-panel`)은 `-ko` 없이 원본 id를 그대로 쓴다. 폴더에서 설치하므로 설치 키의 게시자는 `local`이라 원본 키와 겹치지 않는다.
+- 플러그인 id는 원본 뒤에 `-ko`를 붙여 원본과 겹치지 않는다. 화면 문구를 번역하지 않은 사본(`git-panel`)은 `-ko` 없이 원본 id를 그대로 쓴다. 폴더에서 설치하므로 설치 키의 게시자는 `local`이라 원본 키와 겹치지 않는다.
 - 권한(`capabilities`·`execution`)은 원본과 같다. `orca plugin inspect <사본 폴더>`로 확인한다.
 
 ## 새 PC 설치

@@ -41,12 +41,15 @@
       Git.clear(el).appendChild(h('div.wb-tab-empty#wb-tab-empty', { role: 'status' },
         h('div.wb-tab-empty-title', t('Nothing to show yet')),
         h('div.wb-tab-empty-text', t('Double-click a changed file in the Git Log or Commit panel, or open a history or a comparison there, to see it here.'))));
+      // diff 링크 탭: 링크 파일에 적힌 diff만 보임
+      if (Git.host.linkOpener) { Promise.resolve().then(() => show(Git.host.linkOpener)); return; }
       const shown = Git.repo.root;
       Git.orca.request('tab.current', { root: home() }).then((r) => { if (r && r.opener && Git.repo.root === shown) show(r.opener); }, () => { /* the note stays */ });
     },
   };
   Git.orca.onMessage('tab', (d) => {
     if (!d || !d.opener || !Git.repo.root || d.root !== home() || Git.workbench.view !== 'tab') return;
+    if (Git.host.linkOpener) return;   // diff 링크 탭은 패널이 연 diff로 바뀌지 않음
     refused.clear();
     show(d.opener);
   });

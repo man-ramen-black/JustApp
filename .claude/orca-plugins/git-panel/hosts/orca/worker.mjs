@@ -290,7 +290,7 @@ export function start(orca, opts = {}) {
 }
 
 export default function activate(orca) {
-  start(orca, { update: {} });      // the real worker reads the update channel (update.mjs); a test's `start` does not
+  start(orca, {});      // 사본은 업데이트 확인(update.mjs)을 끔: 버전에 -local이 붙어 알림을 띄우지 않으므로 GitHub 요청만 오감
 }
 
 export function deactivate() {

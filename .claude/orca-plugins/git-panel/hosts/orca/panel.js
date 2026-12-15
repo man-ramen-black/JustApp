@@ -67,6 +67,9 @@
   });
 
   /** The editor frame's document: the diff marker ({"view":"diff"}) → 'diff'; empty or anything else → 'git'. */
+  // diff 링크 파일(scripts/gitdiff_link.py)이 적은 opener, 있으면 이 탭은 그 diff만 보임(editor.js)
+  const LINK_OPENERS = ['diff', 'texts'];
+  let linkOpener = null;
   function documentKind() {
     let doc = null;
     try { doc = window.orca && window.orca.document; } catch (e) { doc = null; }
@@ -74,7 +77,11 @@
     const read = Promise.resolve().then(() => doc.get()).then((d) => {
       const text = d && d.content && typeof d.content.text === 'string' ? d.content.text.trim() : '';
       if (!text) return 'git';
-      try { const v = JSON.parse(text); return v && v.view === 'diff' ? 'diff' : 'git'; } catch (e) { return 'git'; }
+      try {
+        const v = JSON.parse(text);
+        if (v && v.view === 'diff' && v.opener && LINK_OPENERS.indexOf(v.opener.name) >= 0 && v.opener.args && typeof v.opener.args === 'object') linkOpener = { name: v.opener.name, args: v.opener.args };
+        return v && v.view === 'diff' ? 'diff' : 'git';
+      } catch (e) { return 'git'; }
     }, () => 'git');
     return Promise.race([read, new Promise((r) => setTimeout(() => r('git'), 4000))]);
   }
@@ -103,6 +110,7 @@
     const Git = window.Git;
     Git.host.product = PRODUCT;
     if (editor) view = (await documentKind()) === 'diff' ? 'tab' : '';
+    if (view === 'tab' && linkOpener) Git.host.linkOpener = linkOpener;
     Git.addTR({
       'No workspace is focused in Orca.': 'Orca\'da odaklanmış bir çalışma alanı yok.',
       'The workspace {0} is on another host ({1}). {2} opens local repositories only.': '{0} çalışma alanı başka bir makinede ({1}). {2} yalnız yerel depoları açar.',
@@ -296,6 +304,9 @@
     // the editor frame may not share a storage, so the base's localStorage default is not used here.
     if (!editor) {
       Git.host.centreShown = (root) => Git.orca.request('centre.state', { root }, { retries: 2, timeoutMs: 3000 }).then((r) => !!(r && r.shown), () => false);
+    } else if (view === 'tab' && linkOpener) {
+      // diff 링크 탭은 패널이 여는 diff를 받지 않으므로 가운데 탭으로 보고하지 않음
+      Git.host.centreReport = () => Promise.resolve();
     } else if (view === 'tab') {
       Git.host.centreReport = (s) => Git.orca.request('centre.beat', s, { retries: 0, timeoutMs: 3000 });
     }
