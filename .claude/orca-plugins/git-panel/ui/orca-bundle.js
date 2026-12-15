@@ -7671,6 +7671,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         tool('vcs/update', t('Update Project…') + '  ⌘T', 'wb-update', () => A.updateProject()),
         tool('vcs/commit', t('Commit…') + '  ⌘K', 'wb-commit', () => (A.checkinProject ? A.checkinProject() : F.showRight('commit'))),
         tool('vcs/push', t('Push…') + '  ⇧⌘K', 'wb-push', () => A.push())),
+      // 숨긴 Git 도구 창을 다시 여는 버튼, 숨긴 동안만 표시(applyLayout)
+      Git.toolBtn({ icon: 'toolwindowVcs', label: t('Git Log'), title: t('Open the Git tool window (⌘9)'), id: 'wb-git-show', onClick: () => F.toggleGit(true) }),
       h('span.g-toolbar-sep'),
       tool('general/settings', t('Settings'), 'wb-settings', (e) => settingsMenu(e.currentTarget)));
     top.widget = widget;
@@ -7914,6 +7916,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     on('g-stripe-files', files);
     on('g-stripe-commit', state.right && !files);
     on('g-stripe-git', state.git);
+    const gitShow = document.getElementById('wb-git-show');
+    if (gitShow) gitShow.hidden = state.git;
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -7922,7 +7926,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     edTabs = edTabs || h('div.ed-tabs', { role: 'tablist' });
     edBody = edBody || h('div.wb-ed-body');
     edNote = edNote || h('div.wb-ed-note');
-    Git.clear(edNote).appendChild(h('span', t('Open the Git tool window (⌘9)')));
+    // 안내 문구 대신 누르면 Git 도구 창을 여는 버튼
+    Git.clear(edNote).appendChild(Git.btn(t('Open the Git tool window (⌘9)'), { id: 'wb-ed-git-show', onClick: () => F.toggleGit(true) }));
     editor = editor || h('div.wb-editor', h('div.ed-head', edTabs), edBody, edNote);
     state.editor.forEach((tab) => { if (tab.el.parentNode !== edBody) edBody.appendChild(tab.el); });
     buildDock();
