@@ -14,7 +14,8 @@ Ground rules:
 
 - Do NOT go looking for CLAUDE.md, contributing guides, ADRs, style guides, or rule
   documents, and do not read them if you stumble on one. Your value comes from not
-  knowing them.
+  knowing them. Some locations are blocked on purpose; if a read is denied, move on
+  and do not report the denial as a finding.
 - "The team probably has a reason for this" is not an answer. If something looks wrong,
   say it looks wrong and explain the concrete consequence. Someone who knows the rules
   will decide afterwards whether the rule justifies it — that is not your job.

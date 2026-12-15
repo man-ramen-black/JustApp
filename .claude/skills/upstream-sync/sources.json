@@ -134,6 +134,12 @@
       "target": ".claude/skills/outside-review"
     },
     {
+      "id": "user-rule-audit",
+      "kind": "file",
+      "path": "~/.claude/skills/rule-audit",
+      "target": ".claude/skills/rule-audit"
+    },
+    {
       "id": "user-guard-korean-reply",
       "kind": "file",
       "path": "~/.claude/hooks/guard-korean-reply.py",
@@ -184,7 +190,10 @@
         "test_remind_misc_followups.py": "remind-misc-followups.py의 테스트",
         "remind-misc-followups.py.bak-20261120": "백업 사본",
         "test_remind_misc_followups.py.bak-20261120": "백업 사본",
-        "session-follow.sh": "이 Mac의 Hammerspoon 연동 CLI"
+        "session-follow.sh": "이 Mac의 Hammerspoon 연동 CLI",
+        "require-single-gradle.mjs": "JustApp .claude/hooks/require-single-gradle.mjs를 이 PC 전체에 쓰려고 옮긴 사본(원본은 JustApp)",
+        "gui-operation-alert.py": "이 Mac의 Hammerspoon 연동(Claude가 화면을 직접 조작하는 동안 표시)",
+        "gui-operation-alert.py.bak-20261215-pre-app-launch": "백업 사본"
       }
     }
   ]
