@@ -1,14 +1,14 @@
 # 오피스 타이쿤 (Office Tycoon for Orca 한국어 사본)
 
 Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국어로 바꾼 사본입니다.
-원본에 없는 기능으로 완료 상태 캐릭터의 머리 위에 완료 후 경과 시간(`12분 전`)을, 작업 중 캐릭터의 머리 위에 작업 경과 시간(`12분째`)을 늘 표시합니다.
+원본에 없는 기능으로 완료 상태 캐릭터의 머리 위에 완료 후 경과 시간(`12분 전`)을, 작업 중 캐릭터의 머리 위에 작업 경과 시간(`12분째`)을, 백그라운드 작업 대기·응답 대기·막힘 캐릭터의 머리 위에 상태 기호와 경과 시간(`?3분째`)을 늘 표시합니다.
 폴더에서 설치하면 설치 키가 `local.office-tycoon-ko`가 되며 원본 `palulabs.office-tycoon`을 대체합니다.
 
 ## 원본
 
 - 이름: Office Tycoon for Orca (`palulabs.office-tycoon`)
 - 원본 버전: 0.2.14
-- 사본 버전: `0.2.14-ko.4`
+- 사본 버전: `0.2.14-ko.5`
 - 원본 커밋: `410e6d4ba7328f5779c03a157616f947d53d5da6`
 - 원본 저장소: [palulabs/orca-tycoon](https://github.com/palulabs/orca-tycoon)
 - 미러 태그: `palulabs/orca-tycoon/0.2.14`
@@ -46,12 +46,18 @@ Orca 커뮤니티 플러그인 Office Tycoon for Orca 0.2.14의 화면을 한국
     - 탭을 왼쪽 분할 칸으로 옮기면 오른쪽 사이드바에 다른 패널을 연 채 사무실을 함께 봄
 - 탭은 사이드바 패널과 같은 `src/panel.html`을 쓰며 파일 내용은 읽지 않음(Agent Center 탭과 같은 방식)
 
-## 추가 기능: 완료·작업 경과 시간 표시
+## 추가 기능: 상태별 경과 시간 표시
 
 - 완료(done) 상태인 에이전트와 봇의 머리 위에 완료 후 경과 시간을 초록 작은 표로 늘 표시(`35초 전`, `12분 전`, `2시간 전`)
 - 작업 중(working) 상태인 에이전트와 봇의 머리 위에 이번 작업 차례가 시작된 뒤 경과 시간을 파란 작은 표로 늘 표시(`45초째`, `12분째`, `2시간째`)
     - 기준은 워커가 주는 상태 시작 시각(`stateStartedAt`)이며, 없으면 표시하지 않음
-    - 백그라운드 작업을 기다리는 monitoring은 자리를 비우고 쉬는 상태라 표시하지 않음
+- 아래 상태는 머리 위에 상태 기호 한 글자와 경과 시간을 상태별 색의 작은 표로 늘 표시(`src/elapsed.js`의 `pendingFor`)
+    - 백그라운드 작업 대기(monitoring, 셸·서브에이전트가 뒤에서 도는 중): 보라 `⋯12분째`
+        - 휴게 공간에서 쉬는 모습이라 표가 없으면 완료·유휴 캐릭터와 구분되지 않음
+    - 응답 대기(waiting, 질문·권한 확인): 모니터 `?`와 같은 기호와 주황 `?3분째`
+        - 기준은 Orca가 대기를 판정한 시각(`agentWait.since`, `src/worker.ts`의 `sinceOf`)이며, 없으면 상태 시작 시각
+    - 막힘(blocked): 모니터 `!`와 같은 기호와 빨강 `!1분째`
+    - 유휴(idle)와 봇의 지켜보는 중(watching)·쉬는 중(asleep)은 표시하지 않음
 - 완료 기준 시각
     - 워커가 주는 상태 시작 시각(`orca worktree ps`의 `stateStartedAt`)
     - 그 값이 없으면 패널이 완료를 본 시각
@@ -79,7 +85,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 ### 한국어로 바꾼 것
 
 - `orca-plugin.json`
-    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.3`)
+    - `id`(`office-tycoon-ko`), `version`(`0.2.14-ko.5`)
     - `name`, `description`, 패널 `title`, 표지와 스크린숏의 `alt`
 - `src/panel.html`
     - 제목, 배치·화면 모드·머무는 시간·잠든 책상·코디네이터·크리스마스 컨트롤의 라벨과 툴팁
@@ -108,12 +114,13 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 
 ### 추가한 것
 
-- `src/elapsed.js`: 경과 시간 문구(`elapsedLabel`), 완료 기준 시각(`doneBase`), 머리 위 문구(완료 `doneAgo`, 작업 중 `workingFor`, 둘을 고르는 `headTime`)
+- `src/elapsed.js`: 경과 시간 문구(`elapsedLabel`), 완료 기준 시각(`doneBase`), 머리 위 문구(완료 `doneAgo`, 작업 중 `workingFor`, 백그라운드 작업 대기·응답 대기·막힘 `pendingFor`, 셋을 고르는 `headTime`)
 - `src/elapsed.test.ts`: 위 함수들의 테스트
 - `src/panel.js`
     - `since`가 `elapsedLabel`을 사용
     - 말풍선 자리 계산을 `bubbleBox`로 분리
-    - `drawSelection`이 말풍선을 모아 경과 시간 표(`drawDoneTimes`, 완료는 초록, 작업 중은 파랑 `HEAD_TIME_COLORS`)를 먼저 그리고 말풍선을 그 위에 그림
+    - `drawSelection`이 말풍선을 모아 경과 시간 표(`drawDoneTimes`, 완료는 초록, 작업 중은 파랑, 백그라운드 작업 대기는 보라, 응답 대기는 주황, 막힘은 빨강 `HEAD_TIME_COLORS`)를 먼저 그리고 말풍선을 그 위에 그림
+- `src/worker.ts`: 응답 대기 캐릭터의 상태 시작 시각을 Orca 대기 판정 시각으로 넣는 `sinceOf`
 
 #### Agent Center 전투 표시
 

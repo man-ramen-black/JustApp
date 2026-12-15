@@ -331,6 +331,14 @@ export function labelOf(name: string | null, deskName: string, generic = isGener
   return firstWord(title) || ownName(deskName) || '워크스페이스'
 }
 
+// 상태 시작 시각: 응답 대기는 Orca가 대기를 판정한 시각(`agentWait.since`)을 우선. [staffState]는 `state`가
+// working인 행도 `agentWait`가 있으면 응답 대기로 보므로, 그 행의 `stateStartedAt`(작업 차례 시작)을 쓰면 대기 시간이 부풀려짐
+function sinceOf(row: Row): number {
+  const waitSince = waitOf(row)?.since
+  if (staffState(row) === 'waiting' && typeof waitSince === 'number') return waitSince
+  return typeof row.stateStartedAt === 'number' ? row.stateStartedAt : 0
+}
+
 function toStaff(row: Row, deskName: string, generic: boolean): Staff {
   const specialists = specialistsOf(row)
   return {
@@ -343,7 +351,7 @@ function toStaff(row: Row, deskName: string, generic: boolean): Staff {
     said: str(row.lastAssistantMessage)?.split('\n')[0]?.slice(0, 120) ?? null,
     state: staffState(row),
     line: lineOf(row, staffState(row), specialists),
-    since: typeof row.stateStartedAt === 'number' ? row.stateStartedAt : 0,
+    since: sinceOf(row),
     specialists
   }
 }

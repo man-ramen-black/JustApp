@@ -69,6 +69,19 @@ test('groups agents by project and keeps subagents as specialists', () => {
   assert.equal(snap.floors[0].desks[0].staff[0].state, 'monitoring')
 })
 
+test('응답 대기의 상태 시작 시각은 Orca가 대기를 판정한 시각', () => {
+  const sinceOf = (agent: Record<string, unknown>) =>
+    toSnapshot({ result: { worktrees: [{ worktreeId: 'w1', repo: 'infra', displayName: 'SRE-1', agents: [{ paneKey: 'p1', ...agent }] }] } }, 1)
+      .floors[0].desks[0].staff[0].since
+  // 작업 차례 중에 질문·권한 대기로 넘어간 행: 작업 차례 시작이 아니라 대기 판정 시각
+  assert.equal(sinceOf({ state: 'working', stateStartedAt: 100, agentWait: { source: 'hook', since: 900 } }), 900)
+  // 판정 시각이 없는 대기와 그 밖의 상태는 상태 시작 시각
+  assert.equal(sinceOf({ state: 'working', stateStartedAt: 100, agentWait: { source: 'title' } }), 100)
+  assert.equal(sinceOf({ state: 'working', workingMode: 'monitoring', stateStartedAt: 100 }), 100)
+  // Orca의 완료가 대기 판정보다 우선하므로 완료 시각 그대로
+  assert.equal(sinceOf({ state: 'done', stateStartedAt: 100, agentWait: { source: 'hook', since: 900 } }), 100)
+})
+
 test('reads Chat UI children as specialists, leaving out commands and settled work', () => {
   const agent = (children: unknown[], subagents?: unknown[]) => ({
     result: {
