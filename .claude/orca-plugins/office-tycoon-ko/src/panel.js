@@ -1669,11 +1669,11 @@ function drawBubble(anchor, text, kind = 'speech') {
   artTransform()
 }
 
-// 머리 위 경과 시간(완료 후, 작업 중) 문구 캐시: 초가 바뀌거나 새 스냅숏이 오면 다시 계산
+// 머리 위 경과 시간(완료 후, 작업 중, 대기·막힘) 문구 캐시: 초가 바뀌거나 새 스냅숏이 오면 다시 계산
 const doneTimes = new Map() // 자리·봇 키 -> { text, kind }(elapsed.js headTime)
 let doneTimesSecond = null
 
-/** 지금 완료 상태이거나 작업 중인 자리·봇의 경과 시간 문구와 종류 */
+/** 지금 완료, 작업 중, 백그라운드 작업 대기, 응답 대기, 막힘 상태인 자리·봇의 경과 시간 문구와 종류 */
 function doneTimesNow() {
   const now = Date.now()
   const second = Math.floor(now / 1000)
@@ -1692,7 +1692,7 @@ function doneTimesNow() {
 }
 
 /**
- * 완료 캐릭터와 작업 중 캐릭터 머리 위 경과 시간 표시
+ * 완료, 작업 중, 백그라운드 작업 대기, 응답 대기, 막힘 캐릭터 머리 위 경과 시간 표시
  *
  * 위치는 [bubbleAnchor]로 정해 휴게 공간으로 걷거나 책상에서 졸 때도 캐릭터를 따라감. 말풍선이 있으면
  * 말풍선 위, 위에 자리가 없으면 말풍선 옆. `bubbles`는 이번 프레임에 그릴 말풍선 자리(키 -> [bubbleBox]).
@@ -1708,14 +1708,20 @@ function drawDoneTimes(bubbles) {
   return taken
 }
 
-/** 머리 위 경과 시간 표 색: 완료는 완료 말풍선과 같은 초록, 작업 중은 파랑 */
+/**
+ * 머리 위 경과 시간 표 색: 완료는 완료 말풍선과 같은 초록, 작업 중은 파랑, 백그라운드 작업 대기는 보라,
+ * 응답 대기는 모니터 `?`와 같은 주황, 막힘은 빨강
+ */
 const HEAD_TIME_COLORS = {
   done: { fill: '#e9fbef', stroke: '#3a8f5c', text: '#2f6b47' },
-  working: { fill: '#eaf1ff', stroke: '#4f7cff', text: '#2c4fa8' }
+  working: { fill: '#eaf1ff', stroke: '#4f7cff', text: '#2c4fa8' },
+  monitoring: { fill: '#f3edff', stroke: '#7d5fd0', text: '#56389f' },
+  waiting: { fill: '#fff5d8', stroke: '#e0a020', text: '#8a5800' },
+  blocked: { fill: '#ffe8ec', stroke: '#e0445a', text: '#a3202f' }
 }
 
 /**
- * 경과 시간 표 하나: `kind`(완료 후, 작업 중)별 색의 작은 둥근 표
+ * 경과 시간 표 하나: `kind`([HEAD_TIME_COLORS]의 키)별 색의 작은 둥근 표
  *
  * `taken`(CSS 픽셀 상자)과 겹치면 최대 두 줄까지 위로 올림. 그린 자리를 반환.
  */
