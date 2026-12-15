@@ -26,7 +26,11 @@ description: 여러 커밋을 soft reset 기반으로 하나 또는 그룹 단�
 - 사용자가 범위를 지정했으면 그대로 쓴다(예: 최근 N개 → `HEAD~N`). 확인 없이 진행하므로 대상 커밋 목록(`git log --oneline <base>..HEAD`의 해시와 제목)을 보고에 싣는다.
 - **미지정이면 base와 그룹을 직접 정한다.**
   1. base는 이 브랜치가 분기한 지점이다. 작업 브랜치는 `release`에서 분기하므로 `git merge-base HEAD release`를 기본으로 쓰고, `origin/release`·`master`의 merge-base와 비교해 HEAD에 가장 가까운(`git rev-list --count <merge-base>..HEAD`가 가장 작은) 것을 고른다. 판단이 모호하면 사용자에게 base를 묻는다.
-  2. 아래 표를 만들어 결과 보고에 싣는다. 커밋을 가리키는 모든 자리에는 **해시와 제목을 함께** 적는다(`57dfd60 테스트: TextEditor ...`). 해시만 적으면 사용자가 커밋마다 `git show`를 다시 돌려야 한다.
+  2. 대상 커밋과 커밋마다 바뀐 파일은 한 명령으로 본다. 워크트리 세션의 격리 가드는 루프가 든 git 명령을 거부한다(`.claude/references/orca-environment.md`).
+     ```
+     git log --reverse --name-status --format='== %h %aI %s' <base>..HEAD
+     ```
+  3. 아래 표를 만들어 결과 보고에 싣는다. 커밋을 가리키는 모든 자리에는 **해시와 제목을 함께** 적는다(`57dfd60 테스트: TextEditor ...`). 해시만 적으면 사용자가 커밋마다 `git show`를 다시 돌려야 한다.
      - 작업 이력 표 `# | 작업 | 현재 커밋`: 이 브랜치에서 무엇을 하고 그다음 무엇을 했는지 시간순으로 적는다. 리뷰 반영·재작업처럼 앞 작업을 고친 항목은 그 사실을 적는다.
      - 기존 커밋 표 `커밋 | 카테고리 | 제목 | 파일`
      - 그룹 표 `그룹 | 카테고리 | 제목 | 포함 커밋 | 묶은 이유`
