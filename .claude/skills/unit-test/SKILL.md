@@ -23,6 +23,7 @@ argument-hint: [대상 클래스명 또는 파일 경로]
 - **`com.black.test.BaseTest`를 상속한다**(`:test` 모듈). Robolectric 러너, `MockKRule`(`@MockK` 필드 초기화), `TestDispatcherRule`(`Dispatchers.Main`을 `StandardTestDispatcher`로 교체), `android.util.Log` 정적 목업, `after()`의 `unmockkAll()`을 제공하므로 하위 클래스에서 다시 선언하지 않는다.
 - `@FixMethodOrder(MethodSorters.NAME_ASCENDING)`를 달아 `test_01`·`test_02` 순번이 실행 순서가 되게 한다(상속되지 않으므로 클래스마다 단다).
 - 생성자로 `CoroutineScope`를 받는 ViewModel(예: `TextEditorViewModel`의 `mainScope`)은 `TestScope(testDispatcherRule.testDispatcher)`를 넘겨 테스트 스케줄러에 묶는다.
+- 기다리지 않고 띄우는 코루틴(ViewModel의 `launch`, 모으는 Flow의 `flowOn`)이 `Dispatchers.IO`를 직접 쓰면, 주 생성자에 `ioDispatcher: CoroutineDispatcher`를 받고 `@Inject` 보조 생성자가 `Dispatchers.IO`를 넘기게 바꾼 뒤 테스트에는 `testDispatcherRule.testDispatcher`를 넘긴다(본보기 `MainViewModel`·`MainViewModelTest`). 실제 IO 스레드에서 도는 코루틴은 테스트 스케줄러가 기다리지 못해 검증이 먼저 끝난다. suspend 함수 안의 `withContext`는 `runTest`가 기다리므로 해당하지 않는다.
 - `EventViewModel.launch`는 `viewModelScope`(Main)에서 돌므로, 상태 변화를 확인하기 전에 `waitCoroutine()`으로 대기열을 비운다. `init` 로드가 있는 ViewModel은 생성 헬퍼(기준 예시의 `createViewModel`)에서 바로 대기한다.
 
 ## 테스트 함수 스타일
