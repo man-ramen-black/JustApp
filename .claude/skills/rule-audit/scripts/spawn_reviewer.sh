@@ -33,6 +33,17 @@ done
 
 [[ -d "$BUNDLE" ]] || { echo "bundle directory not found: $BUNDLE" >&2; exit 2; }
 BUNDLE_ABS="$(cd "$BUNDLE" && pwd)"
+if [[ -n "$OUT" ]]; then
+    # 묶음은 --add-dir로 모든 렌즈에 열려, 산출이 묶음 안에 있으면 늦게 끝나는 렌즈가 먼저 끝난 렌즈의 산출을 읽음
+    # 아래에서 저장소로 cd하므로 그 전에 절대 경로로 변환
+    mkdir -p "$(dirname "$OUT")"
+    OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+    case "$OUT" in
+        "$BUNDLE_ABS"/*)
+            echo "--out must be outside the bundle directory ($BUNDLE_ABS)" >&2
+            exit 2 ;;
+    esac
+fi
 command -v claude >/dev/null || { echo "[rule-audit] claude CLI가 없다. 리뷰를 띄우지 않는다." >&2; exit 3; }
 claude --help 2>&1 | grep -q -- '--safe-mode' \
     || { echo "[rule-audit] 이 CLI에는 --safe-mode가 없다. 격리할 수 없어 리뷰를 띄우지 않는다." >&2; exit 3; }

@@ -66,7 +66,7 @@ python3 <이 스킬>/scripts/collect.py --repo <저장소> --out <스크래치>/
 
 ```bash
 <이 스킬>/scripts/spawn_reviewer.sh --probe --bundle <묶음>
-<이 스킬>/scripts/spawn_reviewer.sh --lens skeptic --bundle <묶음> --out <묶음>/skeptic.md --repo <저장소>
+<이 스킬>/scripts/spawn_reviewer.sh --lens skeptic --bundle <묶음> --out <스크래치>/rule-audit-out/skeptic.md --repo <저장소>
 ```
 
 - 탐침이 통과하면 `skeptic`·`newhire`·`minimalist`·`premise` 넷을 백그라운드로 동시에 띄운다. 한 렌즈가 10분을 넘기므로 전경으로 돌리면 도구 시간 제한에 걸려 산출을 잃는다
@@ -149,7 +149,7 @@ python3 <이 스킬>/scripts/collect.py --repo <저장소> --out <스크래치>/
 python3 <이 스킬>/scripts/collect.py --repo <저장소> --out <스크래치>/rule-audit-sentence \
     --mode sentence --target <고친 문서·스킬 디렉터리> [--target <경로>]... --since <기준> [--extra <경로>]...
 <이 스킬>/scripts/spawn_reviewer.sh --probe --bundle <묶음>
-<이 스킬>/scripts/spawn_reviewer.sh --lens sentence --bundle <묶음> --out <묶음>/sentence.md --repo <저장소>
+<이 스킬>/scripts/spawn_reviewer.sh --lens sentence --bundle <묶음> --out <스크래치>/rule-audit-sentence-out/sentence.md --repo <저장소>
 ```
 
 - `intent.md`의 "확인할 문장"에 고친 문장과 그것이 기대는 문장을 줄 번호로 적는다. 스킬을 고쳤으면 디렉터리째 넘겨야 스크립트·참조 문서가 실물로 묶음에 든다
