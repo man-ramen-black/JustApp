@@ -193,7 +193,11 @@
         "session-follow.sh": "이 Mac의 Hammerspoon 연동 CLI",
         "require-single-gradle.mjs": "JustApp .claude/hooks/require-single-gradle.mjs를 이 PC 전체에 쓰려고 옮긴 사본(원본은 JustApp)",
         "gui-operation-alert.py": "이 Mac의 Hammerspoon 연동(Claude가 화면을 직접 조작하는 동안 표시)",
-        "gui-operation-alert.py.bak-20261215-pre-app-launch": "백업 사본"
+        "gui-operation-alert.py.bak-20261215-pre-app-launch": "백업 사본",
+        "gui-operation-alert.py.bak-20261216-pre-launchctl-target": "백업 사본",
+        "gui-operation-alert.py.bak-20261216-pre-playwright": "백업 사본",
+        "test_gui_operation_alert.py": "gui-operation-alert.py의 테스트",
+        "show-ask-answers.py": "미결(2026-12-16 결정 문서 1.2)"
       }
     }
   ]
