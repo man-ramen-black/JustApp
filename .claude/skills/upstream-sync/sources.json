@@ -197,7 +197,7 @@
         "gui-operation-alert.py.bak-20261216-pre-launchctl-target": "백업 사본",
         "gui-operation-alert.py.bak-20261216-pre-playwright": "백업 사본",
         "test_gui_operation_alert.py": "gui-operation-alert.py의 테스트",
-        "show-ask-answers.py": "미결(2026-12-16 결정 문서 1.2)"
+        "show-ask-answers.py": "집중 모드에서 질문·답을 응답 맨 위에 다시 적게 하는 훅. 집중 모드는 PC별 사용자 레벨 설정이고 저장소에도 등록하면 이 Mac에서 두 번 걸림(2026-12-16 결정 문서 1.2 A)"
       }
     }
   ]
