@@ -29,6 +29,34 @@ EXCLUDE_LINE = "/.git-panel/"
 KEEP = 40
 
 
+# gitlog_link.py가 만드는 Git 로그 링크 이름, diff 링크 정리 개수에서 뺌
+LOG_LINK = re.compile(r"^log-[0-9a-f]{8,}\.gitpanel$")
+
+
+def prune(directory, written, kind, keep=KEEP):
+    """kind(파일 이름)가 참인 링크 파일 가운데 최근 keep개와 이번에 쓴 것만 남김"""
+    links = sorted((os.path.join(directory, n) for n in os.listdir(directory) if n.endswith(".gitpanel") and kind(n)),
+                   key=os.path.getmtime, reverse=True)
+    for old in links[keep:]:
+        if old not in written:
+            os.remove(old)
+
+
+def exclude_links(root):
+    """링크 폴더가 미추적 파일로 뜨지 않게 저장소 info/exclude에 추가"""
+    exclude = os.path.join(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip(), "info", "exclude")
+    lines = open(exclude).read().splitlines() if os.path.exists(exclude) else []
+    if not any(line.strip() in (EXCLUDE_LINE, EXCLUDE_LINE.strip("/"), EXCLUDE_LINE.lstrip("/")) for line in lines):
+        os.makedirs(os.path.dirname(exclude), exist_ok=True)
+        with open(exclude, "a") as handle:
+            handle.write(f"\n{EXCLUDE_LINE}\n")
+
+
+def main_root(here):
+    """메인 체크아웃(`git worktree list` 첫 줄)"""
+    return git(here, "worktree", "list", "--porcelain").splitlines()[0].removeprefix("worktree ")
+
+
 def git(root, *args):
     return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout
 
@@ -96,7 +124,7 @@ def main():
     args = parser.parse_args()
 
     here = git(os.getcwd(), "rev-parse", "--show-toplevel").strip()
-    root = args.root or git(here, "worktree", "list", "--porcelain").splitlines()[0].removeprefix("worktree ")
+    root = args.root or main_root(here)
 
     if ".." in args.rev:
         base_rev, tip_rev = args.rev.split("..", 1)
@@ -130,19 +158,8 @@ def main():
             handle.write(json.dumps({"view": "diff", "opener": opener(index)}, ensure_ascii=False, separators=(",", ":")) + "\n")
         written.append(path)
 
-    links = sorted((os.path.join(directory, n) for n in os.listdir(directory) if n.endswith(".gitpanel")),
-                   key=os.path.getmtime, reverse=True)
-    for old in links[KEEP:]:
-        if old not in written:
-            os.remove(old)
-
-    exclude = os.path.join(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip(), "info", "exclude")
-    lines = open(exclude).read().splitlines() if os.path.exists(exclude) else []
-    if not any(line.strip() in (EXCLUDE_LINE, EXCLUDE_LINE.strip("/"), EXCLUDE_LINE.lstrip("/")) for line in lines):
-        os.makedirs(os.path.dirname(exclude), exist_ok=True)
-        with open(exclude, "a") as handle:
-            handle.write(f"\n{EXCLUDE_LINE}\n")
-
+    prune(directory, written, lambda name: not LOG_LINK.match(name))
+    exclude_links(root)
     print("\n".join(written))
 
 

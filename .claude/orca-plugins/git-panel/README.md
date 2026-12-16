@@ -2,7 +2,7 @@
 
 Orca 커뮤니티 플러그인 Hay Git 0.1.14를 고친 사본입니다. 화면 문구는 번역하지 않고 원본 영어 그대로 둡니다.
 폴더에서 설치하면 설치 키가 `local.git-panel`이 되며 원본 `omerfarukgzr.git-panel`을 대체합니다.
-diff 링크 파일을 만드는 `scripts/gitdiff_link.py`도 이 폴더에 함께 둡니다.
+diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·`scripts/gitlog_link.py`도 이 폴더에 함께 둡니다.
 
 ## 원본
 
@@ -28,8 +28,9 @@ diff 링크 파일을 만드는 `scripts/gitdiff_link.py`도 이 폴더에 함�
 | 편집기 탭에서 Git 도구 창을 숨기면 위쪽 막대 오른쪽(Push 버튼과 설정 버튼 사이)에 `Git Log` 버튼을 보이고, 누르면 Git 도구 창을 다시 엶. 열려 있는 동안에는 숨김 | `ui/orca-bundle.js`(workbench.js 부분의 `buildTop`·`applyLayout`) |
 | 열린 diff 탭이 없을 때 가운데에 보이던 안내 문구 `Open the Git tool window (⌘9)`를 같은 글자의 버튼으로 바꿔 누르면 Git 도구 창을 엶 | `ui/orca-bundle.js`(workbench.js 부분의 `buildWorkbench`) |
 | `.gitpanel` 파일 내용이 `{"view":"diff","opener":{…}}`이면 그 탭은 적힌 diff(opener `diff`·`texts`)만 보이고, 패널이 연 diff로 바뀌지 않으며 가운데 탭 존재도 보고하지 않음 | `hosts/orca/panel.js`(`documentKind`·`linkOpener`), `hosts/orca/editor.js` |
+| `.gitpanel` 파일 내용이 `{"view":"log","commit":…,"repo":…}`이면 그 탭은 터미널이 속한 작업 공간과 상관없이 적힌 저장소에 고정되고, 커밋 목록을 읽은 뒤 Git 도구 창의 Log 탭에서 그 커밋을 선택함 | `hosts/orca/panel.js`(`documentKind`·`linkLog`·`revealLinkCommit`) |
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
-| diff 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py` |
+| diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
 
 원본에도 다시 여는 수단은 있습니다(오른쪽 세로 막대 맨 아래의 아이콘, ⌘9). 다만 글자 없는 아이콘이 오른쪽 아래 구석에 있어, Git 도구 창 오른쪽 위의 `—`(Hide)로 숨긴 뒤 다시 열 곳을 찾기 어렵습니다.
@@ -46,6 +47,20 @@ python3 ~/.orca/local-plugins/git-panel/scripts/gitdiff_link.py <커밋|base..ti
 
 - 한 커밋은 opener `diff`(`kind: 'commit'`, 머지 커밋은 첫 부모를 `parent`로)로, 범위는 opener `texts`(두 리비전의 파일 비교)로 엽니다. 인자 형식은 `ui/orca-bundle.js`의 `/* ==== git/openers.js ==== */` 머리 주석과 같아야 합니다
 - 최근 40개만 남기고, `/.git-panel/`을 저장소의 `info/exclude`에 넣습니다(원본이 연결된 워크트리의 노트에 쓰는 줄과 같음)
+
+## Git 로그 링크 스크립트
+
+`scripts/gitlog_link.py`는 커밋마다 링크 파일(메인 체크아웃의 `.git-panel/links/log-<해시 8자>.gitpanel`)을 만들고 그 절대 경로를 출력합니다. Orca에서 그 경로를 누르면 편집기 탭 전체 화면이 그 저장소로 열리고 Log 탭에서 그 커밋이 선택됩니다.
+
+```
+python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋…>
+```
+
+- 커밋은 지금 디렉터리의 저장소에서 찾고, Log는 메인 체크아웃으로 엽니다. 메인 체크아웃의 Log는 모든 로컬 브랜치를 걸어 머지하지 않은 워크트리 브랜치의 커밋도 선택됩니다
+- 다른 저장소 세션의 터미널에서 눌러도 Orca는 작업 공간 밖 파일을 그 세션 쪽에 열기 때문에, 탭이 작업 공간을 따르지 않고 링크에 적힌 저장소를 엽니다
+- 파일 이름에 공백이 없어 `깃로그: <경로>`처럼 라벨 뒤에 두어도 터미널이 경로를 링크로 알아봅니다
+- 최근 60개만 남깁니다(diff 링크 40개와 따로 셈)
+- 커밋 목록 상한을 넘었거나 어느 브랜치에도 없는 커밋은 60초 뒤 찾지 못했다는 알림을 띄웁니다
 
 ## 원본을 따라갈 때 주의점
 

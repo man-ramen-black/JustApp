@@ -70,6 +70,8 @@
   // diff 링크 파일(scripts/gitdiff_link.py)이 적은 opener, 있으면 이 탭은 그 diff만 보임(editor.js)
   const LINK_OPENERS = ['diff', 'texts'];
   let linkOpener = null;
+  // Git 로그 링크 파일(scripts/gitlog_link.py)이 적은 저장소·커밋, 있으면 이 탭은 그 저장소에 고정되고 Log에서 그 커밋을 선택(revealLinkCommit)
+  let linkLog = null;
   function documentKind() {
     let doc = null;
     try { doc = window.orca && window.orca.document; } catch (e) { doc = null; }
@@ -80,6 +82,7 @@
       try {
         const v = JSON.parse(text);
         if (v && v.view === 'diff' && v.opener && LINK_OPENERS.indexOf(v.opener.name) >= 0 && v.opener.args && typeof v.opener.args === 'object') linkOpener = { name: v.opener.name, args: v.opener.args };
+        if (v && v.view === 'log' && typeof v.commit === 'string' && /^[0-9a-f]{40,64}$/.test(v.commit) && typeof v.repo === 'string' && v.repo.charAt(0) === '/') linkLog = { commit: v.commit, repo: v.repo };
         return v && v.view === 'diff' ? 'diff' : 'git';
       } catch (e) { return 'git'; }
     }, () => 'git');
@@ -260,7 +263,8 @@
     const label = (w) => (w ? w.status + (w.path ? ':' + folderName(w.path) : w.name ? ':' + w.name : '') : 'none');
     const note = (from, to) => { try { Git.orca.request('note', { view: view || 'git', from, to }).catch(() => {}); } catch (e) { /* no worker */ } };
 
-    let ws = await resolve();
+    // Git 로그 링크 탭: 터미널이 속한 작업 공간과 상관없이 링크가 적은 저장소를 엶
+    let ws = linkLog ? { status: 'local', path: linkLog.repo, name: folderName(linkLog.repo) } : await resolve();
     Git.orca.workspace = ws;
     // "boot #n": how often this view's page has booted with the same sessionStorage. It tells whether Orca keeps a
     // panel's storage when it re-creates the frame (the Log remembers its place there, ui/git/log-place.js).
@@ -314,6 +318,7 @@
     if (view === 'tab') await load(here + 'editor.js');
     await load('git/boot.js');
     if (ws.status === 'local') tell(ws);
+    if (linkLog) revealLinkCommit(linkLog.commit);
     // what the update channel says (asked above): the mark on the Options button, and below the minimum the dialog,
     // once a day. The page is up either way; a slow or silent worker holds nothing back.
     const updated = () => { try { if (Git.update) Git.update.remind(); } catch (e) { /* the dialog is a courtesy */ } };
@@ -322,6 +327,7 @@
     // follow the focused workspace
     let key = keyOf(ws), timer = null;
     function apply(next) {
+      if (linkLog) return;   // Git 로그 링크 탭은 링크가 적은 저장소에 고정
       const k = keyOf(next);
       if (k === key) return;
       key = k;
@@ -343,5 +349,25 @@
     // a page that comes back also asks again what the update channel says (the worker reads it now and then)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); if (Git.update) Git.update.refresh().then(updated); } });
     Git.orca.check = check;
+  }
+
+  /** Git 로그 링크 탭: 커밋 목록이 읽힌 뒤 Git 도구 창의 Log 탭을 열고 그 커밋을 선택(ui/git/actions-history.js `showInLog`). */
+  function revealLinkCommit(commit) {
+    const Git = window.Git;
+    const started = Date.now();
+    const tick = () => {
+      // 저장소를 여는 중이면 커밋 목록이 아직 없어 Git.commit이 비어 있음
+      if (Git.commit && Git.commit(commit) && Git.log && Git.frame && typeof Git.frame.toggleGit === 'function') {
+        Git.frame.toggleGit(true);
+        Git.frame.selectTab('log');
+        // 필터에 가려 false면 Log가 필터 초기화 알림을 띄우므로 다시 부르지 않음
+        Git.log.reveal(commit);
+        return;
+      }
+      if (Date.now() - started < 60000) { setTimeout(tick, 250); return; }
+      // 목록 상한(최근 커밋만 읽음)을 넘었거나 어느 브랜치에도 없는 커밋
+      if (Git.notify) Git.notify({ kind: 'info', title: 'Log에서 커밋 ' + commit.slice(0, 8) + '을 찾지 못함' });
+    };
+    tick();
   }
 })();
