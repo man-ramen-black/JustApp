@@ -189,6 +189,13 @@ test('상태 표시줄은 사용 중인 Claude 계정과 Codex의 최고 사용�
   assert.ok(item.tooltip.length <= TOOLTIP_MAX)
 })
 
+test('Codex 행도 Codex 조회 실패도 없으면 상태 표시줄에 Claude만 표시', () => {
+  const item = statusBarItem(buildSnapshot({ claude: cswapWindows(CSWAP) }, NOW))
+  assert.equal(item.text, 'Claude 62%')
+  // Codex 조회가 실패한 PC는 Codex를 쓰는 PC라 실패를 드러냄
+  assert.equal(statusBarItem(buildSnapshot({ claude: cswapWindows(CSWAP), codex: { error: '시간 초과' } }, NOW)).text, 'Claude 62% · Codex -')
+})
+
 test('tooltip이 길면 위험한 줄부터 담고 나머지는 개수로 표시', () => {
   const lines = Array.from({ length: 8 }, (_, index) => `${index}번 계정 · 주간 50% · ${'가'.repeat(40)}`)
   const tooltip = fitTooltip(lines)

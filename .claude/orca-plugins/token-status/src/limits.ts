@@ -219,7 +219,7 @@ export function creditNote(resetCredits: number[] | undefined, now: number): str
   return credits.length ? `Codex 무료 초기화 ${credits.length}회 보유 · 가장 빠른 만료 ${kstLabel(credits[0])}` : null
 }
 
-/** 상태 표시줄 항목(사용 중인 Claude 계정과 Codex의 가장 높은 사용률, 색은 가장 위험한 행) */
+/** 상태 표시줄 항목(사용 중인 Claude 계정과 Codex의 가장 높은 사용률, 색은 가장 위험한 행). Codex를 쓰지 않는 PC는 Claude만 */
 export function statusBarItem(snapshot: StatusSnapshot): { text: string; tone: 'neutral' | 'warning' | 'danger'; tooltip: string } {
   const peak = (rows: LimitRow[]) => (rows.length ? `${Math.max(...rows.map((row) => row.percent))}%` : '-')
   const claude = snapshot.rows.filter((row) => row.source === 'claude' && row.active)
@@ -233,7 +233,10 @@ export function statusBarItem(snapshot: StatusSnapshot): { text: string; tone: '
     ...snapshot.errors.map((error) => `${error.source} 조회 실패: ${error.message}`),
     ...snapshot.rows.filter((row) => row.percent > 0).map((row) => `${row.title} ${row.percent}% · ${row.trend}`)
   ]
-  return { text: `Claude ${peak(claude)} · Codex ${peak(codex)}`, tone, tooltip: fitTooltip(lines) }
+  // Codex 행도 Codex 조회 실패도 없으면 Codex를 쓰지 않는 PC
+  const codexUsed = codex.length > 0 || snapshot.errors.some((error) => error.source === 'Codex')
+  const text = codexUsed ? `Claude ${peak(claude)} · Codex ${peak(codex)}` : `Claude ${peak(claude)}`
+  return { text, tone, tooltip: fitTooltip(lines) }
 }
 
 /** Orca 상태 표시줄 tooltip 최대 길이(넘으면 statusBar.update가 거부) */

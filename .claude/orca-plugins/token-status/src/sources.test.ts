@@ -19,10 +19,11 @@ test('cswap은 설정값, 없으면 ~/.local/bin, 그것도 없으면 PATH 이�
 })
 
 test('워커 실행 파일이 node면 그대로, Orca 실행 파일이면 PATH에서 node를 찾음', () => {
-  const own = join('C:/node', NODE)
+  // 드라이브 문자(C:)는 macOS PATH 구분자(:)와 겹쳐 쪼개지므로 드라이브 없는 경로로 확인
+  const own = join('/node', NODE)
   assert.equal(resolveNode(own, '', () => false), own)
-  const found = join('C:/Program Files/nodejs', NODE)
-  const pathValue = ['C:/missing', 'C:/Program Files/nodejs'].join(delimiter)
-  assert.equal(resolveNode('C:/Orca/Orca.exe', pathValue, (path) => path === found), found)
-  assert.equal(resolveNode('C:/Orca/Orca.exe', pathValue, () => false), null)
+  const found = join('/Program Files/nodejs', NODE)
+  const pathValue = ['/missing', '/Program Files/nodejs'].join(delimiter)
+  assert.equal(resolveNode('/Orca/Orca.exe', pathValue, (path) => path === found), found)
+  assert.equal(resolveNode('/Orca/Orca.exe', pathValue, () => false), null)
 })

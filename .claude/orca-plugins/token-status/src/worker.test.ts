@@ -1,6 +1,7 @@
 // 워커의 주기 조회, 저장, 상태 표시줄 갱신, 패널 요청 응답(가짜 조회·시계·타이머로 실행)
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { CodexLimits } from './limits'
+import type { OverlayResult } from './overlay'
 import type { StatusState } from './protocol'
 import type { SourceSettings } from './sources'
 import { start, type WorkerDeps } from './worker'
@@ -37,11 +38,20 @@ function fakeTimers() {
 
 const CODEX: CodexLimits = { windows: [{ label: '주간', percent: 20, resetsAt: NOW + 84 * HOUR, minutes: 10_080 }] }
 
-function setup(options: { settings?: Record<string, number | string>; storage?: Record<string, unknown>; results?: Record<string, unknown> } = {}) {
+function setup(
+  options: {
+    settings?: Record<string, number | string>
+    storage?: Record<string, unknown>
+    results?: Record<string, unknown>
+    overlay?: () => Promise<OverlayResult>
+    codex?: CodexLimits | null
+  } = {}
+) {
   const clock = fakeTimers()
   const seen: SourceSettings[] = []
   let codexCalls = 0
   const deps: WorkerDeps = {
+    overlay: { toggle: options.overlay ?? (async () => 'shown') },
     now: () => NOW,
     timers: clock.timers,
     sources: {
@@ -54,7 +64,7 @@ function setup(options: { settings?: Record<string, number | string>; storage?: 
       },
       async readCodex() {
         codexCalls += 1
-        return CODEX
+        return options.codex === undefined ? CODEX : options.codex
       }
     }
   }
@@ -95,6 +105,17 @@ test('조회가 끝나면 상태 표시줄에 사용률과 가장 위험한 행�
   assert.equal(calls.at(-1)?.id, 'summary')
   assert.equal(calls.at(-1)?.text, 'Claude 62% · Codex 20%')
   assert.equal(calls.at(-1)?.tone, 'neutral')
+  await worker.deactivate()
+})
+
+test('Codex 한도 조회 모듈이 없는 PC는 Codex를 조회 실패 없이 빼고 상태 표시줄에 Claude만 보냄', async () => {
+  const { clock, host, module } = setup({ codex: null })
+  const worker = await mountWorker(module, { host })
+  await clock.fire()
+  const state = (await worker.request('status.get')) as StatusState
+  assert.deepEqual(state.snapshot?.rows.map((row) => row.title), ['second.user · 주간'])
+  assert.deepEqual(state.snapshot?.errors, [])
+  assert.equal((host.callsOf('statusBar.update').at(-1) as { text: string }).text, 'Claude 62%')
   await worker.deactivate()
 })
 
@@ -140,5 +161,40 @@ test('사이드바 명령은 오른쪽 사이드바를 토글', async () => {
   await worker.command('tokenStatus.toggle')
   assert.deepEqual(host.callsOf('commands.run'), [{ action: 'sidebar.right.toggle' }])
   assert.deepEqual(worker.refusals, [])
+  await worker.deactivate()
+})
+
+test('상태 표시줄을 누르면 Hammerspoon 사용량 오버레이를 여닫음', async () => {
+  const results: OverlayResult[] = ['shown', 'hidden']
+  const { host, module } = setup({ overlay: async () => results.shift() ?? 'hidden', results: { 'commands.run': { ran: true } } })
+  const worker = await mountWorker(module, { host })
+  assert.equal(await worker.command('tokenStatus.overlay'), '사용량 오버레이를 열었습니다.')
+  assert.equal(await worker.command('tokenStatus.overlay'), '사용량 오버레이를 닫았습니다.')
+  assert.deepEqual(host.callsOf('commands.run'), [])
+  await worker.deactivate()
+})
+
+test('Hammerspoon이 없는 PC에서 상태 표시줄을 누르면 오른쪽 사이드바를 토글', async () => {
+  const { host, module } = setup({ overlay: async () => 'unavailable', results: { 'commands.run': { ran: true } } })
+  const worker = await mountWorker(module, { host })
+  assert.equal(await worker.command('tokenStatus.overlay'), 'Hammerspoon이 없어 토큰 현황 사이드바를 여닫았습니다.')
+  assert.deepEqual(host.callsOf('commands.run'), [{ action: 'sidebar.right.toggle' }])
+  assert.deepEqual(worker.refusals, [])
+  await worker.deactivate()
+})
+
+test('오버레이 여닫기가 실패하면 실패 이유를 알리고 사이드바는 건드리지 않음', async () => {
+  const { host, module } = setup({
+    overlay: async () => {
+      throw new Error("attempt to call a nil value (global 'tokenUsageWidgetToggle')")
+    },
+    results: { 'commands.run': { ran: true } }
+  })
+  const worker = await mountWorker(module, { host })
+  assert.equal(
+    await worker.command('tokenStatus.overlay'),
+    "사용량 오버레이를 여닫지 못했습니다: attempt to call a nil value (global 'tokenUsageWidgetToggle')"
+  )
+  assert.deepEqual(host.callsOf('commands.run'), [])
   await worker.deactivate()
 })

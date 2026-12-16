@@ -26,6 +26,10 @@
         "title": "토큰 현황: 오른쪽 사이드바 보이기 또는 숨기기"
       },
       {
+        "id": "tokenStatus.overlay",
+        "title": "토큰 현황: 사용량 오버레이 보이기 또는 숨기기"
+      },
+      {
         "id": "tokenStatus.refresh",
         "title": "토큰 현황: 지금 새로 고침"
       }
@@ -50,7 +54,7 @@
       {
         "key": "codexLimitsModule",
         "title": "Codex 한도 조회 모듈 경로",
-        "description": "home-agent의 ai-limits.mjs 경로입니다. 이 모듈의 readCodexLimits로 Codex 한도를 읽습니다.",
+        "description": "home-agent의 ai-limits.mjs 경로입니다. 이 모듈의 readCodexLimits로 Codex 한도를 읽습니다. 파일이 없으면 Codex를 쓰지 않는 PC로 보고 Codex를 표시하지 않습니다.",
         "type": "string",
         "default": "~/home-agent/briefing/ai-limits.mjs"
       }
@@ -61,7 +65,7 @@
         "text": "토큰",
         "icon": "gauge",
         "tooltip": "토큰 현황",
-        "command": "tokenStatus.toggle"
+        "command": "tokenStatus.overlay"
       }
     ]
   },
