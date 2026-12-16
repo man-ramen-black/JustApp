@@ -13,7 +13,8 @@ export type SourceSettings = { cswapPath: string; codexLimitsModule: string }
 
 export type Sources = {
   readClaude(settings: SourceSettings): Promise<{ windows: WindowInput[]; errors: SourceError[] }>
-  readCodex(settings: SourceSettings): Promise<CodexLimits>
+  /** Codex 한도 조회 모듈이 없는 PC(Codex를 쓰지 않음)는 null */
+  readCodex(settings: SourceSettings): Promise<CodexLimits | null>
 }
 
 /** `~/…`를 홈 폴더 기준 경로로 */
@@ -76,9 +77,10 @@ export const realSources: Sources = {
     return cswapWindows(JSON.parse(await runCswap(resolveCswap(settings.cswapPath))))
   },
   async readCodex(settings) {
+    // 모듈이 없으면 이 PC는 Codex를 쓰지 않는 것으로 보고 조회 실패 대신 Codex를 통째로 뺌
     const modulePath = expandHome(settings.codexLimitsModule.trim())
     if (!modulePath || !existsSync(modulePath)) {
-      throw new Error(`Codex 한도 조회 모듈 없음: ${modulePath || '(설정 비어 있음)'}`)
+      return null
     }
     const node = resolveNode()
     if (!node) {

@@ -44,6 +44,7 @@ function setup(
     storage?: Record<string, unknown>
     results?: Record<string, unknown>
     overlay?: () => Promise<OverlayResult>
+    codex?: CodexLimits | null
   } = {}
 ) {
   const clock = fakeTimers()
@@ -63,7 +64,7 @@ function setup(
       },
       async readCodex() {
         codexCalls += 1
-        return CODEX
+        return options.codex === undefined ? CODEX : options.codex
       }
     }
   }
@@ -104,6 +105,17 @@ test('조회가 끝나면 상태 표시줄에 사용률과 가장 위험한 행�
   assert.equal(calls.at(-1)?.id, 'summary')
   assert.equal(calls.at(-1)?.text, 'Claude 62% · Codex 20%')
   assert.equal(calls.at(-1)?.tone, 'neutral')
+  await worker.deactivate()
+})
+
+test('Codex 한도 조회 모듈이 없는 PC는 Codex를 조회 실패 없이 빼고 상태 표시줄에 Claude만 보냄', async () => {
+  const { clock, host, module } = setup({ codex: null })
+  const worker = await mountWorker(module, { host })
+  await clock.fire()
+  const state = (await worker.request('status.get')) as StatusState
+  assert.deepEqual(state.snapshot?.rows.map((row) => row.title), ['second.user · 주간'])
+  assert.deepEqual(state.snapshot?.errors, [])
+  assert.equal((host.callsOf('statusBar.update').at(-1) as { text: string }).text, 'Claude 62%')
   await worker.deactivate()
 })
 

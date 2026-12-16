@@ -6,6 +6,7 @@ cswap에 등록된 Claude 계정 전부와 Codex의 한도별 사용률을 Orca 
 
 - 상태 표시줄: `Claude 62% · Codex 20%`
   - Claude는 cswap에서 사용 중인 계정의 가장 높은 사용률, Codex는 가장 높은 사용률이다.
+  - Codex 한도 조회 모듈(`codexLimitsModule`) 파일이 없는 PC는 Codex를 쓰지 않는 것으로 보고 `Claude 62%`만 표시한다. 패널에도 Codex 카드와 조회 실패 안내가 나오지 않는다.
   - 색은 가장 위험한 한도를 따른다. 초기화 전에 소진할 것으로 보이면 빨강, 80% 이상이거나 조회에 실패한 원본이 있으면 노랑이다.
   - 마우스를 올리면 조회 실패와 한도별 사용률·추세가 보인다. Orca가 tooltip을 256자로 제한해 넘치는 줄은 개수로 줄인다.
   - 누르면 Hammerspoon 사용량 오버레이(`~/git/token-usage-widget`, 단축키 `⌃⌥⌘U`와 같은 창)를 열거나 닫는다. 오른쪽 사이드바 패널은 사이드바의 `gauge` 아이콘이나 명령 팔레트의 `토큰 현황: 오른쪽 사이드바 보이기 또는 숨기기`로 연다.
@@ -47,7 +48,7 @@ cswap에 등록된 Claude 계정 전부와 Codex의 한도별 사용률을 Orca 
 |---|---|---|
 | `refreshMinutes` | 5 | 자동 새로 고침 간격(분) |
 | `cswapPath` | 빈 값 | 비우면 `~/.local/bin/cswap.exe`, 없으면 PATH의 `cswap` |
-| `codexLimitsModule` | `~/home-agent/briefing/ai-limits.mjs` | Codex 한도 조회 모듈 |
+| `codexLimitsModule` | `~/home-agent/briefing/ai-limits.mjs` | Codex 한도 조회 모듈(파일이 없으면 Codex를 빼고 표시) |
 
 ## 권한
 

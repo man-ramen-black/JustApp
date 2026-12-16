@@ -54,7 +54,7 @@
       {
         "key": "codexLimitsModule",
         "title": "Codex 한도 조회 모듈 경로",
-        "description": "home-agent의 ai-limits.mjs 경로입니다. 이 모듈의 readCodexLimits로 Codex 한도를 읽습니다.",
+        "description": "home-agent의 ai-limits.mjs 경로입니다. 이 모듈의 readCodexLimits로 Codex 한도를 읽습니다. 파일이 없으면 Codex를 쓰지 않는 PC로 보고 Codex를 표시하지 않습니다.",
         "type": "string",
         "default": "~/home-agent/briefing/ai-limits.mjs"
       }

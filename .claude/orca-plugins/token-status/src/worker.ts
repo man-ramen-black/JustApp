@@ -95,7 +95,7 @@ export async function start(orca: OrcaWorkerApi, deps: WorkerDeps): Promise<() =
         deps.sources.readClaude(settings).catch((error) => ({ error: errorMessage(error) })),
         deps.sources.readCodex(settings).catch((error) => ({ error: errorMessage(error) }))
       ])
-      snapshot = buildSnapshot({ claude, codex }, deps.now())
+      snapshot = buildSnapshot({ claude, codex: codex ?? undefined }, deps.now())
       for (const error of snapshot.errors) {
         orca.log(`${error.source} 조회 실패: ${error.message}`)
       }
