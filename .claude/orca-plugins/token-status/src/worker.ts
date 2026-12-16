@@ -4,6 +4,7 @@
 // Codex 조회는 매번 codex app-server 프로세스를 띄우므로 간격을 2분 아래로 내리지 않음(manifest minimum).
 import type { OrcaWorkerApi } from 'orca/worker'
 import { buildSnapshot, statusBarItem } from './limits'
+import { realOverlay, type Overlay } from './overlay'
 import type { StatusSnapshot, StatusState } from './protocol'
 import { realSources, type SourceSettings, type Sources } from './sources'
 
@@ -19,10 +20,11 @@ type Timers = {
   clearTimeout(handle: unknown): void
 }
 
-export type WorkerDeps = { sources: Sources; now: () => number; timers: Timers }
+export type WorkerDeps = { sources: Sources; overlay: Overlay; now: () => number; timers: Timers }
 
 const realDeps: WorkerDeps = {
   sources: realSources,
+  overlay: realOverlay,
   now: () => Date.now(),
   timers: { setTimeout: (handler, ms) => setTimeout(handler, ms), clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>) }
 }
@@ -125,6 +127,20 @@ export async function start(orca: OrcaWorkerApi, deps: WorkerDeps): Promise<() =
   })
   orca.commands.register('tokenStatus.toggle', async () => {
     await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+  })
+  // 상태 표시줄 클릭: Hammerspoon 사용량 오버레이 여닫기, Hammerspoon이 없는 PC(Windows 등)는 사이드바 토글
+  orca.commands.register('tokenStatus.overlay', async () => {
+    try {
+      const result = await deps.overlay.toggle()
+      if (result === 'unavailable') {
+        await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+        return 'Hammerspoon이 없어 토큰 현황 사이드바를 여닫았습니다.'
+      }
+      return result === 'shown' ? '사용량 오버레이를 열었습니다.' : '사용량 오버레이를 닫았습니다.'
+    } catch (error) {
+      orca.log(`사용량 오버레이 여닫기 실패: ${errorMessage(error)}`)
+      return `사용량 오버레이를 여닫지 못했습니다: ${errorMessage(error)}`
+    }
   })
   orca.commands.register('tokenStatus.refresh', async () => {
     await refresh()

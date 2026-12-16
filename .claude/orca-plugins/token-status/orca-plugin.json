@@ -26,6 +26,10 @@
         "title": "토큰 현황: 오른쪽 사이드바 보이기 또는 숨기기"
       },
       {
+        "id": "tokenStatus.overlay",
+        "title": "토큰 현황: 사용량 오버레이 보이기 또는 숨기기"
+      },
+      {
         "id": "tokenStatus.refresh",
         "title": "토큰 현황: 지금 새로 고침"
       }
@@ -61,7 +65,7 @@
         "text": "토큰",
         "icon": "gauge",
         "tooltip": "토큰 현황",
-        "command": "tokenStatus.toggle"
+        "command": "tokenStatus.overlay"
       }
     ]
   },

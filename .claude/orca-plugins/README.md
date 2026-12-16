@@ -18,7 +18,7 @@ node .claude/orca-plugins/install.mjs
 
 | 폴더 | 설치 키 | 내용 |
 |---|---|---|
-| `token-status/` | `local.token-status` | cswap에 등록된 Claude 계정과 Codex의 한도별 사용률, 균등 사용 기준, 소진 예상, 초기화 시각을 상태 표시줄과 사이드바 패널에 표시 |
+| `token-status/` | `local.token-status` | cswap에 등록된 Claude 계정과 Codex의 한도별 사용률, 균등 사용 기준, 소진 예상, 초기화 시각을 상태 표시줄과 사이드바 패널에 표시, 상태 표시줄을 누르면 Hammerspoon 사용량 오버레이 여닫기 |
 
 - 자체 플러그인은 원본이 없어 폴더 이름과 id에 `-ko`를 붙이지 않고, 폴더 이름을 id로 쓴다. 자료 출처, 갱신 주기, 권한은 그 폴더의 `README.md`에 있다.
 
@@ -42,7 +42,7 @@ node .claude/orca-plugins/install.mjs
    - 사본 설치가 끝나면 대체하는 원본 플러그인을 `orca plugin uninstall`로 제거한다. 사본 설치가 실패한 원본은 남긴다.
    - 여러 번 실행해도 결과가 같다.
    - 폴더 이름을 인자로 주면 그 폴더만 설치하고 그 사본이 대체하는 원본만 제거한다(`node .claude/orca-plugins/install.mjs agent-center-ko`).
-3. Orca 오른쪽 사이드바에서 패널을 연다. 토큰 현황은 아래쪽 상태 표시줄에도 보인다.
+3. Orca 오른쪽 사이드바에서 패널을 연다. 토큰 현황은 아래쪽 상태 표시줄에도 보이고, 누르면 Hammerspoon 사용량 오버레이를 여닫는다.
 
 ## 수정과 동기화
 
