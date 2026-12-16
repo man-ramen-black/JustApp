@@ -13,10 +13,13 @@ import com.black.app.ui.main.permission.PermissionItemsBuilder
 import com.black.app.ui.main.records.RecordsStateLoader
 import com.black.app.ui.main.records.RecordsUiState
 import com.black.app.ui.main.tool.ToolKey
+import com.black.app.ui.main.tool.ToolOpenSource
 import com.black.app.ui.main.tool.ToolStatus
 import com.black.app.ui.main.tool.ToolTrailing
 import com.black.app.ui.main.tool.source.ToggleableToolStatusSource
 import com.black.app.ui.main.tool.source.ToolStatusSource
+import com.black.core.data.featureusage.FeatureUsageKind
+import com.black.core.data.featureusage.FeatureUsageRepository
 import com.black.core.service.ForegroundServiceControl
 import com.black.core.tool.ToolToggleResult
 import com.black.core.util.AppPermission
@@ -55,6 +58,7 @@ import javax.inject.Inject
  *
  * 도구 상태는 Hilt `@IntoSet`으로 모은 [ToolStatusSource]마다 받아 [ToolKey] 순서로 묶고, 공급이 없는 도구는 상태 없음으로 채움.
  * 권한, suspend 값은 화면 복귀마다 [refresh]가 내보내는 신호로 다시 읽음(첫 값도 이 신호로 시작).
+ * 탭 전환, 도구 열기, 켜고 끄기 같은 메인 동작은 화면 개선 근거로 [FeatureUsageRepository]에 기록.
  * 주 생성자는 테스트용이고 운영 코드는 [Inject] 보조 생성자를 씀.
  *
  * @param isPermissionGranted 권한 허용 판정
@@ -68,6 +72,7 @@ class MainViewModel(
     recordsStateLoader: RecordsStateLoader,
     private val foregroundServiceControl: ForegroundServiceControl,
     private val sleepRoutineSystemControl: SleepRoutineSystemControl,
+    private val featureUsageRepository: FeatureUsageRepository,
     isPermissionGranted: (AppPermission) -> Boolean,
     ioDispatcher: CoroutineDispatcher,
 ) : EventViewModel() {
@@ -80,6 +85,7 @@ class MainViewModel(
         recordsStateLoader: RecordsStateLoader,
         foregroundServiceControl: ForegroundServiceControl,
         sleepRoutineSystemControl: SleepRoutineSystemControl,
+        featureUsageRepository: FeatureUsageRepository,
         @ApplicationContext context: Context,
     ) : this(
         sources,
@@ -88,6 +94,7 @@ class MainViewModel(
         recordsStateLoader,
         foregroundServiceControl,
         sleepRoutineSystemControl,
+        featureUsageRepository,
         { permission -> permission.isGranted(context) },
         Dispatchers.IO,
     )
@@ -104,8 +111,12 @@ class MainViewModel(
     /** 다른 앱 위에 표시 안내 대화상자 표시 */
     data object EventShowOverlayPermissionDialog : Event()
 
-    /** 문자열 리소스 토스트 표시 */
-    data class EventShowToast(@StringRes val messageResId: Int) : Event()
+    /**
+     * 문자열 리소스 토스트 표시
+     *
+     * @property formatArgs 문자열 리소스의 서식 인자
+     */
+    data class EventShowToast(@StringRes val messageResId: Int, val formatArgs: List<Any> = emptyList()) : Event()
 
     /**
      * 화면 복귀마다 내보내는 재조회 신호
@@ -185,6 +196,7 @@ class MainViewModel(
                 return@launch
             }
             togglingTools.update { it + tool }
+            recordAction(MainUsageAction.TOGGLE_TOOL, target = tool.name, detail = if (enabled) "on" else "off")
             try {
                 runSuspendCatching { source.setEnabled(enabled) }
                     .onSuccess(::handleToggleResult)
@@ -201,6 +213,7 @@ class MainViewModel(
      * 이미 [MainRepository.MAX_PINNED]개이거나 저장에 실패하면 각각의 토스트.
      */
     fun pinTool(tool: ToolKey) {
+        recordAction(MainUsageAction.PIN_TOOL, target = tool.name)
         launch {
             when (mainRepository.pin(tool)) {
                 PinResult.PINNED -> Unit
@@ -216,6 +229,7 @@ class MainViewModel(
      * 저장에 실패하면 고정 저장 실패와 같은 토스트.
      */
     fun unpinTool(tool: ToolKey) {
+        recordAction(MainUsageAction.UNPIN_TOOL, target = tool.name)
         launch {
             if (!mainRepository.unpin(tool)) {
                 sendEvent(EventShowToast(R.string.main_pin_save_failed))
@@ -229,16 +243,45 @@ class MainViewModel(
      * 다른 앱 위에 표시도 사용자가 그 권한을 골라 누른 것이라 안내 대화상자 없이 설정 화면을 엶.
      */
     fun allowPermission(permission: AppPermission) {
+        recordAction(MainUsageAction.ALLOW_PERMISSION, target = permission.name)
         openPermission(permission)
     }
 
-    fun openTool(tool: ToolKey) {
+    /** [source]는 기록에만 쓰고 이동은 같음 */
+    fun openTool(tool: ToolKey, source: ToolOpenSource) {
+        recordAction(MainUsageAction.OPEN_TOOL, target = tool.name, detail = source.name)
         sendEvent(EventOpenTool(tool))
     }
 
     /** 진행 중인 수면 루틴 종료(수면 루틴 화면의 종료 버튼과 같은 경로) */
     fun stopSleepRoutine() {
+        recordAction(MainUsageAction.STOP_SLEEP_ROUTINE)
         sleepRoutineSystemControl.stopRoutine()
+    }
+
+    /** 하단 탭 전환 기록(탭 상태는 화면이 보관) */
+    fun recordTabSelection(tab: MainTab) {
+        recordAction(MainUsageAction.SELECT_TAB, target = tab.name)
+    }
+
+    /**
+     * 기능 사용 기록을 파일로 내보내고 저장 위치를 토스트로 알림
+     *
+     * 파일 경로는 adb로 가져갈 때 그대로 쓰도록 절대 경로로 보여 줌.
+     */
+    fun exportFeatureUsage() {
+        launch {
+            runSuspendCatching { featureUsageRepository.exportJsonLines() }
+                .onSuccess { file -> sendEvent(EventShowToast(R.string.main_feature_usage_export_done, listOf(file.absolutePath))) }
+                .onFailure { failure ->
+                    Log.w("[MainViewModel] 기능 사용 기록 내보내기 실패: ${failure::class.java.simpleName}")
+                    sendEvent(EventShowToast(R.string.main_feature_usage_export_failed))
+                }
+        }
+    }
+
+    private fun recordAction(name: String, target: String? = null, detail: String? = null) {
+        featureUsageRepository.record(FeatureUsageKind.ACTION, name, target, detail)
     }
 
     /**
@@ -328,4 +371,19 @@ class MainViewModel(
             sendEvent(EventOpenPermissionSettings(permission))
         }
     }
+}
+
+/**
+ * 메인 동작의 기능 사용 기록 이름
+ *
+ * 내보낸 기록을 분석할 때 쓰는 값이라 바꾸면 이전 기록과 이름이 갈림.
+ */
+internal object MainUsageAction {
+    const val OPEN_TOOL = "open_tool"
+    const val TOGGLE_TOOL = "toggle_tool"
+    const val PIN_TOOL = "pin_tool"
+    const val UNPIN_TOOL = "unpin_tool"
+    const val ALLOW_PERMISSION = "allow_permission"
+    const val STOP_SLEEP_ROUTINE = "stop_sleep_routine"
+    const val SELECT_TAB = "select_main_tab"
 }

@@ -4,7 +4,6 @@ import com.black.app.ui.main.data.MainRepository
 import com.black.app.ui.main.permission.PermissionItem
 import com.black.app.ui.main.permission.PermissionStatus
 import com.black.app.ui.main.records.RecordsUiState
-import com.black.app.ui.main.tool.MainToolCounts
 import com.black.app.ui.main.tool.ToolKey
 import com.black.app.ui.main.tool.ToolStatus
 
@@ -23,9 +22,6 @@ data class MainUiState(
     val records: RecordsUiState = RecordsUiState(),
     val permissions: List<PermissionItem> = emptyList(),
 ) {
-    /** 도구 탭 요약의 켜짐, 확인 필요 개수 */
-    val counts: MainToolCounts get() = MainToolCounts.from(tools)
-
     /** 권한 탭 배지 수(허용 필요 권한 개수) */
     val permissionBadgeCount: Int get() = permissions.count { it.status == PermissionStatus.REQUIRED }
 

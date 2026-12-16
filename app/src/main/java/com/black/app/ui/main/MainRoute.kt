@@ -50,7 +50,11 @@ fun MainRoute(
             is MainViewModel.EventOpenTool -> navigateTo(event.tool.route)
             is MainViewModel.EventOpenPermissionSettings -> event.permission.openSettings(context)
             MainViewModel.EventShowOverlayPermissionDialog -> showOverlayPermissionDialog = true
-            is MainViewModel.EventShowToast -> Toast.makeText(context, event.messageResId, Toast.LENGTH_SHORT).show()
+            is MainViewModel.EventShowToast -> Toast.makeText(
+                context,
+                context.getString(event.messageResId, *event.formatArgs.toTypedArray()),
+                Toast.LENGTH_SHORT,
+            ).show()
             else -> Unit
         }
     }
@@ -63,6 +67,8 @@ fun MainRoute(
         onUnpinTool = viewModel::unpinTool,
         onAllowPermission = viewModel::allowPermission,
         onStopSleepRoutine = viewModel::stopSleepRoutine,
+        onSelectTab = viewModel::recordTabSelection,
+        onExportFeatureUsage = viewModel::exportFeatureUsage,
         modifier = modifier,
     )
 

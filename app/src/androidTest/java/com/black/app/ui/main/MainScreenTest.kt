@@ -24,8 +24,11 @@ import com.black.app.ui.main.permission.PermissionItem
 import com.black.app.ui.main.permission.PermissionStatus
 import com.black.app.ui.main.permission.PermissionsTabTestTags
 import com.black.app.ui.main.records.RecordsTabTestTags
+import com.black.app.ui.main.records.RecordsUiState
+import com.black.app.ui.main.records.UsageSection
 import com.black.app.ui.main.tool.ToolClockTime
 import com.black.app.ui.main.tool.ToolKey
+import com.black.app.ui.main.tool.ToolOpenSource
 import com.black.app.ui.main.tool.ToolProgress
 import com.black.app.ui.main.tool.ToolState
 import com.black.app.ui.main.tool.ToolStatus
@@ -50,7 +53,8 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MainScreenTest : BaseUiTest() {
 
-    private val clickedTools = mutableListOf<ToolKey>()
+    private val clickedTools = mutableListOf<Pair<ToolKey, ToolOpenSource>>()
+    private val selectedTabs = mutableListOf<MainTab>()
     private val toggledTools = mutableListOf<Pair<ToolKey, Boolean>>()
     private val pinnedTools = mutableListOf<ToolKey>()
     private val allowedPermissions = mutableListOf<AppPermission>()
@@ -64,7 +68,7 @@ class MainScreenTest : BaseUiTest() {
      * When:
      * - 도구 목록을 묶음 머리와 행마다 스크롤
      * Then:
-     * - 묶음 머리 "기록과 루틴", "바로 쓰기", "알림과 놀이" 표시
+     * - 묶음 머리 "기록과 루틴", "간편 도구", "게임과 영상" 표시
      * - 도구 14개 행 표시
      */
     @Test
@@ -73,7 +77,7 @@ class MainScreenTest : BaseUiTest() {
         hostMainScreen()
 
         /** When, Then **/
-        listOf("기록과 루틴", "바로 쓰기", "알림과 놀이").forEach { title ->
+        listOf("기록과 루틴", "간편 도구", "게임과 영상").forEach { title ->
             composeRule.onNodeWithTag(ToolsTabTestTags.LIST).performScrollToNode(hasText(title))
             assertTextDisplayed(title)
         }
@@ -84,17 +88,17 @@ class MainScreenTest : BaseUiTest() {
     }
 
     /**
-     * 요약이 켜짐 개수와 확인 필요 개수를 보여 주는지 검증
+     * 켜진 도구와 확인 필요 도구가 있어도 머리 아래에 개수 요약을 두지 않는지 검증
      *
      * Given:
      * - 켜짐 7개 + 진행 중 1개, 확인 필요 1개 상태
      * When:
      * - 초기 렌더링 상태 유지(별도 조작 없음)
      * Then:
-     * - "켜짐 8", "확인 필요 1" 표시
+     * - "켜짐", "확인 필요" 글이 없음
      */
     @Test
-    fun test_02_summaryCounts() {
+    fun test_02_noSummaryCounts() {
         /** Given **/
         val onTools = listOf(
             ToolKey.USAGE_TIMER,
@@ -114,8 +118,8 @@ class MainScreenTest : BaseUiTest() {
         // 초기 렌더링 상태 그대로 검증(별도 조작 없음)
 
         /** Then **/
-        assertTextDisplayed("켜짐 8")
-        assertTextDisplayed("확인 필요 1")
+        assertTextNotExists("켜짐", substring = true)
+        assertTextNotExists("확인 필요", substring = true)
     }
 
     /**
@@ -211,7 +215,7 @@ class MainScreenTest : BaseUiTest() {
      * When:
      * - 계산기 행 클릭
      * Then:
-     * - onClickTool(계산기) 호출
+     * - onClickTool(계산기, 도구 행) 호출
      */
     @Test
     fun test_06_rowClickOpensTool() {
@@ -224,7 +228,7 @@ class MainScreenTest : BaseUiTest() {
 
         /** Then **/
         composeRule.runOnIdle {
-            assertEquals(listOf(ToolKey.CALCULATOR), clickedTools)
+            assertEquals(listOf(ToolKey.CALCULATOR to ToolOpenSource.LIST), clickedTools)
         }
     }
 
@@ -294,9 +298,11 @@ class MainScreenTest : BaseUiTest() {
      * - 기본 상태로 MainScreen 호스팅(도구 탭)
      * When:
      * - 기록 탭 클릭, 다음으로 권한 탭 클릭
+     * - 이미 고른 권한 탭을 한 번 더 클릭
      * Then:
      * - 기록 탭 클릭 뒤 기록 탭 목록 표시
      * - 권한 탭 클릭 뒤 권한 탭 목록 표시, 기록 탭 목록 없음
+     * - onSelectTab은 바뀐 탭만 기록 탭, 권한 탭 순으로 호출
      */
     @Test
     fun test_09_tabSwitch() {
@@ -309,6 +315,10 @@ class MainScreenTest : BaseUiTest() {
         clickTag(MainTestTags.tab(MainTab.PERMISSIONS))
         assertTagDisplayed(PermissionsTabTestTags.LIST)
         assertTagNotExists(RecordsTabTestTags.LIST)
+        clickTag(MainTestTags.tab(MainTab.PERMISSIONS))
+        composeRule.runOnIdle {
+            assertEquals(listOf(MainTab.RECORDS, MainTab.PERMISSIONS), selectedTabs)
+        }
     }
 
     /**
@@ -439,6 +449,36 @@ class MainScreenTest : BaseUiTest() {
         return ToolKey.entries.map { byTool[it] ?: ToolStatus(it) }
     }
 
+    /**
+     * 고정 타일과 기록 탭에서 도구를 열면 연 위치를 함께 넘기는지 검증
+     *
+     * Given:
+     * - 기본 고정(수면 루틴, 앱 사용 타이머, TV 리모컨)으로 MainScreen 호스팅
+     * When:
+     * - TV 리모컨 고정 타일 클릭, 기록 탭으로 바꿔 대상 앱 없음 행 클릭
+     * Then:
+     * - onClickTool(TV 리모컨, 고정 타일), onClickTool(앱 사용 타이머, 기록 탭) 순으로 호출
+     */
+    @Test
+    fun test_13_openSourcePassedFromTileAndRecords() {
+        /** Given **/
+        val records = RecordsUiState(usage = UsageSection.NoTargetApps)
+        hostMainScreen(uiState = MainUiState(records = records))
+
+        /** When **/
+        clickTag(ToolsTabTestTags.tile(ToolKey.TV_REMOTE))
+        clickTag(MainTestTags.tab(MainTab.RECORDS))
+        clickText(NO_TARGET_APPS)
+
+        /** Then **/
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(ToolKey.TV_REMOTE to ToolOpenSource.PINNED, ToolKey.USAGE_TIMER to ToolOpenSource.RECORDS),
+                clickedTools,
+            )
+        }
+    }
+
     /** MainScreen을 [width] 폭, [uiState] 상태로 HiltTestActivity에 setContent로 호스팅 */
     private fun hostMainScreen(width: Dp = PHONE_WIDTH, uiState: MainUiState = MainUiState()) =
         hostMainScreen(mutableStateOf(width), mutableStateOf(uiState))
@@ -457,12 +497,14 @@ class MainScreenTest : BaseUiTest() {
                 BlackTheme {
                     MainScreen(
                         uiState = uiState.value,
-                        onClickTool = { clickedTools.add(it) },
+                        onClickTool = { tool, source -> clickedTools.add(tool to source) },
                         onToggleTool = { tool, enabled -> toggledTools.add(tool to enabled) },
                         onPinTool = { pinnedTools.add(it) },
                         onUnpinTool = {},
                         onAllowPermission = { allowedPermissions.add(it) },
                         onStopSleepRoutine = { stopSleepRoutineCount++ },
+                        onSelectTab = { selectedTabs.add(it) },
+                        onExportFeatureUsage = {},
                         modifier = Modifier.requiredWidth(width.value),
                     )
                 }
@@ -471,6 +513,9 @@ class MainScreenTest : BaseUiTest() {
     }
 
     private companion object {
+        /** 기록 탭 앱 사용 시간 섹션의 대상 앱 없음 행 문구 */
+        const val NO_TARGET_APPS = "앱 사용 타이머 대상 앱이 없습니다."
+
         val PHONE_WIDTH = 390.dp
         val TABLET_LANDSCAPE_WIDTH = 1280.dp
 

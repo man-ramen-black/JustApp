@@ -24,7 +24,9 @@ import com.black.app.deeplink.DeeplinkManager
 import com.black.app.service.ForegroundServiceController
 import com.black.app.ui.navigation.AppNavHost
 import com.black.app.ui.navigation.AppRoute
+import com.black.app.ui.navigation.RecordScreenViews
 import com.black.app.ui.navigation.applyDefaultNavOptions
+import com.black.core.data.featureusage.FeatureUsageRepository
 import com.black.core.ui.theme.BlackTheme
 import com.black.core.util.ComponentExtensions.launch
 import com.black.core.util.PermissionHelper
@@ -36,6 +38,7 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var deeplinkManager: DeeplinkManager
     @Inject lateinit var foregroundServiceController: ForegroundServiceController
+    @Inject lateinit var featureUsageRepository: FeatureUsageRepository
 
     private val permissionHelper = PermissionHelper(this)
 
@@ -54,6 +57,7 @@ class MainActivity : AppCompatActivity() {
                     val navController = rememberNavController()
                     AppNavHost(navController)
                     CollectDeeplink(navController)
+                    RecordScreenViews(navController, featureUsageRepository)
                 }
             }
         }

@@ -5,6 +5,9 @@ import com.black.app.ui.main.tool.ToolKey
 import com.black.app.ui.main.tool.ToolText
 import com.black.app.ui.main.tool.clockText
 import com.black.app.ui.main.tool.recentRelativeTimeText
+import com.black.app.ui.navigation.screenName
+import com.black.core.data.featureusage.FeatureUsageKind
+import com.black.core.data.featureusage.FeatureUsageRepository
 import com.black.core.system.AppUsageTimeRepository
 import com.black.core.system.RecentAppUsage
 import com.black.core.util.InstalledAppResolver
@@ -44,6 +47,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.days
 
 /**
  * 메인 기록 탭 상태 만들기
@@ -66,6 +70,7 @@ class RecordsStateLoader(
     private val usageLogSettingsRepository: UsageLogSettingsRepository,
     private val usageLogRepository: UsageLogRepository,
     private val recordItemMapper: UsageLogRecordItemMapper,
+    private val featureUsageRepository: FeatureUsageRepository,
     private val ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long,
 ) {
@@ -79,6 +84,7 @@ class RecordsStateLoader(
         usageLogSettingsRepository: UsageLogSettingsRepository,
         usageLogRepository: UsageLogRepository,
         recordItemMapper: UsageLogRecordItemMapper,
+        featureUsageRepository: FeatureUsageRepository,
     ) : this(
         usageTimerRepository,
         appUsageTimeRepository,
@@ -88,6 +94,7 @@ class RecordsStateLoader(
         usageLogSettingsRepository,
         usageLogRepository,
         recordItemMapper,
+        featureUsageRepository,
         Dispatchers.IO,
         System::currentTimeMillis,
     )
@@ -97,7 +104,7 @@ class RecordsStateLoader(
      *
      * [refresh]는 섹션마다 따로 구독하므로 호출자가 `MutableSharedFlow(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)`를
      * 넘김(마지막 신호를 늦게 구독한 섹션에도 주고, 앱 사용 시간 조회가 느려도 신호를 보내는 쪽을 막지 않음).
-     * 앱 사용 시간은 새 refresh가 오면 진행 중인 옛 조회를 취소하고 다시 조회. 세 섹션이 모두 첫 값을 낸 뒤부터 내보냄.
+     * 앱 사용 시간과 자주 연 도구는 새 refresh가 오면 진행 중인 옛 조회를 취소하고 다시 조회. 네 섹션이 모두 첫 값을 낸 뒤부터 내보냄.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun state(refresh: Flow<Unit>): Flow<RecordsUiState> = combine(
@@ -105,8 +112,29 @@ class RecordsStateLoader(
         refresh.mapLatest { loadUsage() }.flowOn(ioDispatcher),
         syncItems(refresh),
         deviceLogSection(refresh),
-    ) { usage, syncs, deviceLog ->
-        RecordsUiState(usage = usage, syncs = syncs, deviceLog = deviceLog)
+        refresh.mapLatest { loadToolOpens() },
+    ) { usage, syncs, deviceLog, toolOpens ->
+        RecordsUiState(usage = usage, syncs = syncs, deviceLog = deviceLog, toolOpens = toolOpens)
+    }
+
+    /**
+     * 자주 연 도구 섹션 조회
+     *
+     * 도구 화면 진입 기록(라우트 화면 이름)을 세므로 고정 타일, 도구 행, 기록 탭, 알림 등 어디서 열었든 같이 셈.
+     * 메인 화면처럼 도구가 아닌 화면은 뺌.
+     */
+    private suspend fun loadToolOpens(): ToolOpenSection {
+        val since = clock() - TOOL_OPEN_PERIOD_DAYS.days.inWholeMilliseconds
+        return runSuspendCatching {
+            val toolsByScreen = ToolKey.entries.associateBy { it.route.screenName }
+            val items = featureUsageRepository.counts(FeatureUsageKind.SCREEN, since)
+                .mapNotNull { count -> toolsByScreen[count.name]?.let { tool -> ToolOpenItem(tool, count.count) } }
+                .take(TOOL_OPEN_LIMIT)
+            ToolOpenSection.Loaded(items)
+        }.getOrElse { failure ->
+            Log.w("[RecordsStateLoader] 자주 연 도구 조회 실패: ${failure::class.java.simpleName}")
+            ToolOpenSection.Failed
+        }
     }
 
     /**

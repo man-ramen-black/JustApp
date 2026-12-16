@@ -79,8 +79,13 @@ dependencies {
     api(libs.hilt)
     ksp(libs.hilt.compiler)
 
+    // 기능 사용 기록(FeatureUsageDatabase)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+
     testImplementation(project(":test"))
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.test.core)
     testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.junit)
