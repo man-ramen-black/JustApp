@@ -197,6 +197,38 @@ test('editor page is the panel page plus the editor flag', async () => {
   assert.doesNotMatch(panel, /__MC_EDITOR = true/);
 });
 
+test('refresh drops closed sessions of inactive or unlisted workspaces, keeps live and newer ones', async () => {
+  let t = 1_000;
+  const orca = fakeOrca();
+  const w = startWorker(orca, { pollMs: 1e9, now: () => t, history: null });
+  try {
+    await w.ready;
+    // 마지막 터미널이 닫혀 inactive가 된 작업 공간(w2)의 세션, workspace.list에 없는 id로 기록된 세션
+    w.fleet.upsert({ terminalId: 'closed-w2', state: 'done' }, 'w2');
+    w.fleet.upsert({ terminalId: 'closed-unknown', state: 'done' }, 'repo::/somewhere');
+    t += 1_000;
+    await orca.handlers.get('mc.refresh')();
+    assert.deepEqual(orca.posts.at(-1)[1].consoles.map((c) => c.key), ['t1']);
+    // 상태 이벤트로 처음 본 세션은 그 갱신이 시작된 뒤 생겼으면 남김
+    const call = orca.host.call;
+    orca.host.call = async (name, params) => {
+      if (name === 'agents.list') w.fleet.upsert({ terminalId: 'fresh', state: 'working' }, 'repo::/elsewhere');
+      return call(name, params);
+    };
+    await orca.handlers.get('mc.refresh')();
+    assert.deepEqual(orca.posts.at(-1)[1].consoles.map((c) => c.key).sort(), ['fresh', 't1']);
+    // agents.list가 한 곳이라도 실패하면 지우지 않음
+    orca.host.call = async (name, params) => (name === 'agents.list' ? Promise.reject(new Error('busy')) : call(name, params));
+    t += 1_000;
+    w.fleet.upsert({ terminalId: 'closed-w2', state: 'done' }, 'w2');
+    t += 1_000;
+    await orca.handlers.get('mc.refresh')();
+    assert.ok(orca.posts.at(-1)[1].consoles.some((c) => c.key === 'closed-w2'));
+  } finally {
+    w.stop();
+  }
+});
+
 test('agents in a workspace that disappears are dropped', async () => {
   const { createFleet } = await import('../src/fleet.mjs');
   const f = createFleet();

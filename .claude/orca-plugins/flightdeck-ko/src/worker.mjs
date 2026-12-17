@@ -109,11 +109,17 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     fleet.setWorkspaces(rows);
     // agents.list takes a workspaceId from host API 1.10; before that only the focused one is listed.
     if (minor() >= 10) {
+      const started = now();
       const live = rows.filter((w) => w.status && (w.status.terminalCount > 0 || w.status.state !== 'inactive'));
+      const seen = new Set();
+      let complete = !!ws;
       await Promise.all(live.map(async (w) => {
         const r = await call('agents.list', { workspaceId: w.id });
-        if (r) fleet.syncWorkspace(w.id, r.agents ?? []);
+        if (r) for (const key of fleet.syncWorkspace(w.id, r.agents ?? [])) seen.add(key);
+        else complete = false;
       }));
+      // 한국어 사본: 닫힌 세션 지우기. 한 곳이라도 읽지 못하면 살아 있는 세션까지 지우게 되므로 건너뜀
+      if (complete) fleet.retain(seen, started);
     } else {
       const ctx = await call('workspace.readContext');
       const r = await call('agents.list');

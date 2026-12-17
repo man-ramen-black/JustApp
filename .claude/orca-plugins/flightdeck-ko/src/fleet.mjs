@@ -230,6 +230,14 @@ export function createFleet({ now = () => Date.now() } = {}) {
     for (const [key, c] of consoles) {
       if (c.workspaceId === workspaceId && !seen.has(key)) consoles.delete(key);
     }
+    return seen;
+  }
+
+  // 한국어 사본: 모든 작업 공간을 다 읽은 갱신에서 agents.list가 돌려주지 않은 세션을 지움(since 뒤에 상태 이벤트로 처음 본 세션은 남김).
+  // syncWorkspace는 그 작업 공간 id로 기록된 세션만 지우므로, 마지막 터미널이 닫혀 agents.list를 부르지 않는 작업 공간의 세션과
+  // workspace.list에 없는 id로 기록된 세션(상태 이벤트의 workspaceId)은 탭을 닫아도 남음
+  function retain(keys, since) {
+    for (const [key, c] of consoles) if (!keys.has(key) && c.firstSeenAt < since) consoles.delete(key);
   }
 
   // New workspace list. Agents in a workspace that has gone (removed, or ABORTed) are dropped.
@@ -418,7 +426,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
     return c ? nameOf(c) : 'agent';
   }
 
-  return { upsert, syncWorkspace, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory };
+  return { upsert, syncWorkspace, retain, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory };
 }
 
 export function statusBarText(counts, { mission = false } = {}) {
