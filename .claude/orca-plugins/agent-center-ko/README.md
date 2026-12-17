@@ -123,6 +123,7 @@ orca plugin shot local.agent-center-ko --panel rooms --width 900 --out shot.png
 
 - 원본 README와 README 이미지(`docs/`), 기여 문서, 저장소 규칙(`rules/`, `.claude/`, `.github/`), 도트 그림 생성용 Python 스크립트(`scripts/*-art/`)는 빼고, 이 문서로 원본 README를 대신함
 - `docs/GAME.md`(게임 규칙 전문, 영어)도 뺌. 코드 주석이 가리키는 게임 규칙 원문은 원본 저장소에 있음
+- 사이드바 패널에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함
 
 ## 원본을 따라갈 때 주의점
 

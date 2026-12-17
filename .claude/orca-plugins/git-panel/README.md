@@ -32,6 +32,7 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
+| 사이드바 패널(커밋, Log)에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함 | `orca-plugin.json` |
 
 원본에도 다시 여는 수단은 있습니다(오른쪽 세로 막대 맨 아래의 아이콘, ⌘9). 다만 글자 없는 아이콘이 오른쪽 아래 구석에 있어, Git 도구 창 오른쪽 위의 `—`(Hide)로 숨긴 뒤 다시 열 곳을 찾기 어렵습니다.
 숨김 상태는 `localStorage`의 `git-panel:wb.git`에 남아 탭을 다시 열어도 유지됩니다.

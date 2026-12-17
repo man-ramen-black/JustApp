@@ -161,6 +161,7 @@ orca plugin shot local.office-tycoon-ko --panel office --out shot.png
 
 - README용 이미지(`docs/*.png`, `docs/*.gif`)는 사본에서 빼고 manifest가 쓰는 `docs/catalog`만 남김
 - 원본 README를 이 문서로 바꿈
+- 사이드바 패널에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함
 - 어두운 화면 전환은 패널 UI 색만 바꿈
     - 원본은 캔버스 전체에 필터(`brightness(0.68) saturate(0.78) hue-rotate(8deg)`)를 걸고 로프트 창밖을 밤으로 그렸으나, 이 사본의 `src/panel.js` `applyDark`는 필터를 걸지 않고 `layout.dark`도 두지 않음
     - 이유: 장면 전체가 불을 끈 사무실처럼 칙칙해짐

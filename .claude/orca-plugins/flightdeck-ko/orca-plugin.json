@@ -12,7 +12,7 @@
   "license": "MIT",
   "repository": "https://github.com/asterysk/Orca-Flightdeck",
   "engines": {
-    "orca": ">=1.4.260"
+    "orca": ">=1.4.291"
   },
   "pluginApi": 1,
   "main": "src/worker.mjs",
@@ -22,7 +22,8 @@
         "id": "mission",
         "title": "Flightdeck",
         "icon": "rocket",
-        "entry": "panel/index.html"
+        "entry": "panel/index.html",
+        "whenHidden": "keep"
       }
     ],
     "commands": [

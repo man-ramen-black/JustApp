@@ -38,7 +38,7 @@
     }
   ],
   "engines": {
-    "orca": ">=1.4.246"
+    "orca": ">=1.4.291"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -50,7 +50,8 @@
         "title": "오피스 타이쿤",
         "icon": "bot",
         "entry": "src/panel.html",
-        "ui": "html"
+        "ui": "html",
+        "whenHidden": "keep"
       }
     ],
     "customEditors": [

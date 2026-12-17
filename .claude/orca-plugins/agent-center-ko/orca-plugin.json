@@ -44,7 +44,7 @@
     }
   ],
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.291"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -56,7 +56,8 @@
         "title": "Agent Center",
         "icon": "bot",
         "entry": "ui/panel.html",
-        "ui": "html"
+        "ui": "html",
+        "whenHidden": "keep"
       }
     ],
     "customEditors": [

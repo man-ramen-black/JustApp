@@ -10,7 +10,7 @@ Thanks for helping with Flightdeck for Orca. Issues and pull requests are welcom
 
 ## Set up
 
-You need [Orca](https://orca.dev) 1.4.260 or newer and Node 20 or newer.
+You need [Orca](https://orca.dev) 1.4.291 or newer and Node 20 or newer.
 
 ```sh
 git clone https://github.com/asterysk/Orca-Flightdeck

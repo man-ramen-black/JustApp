@@ -15,7 +15,7 @@
     { "path": "hosts/orca/media/diff-tab.webp", "alt": "A commit's change to a TypeScript file, side by side, in a tab of Orca's center area opened from the Git panel", "caption": "A diff opens as a tab in the center" },
     { "path": "hosts/orca/media/stash.webp", "alt": "Right sidebar Commit panel: the Stash tab with two stashes and one's files; the Worktrees list; a linked worktree shown with Back", "caption": "Stash tab and worktrees in the Commit panel" }
   ],
-  "engines": { "orca": ">=1.4.248" },
+  "engines": { "orca": ">=1.4.291" },
   "main": "hosts/orca/worker.mjs",
   "pluginApi": 1,
   "capabilities": [
@@ -24,8 +24,8 @@
   ],
   "contributes": {
     "panels": [
-      { "id": "commit", "title": "Commit", "icon": "check", "entry": "hosts/orca/panels/commit.html", "ui": "html" },
-      { "id": "log", "title": "Git", "icon": "branch", "entry": "hosts/orca/panels/log.html", "ui": "html" }
+      { "id": "commit", "title": "Commit", "icon": "check", "entry": "hosts/orca/panels/commit.html", "ui": "html", "whenHidden": "keep" },
+      { "id": "log", "title": "Git", "icon": "branch", "entry": "hosts/orca/panels/log.html", "ui": "html", "whenHidden": "keep" }
     ],
     "customEditors": [
       { "id": "view", "title": "Hay Git", "extensions": [".gitpanel"], "entry": "hosts/orca/panels/editor.html", "priority": "default", "icon": "hosts/orca/icons/git.png" }
