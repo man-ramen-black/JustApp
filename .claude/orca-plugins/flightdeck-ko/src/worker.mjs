@@ -6,9 +6,11 @@ import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { buildConfig, DEFAULT_DECK_VRX, POWERFUL } from './deckconfig.mjs';
 import { createFleet, statusBarText } from './fleet.mjs';
+import { createHistory } from './transcript.mjs';
 import { createDeck } from './deck.mjs';
 import { startBridge as defaultStartBridge } from './bridge.mjs';
 import { createOrcaCli } from './orcacli.mjs';
+import { buildNet } from './network.mjs';
 import { THEMES, HOME_THEME } from './themes.mjs';
 
 // The element index of a text field whose line names `want`, from Orca's accessibility tree text
@@ -24,6 +26,11 @@ export function findField(tree, want) {
 }
 
 const POLL_MS = 15_000;
+// 한국어 사본: 네트워크 보기가 열려 있을 때만 CLI로 오케스트레이션 메일을 읽는 최소 간격
+const NET_MS = 5_000;
+const NET_MSG_LIMIT = 80;
+// 한국어 사본: 제목을 못 찾은 워커 작업을 다시 찾는 최소 간격
+const TASK_RETRY_MS = 60_000;
 const PULSE_MS = 700; // HOLD / NO-GO keys flash at this beat
 const POST_DEBOUNCE_MS = 250;
 const CONFIRM_MS = 5_000; // ANSWER: second press within this window sends
@@ -47,7 +54,7 @@ export function deactivate() {
   running = null;
 }
 
-export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = () => Date.now(), fs = { mkdirSync, writeFileSync, existsSync, lstatSync }, startBridge = defaultStartBridge, exec = execFile, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = () => Date.now(), fs = { mkdirSync, writeFileSync, existsSync, lstatSync }, startBridge = defaultStartBridge, exec = execFile, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), history = createHistory({ now }) } = {}) {
   const fleet = createFleet({ now });
   const deck = createDeck({ keys: 6, needsShell: (a) => POWERFUL.has(a) });
   let phase = false; // pulse beat for HOLD / NO-GO keys
@@ -79,6 +86,8 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     call('notifications.show', { title, ...(body ? { body: String(body).slice(0, 300) } : {}) });
   };
   const minor = () => orca.api?.minor ?? 0;
+  // 한국어 사본: 네트워크 보기와 워커 작업 제목 조회용 CLI. 실패는 데스크톱 알림 없이 로그로만 남김(아래 cli는 실패를 알림으로 보냄)
+  const netCli = createOrcaCli({ exec, log: (m) => orca.log(`Flightdeck: ${m}`), configured: () => deck.config.orcaCli });
 
   let stopped = false;
   let timer = null;
@@ -150,16 +159,38 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     }
     if (statusBar) {
       const sb = statusBarText(snap.counts, { mission });
-      const tooltip = mission ? 'Flightdeck: agents GO / HOLD / NO-GO' : 'Flightdeck: agents running, needing you, failed';
+      const tooltip = mission ? 'Flightdeck: agents GO / HOLD / NO-GO' : 'Flightdeck: 작업 중, 응답 필요, 실패한 에이전트 수';
       call('statusBar.update', { id: STATUS_ID, text: sb.text, tone: sb.tone, tooltip });
     }
     return snap;
+  }
+
+  // 한국어 사본: 워커 터미널의 자동 제목(worker-task_…) 대신 보일 오케스트레이션 작업 제목
+  // - agents.list가 작업 제목을 주지 않은 워커만 CLI로 찾음. worker-list로 작업의 Run을 찾고 그 Run의 task-list에서 제목을 읽음
+  // - task-list는 --run 없이는 터미널 환경 변수가 있어야 동작해 Run을 지정함. 못 찾은 작업은 1분 뒤에 다시 찾음
+  let taskAt = 0;
+  let taskBusy = null;
+  async function readTaskTitles() {
+    const want = new Set(fleet.unknownTasks());
+    if (!want.size || now() - taskAt < TASK_RETRY_MS) return;
+    taskAt = now();
+    const w = await netCli.run(['orchestration', 'worker-list', '--full', '--limit', '100']);
+    const runs = new Set((w.result?.workers ?? []).filter((x) => want.has(x?.taskId) && x.runId).map((x) => x.runId));
+    let changed = false;
+    for (const run of runs) {
+      const r = await netCli.run(['orchestration', 'task-list', '--run', run]);
+      if (r.ok && fleet.setTaskTitles(r.result?.tasks)) changed = true;
+    }
+    if (changed && !stopped) schedulePost();
   }
 
   async function tick() {
     if (stopped) return;
     await readSettings(); // picks up a Mission mode switch within one poll
     await refresh();
+    // 기다리지 않음: 제목을 찾으면 다음 게시에 반영
+    taskBusy ??= readTaskTitles().catch((e) => orca.log(`Flightdeck: task titles failed: ${e?.message ?? e}`)).finally(() => { taskBusy = null; });
+    syncHistory();
     fleet.sample();
     publish();
     if (!stopped) {
@@ -168,16 +199,30 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     }
   }
 
+  // 한국어 사본: Claude Code 대화 기록으로 처음 본 세션의 지난 도구 호출을 채우고, 붙잡힌 턴의 백그라운드 작업이 끝났는지 대조
+  // (파일을 읽는 동안 워커가 멈추므로 대조는 끝 1MB, 처음 채우기는 도구 호출이 모일 때까지 최대 8MB,
+  // 붙잡힌 턴을 처음 대조할 때만 파일 전체)
+  function syncHistory() {
+    if (!history) return;
+    const load = ({ key, sessionId, first, deep }) => {
+      let h = null;
+      try { h = history.read(sessionId, deep ? { minCalls: 0, deep: true } : first ? undefined : { minCalls: 0 }); } catch (e) { orca.log(`Flightdeck: transcript ${sessionId}: ${e?.message ?? e}`); }
+      fleet.loadHistory(key, h, { first });
+    };
+    for (const x of fleet.historyTargets()) load(x);
+    for (const x of fleet.historyTargets({ deep: true })) load(x);
+  }
+
   function onAgentStatus(event) {
     if (stopped) return;
     const r = fleet.upsert(event, event.workspaceListId ?? event.workspaceId ?? null);
     if (!r) return;
     if (r.changed && notifyOn && (r.console.status === 'HOLD' || r.console.status === 'NO-GO')) {
-      const what = r.console.title || r.console.agent || 'An agent';
+      const what = fleet.titleOf(r.console) || r.console.agent || '에이전트';
       const hold = r.console.status === 'HOLD';
       const title = mission
         ? `${r.console.callsign} ${hold ? 'needs Flight' : 'is NO-GO'}`
-        : `${fleet.displayName(r.console.key)} ${hold ? 'needs you' : 'failed'}`;
+        : `${fleet.displayName(r.console.key)}: ${hold ? '응답 필요' : '실패'}`;
       call('notifications.show', { title, body: what });
     }
     schedulePost();
@@ -381,6 +426,37 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     return publish().deck;
   }
   orca.panels.handle('mc.deckPress', async (input) => deckPress(input?.index, { hold: input?.hold === true }));
+
+  // 한국어 사본: 네트워크 보기의 세션 간 연결과 오케스트레이션 메일
+  // - 플러그인 API에 오케스트레이션 정보가 없어 CLI(netCli)로 읽고, 패널이 요청할 때만 읽어 보는 사람이 없으면 CLI를 부르지 않음
+  let netData = { terminals: [], messages: [], workers: [], runs: [] };
+  let netAt = 0;
+  let netBusy = null;
+  async function readNet() {
+    const [t, m, w, r] = await Promise.all([
+      netCli.run(['terminal', 'list']),
+      netCli.run(['orchestration', 'inbox', '--full', '--limit', String(NET_MSG_LIMIT)]),
+      netCli.run(['orchestration', 'worker-list', '--full', '--limit', '100']),
+      netCli.run(['orchestration', 'run-list', '--full'])
+    ]);
+    // 실패한 조회는 직전 값을 유지
+    netData = {
+      terminals: t.ok ? t.result?.terminals ?? [] : netData.terminals,
+      messages: m.ok ? m.result?.messages ?? [] : netData.messages,
+      workers: w.ok ? w.result?.workers ?? [] : netData.workers,
+      runs: r.ok ? r.result?.runs ?? [] : netData.runs
+    };
+    netAt = now();
+  }
+  // { cached: true }: 화면을 새로 연 패널의 첫 요청. 읽어 둔 값이 있으면 오래됐어도 바로 돌려주고 새 조회는 뒤에서 진행
+  // (패널은 Orca가 다시 열 때마다 새로 뜨므로, CLI 조회를 기다리는 동안 오케스트레이션 묶음이 풀렸다 다시 묶이지 않게 함)
+  orca.panels.handle('mc.net', async (input) => {
+    if (now() - netAt >= NET_MS) {
+      netBusy ??= readNet().finally(() => { netBusy = null; });
+      if (!(input?.cached === true && netAt > 0)) await netBusy;
+    }
+    return { at: netAt, ...buildNet({ ...netData, consoles: fleet.snapshot().consoles, now: now() }) };
+  });
 
   // ---- Demo actions -------------------------------------------------------------------------
   const cli = createOrcaCli({ exec, log: (m) => tell('Flightdeck', m), configured: () => deck.config.orcaCli });
@@ -600,6 +676,17 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     sub = orca.events?.on?.('agent.status.changed', onAgentStatus) ?? null;
   } catch (e) {
     orca.log(`Flightdeck: agent events unavailable: ${e?.message ?? e}`);
+  }
+
+  // 한국어 사본: 도구 호출을 카드의 처리 내용으로 보여 줌. 결과를 돌려주지 않아 호출을 바꾸거나 막지 않음
+  for (const [hook, phase] of [['agent.tool.before', 'before'], ['agent.tool.after', 'after']]) {
+    try {
+      orca.hooks?.on?.(hook, (event) => {
+        try { if (!stopped && fleet.toolStep(event, phase)) schedulePost(); } catch (e) { orca.log(`Flightdeck: ${hook}: ${e?.message ?? e}`); }
+      });
+    } catch (e) {
+      orca.log(`Flightdeck: ${hook} unavailable: ${e?.message ?? e}`);
+    }
   }
 
   const ready = (async () => {

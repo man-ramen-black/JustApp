@@ -1,10 +1,10 @@
 {
   "manifestVersion": 2,
-  "id": "flightdeck",
+  "id": "flightdeck-ko",
   "name": "Flightdeck for Orca",
-  "version": "0.6.0",
+  "version": "0.6.0-ko.1",
   "execution": "trusted-worker",
-  "description": "Every Orca coding agent on one screen: see what is running, what needs you and what failed, answer agents in place, open a full-width view, and drive it all from an on-screen deck that matches any Stream Deck (hardware optional).",
+  "description": "모든 Orca 에이전트를 한 화면에서 봅니다. 작업 중인 에이전트, 답을 기다리는 에이전트, 실패한 에이전트와 각자의 마지막 응답을 보여 주고, 패널에서 바로 답하거나 가운데 탭에 넓게 띄웁니다.",
   "author": {
     "name": "Steve Charles",
     "url": "https://github.com/asterysk"
@@ -28,12 +28,12 @@
     "commands": [
       {
         "id": "toggleSidebar",
-        "title": "Flightdeck: Show or hide the right sidebar",
+        "title": "Flightdeck: 오른쪽 사이드바 보이기 또는 숨기기",
         "action": "sidebar.right.toggle"
       },
       {
         "id": "expand",
-        "title": "Flightdeck: Open the full-width view"
+        "title": "Flightdeck: 가운데 탭에 넓게 보기"
       }
     ],
     "statusBarItems": [
@@ -50,22 +50,30 @@
         "on": "agent.status.changed"
       }
     ],
+    "hooks": [
+      {
+        "event": "agent.tool.before"
+      },
+      {
+        "event": "agent.tool.after"
+      }
+    ],
     "settings": [
       {
         "key": "notify",
-        "title": "Desktop notification when an agent goes HOLD or NO-GO",
+        "title": "에이전트가 응답 필요나 실패 상태가 되면 데스크톱 알림 보내기",
         "type": "boolean",
         "default": true
       },
       {
         "key": "mission",
-        "title": "Mission mode: space-flight wording (GO / HOLD / NO-GO) and callsigns instead of plain words",
+        "title": "미션 모드: 상태를 우주 관제 용어(GO / HOLD / NO-GO)와 호출부호로 표시(영어)",
         "type": "boolean",
         "default": false
       },
       {
         "key": "deck",
-        "title": "Stream Deck link (lets the optional deck helper connect on this Mac)",
+        "title": "Stream Deck 연결 허용(이 맥에서 덱 도우미가 접속할 수 있음)",
         "type": "boolean",
         "default": true
       }

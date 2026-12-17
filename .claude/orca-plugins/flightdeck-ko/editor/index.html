@@ -1,22 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
-<title>Flightdeck · Mission room</title>
+<title>Flightdeck · 넓게 보기</title>
 <style>
 :root{
-  --bg:#070B12;--card:#0C121D;--line:#1C2636;--fg:#D7E1EE;--hi:#F2F6FB;--muted:#8A9BB3;--dim:#6F8199;
-  --accent:#7FD4FF;
+  /* 한국어 사본: Orca 어두운 테마(Sidebar Contrast)에 맞춘 무채색 바탕 */
+  --bg:#0f0f0f;--card:#161616;--line:#262626;--fg:#e5e5e5;--hi:#fafafa;--muted:#a3a3a3;--dim:#737373;
+  --accent:#d4d4d4;--sunk:#0b0b0b;--hover:#525252;
   /* Plain mode (default): colour means status. Running blue, needs you orange, failed red, done green. */
-  --go:#60A5FA;--go-bg:#0E1C30;--go-b:#25446E;
-  --hold:#FB923C;--hold-bg:#2E1A0C;--hold-b:#6B3C1A;
-  --nogo:#F87171;--nogo-bg:#2E1214;--nogo-b:#6E2A2A;
-  --done:#4ADE80;--done-bg:#0D2417;--done-b:#1F5A35;
-  --idle:#9FB3CC;--idle-bg:#121A27;--idle-b:#2A3648;
-  --q-bg:#140E08;--q-in:#0B0805;--q-ask:#E3C9A8;
+  /* 한국어 사본: 상태 색은 채도를 낮추고, 작업 중은 무채색 흰빛으로 둠 */
+  --go:#e5e5e5;--go-bg:#1f1f1f;--go-b:#4a4a4a;
+  --hold:#f2b45a;--hold-bg:#261e12;--hold-b:#5c4724;
+  --nogo:#ef8383;--nogo-bg:#271515;--nogo-b:#5c2c2c;
+  --done:#86d5a0;--done-bg:#132019;--done-b:#2d4f38;
+  --idle:#8a8a8a;--idle-bg:#171717;--idle-b:#2e2e2e;
+  --q-bg:#15120d;--q-in:#0d0b08;--q-ask:#e8d9c2;
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;
 }
 /* Mission mode: the original flight-control palette. */
 body.mission{
@@ -27,19 +30,20 @@ body.mission{
   --q-bg:#141009;--q-in:#0B0905;--q-ask:#D9CBA8;
 }
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:12.5px/1.45 var(--mono)}
+body{margin:0;background:var(--bg);color:var(--fg);font:12.5px/1.5 var(--sans)}
 main{padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
-h2{margin:0;font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:700}
+h2{margin:0;font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
 button{font:inherit;cursor:pointer}
 .hdr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
 .brand{display:flex;gap:10px;align-items:center}
-.brand b{display:block;font-size:15px;letter-spacing:.08em;color:var(--hi)}
+.brand b{display:block;font-size:15px;letter-spacing:.08em;color:var(--hi);font-family:var(--mono)}
 .brand small{color:var(--muted);letter-spacing:.16em;font-size:10px}
 .clock{font-size:16px;font-weight:700;color:var(--accent)}
 body:not(.mission) .clock{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.06em}
 .counts{display:flex;gap:6px;flex-wrap:wrap}
 .cnt{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:4px 8px;border-radius:6px;border:1px solid}
-.cnt strong{font-size:16px}.cnt span{font-size:9px;letter-spacing:.16em;white-space:nowrap}
+.cnt strong{font-size:16px;font-family:var(--mono)}.cnt span{font-size:10px;letter-spacing:.04em;white-space:nowrap}
+.cnt.bump strong{animation:bump .5s ease-out}@keyframes bump{40%{transform:scale(1.35)}}
 .st-GO{color:var(--go);background:var(--go-bg);border-color:var(--go-b)}
 .st-HOLD{color:var(--hold);background:var(--hold-bg);border-color:var(--hold-b)}
 .st-NO-GO{color:var(--nogo);background:var(--nogo-bg);border-color:var(--nogo-b)}
@@ -64,48 +68,84 @@ section.queue h2{color:var(--hold)}
 .q .ask{color:var(--q-ask);word-break:break-word}
 .q form{display:flex;gap:6px}
 .q input{flex:1;min-width:0;min-height:34px;border-radius:6px;border:1px solid var(--hold-b);background:var(--q-in);color:var(--hi);padding:0 8px;font:inherit}
-.q .send{border:0;border-radius:6px;background:var(--go);color:#06141F;font-weight:700;letter-spacing:.1em;padding:0 12px;min-height:34px}
+.q .send{border:0;border-radius:6px;background:var(--go);color:#111;font-weight:700;letter-spacing:.04em;padding:0 12px;min-height:34px}
 body.mission .q .send{color:#06201C}
-.q .open{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);letter-spacing:.1em;padding:0 10px;min-height:34px}
-.hint{border:1px solid #25446E;border-radius:8px;background:#0B1626;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.q .open{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);letter-spacing:.04em;padding:0 10px;min-height:34px}
+.hint{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .hint b{color:var(--hi)}
-.hint ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;color:#C6D2E1}
-.hint .ok{align-self:flex-start;min-height:28px;padding:0 12px;border-radius:6px;border:1px solid #25446E;background:transparent;color:var(--accent);letter-spacing:.1em}
+.hint ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;color:var(--fg)}
+.hint .ok{align-self:flex-start;min-height:28px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--accent);letter-spacing:.04em}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-.con{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:8px;background:var(--card);border:1px solid var(--line);text-align:left;color:inherit;width:100%}
-.con:hover{border-color:#3C5677}
+.con{display:flex;flex-direction:column;gap:6px;padding:10px 10px 10px 13px;border-radius:8px;background:var(--card);border:1px solid var(--line);text-align:left;color:inherit;width:100%;position:relative;overflow:hidden;font:inherit}
+.con:hover{border-color:var(--hover)}
+/* 한국어 사본: 상태별 움직임. 반복 애니메이션은 --ph(현재 시각 기준 음수 지연)로 위상을 맞춰 다시 그려도 끊기지 않음 */
+.con::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.con.s-GO::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--go),transparent) no-repeat;background-size:35% 100%;animation:scan 1.8s linear infinite;animation-delay:var(--ph)}
+@keyframes scan{from{background-position:-50% 0}to{background-position:150% 0}}
+.con.s-HOLD{border-color:var(--hold-b);animation:holdglow 1.8s ease-in-out infinite;animation-delay:var(--ph)}
+@keyframes holdglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 1px var(--hold-b),0 0 16px 0 rgba(242,180,90,.28)}}
+.con.s-NO-GO{border-color:var(--nogo-b);background:linear-gradient(180deg,var(--nogo-bg),var(--card) 60%)}
+.con.fresh{animation:wiggle 4s ease-in-out infinite;animation-delay:var(--ph);border-color:var(--done-b)}
+@keyframes wiggle{0%,9%,100%{transform:none;box-shadow:0 0 0 0 transparent}1%{transform:translateX(-3px) rotate(-1deg)}2%{transform:translateX(3px) rotate(1deg);box-shadow:0 0 18px 0 rgba(134,213,160,.35)}3%{transform:translateX(-3px) rotate(-.6deg)}4%{transform:translateX(2px) rotate(.4deg)}5%{transform:translateX(-1px)}6%{transform:none;box-shadow:0 0 12px 0 rgba(134,213,160,.2)}}
+.con.s-DONE:not(.fresh),.con.s-IDLE{opacity:.72}
+.spin-i{display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;margin-right:5px;vertical-align:-1px}
+.last{font:11px/1.45 var(--mono);color:#cfcfcf;background:var(--sunk);border:1px solid #1f1f1f;border-radius:5px;padding:5px 7px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.steps{font:11px/1.5 var(--mono);background:var(--sunk);border:1px solid #1f1f1f;border-radius:5px;padding:5px 7px;display:flex;flex-direction:column;gap:1px;min-height:5.6em}
+.steps .st{display:flex;gap:6px;align-items:baseline;min-width:0;color:var(--dim)}
+.steps .st b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps .st em{font-style:normal;flex:0 0 auto;color:#4a4a4a}
+.steps .st.now{color:var(--hi);animation:stepin .35s ease-out}
+.steps .st.now b::after{content:'▍';margin-left:2px;color:var(--go);animation:blink 1s steps(1) infinite}
+.steps .st .spin-i{margin-right:0;width:8px;height:8px;flex:0 0 auto}
+/* 한국어 사본: 턴을 붙잡은 백그라운드 작업 줄. 오래 도는 줄이라 다시 그릴 때마다 나타나는 움직임과 입력 커서를 뺌 */
+.steps .st.bgl{animation:none}.steps .st.bgl b::after{content:none}.steps .st.unsure .ok{color:var(--muted)}
+.steps .ok{color:var(--done);flex:0 0 auto}
+@keyframes stepin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.s-GO .last::after{content:'▍';color:var(--go);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.working{font-size:10.5px;color:var(--muted)}
+.working i{display:inline-block;width:3px;height:3px;margin-left:2px;border-radius:50%;background:currentColor;animation:dotup 1.2s ease-in-out infinite;vertical-align:2px}
+.working i:nth-child(2){animation-delay:.15s}.working i:nth-child(3){animation-delay:.3s}
+@keyframes dotup{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .con .row{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
 .con .cs{font-weight:700;letter-spacing:.12em;color:var(--hi);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body:not(.mission) .con .cs{letter-spacing:.02em}
-.pill{font-size:9.5px;font-weight:700;letter-spacing:.16em;padding:2px 6px;border-radius:4px;border:1px solid;white-space:nowrap;flex:0 0 auto}
-.chip{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:4px;background:#1A2434;color:#DCE6F2;border:1px solid #2A3648;margin-right:6px;vertical-align:1px}
-.con .t1{color:#C6D2E1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:4px;border:1px solid;white-space:nowrap;flex:0 0 auto}
+.chip{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:4px;background:#222;color:#d4d4d4;border:1px solid #333;margin-right:6px;vertical-align:1px}
+/* 한국어 사본: 저장소 이름. 에이전트 종류 표지와 구분되게 테두리만 두고 글자를 밝게 */
+/* 좁은 카드에서 긴 저장소 이름이 줄 끝 말줄임에 통째로 가려지지 않게 표지 자체를 줄임 */
+.repo{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:14px;font-weight:700;padding:0 6px;border-radius:4px;border:1px solid #5a5a5a;color:var(--hi);margin-right:6px;vertical-align:bottom}
+.con .t1{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .con .t2{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.con svg{display:block;width:100%;height:30px;background:#0A101A;border-radius:4px}
+.con svg{display:block;width:100%;height:30px;background:var(--sunk);border-radius:4px}
 .conshdr{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.viewbtn{min-height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:10px;letter-spacing:.14em}
-.viewbtn:hover{color:var(--fg);border-color:#3C5677}
+.viewbtn{min-height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:10.5px;letter-spacing:.04em}
+.viewbtn:hover{color:var(--fg);border-color:var(--hover)}
 .grid.compact{grid-template-columns:minmax(0,1fr);gap:4px}
-.compact .con{flex-direction:row;align-items:center;gap:8px;padding:6px 10px}
-.compact .con .row,.compact .con .t2,.compact .con svg,.compact .con .kv{display:none}
+.compact .con{flex-direction:row;align-items:center;gap:8px;padding:6px 10px 6px 13px}
+.compact .con .row,.compact .con .t2,.compact .con svg,.compact .con .kv,.compact .con .last,.compact .con .steps,.compact .con .working{display:none}
+.compact .con .cs-c{max-width:45%}
 .compact .con .cs-c,.compact .con .pill-c{display:inline-block}
-.con .cs-c,.con .pill-c{display:none}
+.con .cs-c,.con .pill-c,.con .t-latest{display:none}
+.compact .con .t-latest{display:block}
+.compact .con .t1:not(.t-latest){display:none}
 .compact .con .t1{flex:1 1 auto;min-width:0;color:var(--muted)}
 .deckhdr{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 .deckgrid{display:grid;gap:6px;max-width:300px}
-.deckkey{padding:0;border:1px solid var(--line);border-radius:8px;background:#0A0F18;overflow:hidden;aspect-ratio:1/1;cursor:pointer}
-.deckkey:hover{border-color:#3C5677}.deckkey:active{transform:scale(.96)}
+.deckkey{padding:0;border:1px solid var(--line);border-radius:8px;background:var(--sunk);overflow:hidden;aspect-ratio:1/1;cursor:pointer}
+.deckkey:hover{border-color:var(--hover)}.deckkey:active{transform:scale(.96)}
 .deckkey img{display:block;width:100%;height:100%}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.kv span{display:block;font-size:9.5px;letter-spacing:.14em;color:var(--muted)}
-.kv b{font-weight:500;color:#E6EDF6}
+.kv span{display:block;font-size:10px;letter-spacing:.04em;color:var(--muted)}
+.kv b{font-weight:500;color:var(--hi);font-family:var(--mono)}
 .comm{display:flex;gap:8px;font-size:11.5px}
 .comm .t{color:var(--dim);flex:0 0 auto}.comm .w{font-weight:700;flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.comm .m{color:#C6D2E1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comm .m{color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fuel{display:flex;flex-direction:column;gap:3px}
-.fuel .row{display:flex;justify-content:space-between;color:#C6D2E1}
+.fuel .row{display:flex;justify-content:space-between;color:var(--fg)}
 .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
 .note{color:var(--dim);font-size:10.5px}
 .empty{color:var(--muted);padding:18px 4px;text-align:center}
@@ -113,6 +153,93 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .cols>.mainc{flex:999 1 460px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .cols>.side{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .err{color:var(--nogo)}
+/* 한국어 사본: 카드와 네트워크 보기 전환, 네트워크 보기 */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{min-height:30px;padding:0 12px;white-space:nowrap;border:0;background:var(--card);color:var(--muted);font-size:11px;letter-spacing:.04em}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:#262626;color:var(--hi)}
+/* 네트워크 보기는 창 아래까지 채움(#net의 min-height를 JS가 창 높이에 맞춤). 내용이 더 길면 페이지가 스크롤됨 */
+.net{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;min-width:0}
+.net-stage{border:1px solid var(--line);border-radius:8px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow-x:auto}
+.net-stats{display:flex;flex-wrap:wrap;gap:4px 14px;font:10.5px/1.6 var(--mono);color:var(--dim)}
+.net-stats b{color:var(--fg);font-weight:500}
+/* 한국어 사본: 통계 줄 오른쪽 끝의 통신 기록 숨기기·표시 버튼. 숨기고 응답 필요 목록도 없으면 오른쪽 열을 접어 세션 그림이 그 폭을 씀 */
+.net-top{display:flex;align-items:center;gap:12px;min-width:0}
+.net-top .net-stats{flex:1 1 auto;min-width:0}
+.net-top .viewbtn{min-height:18px;padding:0 8px;font-size:10px;flex:0 0 auto}
+.net.side-off{grid-template-columns:minmax(0,1fr)}
+.net-body{position:relative;flex:1 0 auto;display:flex;flex-direction:column}
+.net-body>canvas{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.net-body h3{margin:0;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+#net-groups{flex:1 0 auto}
+/* 넓은 폭: 오케스트레이션 묶음과 묶음 밖 세션을 가로로 흘리고, 줄마다 남는 높이까지 카드 칸을 늘림 */
+#net-groups.flow{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:stretch;align-content:stretch}
+#net-groups:not(.flow){display:flex;flex-direction:column;gap:10px}
+.nunit{display:flex;flex-direction:column;gap:8px;min-width:0;flex:2 1 732px}
+.ngrp{flex:1 0 auto;display:grid;grid-template-columns:minmax(220px,.8fr) 72px minmax(230px,1fr) 40px minmax(170px,.6fr);grid-auto-rows:1fr;row-gap:10px}
+.ncoord{grid-column:1;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+.ncoord>.tl{margin-left:28px}
+/* 묶음 밖 세션: 열 수(--sc)는 JS가 칸 크기를 보고 정함 */
+.nsolo{flex:1 0 auto;display:grid;grid-template-columns:repeat(var(--sc,1),minmax(0,900px));grid-auto-rows:1fr;gap:10px 32px}
+.npair{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(120px,.55fr);min-height:0;min-width:0}
+.cell{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cell>.con,.ncoord>.con{flex:1 1 auto}
+/* 도구 칸 열: 칸 높이 안에서 가운데 정렬. contain:size로 도구 칸 수가 칸 높이를 밀어 올리지 않게 함(수는 JS가 칸 높이로 정함) */
+.tcell{align-self:stretch;contain:size;display:flex;flex-direction:column;justify-content:center;min-width:0}
+/* 좁은 폭: 카드 아래로 워커를 들여 쓰고 도구 칸은 카드 아래 한 줄 */
+.ntree{display:flex;flex-direction:column;gap:6px}
+.ntree .ind1{margin-left:28px}
+.ntree .ind2{margin-left:56px}
+.ntree .tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:6px;margin-bottom:4px}
+.ntree .tb em{display:none}
+.ntree .tl .none{grid-column:1 / -1}
+.ntag{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+/* 네트워크 보기의 카드: 카드 보기와 같은 카드를 칸 높이만큼 늘리고, 늘어난 만큼 처리 내용 줄을 더 보여 줌
+   - 칸이 카드 보기 카드보다 낮을 때만 dense(처리 중 줄·토큰 숨김, 그래프는 처리 내용 오른쪽으로), 더 낮으면 tiny(브랜치 줄도 숨김)
+   - 처리 내용 칸은 contain:size로 글자 줄이 카드 높이를 밀어 올리지 않게 함(줄 수는 JS가 칸 높이로 정함) */
+.net .con .steps{flex:1 1 0;min-height:29px;overflow:hidden;contain:size}
+.net .con .st{flex:0 0 auto}
+.net .con .working{min-height:16px}
+/* dense·tiny: 그래프를 처리 내용 칸 오른쪽에 붙여, 높이를 더 쓰지 않고 워커 카드에도 그래프를 남김 */
+.net .con.dense{display:grid;grid-template-columns:minmax(0,1fr) clamp(64px,26%,200px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"head head" "sub sub" "steps graph";gap:6px 8px}
+.net .con.dense .row{grid-area:head}
+.net .con.dense .t1:not(.t-latest){grid-area:sub}
+.net .con.dense .steps{grid-area:steps}
+.net .con.dense svg{grid-area:graph;height:100%;min-height:0}
+.net .con.dense .working,.net .con.dense .t2,.net .con.dense .kv{display:none}
+.net .con.tiny{padding-top:6px;padding-bottom:6px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "steps graph"}
+.net .con.tiny .t1,.net .con.tiny .t2{display:none}
+/* 저장소 이름은 브랜치 줄에 두고, 그 줄을 숨기는 tiny 카드에서만 제목 앞에 붙임 */
+.con .rt{display:none}
+.net .con.tiny .rt{display:inline-block;vertical-align:0}
+.ntree .con .steps{flex:none;height:46px}
+.tl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tb{display:flex;align-items:center;gap:5px;height:19px;padding:0 7px;border:1px solid var(--line);border-radius:4px;background:var(--sunk);font:10px/1 var(--mono);color:var(--dim);white-space:nowrap;min-width:0;overflow:hidden}
+.tb b{font-weight:400;color:var(--fg);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tb .n{color:var(--muted);flex:0 0 auto}
+.tb em{font-style:normal;margin-left:auto;padding-left:4px;color:#4a4a4a;flex:0 0 auto}
+.tb .ok{color:var(--done);flex:0 0 auto}
+.tb .spin-i{margin-right:0;width:7px;height:7px;flex:0 0 auto}
+.tb.run{border-color:#4d4d4d}.tb.run b{color:var(--hi)}
+.tl .none{font-size:10px;color:var(--dim)}
+/* 오른쪽 열: 응답 필요 목록(네트워크 보기일 때 옮겨 옴)과 통신 기록. 통신 기록은 남는 높이를 모두 씀 */
+.net-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.net-legend{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:10.5px;color:var(--dim)}
+.net-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.net-legend u{display:inline-block;width:16px;border-top:1.5px solid #6b6b6b;margin-right:5px;vertical-align:3px}
+.net-legend u.thin{border-top:1px solid #4a4a4a}
+.net-log{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0;overflow:hidden;position:relative;flex:1 1 0;min-height:200px}
+#net-log{position:absolute;left:12px;right:12px;top:34px;bottom:10px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.ev{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;align-items:baseline;font-size:11px;line-height:1.5;color:var(--dim)}
+.ev .t{font-family:var(--mono);font-size:10px;color:#555}
+.ev .k{font-family:var(--mono);font-size:10px;color:var(--muted);min-width:1.4em;text-align:center}
+.ev .x{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .x b{font-weight:600;color:var(--fg)}
+.ev.mail .k{color:var(--hold)}.ev.mail.done .k{color:var(--done)}.ev.mail .x{color:var(--fg)}
+.ev.run .x{color:var(--hi)}
+.ev.new{animation:evin .6s ease-out}
+@keyframes evin{from{opacity:0;transform:translateX(8px);background:#222}to{opacity:1;transform:none;background:transparent}}
+@media (max-width:760px){.net{grid-template-columns:minmax(0,1fr)}.net-side,#log-toggle{display:none}}
 </style>
 </head>
 <body>
@@ -122,34 +249,44 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
       <svg aria-hidden="true" width="28" height="28" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--accent)"><circle cx="17" cy="17" r="15"/><circle cx="17" cy="17" r="8"/><path d="M17 2v6M17 26v6M2 17h6M26 17h6"/></svg>
       <div><b>FLIGHTDECK</b><small id="subtitle">ORCA AGENTS</small></div>
     </div>
-    <div class="clock" id="clock" title="How long Flightdeck has been watching your agents">Session 0m</div>
+    <div class="clock" id="clock" title="Flightdeck이 에이전트를 지켜본 시간">세션 0분</div>
     <div class="counts" id="counts" role="status" aria-live="polite"></div>
     <div style="display:flex;gap:6px;align-items:center">
-    <span id="collapse-hint" class="note" hidden>Close this tab (⌘W) to return to the sidebar</span>
-    <button class="iconbtn" id="expand" aria-label="Open the full-width view in a tab" title="Open the full-width view in a tab"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
-    <button class="iconbtn" id="refresh" aria-label="Refresh now" title="Refresh now"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <div class="seg" id="view-seg" role="group" aria-label="보기 방식"><button type="button" data-view="cards" aria-pressed="true" title="에이전트를 카드로 보기">카드</button><button type="button" data-view="net" aria-pressed="false" title="세션, 오케스트레이션, 도구 호출을 선으로 이어 보기">네트워크</button></div>
+    <span id="collapse-hint" class="note" hidden>이 탭을 닫으면(⌘W) 사이드바로 돌아갑니다</span>
+    <button class="iconbtn" id="expand" aria-label="가운데 탭에 넓게 보기" title="가운데 탭에 넓게 보기"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
+    <button class="iconbtn" id="refresh" aria-label="지금 새로 고침" title="지금 새로 고침"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     </div>
   </header>
 
-  <section class="hint" id="hint" hidden aria-label="How Flightdeck works">
-    <b>How Flightdeck works</b>
+  <section class="hint" id="hint" hidden aria-label="Flightdeck 사용법">
+    <b>Flightdeck 사용법</b>
     <ul id="hint-list"></ul>
-    <button class="ok" id="hint-ok" type="button">GOT IT</button>
+    <button class="ok" id="hint-ok" type="button">확인</button>
   </section>
 
   <section class="box queue" id="queue-box" hidden>
-    <h2 id="queue-title" title="Agents waiting for your answer, and agents that failed">NEEDS YOU</h2>
+    <h2 id="queue-title" title="답을 기다리거나 실패한 에이전트">응답 필요</h2>
     <div id="queue"></div>
+  </section>
+
+  <section class="net" id="net" hidden aria-label="네트워크 보기">
+    <div class="net-stage" id="net-stage">
+      <div class="net-top"><div class="net-stats" id="net-stats"></div><button class="viewbtn" id="log-toggle" type="button" aria-pressed="false" aria-controls="net-log-box">통신 기록 표시</button></div>
+      <div class="net-body" id="net-body"><canvas id="net-canvas" aria-hidden="true"></canvas><div id="net-groups"></div></div>
+      <div class="net-legend" aria-hidden="true"><span><u></u>코디네이터와 워커</span><span><u class="thin"></u>세션과 도구</span><span><i style="background:var(--hi)"></i>호출 보냄</span><span><i style="background:var(--done)"></i>결과 돌아옴</span><span><i style="background:var(--hold)"></i>오케스트레이션 메일·지시</span></div>
+    </div>
+    <div class="net-side" id="net-side"><aside class="net-log" id="net-log-box"><h2 title="도구 호출과 오케스트레이션 메일, 최근 것부터">통신 기록</h2><div id="net-log"></div></aside></div>
   </section>
 
   <div class="cols">
     <div class="mainc">
-      <div class="conshdr"><h2 id="cons-title" title="Every agent in every workspace. Click one to open its terminal.">AGENTS</h2><button class="viewbtn" id="view-toggle" type="button" aria-pressed="false" aria-controls="consoles">COMPACT</button></div>
+      <div class="conshdr"><h2 id="cons-title" title="모든 워크스페이스의 에이전트. 누르면 그 터미널로 이동합니다.">에이전트</h2><button class="viewbtn" id="view-toggle" type="button" aria-pressed="false" aria-controls="consoles">한 줄로 보기</button></div>
       <div class="legend" id="legend" aria-hidden="true"></div>
       <div class="grid" id="consoles"></div>
     </div>
     <div class="side" id="side">
-      <details class="box" id="deck-box" data-fold="deck">
+      <details class="box" id="deck-box" data-fold="deck" hidden>
         <summary title="On-screen keys: your agents on the first page, actions on the next. A Stream Deck is optional."><h2 id="deck-title">DECK</h2><span class="note" id="deck-state"></span></summary>
         <div class="body">
           <div class="deckgrid" id="deck"></div>
@@ -157,14 +294,14 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
         </div>
       </details>
       <details class="box" data-fold="activity">
-        <summary title="Every status change, newest first"><h2 id="comms-title">ACTIVITY</h2></summary>
+        <summary title="상태가 바뀐 기록, 최근 것부터"><h2 id="comms-title">활동 기록</h2></summary>
         <div class="body"><div id="comms"></div></div>
       </details>
       <details class="box" data-fold="fuel">
-        <summary title="Tokens used today, by agent kind"><h2 id="fuel-title">TOKENS TODAY</h2></summary>
+        <summary title="오늘 쓴 토큰, 에이전트 종류별"><h2 id="fuel-title">오늘 쓴 토큰</h2></summary>
         <div class="body">
           <div id="fuel"></div>
-          <div class="note">Tokens from Orca's agent session history, sessions active today.</div>
+          <div class="note">Orca 에이전트 세션 기록에서 오늘 활동한 세션의 토큰입니다.</div>
         </div>
       </details>
     </div>
@@ -183,26 +320,33 @@ const drafts = new Map()
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const compact = (n) => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n)
-const dur = (ms) => { const s = Math.floor(ms / 1000); if (s < 60) return s + 's'; const m = Math.floor(s / 60); if (m < 60) return m + 'm'; return Math.floor(m / 60) + 'h ' + (m % 60) + 'm' }
+const dur = (ms) => { const s = Math.floor(ms / 1000); if (s < 60) return s + '초'; const m = Math.floor(s / 60); if (m < 60) return m + '분'; return Math.floor(m / 60) + '시간 ' + (m % 60) + '분' }
 const hms = (ms) => { const s = Math.floor(ms / 1000); const p = (n) => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` }
-const hm = (ms) => { const m = Math.floor(ms / 60000); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm' }
+const hm = (ms) => { const m = Math.floor(ms / 60000); return m < 60 ? m + '분' : Math.floor(m / 60) + '시간 ' + (m % 60) + '분' }
 const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 const COLOR = { GO: 'var(--go)', HOLD: 'var(--hold)', 'NO-GO': 'var(--nogo)', DONE: 'var(--done)', IDLE: 'var(--idle)' }
 
 // Words by mode. Plain is the default; Mission mode is a setting in Orca (Settings → Plugins → Flightdeck).
-const PLAIN = { GO: 'RUNNING', HOLD: 'NEEDS YOU', 'NO-GO': 'FAILED', DONE: 'DONE', IDLE: 'IDLE' }
-const TIP = { GO: 'Agents working right now', HOLD: 'Agents waiting for your answer or approval', 'NO-GO': 'Agents that stopped with an error', DONE: 'Agents that finished', IDLE: 'Agents with nothing to do' }
+const PLAIN = { GO: '작업 중', HOLD: '응답 필요', 'NO-GO': '실패', DONE: '완료', IDLE: '대기' }
+const TIP = { GO: '지금 작업 중인 에이전트', HOLD: '답이나 승인을 기다리는 에이전트', 'NO-GO': '오류로 멈춘 에이전트', DONE: '작업을 마친 에이전트', IDLE: '할 일이 없는 에이전트' }
+// 한국어 사본: 완료 뒤 이 시간 동안 카드가 흔들림
+const FRESH_MS = 3 * 60 * 1000
+const phase = (period) => `-${Date.now() % period}ms`
+const lastLines = (t) => String(t || '').split('\n').map((x) => x.trimEnd()).filter(Boolean).slice(-3).join('\n')
+let prevCounts = null
 let mission = false
 const word = (st) => mission ? st : PLAIN[st] ?? st
-const nameOf = (a) => mission ? a.callsign : a.workspace || a.project || a.agent || 'agent'
+const nameOf = (a) => mission ? a.callsign : a.title || a.task || a.workspace || a.project || a.agent || '에이전트'
+// 한국어 사본: 세션의 저장소 이름. Git 작업 공간은 Orca 프로젝트 이름, 폴더 작업 공간은 작업 공간 이름
+const repoOf = (a) => a.project || (a.workspace && !a.branch ? a.workspace : '')
 const L = () => mission
   ? { sub: 'FLIGHT DIRECTOR VIEW', queue: 'AWAITING FLIGHT', cons: (n) => `CONSOLES · ${n} ON LOOP`, comms: 'COMMS LOOP', fuel: 'FUEL BURN · TODAY', tokens: 'TOKENS', inState: 'IN STATE', empty: 'No agents on loop. Launch one in Orca and it reports in here.', quiet: 'Quiet loop.' }
-  : { sub: 'ORCA AGENTS', queue: 'NEEDS YOU', cons: (n) => `AGENTS · ${n}`, comms: 'ACTIVITY', fuel: 'TOKENS TODAY', tokens: 'TOKENS', inState: 'FOR', empty: 'No agents yet. Start one in Orca and it shows up here.', quiet: 'Nothing yet.' }
+  : { sub: 'ORCA 에이전트', queue: '응답 필요', cons: (n) => `에이전트 · ${n}`, comms: '활동 기록', fuel: '오늘 쓴 토큰', tokens: '토큰', inState: '경과', empty: '에이전트가 없습니다. Orca에서 에이전트를 시작하면 여기에 나타납니다.', quiet: '아직 기록이 없습니다.' }
 
 async function request(name, input) {
   if (host?.plugin?.request) return host.plugin.request(name, input, { timeoutMs: 30000 })
   if (globalThis.__MC_PREVIEW__) return globalThis.__MC_PREVIEW__(name, input)
-  throw new Error('Orca host is not available.')
+  throw new Error('Orca 호스트에 연결할 수 없습니다.')
 }
 
 // The plugin's own storage when Orca grants it, else this page's.
@@ -223,21 +367,128 @@ function trace(points, status) {
   const pts = points.length ? points : [0]
   const step = 120 / Math.max(1, pts.length - 1)
   const d = pts.map((v, i) => `${(i * step).toFixed(1)},${(26 - v * 22).toFixed(1)}`).join(' ')
-  return `<svg aria-hidden="true" viewBox="0 0 120 30" preserveAspectRatio="none"><path d="M0 15H120" stroke="#1C2636" stroke-width=".5"/><polyline points="${d}" fill="none" stroke="${COLOR[status]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`
+  return `<svg aria-hidden="true" viewBox="0 0 120 30" preserveAspectRatio="none"><path d="M0 15H120" stroke="#262626" stroke-width=".5"/><polyline points="${d}" fill="none" stroke="${COLOR[status]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`
+}
+
+// 한국어 사본: 턴을 붙잡고 있는 백그라운드 작업을 진행 중 호출로 바꿔 처리 내용 끝에 붙인 목록
+// (띄운 호출의 끝난 줄은 뺌. 워커가 다시 시작해 띄운 호출을 못 본 작업은 목록에 없음.
+// 띄운 뒤 본 에이전트가 다시 깨어난 작업은 끝났는지 알 수 없어 진행 중으로 세지 않고 물음표로 표시)
+function heldSteps(a) {
+  const bg = a.bg || []
+  const ids = new Set(bg.map((b) => b.id))
+  return [...(a.steps || []).filter((s) => !ids.has(s.bgId)), ...bg.map((b) => ({ t: b.t, text: b.text, running: !b.unsure, unsure: !!b.unsure, cat: b.cat, node: b.node, bg: true }))]
+}
+
+// 에이전트 카드 한 장. 카드 보기와 네트워크 보기(한국어 사본)가 같이 씀
+// - o.net: 네트워크 보기. 처리 내용 칸을 늘 그리고 최근 o.lines줄을 보여 줌. 상태가 바뀌어도 카드 높이가 그대로이게
+//   '처리 중' 줄 자리를 늘 두고, 상태 표지에 경과 시간을 붙임
+// - o.cls: 덧붙일 class(네트워크 보기의 카드 밀도 dense·tiny)
+function conHtml(a, o = {}) {
+  const l = L()
+  const name = nameOf(a)
+  // Plain: workspace on top, then agent kind and branch. Mission: callsign on top, as before.
+  // 한국어 사본: 에이전트 종류 다음에 저장소 이름(폴더 작업 공간은 그 이름)을 붙여 어느 저장소 세션인지 구분
+  const repo = repoOf(a)
+  const line1 = mission ? esc(a.workspace || a.project || 'unassigned') : `<span class="chip">${esc(a.agent || 'agent')}</span>${repo ? `<span class="repo">${esc(repo)}</span>` : ''}${esc(a.branch || (repo ? '' : '브랜치 없음'))}`
+  const line2 = mission ? `${esc(a.agent || 'agent')}${a.branch ? ' · ' + esc(a.branch) : ''}` : ''
+  const fresh = a.status === 'DONE' && a.inStateMs < FRESH_MS
+  const last = lastLines(a.last)
+  const n = o.lines ?? 4
+  // 한국어 사본: 본 에이전트는 끝났는데 백그라운드 작업이 턴을 붙잡고 있으면(held) 그 작업을 진행 중 줄로 맨 아래에 붙임
+  // (띄운 호출의 끝난 줄은 같은 작업을 두 번 보이지 않게 뺌)
+  const held = a.status === 'GO' && a.held
+  const steps = held ? heldSteps(a).slice(-n) : (a.steps || []).slice(-n)
+  const word2 = held ? '백그라운드 작업' : word(a.status)
+  const stateMs = held ? a.heldMs : a.inStateMs
+  const latest = steps.length ? steps[steps.length - 1].text : last.split('\n').pop()
+  const spin = a.status === 'GO' ? '<i class="spin-i"></i>' : ''
+  const working = a.status === 'GO' ? `<span class="working">${held ? '백그라운드 작업이 끝나기를 기다리는 중' : '처리 중'}<i></i><i></i><i></i></span>` : o.net ? '<span class="working"></span>' : ''
+  const plain = (t) => `<span class="st" title="${esc(t)}"><b>${esc(t)}</b></span>`
+  const body = steps.length ? `<span class="steps">${steps.map((x) => {
+    const now = x.running && a.status === 'GO'
+    const tip = x.unsure ? `${x.text}\n띄운 뒤 본 에이전트가 다시 깨어난 적이 있어 끝났는지 알 수 없음` : x.text
+    return `<span class="st${now ? ' now' : ''}${x.bg ? ' bgl' : ''}${x.unsure ? ' unsure' : ''}" title="${esc(tip)}">${now ? '<i class="spin-i"></i>' : x.unsure ? '<span class="ok">?</span>' : '<span class="ok">✓</span>'}<b>${esc(x.text)}</b><em>${hhmm(x.t)}</em></span>`
+  }).join('')}</span>`
+    : o.net ? `<span class="steps">${(last ? last.split('\n').slice(-n) : [a.status === 'GO' ? '다음 도구 호출을 기다리는 중' : '아직 기록된 도구 호출이 없습니다']).map(plain).join('')}</span>`
+    : last ? `<span class="last" title="${esc(last)}">${esc(last)}</span>` : a.status === 'GO' ? `<span class="steps">${plain('다음 도구 호출을 기다리는 중')}</span>` : ''
+  return `
+    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(a.status === 'DONE' ? 4000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
+      <span class="cs cs-c">${esc(name)}</span>
+      <span class="row"><span class="cs">${repo && o.net ? `<span class="repo rt">${esc(repo)}</span>` : ''}${esc(name)}</span><span class="pill st-${a.status}">${spin}${esc(word2)}${o.net ? ' ' + dur(stateMs) : ''}</span></span>
+      <span class="t1">${line1}</span>
+      ${line2 ? `<span class="t2">${line2}</span>` : ''}
+      ${working}
+      ${body}
+      ${trace(a.trace, a.status)}
+      <span class="kv"><span><span>${l.tokens}</span><b>${compact(a.tokens)}</b></span><span><span>${l.inState}</span><b>${dur(stateMs)}</b></span></span>
+      <span class="t1 t-latest">${esc(latest || '')}</span>
+      <span class="pill pill-c st-${a.status}">${spin}${esc(word2)}</span>
+    </button>`
 }
 
 function hintItems() {
   const w = (s) => `<b>${esc(word(s))}</b>`
   return [
-    `${w('HOLD')}: agents waiting for your answer. Type a reply and press SEND, or OPEN to go to its terminal.`,
-    `${mission ? '<b>Consoles</b>' : '<b>Agents</b>'}: every agent in every workspace, with its branch and status. Click one to open its terminal.`,
-    `Colours: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}.`,
-    `<b>Deck</b> (${inEditor ? 'at the top' : 'folded below; click to open'}): on-screen keys for your agents and actions like RACE. A Stream Deck is optional.`
+    `${w('HOLD')}: 답을 기다리는 에이전트입니다. 답을 입력하고 보내기를 누르거나, 열기로 그 터미널에 갑니다.`,
+    `<b>에이전트</b>: 모든 워크스페이스의 에이전트와 마지막 응답입니다. 누르면 그 터미널로 이동합니다.`,
+    `<b>네트워크</b>: 코디네이터, 워커, 세션이 호출한 셸·파일·스킬·서브에이전트를 차례로 놓고 선으로 잇습니다. 도구 호출과 오케스트레이션 메일이 선을 따라 오갑니다. 카드를 누르면 그 터미널로 이동합니다.`,
+    `색: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}. 방금 완료한 카드는 3분 동안 흔들립니다.`
   ].map((t) => `<li>${t}</li>`).join('')
 }
 
+// 상태가 바뀌어 자리가 달라진 카드는 옛 자리에서 새 자리로 옮겨 보임
+// - 다시 그리기 전에 자리를 재 두고, 그린 뒤 차이만큼 되돌린 자리에서 새 자리로 풀어 줌
+// - 옮기는 중에 다시 그리면 지금 보이는 자리에서 이어 감(잰 자리에 진행 중인 이동이 들어 있음)
+// - 새로 생긴 카드, 숨겨져 크기가 0인 자리, MOVE_MIN 안쪽 차이(완료 카드 흔들림, 같은 자리의 높이 변화)는 그대로 둠
+// - 움직임 줄이기 설정이면 옮기지 않음. 전역 CSS 규칙은 CSS 애니메이션만 멈춰 Web Animations는 따로 확인
+const MOVE_MS = 420
+const MOVE_MIN = 8
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function moveFrom(root, sel, keyOf) {
+  const was = new Map()
+  for (const el of root.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect()
+    if (r.width || r.height) was.set(keyOf(el), { r, cls: el.className })
+  }
+  // 옮기기 시작한 수를 돌려줌
+  return () => {
+    if (!was.size || lessMotion.matches || document.hidden || moveOff) return 0
+    let n = 0
+    for (const el of root.querySelectorAll(sel)) {
+      const b = was.get(keyOf(el))
+      if (!b) continue
+      const r = el.getBoundingClientRect()
+      if (!r.width && !r.height) continue
+      const dx = b.r.left - r.left, dy = b.r.top - r.top
+      if (Math.abs(dx) < MOVE_MIN && Math.abs(dy) < MOVE_MIN) continue
+      // 상태가 바뀐 카드(상태 class가 달라짐)는 자리를 비켜 주는 카드 위로 지나감
+      const z = el.className !== b.cls ? 2 : 1
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: z }, { transform: 'none', zIndex: z }], { duration: MOVE_MS, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      n++
+    }
+    return n
+  }
+}
+
+// 가려진 동안은 다시 그리지 않고, 다시 보일 때 한 번에 그림
+// - 가려진 탭은 브라우저가 그리기를 멈추지만(Orca 편집기 탭 실측: requestAnimationFrame 0회, 창 크기 0×0, visibilityState hidden)
+//   스냅숏마다 카드 HTML을 다시 만드는 비용(렌더러 CPU 1~5%)은 남음
+// - Orca 문서상 유지한 페이지는 가려졌다는 신호를 받지 못할 수도 있음. 그때는 지금처럼 바로 그림
+// - 다시 보일 때는 자리 이동을 보여 주지 않음(가려진 사이 바뀐 순서를 한꺼번에 옮기지 않게)
+let staleHidden = false
+let moveOff = false
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !staleHidden || !snap) return
+  moveOff = true
+  try { render() } finally { moveOff = false }
+  // 편집기 탭은 가려진 동안 스냅숏을 읽어 오지 않았으므로 새로 읽음(이때도 자리 이동 없이)
+  if (inEditor) { moveOff = true; load().finally(() => { moveOff = false }) }
+})
+
 function render() {
   if (!snap) return
+  if (document.hidden) { staleHidden = true; NET.track(); return }
+  staleHidden = false
   mission = snap.mode === 'mission'
   document.body.classList.toggle('mission', mission)
   const l = L()
@@ -247,45 +498,33 @@ function render() {
   $('fuel-title').textContent = l.fuel
   if (!$('hint').hidden) $('hint-list').innerHTML = hintItems()
   const c = snap.counts
-  $('counts').innerHTML = ['GO', 'HOLD', 'NO-GO'].map((k) => `<div class="cnt st-${k}" title="${esc(TIP[k])}"><strong>${c[k]}</strong><span>${esc(word(k))}</span></div>`).join('')
+  $('counts').innerHTML = ['GO', 'HOLD', 'NO-GO'].map((k) => `<div class="cnt st-${k}${prevCounts && prevCounts[k] !== c[k] ? ' bump' : ''}" title="${esc(TIP[k])}"><strong>${c[k]}</strong><span>${esc(word(k))}</span></div>`).join('')
+  prevCounts = { ...c }
   $('cons-title').textContent = l.cons(snap.consoles.length)
-  $('legend').innerHTML = mission ? '' : ['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span title="${esc(TIP[s])}"><span class="dot" style="background:${COLOR[s]}"></span>${esc(PLAIN[s].toLowerCase())}</span>`).join('')
+  $('legend').innerHTML = mission ? '' : ['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span title="${esc(TIP[s])}"><span class="dot" style="background:${COLOR[s]}"></span>${esc(PLAIN[s])}</span>`).join('')
   $('legend').hidden = mission
 
   // Queue: keep any reply the person is typing across re-renders.
   const q = snap.queue
   $('queue-box').hidden = q.length === 0
+  placeSide()
   $('queue-title').textContent = `${l.queue} · ${q.length}`
   const focused = document.activeElement?.dataset?.key
   $('queue').innerHTML = q.map((a) => `
     <div class="q">
-      <div class="top"><span class="who">${mission ? `${esc(a.callsign)} · ${esc(a.workspace || a.agent || '')}` : `${esc(nameOf(a))}${a.agent && a.agent !== nameOf(a) ? ' · ' + esc(a.agent) : ''}`}</span><span class="pill st-${a.status}">${esc(word(a.status))} ${dur(a.inStateMs)}</span></div>
-      <div class="ask">${esc(a.title || a.task || 'Waiting for input')}</div>
+      <div class="top"><span class="who">${mission ? `${esc(a.callsign)} · ${esc(a.workspace || a.agent || '')}` : `${esc(nameOf(a))}${repoOf(a) ? ' · ' + esc(repoOf(a)) : ''}${a.agent && a.agent !== nameOf(a) ? ' · ' + esc(a.agent) : ''}`}</span><span class="pill st-${a.status}">${esc(word(a.status))} ${dur(a.inStateMs)}</span></div>
+      <div class="ask">${esc(lastLines(a.last) || a.title || a.task || '입력을 기다리는 중')}</div>
       ${a.terminalId ? `<form data-key="${esc(a.key)}" data-term="${esc(a.terminalId)}">
-        <input id="r-${esc(a.key)}" data-key="${esc(a.key)}" aria-label="Reply to ${esc(nameOf(a))}" placeholder="Reply…" autocomplete="off" value="${esc(drafts.get(a.key) || '')}">
-        <button class="send" type="submit">SEND</button>
-        <button class="open" type="button" data-open="${esc(a.terminalId)}" title="Open this agent's terminal">OPEN</button>
+        <input id="r-${esc(a.key)}" data-key="${esc(a.key)}" aria-label="${esc(nameOf(a))}에 답하기" placeholder="답 입력…" autocomplete="off" value="${esc(drafts.get(a.key) || '')}">
+        <button class="send" type="submit">보내기</button>
+        <button class="open" type="button" data-open="${esc(a.terminalId)}" title="이 에이전트의 터미널 열기">열기</button>
       </form>` : ''}
     </div>`).join('')
   if (focused) { const el = $('r-' + focused); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length) } }
 
-  $('consoles').innerHTML = snap.consoles.length ? snap.consoles.map((a) => {
-    const name = nameOf(a)
-    // Plain: workspace on top, then agent kind and branch. Mission: callsign on top, as before.
-    const line1 = mission ? esc(a.workspace || a.project || 'unassigned') : `<span class="chip">${esc(a.agent || 'agent')}</span>${esc(a.branch || 'no branch')}`
-    const line2 = mission ? `${esc(a.agent || 'agent')}${a.branch ? ' · ' + esc(a.branch) : ''}` : ''
-    return `
-    <button class="con" ${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="box-shadow:inset 3px 0 0 ${COLOR[a.status]}" aria-label="${esc(name)}, ${esc(word(a.status))}. Open terminal" title="Open ${esc(name)}'s terminal">
-      <span class="cs cs-c">${esc(name)}</span>
-      <span class="row"><span class="cs">${esc(name)}</span><span class="pill st-${a.status}">${esc(word(a.status))}</span></span>
-      <span class="t1">${line1}</span>
-      ${line2 ? `<span class="t2">${line2}</span>` : ''}
-      ${trace(a.trace, a.status)}
-      <span class="kv"><span><span>${l.tokens}</span><b>${compact(a.tokens)}</b></span><span><span>${l.inState}</span><b>${dur(a.inStateMs)}</b></span></span>
-      <span class="t2">&gt; ${esc(a.title || a.task || '—')}</span>
-      <span class="pill pill-c st-${a.status}">${esc(word(a.status))}</span>
-    </button>`
-  }).join('') : `<div class="empty">${esc(l.empty)}</div>`
+  const settle = moveFrom($('consoles'), '.con[data-ck]', (el) => el.dataset.ck)
+  $('consoles').innerHTML = snap.consoles.length ? snap.consoles.map((a) => conHtml(a)).join('') : `<div class="empty">${esc(l.empty)}</div>`
+  settle()
 
   const d = snap.deck
   if (d) {
@@ -304,7 +543,8 @@ function render() {
 
   const max = Math.max(1, ...snap.fuel.map((f) => f.tokens))
   $('fuel').innerHTML = snap.fuel.length ? snap.fuel.map((f) => `
-    <div class="fuel"><div class="row"><span>${esc(f.agent)}</span><span>${compact(f.tokens)}</span></div><div class="bar"><i style="width:${Math.round(f.tokens / max * 100)}%"></i></div></div>`).join('') : '<div class="note">No sessions today yet.</div>'
+    <div class="fuel"><div class="row"><span>${esc(f.agent)}</span><span>${compact(f.tokens)}</span></div><div class="bar"><i style="width:${Math.round(f.tokens / max * 100)}%"></i></div></div>`).join('') : '<div class="note">오늘 세션이 아직 없습니다.</div>'
+  NET.onSnap()
   tickClock()
 }
 
@@ -382,9 +622,9 @@ const VIEW_KEY = 'consolesView'
 let compactView = !inEditor
 function applyView() {
   const b = $('view-toggle')
-  b.textContent = compactView ? 'EXPANDED' : 'COMPACT'
+  b.textContent = compactView ? '카드로 보기' : '한 줄로 보기'
   b.setAttribute('aria-pressed', String(compactView))
-  b.title = compactView ? 'Show full agent cards' : 'One line per agent'
+  b.title = compactView ? '에이전트를 카드로 보기' : '에이전트마다 한 줄로 보기'
   $('consoles').classList.toggle('compact', compactView)
 }
 $('view-toggle').addEventListener('click', () => { compactView = !compactView; applyView(); savePref(VIEW_KEY, compactView ? 'compact' : 'expanded') })
@@ -406,7 +646,8 @@ readPref('hintDismissed').then((v) => {
   $('hint').hidden = false
   $('hint-list').innerHTML = hintItems()
 })
-$('hint-ok').addEventListener('click', () => { $('hint').hidden = true; savePref('hintDismissed', 'yes') })
+// 한국어 사본: 안내를 닫으면 네트워크 보기가 올라간 만큼 창 높이를 다시 채움(다음 스냅숏까지 아래가 비지 않게)
+$('hint-ok').addEventListener('click', () => { $('hint').hidden = true; savePref('hintDismissed', 'yes'); NET.relayout() })
 
 if (inEditor) {
   // The full-width room: the deck goes up top, open, like the hardware on a desk.
@@ -415,7 +656,7 @@ if (inEditor) {
   $('expand').hidden = true
   $('collapse-hint').hidden = false
   host?.document?.session?.().catch?.(() => {})
-  setInterval(() => load(), 3000)
+  setInterval(() => { if (!document.hidden) load() }, 3000)
 }
 $('expand').addEventListener('click', async () => {
   try { await request('mc.expand') ; $('error').hidden = true }
@@ -427,10 +668,653 @@ let base = { at: Date.now() }
 function tickClock() {
   if (!snap) return
   const ms = snap.elapsedMs + (Date.now() - base.at)
-  $('clock').textContent = mission ? 'T+ ' + hms(ms) : 'Session ' + hm(ms)
-  $('clock').title = mission ? 'Mission elapsed time: how long Flightdeck has been watching' : 'How long Flightdeck has been watching your agents'
+  $('clock').textContent = mission ? 'T+ ' + hms(ms) : '세션 ' + hm(ms)
+  $('clock').title = mission ? 'Mission elapsed time: how long Flightdeck has been watching' : 'Flightdeck이 에이전트를 지켜본 시간'
 }
 setInterval(tickClock, 1000)
+// ---- 한국어 사본: 네트워크 보기 ----
+// 카드 보기와 같은 카드를 제자리에 두고 선으로 이음. 코디네이터 → 워커 → 도구 칸 순서의 열 배치
+// - 넓은 폭에서는 창 높이를 채우도록 카드 칸을 늘리고, 칸 높이에 맞춰 카드 밀도와 처리 내용 줄 수를 정함(fit)
+// - 선과 오가는 데이터(빛 입자)는 카드 위에 겹친 캔버스 하나에 그림. 카드와 도구 칸은 움직이지 않음
+// - 입자: 도구 호출 시작은 카드 → 도구 칸, 끝은 도구 칸 → 카드. 진행 중인 호출과 작업 중인 워커의 선은 주기적으로 오감.
+//   오케스트레이션 메일과 지시는 큰 입자와 종류 표지
+// - 첫 스냅숏에 이미 있던 호출·메일은 입자 없이 선만 그림. 흘릴 입자가 없으면 프레임 반복을 멈춤
+// - 화면을 새로 열면 연결 자료가 올 때까지(최대 NET_WAIT_MS) 카드를 그리지 않음. 묶음 없이 그렸다가 다시 묶는 깜박임 방지
+const NET = (() => {
+  const SAT_MS = 15 * 60 * 1000 // 이 시간 안에 쓴 도구만 도구 칸으로 그림
+  const SAT_MAX = 8 // 세션마다 도구 칸 수 상한(최근 것부터). 카드 높이에 들어가는 만큼(칸 하나 22px)
+  const SAT_COORD = 4 // 코디네이터 카드 아래 도구 칸 수. 고정해야 코디네이터 칸 높이가 도구 수에 따라 흔들리지 않음
+  const SAT_NARROW = 3 // 좁은 폭에서 카드 아래 한 줄
+  const NARROW_LINES = 2 // 좁은 폭 카드의 처리 내용 줄 수
+  // 카드 밀도 문턱값(칸 높이 px). 각 밀도 카드의 최소 높이보다 크게 두어, 밀도를 바꿔도 칸 높이가 따라 바뀌지 않음
+  // - full: 카드 보기와 같은 카드(처리 중 줄·그래프·토큰 포함, 처리 내용 한 줄일 때 약 206px). 두 줄 이상 들어가면 늘 이 모양
+  // - dense: 제목·브랜치·처리 내용과 그 오른쪽 그래프(최소 약 102px), tiny: 제목·처리 내용과 그래프(최소 약 69px). 세션이 많아 칸이 낮을 때만 씀
+  // - 낮은 밀도에서 높은 밀도로 올라갈 때는 HYST만큼 여유가 있어야 함(경계에서 밀도가 오락가락하지 않게)
+  const FULL_MIN = 224
+  const DENSE_MIN = 112
+  const HYST = 12
+  const LINE_H = 17.5 // .steps 한 줄 높이(11px × 1.5)와 줄 간격 1px
+  const STEPS_PAD = 10 // .steps 위아래 안쪽 여백
+  const PAIR_MIN = 400, PAIR_MAX = 900 // 묶음 밖 세션 한 칸(카드와 도구 칸)의 너비 범위
+  const NET_POLL_MS = 6000
+  const NET_WAIT_MS = 2500
+  const body = $('net-body')
+  const cv = $('net-canvas')
+  const ctx = cv.getContext('2d')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let plan = [] // renderBody가 정한 선 목록 { a, b, kind, shape, active }
+  let edges = new Map() // 'a>b' → 선(경로 점 목록). 다시 배치해도 주기 입자 상태는 이어 감
+  let particles = []
+  let sparks = []
+  let net = { links: [], msgs: [], dispatches: [], coordinators: [] }
+  let netReady = false
+  let maxSeq = 0
+  const seenDisp = new Set()
+  let seenSteps = null
+  const endedSteps = new Set()
+  let on = false
+  let raf = 0
+  let moveUntil = 0 // 카드 자리 이동이 끝나는 시각(performance.now 기준)
+  let W = 0, H = 0, dpr = 1
+  let hover = null
+  let pollTimer = null
+  let logKeys = new Set()
+  let col = {}
+  let fonts = null
+  let groupCount = 0
+  let narrow = false
+  const fit = new Map() // 카드 key → { d: 'full'|'dense'|'tiny', lines, tools }. measure가 칸 높이로 정함
+  const fitOf = (key) => fit.get(key) ?? { d: 'full', lines: 4, tools: 3 }
+  let soloCols = 1
+  let waitUntil = 0
+  let waitTimer = null
+  // 열 배치가 들어가지 않는 폭(사이드바 등)이면 나무 배치
+  const isNarrow = () => $('net-stage').clientWidth < 780
+
+  const readColors = () => {
+    const cs = getComputedStyle(document.body)
+    const v = (n) => cs.getPropertyValue(n).trim() || '#999'
+    col = { GO: v('--go'), HOLD: v('--hold'), 'NO-GO': v('--nogo'), DONE: v('--done'), IDLE: v('--idle'), hi: v('--hi'), fg: v('--fg'), muted: v('--muted'), dim: v('--dim') }
+  }
+  const alpha = (hex, a) => {
+    const h = hex.replace('#', '')
+    if (h.length !== 6) return hex
+    return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`
+  }
+  const titleOf = (a) => a ? nameOf(a) : ''
+  const consoleOf = (key) => snap?.consoles?.find((c) => c.key === key) ?? null
+  const satId = (key, node) => key + '|' + node
+  // 도구 칸 묶음 이름. 셸과 파일은 종류 이름(셸, 파일) 대신 명령 요약이나 파일 작업(`읽기 · worker.mjs`)마다 칸을 나눔
+  // (같은 줄은 한 칸에 횟수로 셈)
+  const SPLIT_CAT = new Set(['shell', 'file'])
+  const nodeOf = (s) => (SPLIT_CAT.has(s.cat) && s.text ? s.text : s.node)
+  const stepId = (key, s) => key + '|' + s.t + '|' + s.text
+  const liveStatus = (a) => a.status === 'GO' || a.status === 'HOLD'
+
+  // 세션의 최근 도구 호출 → 도구 칸. 이름별로 묶고 최근 것부터 max개
+  function toolsOf(a, now, max) {
+    const groups = new Map()
+    for (const s of a.status === 'GO' && a.held ? heldSteps(a) : a.steps || []) {
+      if (!s.node) continue
+      const running = s.running && liveStatus(a)
+      if (!running && now - (s.end || s.t) > SAT_MS) continue
+      const node = nodeOf(s)
+      const g = groups.get(node) || { id: satId(a.key, node), node, owner: a.key, n: 0, running: 0, t: 0, steps: [] }
+      g.n++
+      if (running) g.running++
+      g.t = Math.max(g.t, s.t)
+      g.steps.push(s)
+      groups.set(node, g)
+    }
+    return [...groups.values()].sort((x, y) => y.t - x.t).slice(0, max)
+  }
+
+  // 오케스트레이션 묶음(코디네이터마다 그 워커들)과 묶음 밖 세션
+  function groupsOf() {
+    const byKey = new Map(snap.consoles.map((a) => [a.key, a]))
+    const placed = new Set()
+    const groups = []
+    for (const c of net.coordinators) {
+      if (!byKey.has(c) || placed.has(c)) continue
+      const workers = snap.consoles.filter((a) => a.key !== c && !placed.has(a.key) && net.links.some((l) => l.from === c && l.to === a.key))
+      if (!workers.length) continue
+      placed.add(c)
+      for (const w of workers) placed.add(w.key)
+      groups.push({ coord: byKey.get(c), workers })
+    }
+    return { groups, solo: snap.consoles.filter((a) => !placed.has(a.key)) }
+  }
+
+  const toolHtml = (g) => {
+    const tip = g.steps.slice(-5).reverse().map((s) => `${s.running ? '▸' : '✓'} ${s.text} · ${hhmm(s.t)}`).join('\n')
+    return `<span class="tb${g.running ? ' run' : ''}" data-nid="${esc(g.id)}" title="${esc(tip)}">${g.running ? '<i class="spin-i"></i>' : '<span class="ok">✓</span>'}<b>${esc(g.node)}</b>${g.n > 1 ? `<span class="n">×${g.n}</span>` : ''}<em>${hhmm(g.t)}</em></span>`
+  }
+
+  // 카드와 도구 칸을 그리고, 이을 선 목록(plan)을 정함
+  // - 넓은 폭: 묶음마다 코디네이터 → 워커 → 도구 칸 열 배치. 묶음과 묶음 밖 세션은 가로로 흘려 오른쪽 빈자리를 씀.
+  //   카드는 칸 높이만큼 늘고, 밀도·줄 수·도구 칸 수는 measure가 정한 fit 값을 씀
+  // - 좁은 폭: 코디네이터 아래로 워커를 들여 쓰고, 도구 칸은 카드마다 아래 한 줄
+  function paint() {
+    const now = Date.now()
+    const { groups, solo } = groupsOf()
+    const links = new Map(net.links.map((l) => [l.from + '>' + l.to, l]))
+    plan = []
+    const tools = (a, shape, max, cls = '') => {
+      const ts = toolsOf(a, now, max)
+      for (const g of ts) plan.push({ a: a.key, b: g.id, kind: 'tool', shape, active: g.running > 0 })
+      return `<div class="tl${cls ? ' ' + cls : ''}" data-tk="${esc(a.key)}">${ts.length ? ts.map(toolHtml).join('') : '<span class="none">최근 15분 도구 호출 없음</span>'}</div>`
+    }
+    const orch = (c, w, shape) => {
+      const l = links.get(c.key + '>' + w.key)
+      plan.push({ a: c.key, b: w.key, kind: 'orch', shape, active: !!l?.active || w.status === 'GO' })
+    }
+    const card = (a) => {
+      if (narrow) return conHtml(a, { net: true, lines: NARROW_LINES, cls: 'dense' })
+      const f = fitOf(a.key)
+      return conHtml(a, { net: true, lines: f.lines, cls: f.d === 'full' ? '' : f.d === 'dense' ? 'dense' : 'dense tiny' })
+    }
+    const soloTitle = groups.length ? '오케스트레이션 밖 세션' : '세션'
+    let html = ''
+    if (narrow) {
+      const tree = (a, ind) => `<div class="${ind ? 'ind1' : ''}">${card(a)}</div>${tools(a, 'down', SAT_NARROW, ind ? 'ind2' : 'ind1')}`
+      for (const g of groups) {
+        html += `<h3>오케스트레이션 · 워커 ${g.workers.length}</h3><div class="ntree"><span class="ntag">코디네이터</span>${tree(g.coord, false)}`
+        for (const w of g.workers) { orch(g.coord, w, 'below'); html += tree(w, true) }
+        html += '</div>'
+      }
+      if (solo.length) html += `<h3>${soloTitle}</h3>${solo.map((a) => `<div class="ntree">${tree(a, false)}</div>`).join('')}`
+    } else {
+      for (const g of groups) {
+        html += `<div class="nunit"><h3>오케스트레이션 · 워커 ${g.workers.length}</h3><div class="ngrp">`
+        html += `<div class="ncoord" style="grid-row:1 / span ${g.workers.length}"><span class="ntag">코디네이터</span>${card(g.coord)}${tools(g.coord, 'below', SAT_COORD)}</div>`
+        g.workers.forEach((w, i) => {
+          orch(g.coord, w, 'curve')
+          html += `<div class="cell" style="grid-column:3;grid-row:${i + 1}">${card(w)}</div><div class="tcell" style="grid-column:5;grid-row:${i + 1}">${tools(w, 'curve', fitOf(w.key).tools)}</div>`
+        })
+        html += '</div></div>'
+      }
+      // 묶음 밖 세션이 많으면 가로 자리를 더 받음: dense 카드가 창 높이에 들어가는 행 수로 필요한 열 수를 셈
+      const availH = parseFloat($('net').style.minHeight) - 110 || 800
+      const needCols = Math.min(solo.length, Math.ceil(solo.length / Math.max(1, Math.floor((availH + 10) / (DENSE_MIN + 10)))))
+      if (solo.length) html += `<div class="nunit solo" style="flex:1 1 ${needCols * (PAIR_MIN + 32) - 32}px"><h3>${soloTitle}</h3><div class="nsolo" style="--sc:${soloCols}">${solo.map((a) => `<div class="npair"><div class="cell">${card(a)}</div><span></span><div class="tcell">${tools(a, 'curve', fitOf(a.key).tools)}</div></div>`).join('')}</div></div>`
+    }
+    const box = $('net-groups')
+    box.classList.toggle('flow', !narrow)
+    box.innerHTML = snap.consoles.length ? html : `<div class="empty">${esc(L().empty)}</div>`
+    groupCount = groups.length
+  }
+
+  // 묶음 밖 세션의 열 수: 온전한 카드(FULL_MIN)가 들어가는 배치 > 빈 칸이 적은 배치 > 열이 많은 배치 순으로 고름
+  function chooseCols(n, w, h) {
+    const GX = 32, GY = 10
+    const hi = Math.max(1, Math.min(n, Math.floor((w + GX) / (PAIR_MIN + GX))))
+    const lo = Math.min(hi, Math.max(1, Math.ceil((w + GX) / (PAIR_MAX + GX))))
+    let best = hi, score = -Infinity
+    for (let c = lo; c <= hi; c++) {
+      const rows = Math.ceil(n / c)
+      const cellH = (h - (rows - 1) * GY) / rows
+      const s = (cellH >= FULL_MIN ? 1000 : 0) - (c * rows - n) * 10 + c
+      if (s > score) { score = s; best = c }
+    }
+    return best
+  }
+
+  // 그려진 칸 크기로 열 수와 카드마다 밀도·처리 내용 줄 수·도구 칸 수를 정함. 바뀐 값이 있으면 true
+  function measure() {
+    let changed = false
+    const sg = $('net-groups').querySelector('.nsolo')
+    if (sg) {
+      const c = chooseCols(sg.children.length, sg.clientWidth, sg.clientHeight)
+      if (c !== soloCols) { soloCols = c; changed = true }
+    }
+    const seen = new Set()
+    for (const el of $('net-groups').querySelectorAll('.con[data-nid]')) {
+      const key = el.dataset.nid
+      seen.add(key)
+      const h = el.offsetHeight
+      const f = fitOf(key)
+      const RANK = { tiny: 0, dense: 1, full: 2 }
+      let d = h >= FULL_MIN ? 'full' : h >= DENSE_MIN ? 'dense' : 'tiny'
+      if (RANK[d] > RANK[f.d] && h < (d === 'full' ? FULL_MIN : DENSE_MIN) + HYST) d = f.d
+      const box = el.querySelector('.steps')
+      // 밀도가 바뀌면 처리 내용 칸 높이도 바뀌므로 줄 수는 다음 차례에 잼
+      const lines = d !== f.d || !box ? f.lines : Math.max(1, Math.floor((box.clientHeight - STEPS_PAD + 1) / LINE_H))
+      const tools = Math.max(1, Math.min(SAT_MAX, Math.floor((h + 3) / 22)))
+      if (d !== f.d || lines !== f.lines || tools !== f.tools) { fit.set(key, { d, lines, tools }); changed = true }
+    }
+    for (const k of fit.keys()) if (!seen.has(k)) fit.delete(k)
+    return changed
+  }
+
+  // 창 아래까지 채우기: #net의 최소 높이를 창 높이에 맞춤(main 아래 여백 12px)
+  function sizeNet() {
+    const el = $('net')
+    const h = Math.max(0, Math.floor(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 12))
+    if (el.style.minHeight !== h + 'px') el.style.minHeight = h + 'px'
+  }
+
+  // 카드 배치: 그리고 재기를 바뀐 값이 없을 때까지(최대 네 번) 되풀이. 칸 높이는 밀도 문턱값 덕에 한두 번에 정해짐
+  // move: 스냅숏·연결 자료로 다시 그릴 때만 자리 이동을 보여 줌(처음 열기, 창 크기 변경은 바로 그 자리에 그림)
+  function renderBody(move = false) {
+    if (!snap) return
+    narrow = isNarrow()
+    if (!netReady && performance.now() < waitUntil) {
+      $('net-groups').innerHTML = ''
+      plan = []
+      clearTimeout(waitTimer)
+      waitTimer = setTimeout(() => { if (on) refresh() }, waitUntil - performance.now() + 20)
+      return
+    }
+    // 자리는 첫 그리기 전에 재고, 재기를 마친 마지막 배치와 비교
+    // 옮기는 것은 카드와 그 카드의 도구 칸 묶음. 도구 칸끼리 순서가 바뀌는 것(최근 호출이 위로)은 그대로 바로 바꿈
+    const settle = move ? moveFrom($('net-groups'), '.con[data-ck], .tl[data-tk]', (el) => el.dataset.ck ? 'c:' + el.dataset.ck : 't:' + el.dataset.tk) : null
+    sizeNet()
+    for (let pass = 0; pass < 4; pass++) {
+      paint()
+      if (narrow || !measure()) break
+    }
+    if (settle && settle()) moveUntil = performance.now() + MOVE_MS
+  }
+
+  // 선 경로: 그려진 카드·도구 칸 위치로 계산. 점 목록으로 두어 입자가 길이 비율로 따라감
+  function curvePts(x1, y1, x2, y2) {
+    const m = (x2 - x1) / 2
+    const pts = []
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28, u = 1 - t
+      pts.push({ x: u * u * u * x1 + 3 * u * u * t * (x1 + m) + 3 * u * t * t * (x2 - m) + t * t * t * x2, y: u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2 })
+    }
+    return pts
+  }
+  // 카드 아래로 내려와 오른쪽 도구 칸으로 꺾이는 선(코디네이터 자신의 도구)
+  function elbowPts(x, y0, x2, y2) {
+    const r = 6
+    const pts = [{ x, y: y0 }, { x, y: y2 - r }]
+    for (let i = 1; i <= 5; i++) { const g = Math.PI - Math.PI / 2 * (i / 5); pts.push({ x: x + r + r * Math.cos(g), y: y2 - r + r * Math.sin(g) }) }
+    pts.push({ x: x2, y: y2 })
+    return pts
+  }
+  function layout() {
+    if (!on) return
+    const R = body.getBoundingClientRect()
+    // 크기는 카드 묶음(net-groups)으로 잼. body로 재면 캔버스 자신의 옛 크기가 섞여 줄어들지 않음
+    const groups = $('net-groups')
+    W = Math.max(groups.scrollWidth, body.clientWidth)
+    H = Math.max(groups.offsetHeight, 1)
+    dpr = window.devicePixelRatio || 1
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr) }
+    cv.style.width = W + 'px'
+    cv.style.height = H + 'px'
+    const els = new Map([...body.querySelectorAll('[data-nid]')].map((e) => [e.dataset.nid, e]))
+    const box = (id) => {
+      const e = els.get(id)
+      if (!e) return null
+      const r = e.getBoundingClientRect()
+      return { l: r.left - R.left, r: r.right - R.left, t: r.top - R.top, b: r.bottom - R.top, m: (r.top + r.bottom) / 2 - R.top }
+    }
+    const old = edges
+    edges = new Map()
+    for (const p of plan) {
+      const A = box(p.a), B = box(p.b)
+      if (!A || !B) continue
+      const cx = (B.l + B.r) / 2
+      const pts = p.shape === 'below' ? elbowPts(A.l + 14, A.b, B.l, B.m) : p.shape === 'down' ? [{ x: cx, y: A.b }, { x: cx, y: B.t }] : curvePts(A.r, A.m, B.l, B.m)
+      const lens = [0]
+      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
+      const id = p.a + '>' + p.b
+      edges.set(id, Object.assign(old.get(id) || { next: 0, flip: false }, p, { id, pts, lens, total: lens[lens.length - 1] || 1 }))
+    }
+  }
+
+  const edgeOf = (a, b) => edges.get(a + '>' + b) ?? edges.get(b + '>' + a)
+  const posAt = (e, v) => {
+    const d = Math.max(0, Math.min(1, v)) * e.total
+    let i = 1
+    while (i < e.lens.length - 1 && e.lens[i] < d) i++
+    const p = e.pts[i - 1], q = e.pts[i]
+    const k = (d - e.lens[i - 1]) / ((e.lens[i] - e.lens[i - 1]) || 1)
+    return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }
+  }
+
+  // 입자 하나 띄우기. delay만큼 늦게 출발하고, 길이에 맞춰 걸리는 시간을 정함
+  function emit(from, to, o = {}) {
+    const e = edgeOf(from, to)
+    if (!e || !on || reduce.matches || document.hidden) return
+    if (particles.length > 300) particles.shift()
+    const dur = o.big ? Math.max(1300, e.total * 5) : Math.max(520, Math.min(1400, e.total * 6))
+    particles.push({ id: e.id, rev: e.a !== from, t0: performance.now() + (o.delay || 0), dur, color: o.color || col.hi, size: o.size || 2.6, label: o.label || null })
+  }
+
+  // 새 도구 호출 → 카드에서 도구 칸으로, 끝난 호출 → 도구 칸에서 카드로
+  function stepEvents() {
+    const first = seenSteps == null
+    if (first) seenSteps = new Set()
+    const now = Date.now()
+    for (const a of snap.consoles) {
+      for (const s of a.steps || []) {
+        if (!s.node) continue
+        const sid = stepId(a.key, s)
+        const sat = satId(a.key, nodeOf(s))
+        let delay = 0
+        if (!seenSteps.has(sid)) {
+          seenSteps.add(sid)
+          if (!first) { emit(a.key, sat, { color: col.hi }); delay = 700 }
+        }
+        if (s.end && !endedSteps.has(sid)) {
+          endedSteps.add(sid)
+          if (!first && now - s.end < 20000) emit(sat, a.key, { color: col.DONE, delay })
+        }
+      }
+    }
+    if (seenSteps.size > 6000) { seenSteps = new Set([...seenSteps].slice(-3000)); endedSteps.clear() }
+  }
+
+  const MAIL_COLOR = () => ({ worker_done: col.DONE, escalation: col.HOLD, question: col.HOLD, dispatch: col.hi, status: col.muted, handoff: col.hi, merge_ready: col.DONE, reply: col.fg })
+  // 새 오케스트레이션 메일과 새 지시 → 큰 입자와 종류 표지
+  function netEvents(first) {
+    const mc = MAIL_COLOR()
+    for (const m of net.msgs) {
+      if (m.seq <= maxSeq) continue
+      if (!first) emit(m.from, m.to, { color: mc[m.type] || col.fg, size: 3.6, big: true, label: m.word })
+    }
+    maxSeq = Math.max(maxSeq, ...net.msgs.map((m) => m.seq), 0)
+    for (const d of net.dispatches || []) {
+      if (seenDisp.has(d.id)) continue
+      seenDisp.add(d.id)
+      if (!first && d.active) emit(d.from, d.to, { color: col.hi, size: 3.6, big: true, label: '지시' })
+    }
+  }
+
+  // 진행 중인 호출과 작업 중인 워커의 선은 데이터가 계속 오감
+  const flowing = (e) => e.active
+  function ambient(t) {
+    for (const e of edges.values()) {
+      if (!flowing(e) || e.next > t) continue
+      if (!e.next) { e.next = t + Math.random() * 900; continue }
+      e.flip = !e.flip
+      const fwd = e.flip
+      if (e.kind === 'tool') {
+        e.next = t + 650 + Math.random() * 350
+        emit(fwd ? e.a : e.b, fwd ? e.b : e.a, { color: fwd ? col.hi : col.DONE, size: 2.1 })
+      } else {
+        e.next = t + 1700 + Math.random() * 1500
+        emit(fwd ? e.a : e.b, fwd ? e.b : e.a, { color: alpha(col.fg, 0.7), size: 2 })
+      }
+    }
+  }
+
+  function drawEdges() {
+    for (const e of edges.values()) {
+      const lit = hover && (e.a === hover || e.b === hover)
+      const base = e.kind === 'orch' ? (e.active ? 0.3 : 0.15) : (e.active ? 0.28 : 0.1)
+      const a = lit ? Math.min(0.75, base * 2.4) : hover ? base * 0.55 : base
+      ctx.beginPath()
+      e.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))
+      ctx.lineWidth = e.kind === 'orch' ? 1.5 : 1
+      ctx.strokeStyle = `rgba(255,255,255,${a})`
+      ctx.stroke()
+      // 양 끝 연결점
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, a + 0.15)})`
+      for (const p of [e.pts[0], e.pts[e.pts.length - 1]]) { ctx.beginPath(); ctx.arc(p.x, p.y, e.kind === 'orch' ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill() }
+    }
+  }
+
+  function drawParticles(t) {
+    const alive = []
+    for (const p of particles) {
+      const e = edges.get(p.id)
+      if (!e) continue
+      const raw = (t - p.t0) / p.dur
+      if (raw < 0) { alive.push(p); continue }
+      if (raw >= 1) { const end = posAt(e, p.rev ? 0 : 1); sparks.push({ x: end.x, y: end.y, t0: t, color: p.color }); continue }
+      alive.push(p)
+      const k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2
+      const pos = (v) => posAt(e, p.rev ? 1 - v : v)
+      // 꼬리
+      const gap = 3.2 / e.total
+      ctx.fillStyle = p.color
+      for (let i = 6; i >= 1; i--) {
+        const q = pos(Math.max(0, k - i * gap))
+        ctx.globalAlpha = (1 - i / 7) * 0.45
+        ctx.beginPath(); ctx.arc(q.x, q.y, p.size * (1 - i / 9), 0, Math.PI * 2); ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      const h = pos(k)
+      ctx.shadowColor = p.color
+      ctx.shadowBlur = p.size * 5
+      ctx.beginPath(); ctx.arc(h.x, h.y, p.size, 0, Math.PI * 2); ctx.fill()
+      ctx.shadowBlur = 0
+      if (p.label) {
+        ctx.font = `600 10px ${fonts.sans}`
+        const w = ctx.measureText(p.label).width + 12
+        ctx.fillStyle = 'rgba(20,20,20,.94)'
+        ctx.strokeStyle = p.color
+        ctx.lineWidth = 1
+        roundRect(h.x - w / 2, h.y - 24, w, 16, 4)
+        ctx.fill(); ctx.stroke()
+        ctx.fillStyle = p.color
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.fillText(p.label, h.x, h.y - 16)
+      }
+    }
+    particles = alive
+  }
+
+  // 도착한 자리의 짧은 빛
+  function drawSparks(t) {
+    const keep = []
+    for (const s of sparks) {
+      const k = (t - s.t0) / 380
+      if (k >= 1) continue
+      keep.push(s)
+      ctx.globalAlpha = (1 - k) * 0.7
+      ctx.strokeStyle = s.color
+      ctx.lineWidth = 1.2
+      ctx.beginPath(); ctx.arc(s.x, s.y, 2 + k * 6, 0, Math.PI * 2); ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    sparks = keep
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath()
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r)
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
+  }
+
+  function frame(t) {
+    raf = 0
+    if (!on) return
+    if (!fonts) { const cs = getComputedStyle(document.body); fonts = { sans: cs.getPropertyValue('--sans'), mono: cs.getPropertyValue('--mono') } }
+    // 카드가 옮겨 가는 동안은 선 끝을 매 프레임 카드 자리에 맞춤
+    const moving = t < moveUntil
+    if (moving) layout()
+    if (!reduce.matches) ambient(t)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, W, H)
+    drawEdges()
+    drawParticles(t)
+    drawSparks(t)
+    // 흘릴 데이터가 없으면 멈춘 그림으로 둠
+    const busy = moving || particles.length || sparks.length || [...edges.values()].some(flowing)
+    if (busy && !reduce.matches && !document.hidden) raf = requestAnimationFrame(frame)
+  }
+  const kick = () => { if (on && !raf) raf = requestAnimationFrame(frame) }
+
+  function stats() {
+    let running = 0, recent = 0
+    const now = Date.now()
+    for (const a of snap?.consoles ?? []) for (const s of a.status === 'GO' && a.held ? heldSteps(a) : a.steps || []) {
+      if (!s.node) continue
+      if (s.running && liveStatus(a)) running++
+      if (now - s.t < SAT_MS) recent++
+    }
+    const mails = net.msgs.filter((m) => m.t && now - m.t < 60 * 60 * 1000).length
+    $('net-stats').innerHTML = [
+      ['세션', snap?.consoles?.length ?? 0], ['오케스트레이션', groupCount], ['진행 중 호출', running], ['최근 15분 호출', recent], ['최근 1시간 메일', mails]
+    ].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')
+  }
+
+  // 오른쪽 통신 기록: 도구 호출과 메일, 최근 것부터. 숨겼으면 그리지 않고, 다시 보일 때 처음처럼 그림(지난 기록이 한꺼번에 새로 들어오는 움직임 없음)
+  function log() {
+    if (!logShown) { logKeys = new Set(); return }
+    const rows = []
+    for (const a of snap?.consoles ?? []) {
+      for (const s of a.steps || []) rows.push({ key: stepId(a.key, s), t: s.t, cls: s.running && liveStatus(a) ? 'run' : '', k: s.running && liveStatus(a) ? '▸' : '✓', html: `<b>${esc(titleOf(a))}</b> ${esc(s.text)}` })
+    }
+    for (const m of net.msgs) {
+      if (!m.t) continue
+      rows.push({ key: 'm' + m.seq, t: m.t, cls: 'mail' + (m.type === 'worker_done' ? ' done' : ''), k: '✉', html: `<b>${esc(titleOf(consoleOf(m.from)))}</b> → <b>${esc(titleOf(consoleOf(m.to)))}</b> ${esc(m.word)}${m.subject ? ' · ' + esc(m.subject) : ''}` })
+    }
+    rows.sort((x, y) => y.t - x.t)
+    const top = rows.slice(0, 80)
+    const first = logKeys.size === 0
+    $('net-log').innerHTML = top.length ? top.map((r) => {
+      const fresh = !first && !logKeys.has(r.key)
+      return `<div class="ev ${r.cls}${fresh ? ' new' : ''}" title="${esc(r.html.replace(/<[^>]+>/g, ''))}"><span class="t">${new Date(r.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span><span class="k">${r.k}</span><span class="x">${r.html}</span></div>`
+    }).join('') : '<div class="note">아직 도구 호출이나 메일이 없습니다.</div>'
+    logKeys = new Set(top.map((r) => r.key))
+  }
+
+  // 화면 전체 다시 그리기: 카드 배치 → 선 경로 → 통계·기록 → 프레임
+  function refresh(move = false) {
+    renderBody(move)
+    layout()
+    stats()
+    log()
+    if (reduce.matches) frame(performance.now())
+    else kick()
+  }
+
+  async function pollNet() {
+    clearTimeout(pollTimer)
+    if (!on) return
+    try {
+      // 화면을 새로 연 첫 요청은 워커가 읽어 둔 값을 바로 받음(새 조회는 워커가 뒤에서 진행)
+      const r = await request('mc.net', netReady ? undefined : { cached: true })
+      if (r && Array.isArray(r.links)) {
+        net = { links: r.links, msgs: r.msgs || [], dispatches: r.dispatches || [], coordinators: r.coordinators || [] }
+        const first = !netReady
+        netReady = true
+        if (document.hidden) staleHidden = true
+        else refresh(!first)
+        netEvents(first)
+        kick()
+      }
+    } catch (e) { console.warn('Flightdeck: network read failed', e) }
+    if (on) pollTimer = setTimeout(pollNet, NET_POLL_MS)
+  }
+
+  // 마우스를 올린 카드·도구 칸의 선을 밝힘
+  body.addEventListener('mouseover', (ev) => {
+    const id = ev.target.closest?.('[data-nid]')?.dataset.nid ?? null
+    if (id === hover) return
+    hover = id
+    if (!raf) frame(performance.now())
+  })
+  body.addEventListener('mouseleave', () => { hover = null; if (!raf) frame(performance.now()) })
+  // 크기 변화는 다음 프레임에 반영(관찰 중에 배치를 바꾸면 ResizeObserver 반복 경고가 남음)
+  let resizeRaf = 0
+  new ResizeObserver(() => {
+    if (!on || resizeRaf) return
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0
+      if (!on) return
+      if (isNarrow() !== narrow) return refresh()
+      layout()
+      if (!raf) frame(performance.now())
+    })
+  }).observe(body)
+  // 창 크기가 바뀌면 칸 크기부터 다시 맞춤
+  let winRaf = 0
+  window.addEventListener('resize', () => {
+    if (!on || winRaf) return
+    winRaf = requestAnimationFrame(() => { winRaf = 0; if (on) refresh() })
+  })
+  document.addEventListener('visibilitychange', kick)
+  reduce.addEventListener?.('change', () => { if (on) frame(performance.now()) })
+
+  return {
+    // 스냅숏마다 부름. 보이지 않을 때도 처리 내용 기록은 이어 가 다시 열었을 때 옛 호출이 한꺼번에 오가지 않게 함
+    onSnap() {
+      if (!snap) return
+      readColors()
+      if (on) { renderBody(true); layout() }
+      stepEvents()
+      if (!on) return
+      stats()
+      log()
+      if (reduce.matches) frame(performance.now())
+      else kick()
+    },
+    // 가려져 그리지 않는 동안에도 처리 내용 기록은 이어 감(다시 보일 때 옛 호출이 한꺼번에 오가지 않게)
+    track() { if (snap) stepEvents() },
+    // 네트워크 보기 위쪽 요소의 높이가 바뀌었을 때 칸 크기부터 다시 맞춤
+    relayout() { if (on) refresh() },
+    show(v) {
+      on = v
+      if (!v) { clearTimeout(pollTimer); clearTimeout(waitTimer); return }
+      readColors()
+      fonts = null
+      if (!netReady) waitUntil = performance.now() + NET_WAIT_MS
+      refresh()
+      pollNet()
+    }
+  }
+})()
+
+// 카드와 네트워크 보기 전환. 편집기 탭은 네트워크, 사이드바는 카드를 기본으로 두고 마지막 선택을 저장
+const VIEWMODE_KEY = 'viewMode' + (inEditor ? '.room' : '')
+let viewMode = inEditor ? 'net' : 'cards'
+// 네트워크 보기에서 오른쪽 열이 보이는 폭이면 응답 필요 목록을 오른쪽 열 위로 옮겨 세션 그림을 위로 올림
+const queueHome = { parent: $('queue-box').parentNode, next: $('queue-box').nextSibling }
+const sideWide = matchMedia('(min-width: 761px)')
+function placeQueue() {
+  const box = $('queue-box')
+  if (viewMode === 'net' && sideWide.matches) { if (box.parentNode !== $('net-side')) $('net-side').prepend(box) }
+  else if (box.parentNode !== queueHome.parent) queueHome.parent.insertBefore(box, queueHome.next)
+  placeSide()
+}
+sideWide.addEventListener?.('change', placeQueue)
+// 한국어 사본: 네트워크 보기의 통신 기록. 기본은 숨김이고 마지막 선택을 저장
+const LOG_KEY = 'netLog' + (inEditor ? '.room' : '')
+let logShown = false
+function placeSide() {
+  $('net-log-box').hidden = !logShown
+  const b = $('log-toggle')
+  b.textContent = logShown ? '통신 기록 숨기기' : '통신 기록 표시'
+  b.setAttribute('aria-pressed', String(logShown))
+  b.title = logShown ? '오른쪽 통신 기록을 숨기고 세션 그림을 넓게 보기' : '도구 호출과 오케스트레이션 메일을 오른쪽에 최근 것부터 보기'
+  const box = $('queue-box')
+  const empty = !logShown && (box.parentNode !== $('net-side') || box.hidden)
+  $('net-side').hidden = empty
+  $('net').classList.toggle('side-off', empty)
+}
+$('log-toggle').addEventListener('click', () => {
+  logShown = !logShown
+  placeSide()
+  savePref(LOG_KEY, logShown ? 'shown' : 'hidden')
+  NET.relayout()
+})
+readPref(LOG_KEY).then((v) => { if ((v === 'shown') !== logShown) { logShown = v === 'shown'; placeSide(); NET.relayout() } })
+function applyViewMode() {
+  for (const b of document.querySelectorAll('#view-seg [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === viewMode))
+  $('net').hidden = viewMode !== 'net'
+  document.querySelector('.cols').hidden = viewMode === 'net'
+  placeQueue()
+  NET.show(viewMode === 'net')
+}
+$('view-seg').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-view]')
+  if (!b || b.dataset.view === viewMode) return
+  viewMode = b.dataset.view
+  applyViewMode()
+  savePref(VIEWMODE_KEY, viewMode)
+})
+readPref(VIEWMODE_KEY).then((v) => { if ((v === 'net' || v === 'cards') && v !== viewMode) { viewMode = v; applyViewMode() } })
+
+applyViewMode()
+
 const onSnap = (s) => { snap = s; base = { at: Date.now() }; render() }
 
 host?.plugin?.on?.('mc.changed', onSnap)

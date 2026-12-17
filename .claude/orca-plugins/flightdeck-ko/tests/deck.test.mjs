@@ -92,12 +92,12 @@ test('plain agent keys: workspace and agent, status colour, plain status word, s
   const f = d.render(snap);
   assert.deepEqual(f.labels.slice(0, 4), ['web-app', 'api', 'opencode', 'docs'], 'first-seen order; agent kind when there is no workspace');
   assert.match(f.keys[0], /#60A5FA/, 'running is blue');
-  assert.match(f.keys[0], />RUNNING</);
+  assert.match(f.keys[0], />작업 중</);
   assert.match(f.keys[0], />claude</, 'agent kind under the workspace');
   assert.match(f.keys[1], /#FB923C/, 'needs you is orange');
-  assert.match(f.keys[1], />NEEDS YOU</);
+  assert.match(f.keys[1], />응답 필요</);
   assert.match(f.keys[2], /#F87171/, 'failed is red');
-  assert.match(f.keys[2], />FAILED</);
+  assert.match(f.keys[2], />실패</);
   assert.match(f.keys[3], /#4ADE80/, 'done is green');
   for (const k of f.keys.slice(0, 4)) assert.doesNotMatch(k, /#8B7CFF|GUIDO|FIDO|EECOM|INCO/, 'no per-agent colours or callsigns');
 });

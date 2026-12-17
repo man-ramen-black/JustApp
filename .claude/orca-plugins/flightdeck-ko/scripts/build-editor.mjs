@@ -7,7 +7,7 @@ const panel = readFileSync(new URL('panel/index.html', root), 'utf8');
 const marker = '<script>\n;(() => {';
 if (!panel.includes(marker)) throw new Error('panel/index.html: script marker not found');
 export const editorHtml = panel
-  .replace('<title>Flightdeck</title>', '<title>Flightdeck · Mission room</title>')
+  .replace('<title>Flightdeck</title>', '<title>Flightdeck · 넓게 보기</title>')
   .replace(marker, '<script>globalThis.__MC_EDITOR = true</script>\n' + marker);
 
 if (import.meta.url === `file://${process.argv[1]}`) {

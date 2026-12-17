@@ -33,8 +33,10 @@ test('fleet assigns stable callsigns and logs transitions', () => {
   assert.equal(s.queue.length, 1);
   assert.equal(s.consoles[0].key, 'a', 'HOLD sorts first');
   assert.match(s.comms[0].msg, /holding/, 'mission wording');
-  assert.match(s.comms[0].text, /^needs you: /, 'plain wording');
-  assert.equal(f.displayName('a'), 'agent', 'no workspace or agent kind known yet');
+  assert.equal(s.comms[0].text, '응답 필요', 'plain wording');
+  assert.equal(s.comms[0].name, 'build', 'tab title names the agent');
+  assert.equal(f.displayName('a'), 'build', 'tab title comes first');
+  assert.equal(f.displayName('b'), 'agent', 'no title, workspace or agent kind known yet');
 });
 
 test('syncWorkspace drops agents that left', () => {
@@ -54,9 +56,9 @@ test('tokens come from session history', () => {
 });
 
 test('status bar text and tone', () => {
-  assert.deepEqual(statusBarText({ GO: 2, HOLD: 1, 'NO-GO': 0 }), { text: 'Running 2 · Needs you 1', tone: 'warning' });
+  assert.deepEqual(statusBarText({ GO: 2, HOLD: 1, 'NO-GO': 0 }), { text: '작업 중 2 · 응답 필요 1', tone: 'warning' });
   assert.deepEqual(statusBarText({ GO: 2, HOLD: 1, 'NO-GO': 0 }, { mission: true }), { text: 'GO 2 · HOLD 1', tone: 'warning' });
-  assert.equal(statusBarText({ GO: 0, HOLD: 0, 'NO-GO': 2 }).text, 'Running 0 · Failed 2');
+  assert.equal(statusBarText({ GO: 0, HOLD: 0, 'NO-GO': 2 }).text, '작업 중 0 · 실패 2');
   assert.equal(statusBarText({ GO: 1, HOLD: 0, 'NO-GO': 1 }).tone, 'danger');
 });
 
@@ -96,10 +98,10 @@ test('worker polls, posts, updates status bar, notifies on HOLD', async () => {
     const snap = orca.posts.at(-1)[1];
     assert.equal(snap.consoles[0].tokens, 1234);
     assert.equal(snap.mode, 'plain', 'plain words by default');
-    assert.ok(orca.calls.some(([n, p]) => n === 'statusBar.update' && p.text === 'Running 1'));
+    assert.ok(orca.calls.some(([n, p]) => n === 'statusBar.update' && p.text === '작업 중 1'));
     orca.fire({ workspaceId: 'w1', workspaceListId: 'w1', paneKey: 'p', terminalId: 't1', state: 'blocked', receivedAt: Date.now() });
     await new Promise((r) => setTimeout(r, 300));
-    assert.ok(orca.calls.some(([n, p]) => n === 'notifications.show' && p.title === 'hyprReach needs you'));
+    assert.ok(orca.calls.some(([n, p]) => n === 'notifications.show' && p.title === 'Rendering pages: 응답 필요'));
     assert.equal(orca.posts.at(-1)[1].counts.HOLD, 1);
     assert.deepEqual(await orca.handlers.get('mc.reply')({ terminalId: 't1', text: 'yes' }), { accepted: true });
     assert.ok(orca.calls.some(([n, p]) => n === 'terminal.sendText' && p.enter === true && p.text === 'yes'));
@@ -257,4 +259,17 @@ test('deck bridge drops a client that never logs in', async () => {
   });
   b.stop();
   assert.equal(closed, true);
+});
+
+test('tool hooks become the card steps', () => {
+  let t = 1_000;
+  const f = createFleet({ now: () => t });
+  f.upsert({ terminalId: 'a', state: 'working', title: 'build' }, 'w1');
+  assert.equal(f.toolStep({ terminalId: 'zz', tool: 'Read', input: {} }, 'before'), false, 'unknown terminal');
+  f.toolStep({ terminalId: 'a', tool: 'Read', input: { file_path: '/x/y/Foo.kt' }, callId: 'c1' }, 'before');
+  t += 10;
+  f.toolStep({ terminalId: 'a', tool: 'Read', input: { file_path: '/x/y/Foo.kt' }, callId: 'c1' }, 'after');
+  f.toolStep({ terminalId: 'a', tool: 'Bash', input: { command: 'ls', description: '목록 보기' }, callId: 'c2' }, 'before');
+  const steps = f.snapshot().consoles[0].steps;
+  assert.deepEqual(steps.map((s) => [s.text, s.running]), [['읽기 · Foo.kt', false], ['명령 · 목록 보기', true]]);
 });

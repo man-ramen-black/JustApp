@@ -31,6 +31,7 @@ const REPLACES = {
   "agent-center-ko": ["klausbegnis.agent-center"],
   "office-tycoon-ko": ["palulabs.office-tycoon"],
   "git-panel": ["omerfarukgzr.git-panel"],
+  "flightdeck-ko": ["asterysk.flightdeck"],
 };
 
 const ok = (message) => console.log(`  \x1b[32m✓\x1b[0m ${message}`);
