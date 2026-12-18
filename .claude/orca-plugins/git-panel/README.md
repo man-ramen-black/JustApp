@@ -29,6 +29,7 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | 열린 diff 탭이 없을 때 가운데에 보이던 안내 문구 `Open the Git tool window (⌘9)`를 같은 글자의 버튼으로 바꿔 누르면 Git 도구 창을 엶 | `ui/orca-bundle.js`(workbench.js 부분의 `buildWorkbench`) |
 | `.gitpanel` 파일 내용이 `{"view":"diff","opener":{…}}`이면 그 탭은 적힌 diff(opener `diff`·`texts`)만 보이고, 패널이 연 diff로 바뀌지 않으며 가운데 탭 존재도 보고하지 않음 | `hosts/orca/panel.js`(`documentKind`·`linkOpener`), `hosts/orca/editor.js` |
 | `.gitpanel` 파일 내용이 `{"view":"log","commit":…,"repo":…}`이면 그 탭은 터미널이 속한 작업 공간과 상관없이 적힌 저장소에 고정되고, 커밋 목록을 읽은 뒤 Git 도구 창의 Log 탭에서 그 커밋을 선택함 | `hosts/orca/panel.js`(`documentKind`·`linkLog`·`revealLinkCommit`) |
+| Orca 어두운 테마에서 기본 스킨의 따뜻한 회색 바탕·글자·선을 Orca가 패널에 넘기는 테마 색(`--orca-card`·`--orca-background` 등)으로 바꿔 Orca 사이드바와 Flightdeck 사본의 무채색 어두운 바탕에 맞춤. 팝업·대화상자는 한 단계 밝은 `--orca-popover`. 밝은 테마와 IntelliJ 스킨, 상태·diff·그래프·강조 색은 원본 그대로 | `hosts/orca/look/look.css` |
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |

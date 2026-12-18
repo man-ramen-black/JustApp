@@ -12,3 +12,48 @@
 /* The file icons (file-icons.js): Orca's explorer draws them `size-3 text-muted-foreground`, 12 px in Orca's muted text
    colour. Here the muted text colour of the page's own skin, which the panel keeps (its rows' paths and counts). */
 .orca-ficon { display: block; flex: none; width: 12px; height: 12px; color: var(--g-dim); }
+/* 사본: Orca 어두운 테마의 색. 기본 스킨(따뜻한 회색)의 바탕·글자·선을 Orca가 프레임에 넘기는 테마 변수(--orca-*)로 바꿔
+   Orca 사이드바와 Flightdeck 한국어 사본(무채색 #0f0f0f 바탕)에 맞춤. 패널은 사이드바 색(--orca-card), 입력란·diff·편집기 탭
+   바탕은 한 단계 어두운 앱 바탕(--orca-background)이라 원본처럼 패널보다 어두움. 테마 변수가 없는 값(흐린 글자 단계)만
+   같은 밝기의 무채색으로 둠. 밝은 테마에서는 --orca-* 값이 밝아지므로 원본 스킨을 그대로 쓰고, IntelliJ 스킨은 자기 색을 씀.
+   상태·diff·그래프·강조(파란색) 색은 원본 그대로. */
+:root:not(.light):not([data-git-skin]) {
+  /* css/tokens.css: 메뉴·팝업·작업대 */
+  --sidebar: var(--orca-card, #0f0f0f);
+  --stage: var(--orca-background, #050505);
+  --sh-group: var(--orca-secondary, #1a1a1a);
+  --cv-seg-on: #262626;
+  --well: #0b0b0b;
+  --text: var(--orca-foreground, #f0f0f0);
+  --text-rgb: 240, 240, 240;
+  --dim: rgba(240, 240, 240, .74);
+  --faint: rgba(240, 240, 240, .42);
+  --cv-dim: var(--orca-muted-foreground, #acacac);
+  --shell-text: #8a8a8a;
+  --tab-text: #b5b5b5;
+  --quiet: #6b6b6b;
+  --cv-faint: #7d7d7d;
+  --app-ic: #d4d4d4;
+  --native-menu: rgba(20, 20, 20, .94);
+
+  /* git/git.css: Git 화면 */
+  --g-panel: var(--orca-card, #0f0f0f);
+  --g-editor: var(--orca-background, #050505);
+  --g-raised: var(--orca-secondary, #1a1a1a);
+  --g-line: var(--orca-border, rgba(255, 255, 255, .07));
+  --g-text: var(--orca-foreground, #f0f0f0);
+  --g-dim: var(--orca-muted-foreground, #acacac);
+  --g-muted: #8a8a8a;
+  --g-disabled: rgba(240, 240, 240, .38);
+  --g-icon: #d4d4d4;
+  --g-btn-primary-bg: var(--orca-primary, #e5e5e5);
+  --g-btn-primary-fg: var(--orca-primary-foreground, #0f0f0f);
+  --g-btn-bg: var(--g-raised);
+  --g-field-bg: var(--g-editor);
+  --g-graph-default: var(--g-text);
+}
+/* 팝업·대화상자는 Orca 팝업처럼 패널보다 한 단계 밝은 색(--orca-popover)으로 띄움 */
+:root:not(.light):not([data-git-skin]) .g-popup,
+:root:not(.light):not([data-git-skin]) .g-dialog {
+  --g-panel: var(--orca-popover, #141414);
+}
