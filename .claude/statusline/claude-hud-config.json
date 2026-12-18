@@ -8,7 +8,8 @@
     "showUsage": true,
     "showAgents": false,
     "showTodos": false,
-    "showProject": true
+    "showProject": true,
+    "showEffortLevel": true
   },
   "gitStatus": {
     "enabled": true,
