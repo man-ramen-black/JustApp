@@ -39,6 +39,21 @@ test('fleet assigns stable callsigns and logs transitions', () => {
   assert.equal(f.displayName('b'), 'agent', 'no title, workspace or agent kind known yet');
 });
 
+test('done and waiting agents that have waited longest sort first, working ones stay by callsign', () => {
+  let t = 1_000;
+  const f = createFleet({ now: () => t });
+  f.upsert({ terminalId: 'g1', state: 'working', stateStartedAt: 500 }, 'w1');
+  f.upsert({ terminalId: 'g2', state: 'working', stateStartedAt: 100 }, 'w1');
+  f.upsert({ terminalId: 'hNew', state: 'waiting', stateStartedAt: 900 }, 'w1');
+  f.upsert({ terminalId: 'hOld', state: 'blocked', stateStartedAt: 200 }, 'w1');
+  f.upsert({ terminalId: 'dNew', state: 'done', stateStartedAt: 800 }, 'w1');
+  f.upsert({ terminalId: 'dOld', state: 'done', stateStartedAt: 300 }, 'w1');
+  t = 2_000;
+  const s = f.snapshot();
+  assert.deepEqual(s.consoles.map((c) => c.key), ['hOld', 'hNew', 'g1', 'g2', 'dOld', 'dNew']);
+  assert.deepEqual(s.queue.map((c) => c.key), ['hOld', 'hNew'], 'the queue keeps the same oldest-first order');
+});
+
 test('syncWorkspace drops agents that left', () => {
   const f = createFleet();
   f.syncWorkspace('w1', [{ terminalId: 'a', state: 'working' }, { terminalId: 'b', state: 'working' }]);

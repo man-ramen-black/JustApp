@@ -304,7 +304,12 @@ export function createFleet({ now = () => Date.now() } = {}) {
       };
     });
     const order = { HOLD: 0, 'NO-GO': 1, GO: 2, DONE: 3, IDLE: 4 };
-    list.sort((a, b) => order[a.status] - order[b.status] || a.callsign.localeCompare(b.callsign));
+    // 한국어 사본: 사람을 기다리는 상태(응답 필요·실패·완료)는 그 상태로 오래 있었던 것부터 위에 둠.
+    // 작업 중·대기는 상태 시작 시각이 턴마다 바뀌어 순서가 흔들리므로 호출 부호순 그대로 둠.
+    const waitsLongest = new Set(['HOLD', 'NO-GO', 'DONE']);
+    list.sort((a, b) => order[a.status] - order[b.status]
+      || (waitsLongest.has(a.status) ? b.inStateMs - a.inStateMs : 0)
+      || a.callsign.localeCompare(b.callsign));
     const counts = { GO: 0, HOLD: 0, 'NO-GO': 0, DONE: 0, IDLE: 0 };
     for (const c of list) counts[c.status]++;
     const fuel = {};
