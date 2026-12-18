@@ -45,12 +45,16 @@ const runOf = (m, to) => m.run_id ?? (to.startsWith('run:') ? to.slice(4) : null
 const ACTIVE_DISPATCH = new Set(['dispatched', 'pending', 'running', 'accepted']);
 // 워커가 코디네이터에게 보내는 메일 종류
 const WORKER_MAIL = new Set(['worker_done', 'escalation', 'question', 'merge_ready']);
+// 터미널 handle(term_…)이 아닌 메일 주소(run:<id>, dispatch:<id>)
+const isAddress = (h) => /^[a-z]+:/.test(String(h));
 
 // CLI 결과 → { links, msgs, dispatches, coordinators }
 // - 코디네이터: Run마다 가장 최근에 dispatch: 앞으로 메일을 보낸 터미널, 없으면 run-list의 coordinator_handle
 //   (run-use로 다른 터미널이 Run을 이어받으면 coordinator_handle이 옛 터미널로 남아 메일 쪽을 먼저 봄).
 //   워커가 보내는 종류(완료 보고, 도움 요청, 질문, 머지 준비)와 그 Run의 워커 터미널이 보낸 메일은 세지 않음
-//   (워커가 완료 보고를 dispatch: 앞으로 잘못 보내면 그 워커가 코디네이터로 잡혀 묶음이 모두 풀렸음)
+//   (워커가 완료 보고를 dispatch: 앞으로 잘못 보내면 그 워커가 코디네이터로 잡혀 묶음이 모두 풀렸음).
+//   보낸 쪽이 터미널이 아닌 주소(`orchestration reply`의 답은 `run:<id>`)인 메일도 세지 않음
+//   (그 주소는 어느 카드와도 맞지 않아 코디네이터를 잃고 묶음이 모두 풀림)
 // - 워커: worker-list의 Dispatch 터미널, 없으면 run: 앞으로 메일을 보낸 터미널
 export function buildNet({ messages = [], terminals = [], consoles = [], workers = [], runs = [], now = Date.now() } = {}) {
   const keyOf = mapHandles(terminals, consoles);
@@ -72,7 +76,7 @@ export function buildNet({ messages = [], terminals = [], consoles = [], workers
     const to = String(m.to_handle ?? m.to ?? '');
     const from = m.from_handle ?? m.from;
     const run = runOf(m, to);
-    if (!to.startsWith('dispatch:') || !run || !from || WORKER_MAIL.has(m.type) || runHands.get(run)?.has(from)) continue;
+    if (!to.startsWith('dispatch:') || !run || !from || isAddress(from) || WORKER_MAIL.has(m.type) || runHands.get(run)?.has(from)) continue;
     coord.set(run, from);
   }
 

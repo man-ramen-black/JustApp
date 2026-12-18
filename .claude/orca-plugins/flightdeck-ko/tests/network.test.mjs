@@ -112,6 +112,19 @@ test('coordinator: a worker mail sent to dispatch: does not make that worker the
   assert.deepEqual(net.links.map((l) => [l.from, l.to]), [['term_c', 'term_w'], ['term_c', 'term_probe']]);
 });
 
+test('coordinator: a reply sent from run:<id> to dispatch: does not replace the coordinator terminal', () => {
+  const consoles = [card('term_c'), card('term_w')];
+  const workers = [worker('ctx_1', 'term_w')];
+  const messages = [
+    mail(10, 'term_c', 'dispatch:ctx_1', { type: 'status' }),
+    // `orchestration reply`로 워커 질문에 답하면 보낸 쪽이 터미널이 아니라 Run 주소로 남음
+    mail(11, 'run:run_a', 'dispatch:ctx_1', { type: 'status', subject: 'Re: Question' })
+  ];
+  const net = buildNet({ messages, consoles, workers, runs: [run('run_a', 'term_gone')], now: NOW });
+  assert.deepEqual(net.coordinators, ['term_c']);
+  assert.deepEqual(net.links.map((l) => [l.from, l.to]), [['term_c', 'term_w']]);
+});
+
 test('worker: worker-list agentTerminalHandle, else the run: sender of that dispatch', () => {
   const consoles = [card('term_c'), card('term_w1'), card('term_w2')];
   const workers = [worker('ctx_1', 'term_w1', 'running'), worker('ctx_2', null, 'running')];
