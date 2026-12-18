@@ -217,6 +217,10 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     };
     for (const x of fleet.historyTargets()) load(x);
     for (const x of fleet.historyTargets({ deep: true })) load(x);
+    if (!history.location) return;
+    for (const { key, sessionId } of fleet.locationTargets()) {
+      try { fleet.setLocation(key, history.location(sessionId)); } catch (e) { orca.log(`Flightdeck: location ${sessionId}: ${e?.message ?? e}`); }
+    }
   }
 
   function onAgentStatus(event) {

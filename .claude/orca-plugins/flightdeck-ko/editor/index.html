@@ -114,7 +114,8 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .compact .con .row,.compact .con .t2,.compact .con svg,.compact .con .kv,.compact .con .last,.compact .con .steps,.compact .con .working{display:none}
 .compact .con .cs-c{max-width:45%}
 .compact .con .cs-c,.compact .con .pill-c{display:inline-block}
-.con .cs-c,.con .pill-c,.con .t-latest{display:none}
+.con .cs-c,.con .pill-c,.con .t-latest,.con .br-c{display:none}
+.compact .con .br-c{display:inline-block;flex:0 0 auto;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:14px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--fg)}
 .compact .con .t-latest{display:block}
 .compact .con .t1:not(.t-latest){display:none}
 .compact .con .t1{flex:1 1 auto;min-width:0;color:var(--muted)}
@@ -363,13 +364,18 @@ function heldSteps(a) {
 // - o.net: 네트워크 보기. 처리 내용 칸을 늘 그리고 최근 o.lines줄을 보여 줌. 상태가 바뀌어도 카드 높이가 그대로이게
 //   '처리 중' 줄 자리를 늘 두고, 상태 표지에 경과 시간을 붙임
 // - o.cls: 덧붙일 class(네트워크 보기의 카드 밀도 dense·tiny)
+// 한국어 사본: 한 줄 보기의 브랜치 표지는 앞의 버전 묶음(`1.10.1/`)을 떼어 좁은 폭에서도 브랜치 이름이 보이게 함(전체는 풍선 도움말)
+const shortBranch = (b) => String(b).replace(/^\d+(?:\.\d+)+\//, '')
+
 function conHtml(a, o = {}) {
   const l = L()
   const name = nameOf(a)
   // Plain: workspace on top, then agent kind and branch. Mission: callsign on top, as before.
   // 한국어 사본: 에이전트 종류 다음에 저장소 이름(폴더 작업 공간은 그 이름)을 붙여 어느 저장소 세션인지 구분
   const repo = repoOf(a)
-  const line1 = mission ? esc(a.workspace || a.project || 'unassigned') : `<span class="chip">${esc(a.agent || 'agent')}</span>${repo ? `<span class="repo">${esc(repo)}</span>` : ''}${esc(a.branch || (repo ? '' : '브랜치 없음'))}`
+  // 한국어 사본: 브랜치는 세션이 실제로 일하는 폴더 기준(워크트리로 옮겨 간 세션은 그 브랜치). 한 줄 보기에도 표지로 붙임
+  const branchTip = a.cwd ? ` title="${esc(a.cwd)}"` : ''
+  const line1 = mission ? esc(a.workspace || a.project || 'unassigned') : `<span class="chip">${esc(a.agent || 'agent')}</span>${repo ? `<span class="repo">${esc(repo)}</span>` : ''}<span${branchTip}>${esc(a.branch || (repo ? '' : '브랜치 없음'))}</span>`
   const line2 = mission ? `${esc(a.agent || 'agent')}${a.branch ? ' · ' + esc(a.branch) : ''}` : ''
   const fresh = a.status === 'DONE' && a.inStateMs < FRESH_MS
   const last = lastLines(a.last)
@@ -394,6 +400,7 @@ function conHtml(a, o = {}) {
   return `
     <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(a.status === 'DONE' ? 4000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
       <span class="cs cs-c">${esc(name)}</span>
+      ${a.branch && !mission ? `<span class="br-c" title="${esc(a.branch + (a.cwd ? '\n' + a.cwd : ''))}">${esc(shortBranch(a.branch))}</span>` : ''}
       <span class="row"><span class="cs">${repo && o.net ? `<span class="repo rt">${esc(repo)}</span>` : ''}${esc(name)}</span><span class="pill st-${a.status}">${spin}${esc(word2)}${o.net ? ' ' + dur(stateMs) : ''}</span></span>
       <span class="t1">${line1}</span>
       ${line2 ? `<span class="t2">${line2}</span>` : ''}

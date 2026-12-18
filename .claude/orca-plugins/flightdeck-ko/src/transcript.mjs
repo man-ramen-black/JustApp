@@ -6,7 +6,7 @@
 // - 턴 끝 표시(system turn_duration)가 마지막 입력보다 뒤면 본 에이전트가 턴을 마친 것으로 봄(플러그인이 다시 시작해
 //   상태 이벤트를 아직 못 받은 세션의 백그라운드 대기 판정용)
 // - Codex 등 다른 에이전트의 기록 형식은 읽지 않음
-import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { backgroundTask } from './fleet.mjs';
@@ -15,6 +15,7 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const CALLS_MAX = 30; // fleet.mjs TOOL_STEPS와 같은 값
 const TAIL_START = 1 << 20;
 const TAIL_MAX = 8 << 20;
+const LOCATION_TAIL = 64 << 10; // 세션 위치는 마지막 기록 줄 하나면 되므로 끝 64KB부터 읽음
 const MISS_RETRY_MS = 60_000; // 못 찾은 세션은 1분 뒤 다시 찾음(새로 시작한 세션은 첫 응답 뒤에 파일이 생김)
 // 백그라운드 작업을 멈추는 도구와 그 입력의 id 필드(fleet.mjs BG_STOP과 같음)
 const STOP_FIELDS = { TaskStop: ['task_id', 'shell_id'], KillShell: ['shell_id'], KillBash: ['shell_id'] };
@@ -72,6 +73,23 @@ export function parseTranscript(text) {
   }
   for (const c of list) delete c.output;
   return { calls: list.slice(-CALLS_MAX), total: list.length, launched, ended, mainDone: turnEnd != null && (turnStart == null || turnEnd >= turnStart), turnEndAt: turnEnd };
+}
+
+// 대화 기록 줄들 → 마지막 기록 줄의 세션 작업 폴더(cwd)와 그때의 git 브랜치(gitBranch).
+// Claude Code가 줄마다 적는 값이라 EnterWorktree로 워크트리에 옮겨 간 세션은 그 워크트리 브랜치가 나옴.
+// Bash에서 cd만 한 경우는 세션 작업 폴더가 바뀌지 않아 시작 폴더 브랜치 그대로임
+export function lastLocation(text) {
+  for (let end = text.length; end > 0;) {
+    const start = text.lastIndexOf('\n', end - 1) + 1;
+    const line = text.slice(start, end);
+    end = start - 1;
+    if (!line.startsWith('{') || !line.includes('"cwd"')) continue;
+    let e;
+    try { e = JSON.parse(line); } catch { continue; }
+    if (typeof e.cwd !== 'string' || !e.cwd) continue;
+    return { cwd: e.cwd, branch: typeof e.gitBranch === 'string' && e.gitBranch ? e.gitBranch : null };
+  }
+  return null;
 }
 
 // 파일 전체에서 띄운 백그라운드 명령 가운데 끝 알림도 멈춤도 없는 것(끝부분만 읽어서는 보이지 않는 오래 도는 작업용).
@@ -147,7 +165,25 @@ export function createHistory({ roots = claudeRoots(), now = () => Date.now(), t
     }
   }
 
-  return { read, pathOf };
+  // 세션의 마지막 작업 폴더와 브랜치. 파일 크기가 그대로면 지난 값을 씀
+  const locations = new Map(); // sessionId -> { size, loc }
+  function location(sessionId) {
+    const p = pathOf(sessionId);
+    if (!p) return null;
+    const size = statSync(p).size;
+    const known = locations.get(sessionId);
+    if (known && known.size === size) return known.loc;
+    let loc = null;
+    for (let n = LOCATION_TAIL; ; n *= 4) {
+      const { text, whole } = tail(p, n);
+      loc = lastLocation(text);
+      if (loc || whole || n >= tailMax) break;
+    }
+    locations.set(sessionId, { size, loc });
+    return loc;
+  }
+
+  return { read, pathOf, location };
 }
 
 // 파일 끝 size 바이트. 처음이 아니면 잘린 첫 줄을 버림

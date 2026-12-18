@@ -297,7 +297,9 @@ export function createFleet({ now = () => Date.now() } = {}) {
         paneKey: c.paneKey ?? null,
         workspace: ws?.name ?? null,
         project: ws?.project ?? null,
-        branch: ws?.branch ?? null,
+        // 한국어 사본: Claude 세션은 대화 기록의 마지막 작업 폴더 브랜치(워크트리로 옮겨 간 세션은 그 브랜치), 없으면 작업 공간 브랜치
+        branch: c.location?.branch ?? ws?.branch ?? null,
+        cwd: c.location?.cwd ?? null,
         tokens: c.sessionId != null ? tokensBySession.get(c.sessionId) ?? null : null,
         inStateMs: Math.max(0, t - (c.stateStartedAt || t)),
         trace: c.trace.slice()
@@ -382,6 +384,16 @@ export function createFleet({ now = () => Date.now() } = {}) {
     return out;
   }
 
+  // 한국어 사본: 대화 기록을 읽을 수 있는 Claude 세션 목록(작업 폴더·브랜치를 갱신마다 읽음)
+  function locationTargets() {
+    return [...consoles.values()].filter((c) => c.agent === 'claude' && c.sessionId).map((c) => ({ key: c.key, sessionId: c.sessionId }));
+  }
+
+  function setLocation(key, loc) {
+    const c = consoles.get(key);
+    if (c) c.location = loc ?? null;
+  }
+
   // 한국어 사본: 대화 기록에서 읽은 도구 호출과 백그라운드 작업을 반영. first면 훅으로 받은 줄 앞에 지난 호출을 채움
   // (같은 호출은 callId로 한 번만). 끝 알림이 들어온 작업은 지우고, 기록상 아직 도는 작업은 확인된 진행 중으로 둠
   function loadHistory(key, h, { first = false } = {}) {
@@ -431,7 +443,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
     return c ? nameOf(c) : 'agent';
   }
 
-  return { upsert, syncWorkspace, retain, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory };
+  return { upsert, syncWorkspace, retain, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory, locationTargets, setLocation };
 }
 
 export function statusBarText(counts, { mission = false } = {}) {

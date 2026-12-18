@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseTranscript, createHistory, scanLaunches } from '../src/transcript.mjs';
+import { parseTranscript, createHistory, scanLaunches, lastLocation } from '../src/transcript.mjs';
 import { createFleet } from '../src/fleet.mjs';
 import { startWorker } from '../src/worker.mjs';
 
@@ -196,6 +196,59 @@ test('a deep read adds a long-running command from the start of a large file', (
     assert.equal(deep.deep, true);
     assert.deepEqual(deep.launched.map((x) => x.id), ['old1']);
     assert.equal(deep.mainDone, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const at = (t, cwd, gitBranch) => JSON.stringify({ type: 'user', timestamp: iso(t), cwd, gitBranch, message: { role: 'user', content: 'x' } });
+
+test('lastLocation takes the working folder and branch of the last line that has them', () => {
+  const text = [at(1, '/repo', '1.10.1/release'), at(2, '/repo/.claude/worktrees/home', '1.10.1/test/home'), turnEnd(3), '{broken'].join('\n');
+  assert.deepEqual(lastLocation(text), { cwd: '/repo/.claude/worktrees/home', branch: '1.10.1/test/home' });
+  assert.equal(lastLocation(turnEnd(1)), null);
+});
+
+test('createHistory.location reads the tail again only when the file grew, and the worker shows the session branch', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'fd-loc-'));
+  try {
+    mkdirSync(join(root, 'projects', 'p'), { recursive: true });
+    const file = join(root, 'projects', 'p', `${SID}.jsonl`);
+    writeFileSync(file, [at(1, '/repo', '1.10.1/release'), 'x'.repeat(3000)].join('\n') + '\n');
+    const h = createHistory({ roots: [root], tailStart: 512, tailMax: 1 << 20 });
+    assert.deepEqual(h.location(SID), { cwd: '/repo', branch: '1.10.1/release' }, 'first read');
+    writeFileSync(file, at(2, '/repo/.claude/worktrees/home', '1.10.1/test/home') + '\n', { flag: 'a' });
+    assert.equal(h.location(SID).branch, '1.10.1/test/home');
+
+    const posts = [];
+    const orca = {
+      api: { major: 1, minor: 10 },
+      log: () => {},
+      host: {
+        has: () => true,
+        call: async (name) => ({
+          'settings.get': { settings: { notify: false } },
+          'workspace.list': { workspaces: [{ id: 'w1', name: 'repo', branch: '1.10.1/release', status: { state: 'active', terminalCount: 2 } }], truncated: false },
+          'agents.list': { agents: [
+            { terminalId: 't1', title: 'claude', agent: 'claude', state: 'working', stateStartedAt: Date.now(), sessionId: SID },
+            { terminalId: 't2', title: 'codex', agent: 'codex', state: 'working', stateStartedAt: Date.now() }
+          ] },
+          'agent.listSessions': { sessions: [], truncated: false }
+        })[name] ?? null
+      },
+      panels: { handle: () => {}, post: (n, p) => posts.push([n, p]) },
+      events: { on: () => ({ dispose() {} }) }
+    };
+    const w = startWorker(orca, { pollMs: 1e9, history: h });
+    try {
+      await w.ready;
+      const byKey = Object.fromEntries(posts.at(-1)[1].consoles.map((c) => [c.key, c]));
+      assert.equal(byKey.t1.branch, '1.10.1/test/home', 'claude session: the branch of the folder it works in');
+      assert.equal(byKey.t1.cwd, '/repo/.claude/worktrees/home');
+      assert.equal(byKey.t2.branch, '1.10.1/release', 'no transcript: the workspace branch');
+    } finally {
+      w.stop();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -46,6 +46,10 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
     - 오케스트레이션 정보는 플러그인 API에 없어, 네트워크 보기가 열려 있을 때만 워커가 Orca CLI(`terminal list`, `orchestration inbox`·`worker-list`·`run-list`)를 읽음. 실패는 알림 없이 플러그인 로그에만 남김
     - 화면을 새로 열면 워커가 읽어 둔 연결 자료를 먼저 받아 그리고, 새 조회는 뒤에서 진행함(`mc.net`의 `{ cached: true }`). 읽어 둔 자료가 없으면 2.5초까지 기다린 뒤 그림. 연결 자료 없이 먼저 그리면 오케스트레이션 묶음이 풀렸다가 다시 묶이기 때문
 - 카드의 브랜치 줄 앞에 저장소 이름 표지를 붙임. 저장소 이름은 Orca 프로젝트 이름이고, 폴더 작업 공간은 작업 공간 이름
+- 카드의 브랜치를 세션이 실제로 일하는 폴더의 브랜치로 바꾸고, 한 줄 보기에도 브랜치 표지를 붙임. 한 줄 보기 표지는 앞의 버전 묶음(`1.10.1/`)을 떼고, 마우스를 올리면 전체 브랜치와 그 폴더 경로가 보임
+    - Orca가 주는 브랜치는 작업 공간(기본 체크아웃) 것이라, 기본 체크아웃에서 띄운 뒤 `EnterWorktree`로 워크트리에 옮겨 간 세션도 기본 체크아웃 브랜치로 보였음
+    - Claude 세션은 대화 기록이 줄마다 적는 작업 폴더(`cwd`)와 브랜치(`gitBranch`) 가운데 마지막 값을 갱신(15초)마다 읽음(`src/transcript.mjs`의 `lastLocation`, 파일 크기가 그대로면 다시 읽지 않음). 대화 기록이 없는 세션(Codex 등)은 작업 공간 브랜치 그대로
+    - Bash에서 `cd`만 하거나 절대 경로로 다른 워크트리를 다루는 세션은 세션 작업 폴더가 바뀌지 않아 시작 폴더 브랜치로 보임
 - 응답 필요 목록(답 입력 칸과 `보내기` 버튼이 있던 상자)을 뺌. 목록 내용만으로는 답할 수 없어 그 세션에서 직접 답하므로 자리만 차지함. 응답 필요 세션은 개수 타일과 카드 상태로 보이고, 카드를 누르면 그 터미널로 옮겨 감. 화면에서 답을 보내던 워커의 `mc.reply` 처리기도 뺌(덱의 ANSWER 키가 쓰는 스냅숏의 `queue`는 남김)
 - 카드에서 응답 필요·실패·완료 세션은 같은 상태 안에서 그 상태로 오래 있었던 것부터 위에 둠(원본은 호출 부호순). 상태 묶음 순서(응답 필요 → 실패 → 작업 중 → 완료 → 대기)는 원본 그대로이고, 작업 중·대기는 턴마다 시작 시각이 바뀌어 순서가 흔들리므로 호출 부호순으로 둠
 - 탭이 가려진 동안(`document.hidden`)은 스냅숏과 연결 자료를 받아도 카드를 다시 그리지 않고, 다시 보일 때 한 번에 그림(이때는 자리 이동을 보여 주지 않음). 편집기 탭은 가려진 동안 3초 주기 스냅숏 요청도 멈추고 다시 보일 때 새로 읽음
@@ -58,13 +62,13 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 | 파일 | 바꾼 곳 |
 |---|---|
 | `orca-plugin.json` | id `flightdeck-ko`, 버전, 설명·명령·설정 제목 한국어화, `contributes.hooks` 추가, 패널 `whenHidden`, `engines.orca` |
-| `panel/index.html` | 색 변수, 글꼴, 애니메이션 CSS, 카드 그리기(`conHtml`: 제목·저장소 표지·처리 내용·흔들림, 두 보기가 함께 씀), 문구, 네트워크 보기(`NET` 모듈), 응답 필요 목록 뺌 |
+| `panel/index.html` | 색 변수, 글꼴, 애니메이션 CSS, 카드 그리기(`conHtml`: 제목·저장소 표지·처리 내용·흔들림, 두 보기가 함께 씀), 문구, 네트워크 보기(`NET` 모듈), 응답 필요 목록 뺌, 브랜치 표지(한 줄 보기 `br-c`, 폴더 경로 풍선 도움말) |
 | `editor/index.html` | `scripts/build-editor.mjs`로 `panel/index.html`에서 생성 |
 | `scripts/build-editor.mjs` | 편집기 탭 제목 |
-| `src/fleet.mjs` | 상태 이름, 활동 기록 문구, 탭 제목 우선 이름, 워커 작업 제목, `describeTool`·`toolNode`·`toolStep`, 스냅숏의 `steps`·`tabTitle`, 백그라운드 작업(`backgroundTask`, 스냅숏의 `held`·`heldMs`·`bg`), 스냅숏 정렬(오래 기다린 세션 먼저) |
-| `src/transcript.mjs` | 새 파일. Claude Code 대화 기록에서 최근 도구 호출, 백그라운드 작업과 그 끝 알림, 턴 끝 표시를 읽음 |
+| `src/fleet.mjs` | 상태 이름, 활동 기록 문구, 탭 제목 우선 이름, 워커 작업 제목, `describeTool`·`toolNode`·`toolStep`, 스냅숏의 `steps`·`tabTitle`, 백그라운드 작업(`backgroundTask`, 스냅숏의 `held`·`heldMs`·`bg`), 스냅숏 정렬(오래 기다린 세션 먼저), 스냅숏의 `branch`·`cwd`(세션 작업 폴더 우선, `locationTargets`·`setLocation`) |
+| `src/transcript.mjs` | 새 파일. Claude Code 대화 기록에서 최근 도구 호출, 백그라운드 작업과 그 끝 알림, 턴 끝 표시, 마지막 작업 폴더와 브랜치를 읽음 |
 | `src/network.mjs` | 새 파일. CLI 터미널 handle을 카드에 맞추고 코디네이터·워커 선과 메일을 계산(`mapHandles`·`buildNet`) |
-| `src/worker.mjs` | 알림·상태 표시줄 문구, 도구 호출 훅 등록, `mc.net` 핸들러(읽어 둔 자료 먼저 주기 포함), 워커 작업 제목 조회, 갱신마다 대화 기록 반영(`syncHistory`), `mc.reply` 핸들러 뺌 |
+| `src/worker.mjs` | 알림·상태 표시줄 문구, 도구 호출 훅 등록, `mc.net` 핸들러(읽어 둔 자료 먼저 주기 포함), 워커 작업 제목 조회, 갱신마다 대화 기록 반영(`syncHistory`, 세션 작업 폴더와 브랜치 포함), `mc.reply` 핸들러 뺌 |
 | `scripts/net-preview-init.js` | 새 파일. 브라우저에서 네트워크 보기를 미리 볼 때 넣는 가짜 자료. 주소 해시로 세션 구성을 바꾸고, 세션을 워커처럼 상태순으로 놓음. `__MC_PREVIEW_SET__(key, 상태)`로 상태를 바꿔 자리 이동을 볼 수 있음 |
 | `tests/*.test.mjs` | 한국어 문구 기대값, 처리 내용 테스트, `network.test.mjs`(네트워크 자료·`mc.net`·워커 작업 제목), `transcript.test.mjs`(대화 기록 읽기와 반영) |
 
