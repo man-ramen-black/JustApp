@@ -103,9 +103,7 @@ test('worker polls, posts, updates status bar, notifies on HOLD', async () => {
     await new Promise((r) => setTimeout(r, 300));
     assert.ok(orca.calls.some(([n, p]) => n === 'notifications.show' && p.title === 'Rendering pages: 응답 필요'));
     assert.equal(orca.posts.at(-1)[1].counts.HOLD, 1);
-    assert.deepEqual(await orca.handlers.get('mc.reply')({ terminalId: 't1', text: 'yes' }), { accepted: true });
-    assert.ok(orca.calls.some(([n, p]) => n === 'terminal.sendText' && p.enter === true && p.text === 'yes'));
-    await assert.rejects(() => orca.handlers.get('mc.reply')({ terminalId: 't1', text: '' }));
+    assert.equal(orca.handlers.get('mc.reply'), undefined, 'the panel has no reply box, so no reply handler');
   } finally {
     w.stop();
   }

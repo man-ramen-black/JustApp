@@ -244,12 +244,6 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     if (!terminalId) throw Object.assign(new Error('terminalId required'), { code: 'invalid_params' });
     return (await call('terminal.focus', { terminalId })) ?? { focused: false };
   });
-  orca.panels.handle('mc.reply', async (input) => {
-    const terminalId = typeof input?.terminalId === 'string' ? input.terminalId : null;
-    const text = typeof input?.text === 'string' ? input.text.slice(0, 4000) : '';
-    if (!terminalId || !text) throw Object.assign(new Error('terminalId and text required'), { code: 'invalid_params' });
-    return (await call('terminal.sendText', { terminalId, text, enter: true })) ?? { accepted: false };
-  });
 
   // Open the full-width mission room: pick the focused local workspace (else the first local one),
   // make sure a self-ignoring placeholder file exists there, and open it in our custom editor.
