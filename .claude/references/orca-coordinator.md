@@ -11,7 +11,7 @@
     - 금지: Orca 애완동물 기능 설명 요청을 xhigh 워커로 띄움, medium으로 띄운 설명 워커에 애완동물 시트 편집 후속을 넘김
 - 띄운 뒤 받은 터미널 핸들로 `orca terminal rename --title "<요청 요약>"`을 해 요청별 탭으로 남긴다.
 - 워커 지시문에는 사용자 질문을 `ask`가 아니라 자기 탭에서 직접 묻고 기다리라고 적는다. 사용자가 이어서 지시하면 그 탭에 직접 쓰므로, 같은 요청의 후속을 코디네이터에서 받으면 그 워커가 열려 있을 때 `orchestration send`로 넘긴다.
-- 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다.
+- 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다. 시험·검증용으로 띄운 세션과 터미널은 자기 `worker_done` 전에 턴이 끝나기를 기다려(`orca terminal wait --for tui-idle`) 세션은 `worker-release`, 터미널은 `orca terminal close`로 모두 닫게 한다.
     - 워커가 띄운 세션은 코디네이터의 Run에 들어가 `worker-list`에 보이지만 보고는 띄운 워커가 받는다. `terminal create`로 띄운 탭은 Run 밖이라 코디네이터가 보고를 받지도 닫지도 못한다
     - 워크트리는 `current`로 띄우고 새 세션이 `EnterWorktree`로 들어가게 한다. `.claude/worktrees/` 아래 워크트리를 `path:`로 지정하면 Orca 워크트리 목록에 없어 탭이 화면에 보이지 않는다
 - **코디네이터 응답은 상태 라벨 규칙(JustApp은 저장소 `CLAUDE.md`, 다른 저장소는 사용자 레벨 `CLAUDE.md`)을 질문 답까지 요청마다 적용하고, 넘김·완료 전달은 라벨 줄과 남은 것으로 줄여 결과 상세는 워커 탭에 둔다.**
@@ -28,9 +28,10 @@
 - **자원이 쌓이지 않도록 요청이 끝나면(그 브랜치 머지, 사용자의 마무리 표현, 사용자에게 남은 일이 없는 완료 보고) 그 탭을 `worker-release`로 닫는다.**
     - 완료 보고(`worker_done`)에 머지 안 된 브랜치나 워커 탭에서 기다리는 선택이 남았으면 닫지 않고, 사용자가 확인하고 마무리할 때까지 열어 둔다
     - 금지: 오피스타이쿤 수정 워커가 완료 보고를 보내자 미머지 브랜치가 남았는데 탭을 닫음(사용자 교정 "그냥 막 닫아버리지마")
-    - `worker-release`가 `closed_agent_terminal`을 돌려줘도 보이는 탭이 새 핸들로 남을 때가 있다. 닫은 뒤 `orca terminal list`에 같은 작업 제목(`title`)의 탭이 남았으면 `orca terminal close --terminal <핸들>`로 닫는다
+    - 닫기 전에 `orca terminal wait --terminal <핸들> --for tui-idle --timeout-ms 120000`으로 워커의 턴이 끝나기를 기다린다. 워커는 `worker_done`을 보낸 뒤에도 마무리 글을 쓰느라 몇 초 더 돌고, 턴 도중에 닫힌 세션은 Orca가 다음에 그 작업 공간을 열 때 `claude --resume`으로 새 핸들의 탭에 되살린다(`orca terminal close`로 닫아도, Esc로 멈춘 뒤 닫아도 같다)
     - `worker_done` 없이 턴을 끝낸 워커는 `state=ready`로 남아 `worker-release`가 닫지 못하므로 `worker-stop`으로 닫는다
     - 코디네이터가 깨어날 때마다 `worker-list`로 보고, 작업을 마친 요청 탭이 5개를 넘으면 가장 오래 안 쓴 것부터 닫는다. 실행 중인 워커는 개수에 넣지 않는다
+    - 깨어날 때마다 `orca terminal list`에서 지난번 목록에 없던 핸들도 본다. 화면(`orca terminal read`)의 Orca 워커 지시문에 적힌 `--from term_…` 핸들이 목록에 없으면 닫힌 워커가 되살아난 탭이므로 턴이 끝나기를 기다려 `orca terminal close`로 닫고(턴이 끝난 뒤 닫으면 다시 되살아나지 않는다), 주인을 알 수 없는 탭은 닫지 않고 응답에 `바로가기:` 줄로 알린다
     - 그 `worker-list`에 `state=ready`인데 `liveness`가 `unverifiable`·`exited`인 워커(맥 재시동·Orca 종료로 탭이 사라짐)는 사용자가 이어 가라고 지목하지 않았으면 `worker-abandon`으로 끊는다. 그대로 두면 Orca가 "Orca 종료로 멈춘 에이전트" 재개 알림에 올려, 새로고침 뒤 재개를 누르면 끝난 탭이 되살아난다
 - **닫힌 워커는 사용자가 그 세션에서 이어 가라고 지목했을 때만 `orchestration send`로 다시 열어 바로 받은 dispatch에 `worker-keep-open`을 한다.**
     - 다시 연 워커에는 `--keep-open`이 이어지지 않아 보고하면 Orca가 탭을 닫는다
