@@ -31,7 +31,7 @@
     - 닫기 전에 `orca terminal wait --terminal <핸들> --for tui-idle --timeout-ms 120000`으로 워커의 턴이 끝나기를 기다린다. 워커는 `worker_done`을 보낸 뒤에도 마무리 글을 쓰느라 몇 초 더 돌고, 턴 도중에 닫힌 세션은 Orca가 다음에 그 작업 공간을 열 때 `claude --resume`으로 새 핸들의 탭에 되살린다(`orca terminal close`로 닫아도, Esc로 멈춘 뒤 닫아도 같다)
     - `worker_done` 없이 턴을 끝낸 워커는 `state=ready`로 남아 `worker-release`가 닫지 못하므로 `worker-stop`으로 닫는다
     - 코디네이터가 깨어날 때마다 `worker-list`로 보고, 작업을 마친 요청 탭이 5개를 넘으면 가장 오래 안 쓴 것부터 닫는다. 실행 중인 워커는 개수에 넣지 않는다
-    - 깨어날 때마다 `orca terminal list`에서 지난번 목록에 없던 핸들도 본다. 화면(`orca terminal read`)의 Orca 워커 지시문에 적힌 `--from term_…` 핸들이 목록에 없으면 닫힌 워커가 되살아난 탭이므로 턴이 끝나기를 기다려 `orca terminal close`로 닫고(턴이 끝난 뒤 닫으면 다시 되살아나지 않는다), 주인을 알 수 없는 탭은 닫지 않고 응답에 `바로가기:` 줄로 알린다
+    - 깨어날 때마다 `orca terminal list`에서 지난번 목록에 없던 핸들도 본다. 화면(`orca terminal read`)의 Orca 워커 지시문에 적힌 `--from term_…` 핸들이 목록에 없으면 닫힌 워커가 되살아난 탭이므로 턴이 끝나기를 기다려 `orca terminal close`로 닫고(턴이 끝난 뒤 닫으면 다시 되살아나지 않는다), 주인을 알 수 없는 탭은 닫지 않고 응답에 `[바로가기: term_…]` 줄로 알린다
     - 그 `worker-list`에 `state=ready`인데 `liveness`가 `unverifiable`·`exited`인 워커(맥 재시동·Orca 종료로 탭이 사라짐)는 사용자가 이어 가라고 지목하지 않았으면 `worker-abandon`으로 끊는다. 그대로 두면 Orca가 "Orca 종료로 멈춘 에이전트" 재개 알림에 올려, 새로고침 뒤 재개를 누르면 끝난 탭이 되살아난다
 - **닫힌 워커는 사용자가 그 세션에서 이어 가라고 지목했을 때만 `orchestration send`로 다시 열어 바로 받은 dispatch에 `worker-keep-open`을 한다.**
     - 다시 연 워커에는 `--keep-open`이 이어지지 않아 보고하면 Orca가 탭을 닫는다
