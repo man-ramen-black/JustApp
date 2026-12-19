@@ -55,6 +55,10 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 - 탭이 가려진 동안(`document.hidden`)은 스냅숏과 연결 자료를 받아도 카드를 다시 그리지 않고, 다시 보일 때 한 번에 그림(이때는 자리 이동을 보여 주지 않음). 편집기 탭은 가려진 동안 3초 주기 스냅숏 요청도 멈추고 다시 보일 때 새로 읽음
     - 가려진 탭은 브라우저가 그리기를 멈춰 상태별 움직임과 선 그리기 비용은 없지만, 스냅숏마다 카드 HTML을 다시 만드는 비용이 남았음
     - Orca 문서상 유지한 페이지는 가려졌다는 신호를 받지 못할 수도 있어, 그때는 이전처럼 바로 그림
+- Windows에서 Orca CLI를 찾지 못하던 문제 수정
+    - 원본은 macOS 설치 경로와 `/bin/zsh -lc 'command -v orca'`로만 CLI를 찾아, Windows에서는 네트워크 보기의 CLI 조회가 모두 `orca command line not found`로 실패함(코디네이터와 워커가 한 묶음으로 이어지지 않고, 워커 카드 제목도 작업 제목으로 바뀌지 않음)
+    - Windows면 Orca.exe 옆의 `resources/bin/orca.exe`를 찾고, 없는 `/bin/zsh`는 부르지 않음. PATH의 `orca.cmd`는 셸 없이 실행할 수 없어 쓰지 않음. macOS 찾는 순서는 원본 그대로
+    - `scripts/build-editor.mjs`가 CRLF로 체크아웃된 `panel/index.html`에서도 편집기 탭을 만들게 함
 - 사이드바 패널에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함
 
 ## 파일별로 바꾼 곳
@@ -64,13 +68,14 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 | `orca-plugin.json` | id `flightdeck-ko`, 버전, 설명·명령·설정 제목 한국어화, `contributes.hooks` 추가, 패널 `whenHidden`, `engines.orca` |
 | `panel/index.html` | 색 변수, 글꼴, 애니메이션 CSS, 카드 그리기(`conHtml`: 제목·저장소 표지·처리 내용·흔들림, 두 보기가 함께 씀), 문구, 네트워크 보기(`NET` 모듈), 응답 필요 목록 뺌, 브랜치 표지(한 줄 보기 `br-c`, 폴더 경로 풍선 도움말) |
 | `editor/index.html` | `scripts/build-editor.mjs`로 `panel/index.html`에서 생성 |
-| `scripts/build-editor.mjs` | 편집기 탭 제목 |
+| `scripts/build-editor.mjs` | 편집기 탭 제목, CRLF 줄 끝과 Windows 경로 대응 |
+| `src/orcacli.mjs` | Windows CLI 후보(`windowsCandidates`) |
 | `src/fleet.mjs` | 상태 이름, 활동 기록 문구, 탭 제목 우선 이름, 워커 작업 제목, `describeTool`·`toolNode`·`toolStep`, 스냅숏의 `steps`·`tabTitle`, 백그라운드 작업(`backgroundTask`, 스냅숏의 `held`·`heldMs`·`bg`), 스냅숏 정렬(오래 기다린 세션 먼저), 스냅숏의 `branch`·`cwd`(세션 작업 폴더 우선, `locationTargets`·`setLocation`) |
 | `src/transcript.mjs` | 새 파일. Claude Code 대화 기록에서 최근 도구 호출, 백그라운드 작업과 그 끝 알림, 턴 끝 표시, 마지막 작업 폴더와 브랜치를 읽음 |
 | `src/network.mjs` | 새 파일. CLI 터미널 handle을 카드에 맞추고 코디네이터·워커 선과 메일을 계산(`mapHandles`·`buildNet`) |
 | `src/worker.mjs` | 알림·상태 표시줄 문구, 도구 호출 훅 등록, `mc.net` 핸들러(읽어 둔 자료 먼저 주기 포함), 워커 작업 제목 조회, 갱신마다 대화 기록 반영(`syncHistory`, 세션 작업 폴더와 브랜치 포함), `mc.reply` 핸들러 뺌 |
 | `scripts/net-preview-init.js` | 새 파일. 브라우저에서 네트워크 보기를 미리 볼 때 넣는 가짜 자료. 주소 해시로 세션 구성을 바꾸고, 세션을 워커처럼 상태순으로 놓음. `__MC_PREVIEW_SET__(key, 상태)`로 상태를 바꿔 자리 이동을 볼 수 있음 |
-| `tests/*.test.mjs` | 한국어 문구 기대값, 처리 내용 테스트, `network.test.mjs`(네트워크 자료·`mc.net`·워커 작업 제목), `transcript.test.mjs`(대화 기록 읽기와 반영) |
+| `tests/*.test.mjs` | 한국어 문구 기대값, 처리 내용 테스트, `network.test.mjs`(네트워크 자료·`mc.net`·워커 작업 제목), `transcript.test.mjs`(대화 기록 읽기와 반영), `orcacli.test.mjs`(Windows·macOS CLI 찾기) |
 
 ## 권한
 
@@ -79,6 +84,7 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 
 ## 원본을 따라갈 때
 
+- 원본이 `src/orcacli.mjs`의 CLI 찾기를 고치면 Windows `orca.exe` 후보가 남아 있는지 확인한다.
 - `panel/index.html`을 고친 뒤 `node scripts/build-editor.mjs`로 `editor/index.html`을 다시 만든다. 테스트가 두 파일이 같은지 확인한다.
 - 반복 애니메이션은 카드의 `--ph`(현재 시각 기준 음수 지연)로 위상을 맞춘다. 화면이 3초마다 카드를 다시 그려도 움직임이 처음부터 다시 시작하지 않는다.
 - Orca 플러그인 API의 `agents.list`는 에이전트의 마지막 응답을 주지 않는다(1.4.312 기준). 처리 내용은 도구 호출 훅으로만 채운다.
