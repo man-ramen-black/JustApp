@@ -197,7 +197,9 @@
         "gui-operation-alert.py.bak-20261216-pre-launchctl-target": "백업 사본",
         "gui-operation-alert.py.bak-20261216-pre-playwright": "백업 사본",
         "test_gui_operation_alert.py": "gui-operation-alert.py의 테스트",
-        "show-ask-answers.py": "집중 모드에서 질문·답을 응답 맨 위에 다시 적게 하는 훅. 집중 모드는 PC별 사용자 레벨 설정이고 저장소에도 등록하면 이 Mac에서 두 번 걸림(2026-12-16 결정 문서 1.2 A)"
+        "show-ask-answers.py": "집중 모드에서 질문·답을 응답 맨 위에 다시 적게 하는 훅. 집중 모드는 PC별 사용자 레벨 설정이고 저장소에도 등록하면 이 Mac에서 두 번 걸림(2026-12-16 결정 문서 1.2 A)",
+        "block-ask-to-proceed-or-unknown-cause-reply.mjs": "묻기·원인 미확인으로 끝나는 응답을 한 번 막는 Stop 훅. 사용자 레벨 등록이 모든 저장소 세션에 걸리므로 저장소에도 두면 두 번 걸림(2026-12-19 반복 요청 결정 문서 1.4 B)",
+        "remind-mistake-fix-on-user-correction.mjs": "잘못을 지적하는 사용자 메시지에 실수 보완 알림을 붙이는 UserPromptSubmit 훅. 사용자 레벨 등록이 모든 저장소 세션에 걸리므로 저장소에도 두면 두 번 걸림(2026-12-19 반복 요청 결정 문서 1.8 C)"
       }
     }
   ]

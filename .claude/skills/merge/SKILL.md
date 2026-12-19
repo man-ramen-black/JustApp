@@ -10,6 +10,7 @@ description: 작업 브랜치를 release에 머지한다. 머지 방식(`--ff-on
 - 커밋 정리는 머지 전에 `squash` 스킬로 끝낸다. 머지 단계에서 커밋을 합치지 않고 브랜치 히스토리를 그대로 올린다.
 - `git log --oneline release..<브랜치> -- docs/superpowers/`에 커밋이 나오면 머지하지 않고 먼저 `squash` 스킬로 그 커밋을 결과에서 뺀다.
 - 머지 커밋 메시지는 git 기본 한 줄(`Merge branch '<브랜치>' into release`)에 타입 접두사·본문·`Co-Authored-By`를 붙이지 않는다.
+- 머지로 앱이 바뀌었으면 설치 지시가 없어도 6단계대로 S24에 실사용 앱을 설치하고, 조건이 맞지 않으면 설치하지 않고 보고에 적는다.
 
 ## 1. 미커밋 변경 커밋
 
@@ -64,7 +65,7 @@ release는 기본 체크아웃(`git worktree list` 첫 줄)에 있다. 워크트
 
 머지 전에 `git symbolic-ref --short HEAD | grep -qx release && git pull --ff-only origin release`로 release를 원격과 맞춘다. 다른 PC가 push한 커밋이 빠진 release에 머지하면 사용자의 push가 거부된다. release가 앞당겨져 `--ff-only`가 거부되면 아래 거부 처리를 따르고, 오프라인이거나 push하지 않은 로컬 커밋과 갈라져 받기가 실패하면 로컬 release에 그대로 머지하고 보고에 적는다.
 
-머지 직전에 `git rev-parse release`를 적어 둔다. 6단계 "이번에 올라간 커밋"과 충돌 해소 뒤 확인의 기준이다. 브랜치 확인과 머지는 한 체인으로 낸다. 따로 확인하면 그 사이 다른 세션이 바꾼 브랜치에 머지가 올라간다(체인이 출력 없이 1로 끝나면 release가 아닌 것이다).
+머지 직전에 `git rev-parse release`를 적어 둔다. 6단계 앱 변경 판정, 7단계 "이번에 올라간 커밋"과 충돌 해소 뒤 확인의 기준이다. 브랜치 확인과 머지는 한 체인으로 낸다. 따로 확인하면 그 사이 다른 세션이 바꾼 브랜치에 머지가 올라간다(체인이 출력 없이 1로 끝나면 release가 아닌 것이다).
 
 ```
 git symbolic-ref --short HEAD | grep -qx release && git merge --ff-only <브랜치>
@@ -115,10 +116,28 @@ git symbolic-ref --short HEAD | grep -qx release && git merge --no-ff --no-edit 
 4. 이번 작업의 리뷰 브랜치(`review/<주제>`·`<버전>/review/<주제>`와 그 `-old-<n>`, `<주제>`는 작업 브랜치명의 마지막 `/` 뒤)를 `git branch -D`로 지운다. 리뷰 브랜치에는 커밋하지 않으므로 작업 브랜치에 없는 내용이 없다.
 5. auto-memory 디렉터리(세션 시스템 프롬프트가 알려 주는 경로)에서 `grep -l "규칙 이동: <브랜치>"`로 찾은 메모리는 지우고, `MEMORY.md`에서 그 파일을 가리키는 줄도 지운다. 그 내용은 이번 머지로 release 규칙에 들어갔다.
 
-## 6. 보고
+## 6. S24 실사용 앱 설치
+
+S24는 사용자가 실제로 쓰는 휴대폰이라 아래 조건이 모두 맞을 때만 기본 체크아웃에서 S24 한 대에 설치한다. 하나라도 맞지 않으면 설치하지 않고 맞지 않은 조건을 보고에 적는다.
+
+- 앱이 바뀌었다: `git diff --name-only <머지 직전 release 해시> release -- app core feature gradle '*.gradle.kts' gradle.properties`가 비어 있지 않다(`test/` 모듈은 테스트 전용이라 뺀다).
+- 기본 체크아웃에서 머지했다. 4단계 임시 워크트리로 머지했으면 설치하지 않는다.
+- S24(`model:SM_S921N`)가 연결돼 있다. 다른 기기에는 설치하지 않는다.
+- 휴대폰을 쓰는 중이 아니다: 입력이 20초 넘게 없고 잠금 화면이 아니다. 빌드가 몇 분 걸려 빌드 전에 본 상태는 설치 시점과 다르므로 빌드를 먼저 끝내고 설치 직전에 본다.
+
+```
+S=$(adb devices -l | awk '$2=="device" && /model:SM_S921N/ {print $1}')   # 비면 S24 미연결
+./gradlew assembleStable
+adb -s $S shell "dumpsys power | grep 'lastUserActivityTime='; dumpsys window | grep 'isKeyguardShowing='"
+# lastUserActivityTime=… (<N> ms ago)의 N이 20000 이상이고 isKeyguardShowing=false일 때만 설치
+ANDROID_SERIAL=$S ./gradlew installStable
+```
+
+## 7. 보고
 
 - 판정 결과와 근거(병행이면 다른 워크트리의 브랜치명) 또는 사용자 지정, 쓴 머지 방식
 - release 최신 커밋과 이번에 올라간 커밋(`git log --oneline <머지 직전에 적은 release 해시>..release`)
 - 지운 브랜치(작업·백업·리뷰)·메모리, 남긴 브랜치(원격 브랜치 포함)·워크트리
 - 해당하면 지운 중복 행, 양쪽이 각자 통합한 같은 동작(두 식별자와 호출부 파일)
+- S24 설치 여부(안 했으면 맞지 않은 조건)
 - push 여부
