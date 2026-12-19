@@ -24,12 +24,13 @@ import sys
 # 설치 폴더에 __pycache__가 생기면 설치기가 내용이 바뀐 것으로 보므로 바이트코드를 쓰지 않음
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gitdiff_link import LINK_DIR, LOG_LINK, exclude_links, git, main_root, prune  # noqa: E402
+from gitdiff_link import LINK_DIR, LOG_LINK, exclude_links, git, main_root, prune, utf8_stdio  # noqa: E402
 
 KEEP_LOG = 60
 
 
 def main():
+    utf8_stdio()
     parser = argparse.ArgumentParser(description="Hay Git Log 커밋 링크 생성")
     parser.add_argument("revs", nargs="+", help="커밋(해시·브랜치·HEAD 등)")
     parser.add_argument("--root", help="링크를 두고 Log로 열 작업 공간(기본: 메인 체크아웃)")
@@ -47,7 +48,7 @@ def main():
         except Exception:
             sys.exit(f"커밋을 찾지 못함: {rev}")
         path = os.path.join(directory, f"log-{commit[:8]}.gitpanel")
-        with open(path, "w") as handle:
+        with open(path, "w", encoding="utf-8") as handle:
             handle.write(json.dumps({"view": "log", "commit": commit, "repo": root}, separators=(",", ":")) + "\n")
         # 이미 있던 파일도 최근 것으로 남도록 수정 시각 갱신
         os.utime(path)

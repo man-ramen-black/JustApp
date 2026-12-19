@@ -45,11 +45,17 @@ def prune(directory, written, kind, keep=KEEP):
 def exclude_links(root):
     """링크 폴더가 미추적 파일로 뜨지 않게 저장소 info/exclude에 추가"""
     exclude = os.path.join(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip(), "info", "exclude")
-    lines = open(exclude).read().splitlines() if os.path.exists(exclude) else []
+    lines = open(exclude, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(exclude) else []
     if not any(line.strip() in (EXCLUDE_LINE, EXCLUDE_LINE.strip("/"), EXCLUDE_LINE.lstrip("/")) for line in lines):
         os.makedirs(os.path.dirname(exclude), exist_ok=True)
-        with open(exclude, "a") as handle:
+        with open(exclude, "a", encoding="utf-8") as handle:
             handle.write(f"\n{EXCLUDE_LINE}\n")
+
+
+def utf8_stdio():
+    """파이프로 받는 출력도 UTF-8로 씀(Windows 파이프 기본 cp949에서 한글 경로·오류 문구가 깨지거나 인코딩 오류가 남)"""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
 
 
 def main_root(here):
@@ -58,7 +64,9 @@ def main_root(here):
 
 
 def git(root, *args):
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout
+    # 파일 경로를 8진수 이스케이프 없이 UTF-8 그대로 받음(core.quotepath 끔)
+    return subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", *args],
+                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
 def safe(text):
@@ -117,6 +125,7 @@ def range_opener(files, index, base, tip):
 
 
 def main():
+    utf8_stdio()
     parser = argparse.ArgumentParser(description="Hay Git diff 링크 생성")
     parser.add_argument("rev", help="커밋 또는 base..tip 범위")
     parser.add_argument("paths", nargs="*", help="링크를 만들 파일 이름이나 경로 끝(비우면 전부)")
@@ -154,7 +163,7 @@ def main():
     written = []
     for index in wanted:
         path = os.path.join(directory, link_name(files, index, label))
-        with open(path, "w") as handle:
+        with open(path, "w", encoding="utf-8") as handle:
             handle.write(json.dumps({"view": "diff", "opener": opener(index)}, ensure_ascii=False, separators=(",", ":")) + "\n")
         written.append(path)
 
