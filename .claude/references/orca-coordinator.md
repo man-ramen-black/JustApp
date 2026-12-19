@@ -37,7 +37,8 @@
 - **끝난 워커 탭은 닫지 않는다. 사용자가 "완료 세션 정리"처럼 직접 정리를 요청했을 때만 `worker-release`로 닫는다.** 사용자는 탭 끝 줄의 `**세션 완료:** …`로 끝난 탭을 알아보고 결과도 그 탭에서 읽는다.
     - 브랜치 머지, 사용자의 마무리 표현, 남은 일 없는 완료 보고, 끝난 탭 개수, 더 높은 effort 워커로 바꿔 띄움은 닫는 근거가 아니다
     - 금지: 남은 일 없는 완료 보고를 받고 탭을 닫음(사용자 교정 "세션 끝났다고 닫아버리지말고 유지시켜"), 미머지 브랜치가 남은 오피스타이쿤 수정 워커 탭을 닫음("그냥 막 닫아버리지마")
-    - 정리할 때는 닫기 전에 `orca terminal wait --terminal <핸들> --for tui-idle --timeout-ms 120000`으로 워커의 턴이 끝나기를 기다린다. 워커는 `worker_done`을 보낸 뒤에도 마무리 글을 쓰느라 몇 초 더 돌고, 턴 도중에 닫힌 세션은 Orca가 다음에 그 작업 공간을 열 때 `claude --resume`으로 새 핸들의 탭에 되살린다(`orca terminal close`로 닫아도, Esc로 멈춘 뒤 닫아도 같다)
+    - 정리할 때는 같은 명령 안에서 `orca terminal wait --terminal <핸들> --for tui-idle --timeout-ms 120000 && <닫기 명령>`으로 워커의 턴이 끝난 뒤에 닫는다. 워커는 `worker_done`을 보낸 뒤에도 마무리 글을 쓰느라 몇 초 더 돌고, 턴 도중에 닫힌 세션은 Orca가 그 작업 공간을 다시 열 때(터미널 응답 속 파일 경로·깃로그 링크 클릭 포함) `claude --resume`·`codex resume`으로 새 핸들의 탭에 되살린다(`orca terminal close`·`worker-release`로 닫아도, Esc로 멈춘 뒤 닫아도 같다). 바로 닫는 명령은 `~/.claude/hooks/require-agent-idle-before-tab-close.mjs`가 막는다
+    - 자기 탭(코디네이터를 새 세션으로 옮긴 뒤의 옛 탭 등)은 Claude 백그라운드 작업으로 닫지 않고, 그 훅의 거부 문구대로 `Start-Process`로 띄운 별도 프로세스에서 같은 대기 뒤 닫는다. 백그라운드 작업이 남은 세션은 턴을 끝내도 턴 도중으로 남아 되살아난다
     - `worker_done` 없이 턴을 끝낸 워커는 `state=ready`로 남아 `worker-release`가 닫지 못하므로 `worker-stop`으로 닫는다
     - 깨어날 때마다 `orca terminal list`에서 지난번 목록에 없던 핸들도 본다. 화면(`orca terminal read`)의 Orca 워커 지시문에 적힌 `--from term_…` 핸들이 목록에 없으면 닫힌 워커가 되살아난 탭이므로 턴이 끝나기를 기다려 `orca terminal close`로 닫고(턴이 끝난 뒤 닫으면 다시 되살아나지 않는다), 주인을 알 수 없는 탭은 닫지 않고 다음 사용자 메시지 답에 `[바로가기: term_…]` 줄로 알린다
     - 깨어날 때마다 `worker-list`에 `state=ready`인데 `liveness`가 `unverifiable`·`exited`인 워커(맥 재시동·Orca 종료로 탭이 사라짐)는 사용자가 이어 가라고 지목하지 않았으면 `worker-abandon`으로 끊는다. 그대로 두면 Orca가 "Orca 종료로 멈춘 에이전트" 재개 알림에 올려, 새로고침 뒤 재개를 누르면 끝난 탭이 되살아난다
