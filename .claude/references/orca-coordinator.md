@@ -16,17 +16,11 @@
 - 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다. 시험·검증용으로 띄운 세션과 터미널은 자기 `worker_done` 전에 턴이 끝나기를 기다려(`orca terminal wait --for tui-idle`) 세션은 `worker-release`, 터미널은 `orca terminal close`로 모두 닫게 한다.
     - 워커가 띄운 세션은 코디네이터의 Run에 들어가 `worker-list`에 보이지만 보고는 띄운 워커가 받는다. `terminal create`로 띄운 탭은 Run 밖이라 코디네이터가 보고를 받지도 닫지도 못한다
     - 워크트리는 `current`로 띄우고 새 세션이 `EnterWorktree`로 들어가게 한다. `.claude/worktrees/` 아래 워크트리를 `path:`로 지정하면 Orca 워크트리 목록에 없어 탭이 화면에 보이지 않는다
-- **워커 메일(`worker_done`·`escalation`·`question`·승인 상태 알림)로 깨어난 턴에는 응답 글을 한 줄도 쓰지 않는다.** 처리할 것(`question`에 `reply`, 막힌 워커에 `send`, 아래 메일 대기 다시 걸기)만 하고 턴을 끝낸다. 결과는 워커 탭에 남고, 사용자는 그 탭 끝 줄의 `**세션 완료**`와 답변 완료 알림으로 본다.
+- **워커 메일(`worker_done`·`escalation`·`question`·승인 상태 알림)로 깨어난 턴에는 응답 글을 한 줄도 쓰지 않는다.** 처리할 것(`question`에 `reply`, 막힌 워커에 `send`)만 하고 턴을 끝낸다. 결과는 워커 탭에 남고, 사용자는 그 탭 끝 줄의 `**세션 완료**`와 답변 완료 알림으로 본다.
+    - Orca가 입력란에 넣는 `You have N orchestration message(s). Run … check …` 문장으로 깨어나는 방식을 그대로 쓴다. 백그라운드 `check --wait` 대기를 걸면 그 문장은 사라지지만 탭이 늘 처리 중으로 보여 걸지 않는다(사용자 결정 "겨속 뭔가 처리중인걸로 잡히는게 별로인데"). Orca 설정에는 그 문장을 끄는 항목이 없다
     - 사용자가 판단해야 하는데 워커 탭에 드러나지 않는 일(코디네이터가 풀지 못한 `escalation`, `worker_done` 없이 멈춘 워커)만 글 대신 `PushNotification`으로 알린다
     - 바로가기 줄·`(응답 없음)`·마침표 하나도 응답 글이다. Claude Code의 `[Your previous response had no visible output…]` 안내나 Stop 훅 차단으로 다시 응답을 요구받아도 글 없이 턴을 끝낸다(그 안내는 한 번만 오고, 다시 글 없이 끝내면 턴이 끝난다)
     - 금지: 워커 완료 보고로 깨어나 `**세션 완료:** …` 응답이나 보고 요약을 씀(사용자 교정 "이거에 대한 응답 말하지말고"), 깨어난 턴 끝에 `[바로가기: term_…]` 한 줄만 적음(사용자 교정 "바로가기 출력도 하지마")
-- **Orca가 코디네이터 입력란에 `You have N orchestration message(s). Run … check …` 문장을 넣지 않도록, 워커를 띄운 턴과 깨어난 턴의 끝마다 메일 대기를 Bash `run_in_background`로 하나 걸어 둔다.**
-    - 명령: `orca orchestration check --terminal "$ORCA_TERMINAL_HANDLE" --wait --timeout-ms 86400000 --json 2>/dev/null`(stderr는 15초마다 찍히는 keepalive 줄)
-    - Orca는 메일함에 종류를 거르지 않는 `check --wait` 대기가 있으면 입력란에 문장을 넣지 않고 메일을 그 대기에 넘긴다(Orca `orcad-server.js` 메일 전달 함수가 대기자를 보면 반환). 하위 워커 두 개로 시험했을 때 `worker_done`이 대기 출력으로만 왔고, 입력란 문장 없이 백그라운드 완료 알림으로 깨어났다. Orca 설정에는 이 문장을 끄는 항목이 없다
-    - 깨어나면 대기 출력 파일에서 메일을 읽어 처리하고 대기를 다시 건다. 메일 없이 시간이 다 돼 끝났으면 다시 걸기만 한다
-    - 대기는 하나만 둔다. 돌고 있는 대기가 있으면 새로 걸지 않는다(같은 메일에 대기마다 깨어난다)
-    - `orchestration` 스킬의 감시 스크립트 금지는 다른 프로세스가 메일을 가져가 코디네이터가 못 보는 경우라, 코디네이터 자신이 출력을 읽는 이 대기에는 해당하지 않는다
-    - 대기가 없으면(세션 재시작, 걸기 전) Orca가 입력란 문장으로 깨운다. 그때도 응답 글 없이 처리하고 대기를 건다
 - **사용자 메시지에 답하는 코디네이터 응답은 상태 라벨 규칙(JustApp은 저장소 `CLAUDE.md`, 다른 저장소는 사용자 레벨 `CLAUDE.md`)을 질문 답까지 적용하고, 넘김은 라벨 줄과 다음 할 일로 줄인다.**
     - 진행 중은 `워커 진행 중`으로 쓰고 진행 중인 워커 작업은 다음 할 일에 넣지 않으며(바로가기는 본문에 둠), 할 사람의 자기 자신은 `코디네이터`로 쓴다
     - 워커 보고 내용은 사용자가 묻지 않으면 옮기지 않는다
