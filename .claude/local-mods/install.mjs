@@ -37,9 +37,7 @@ const GENERATED = new Set([
 ]);
 
 // 모드가 대체하는 원본 플러그인(둘 다 켜지면 상자가 두 개 그려짐)
-const REPLACES = {
-  "whats-agent-doing-ko": "whats-agent-doing@tzafrir",
-};
+const REPLACES = {};
 
 // 켜 두는 Claude Code 내장 모드(실행 파일에 들어 있어 폴더 사본 없이 사용자 설정에서 켜기만 함, 기본값 꺼짐)
 const BUILTIN_MODS = ["cc-plugin-you-should-know@builtin"];
