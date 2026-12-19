@@ -18,9 +18,10 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLAUDE_DIR = path.join(homedir(), ".claude");
 const SETTINGS = path.join(CLAUDE_DIR, "settings.json");
-// 상태 표시줄은 Claude 세션마다 이 주기로 node와 git을 새로 띄움.
-// 1초면 세션이 여럿일 때 PC가 느려진 상황에서 프로세스가 계속 쌓여 5초로 둠
-const REFRESH_SECONDS = 5;
+// 상태 표시줄은 Claude 세션마다 이 주기로 bash·node·git 7~8개를 새로 띄움(한 번에 CPU 약 0.3초).
+// 대화가 바뀔 때의 갱신은 이 주기와 별개라, 주기는 쉬는 세션의 시간·사용량 표시만 맞추면 되어 30초로 둠.
+// 5초일 때 세션 4개에서 분당 약 28~41번 실행되어 Defender 검사와 함께 PC 부하를 늘렸음
+const REFRESH_SECONDS = 30;
 
 const HUD = {
   pluginId: "claude-hud@claude-hud",

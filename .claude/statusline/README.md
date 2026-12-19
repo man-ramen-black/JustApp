@@ -19,7 +19,8 @@ Claude Code 상태 표시줄에 [claude-hud](https://github.com/jarrodwatts/clau
 
 ## 갱신 주기와 실행 시간
 
-- `refreshInterval`은 5초다. 상태 표시줄은 Claude 세션마다 이 주기로 `node`와 `git`을 새로 띄운다. 1초로 두면 세션이 여럿일 때 PC가 느려진 상황에서 프로세스가 계속 쌓인다.
+- `refreshInterval`은 30초다. 상태 표시줄은 Claude 세션마다 이 주기로 `bash`·`node`·`git` 7\~8개를 새로 띄우고, 한 번에 CPU를 약 0.3초 쓴다. 대화가 바뀔 때의 갱신은 이 주기와 별개라, 주기는 쉬는 세션의 시간·사용량 표시만 맞추면 된다.
+    - 5초일 때 세션 4개에서 분당 28\~41번 실행됐고, 새 프로세스마다 Defender 검사가 붙어 PC 부하를 늘렸다.
 - HUD 실행 전체에 시간 제한을 따로 두지 않는다. Claude Code 상태 표시줄 설정에 시간 제한 항목이 없고, claude-hud가 띄우는 `git` 호출마다 1\~2초 제한이 있다.
 
 ## 새 PC 설치
