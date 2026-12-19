@@ -10,7 +10,9 @@
     - 후속 요청이 그 워커의 effort보다 어려운 일로 바뀌면 `orchestration send`로 넘기지 않고, 그 워커가 확인한 사실을 지시문에 옮겨 맞는 effort의 새 워커를 띄운다(옛 워커 탭은 닫지 않는다)
     - 금지: Orca 애완동물 기능 설명 요청을 xhigh 워커로 띄움, medium으로 띄운 설명 워커에 애완동물 시트 편집 후속을 넘김
 - 띄운 뒤 받은 터미널 핸들로 `orca terminal rename --title "<요청 요약>"`을 해 요청별 탭으로 남긴다.
-- 워커 지시문에는 사용자 질문을 `ask`가 아니라 자기 탭에서 직접 묻고 기다리라고 적는다. 사용자가 이어서 지시하면 그 탭에 직접 쓰므로, 같은 요청의 후속을 코디네이터에서 받으면 그 워커가 열려 있을 때 `orchestration send`로 넘긴다.
+- **워커 지시문에는 사용자에게 물을 것이 있으면 `orchestration ask`나 글이 아니라 자기 탭에서 `AskUserQuestion` 선택 창으로 묻고 기다리라고 적는다.** Orca 지시문 머리말의 `AskUserQuestion` 같은 로컬 질문 창을 쓰지 말라는 문장은 코디네이터가 답하는 질문 이야기라 이 경우에는 해당하지 않는다고 함께 적는다. 사용자가 이어서 지시하면 그 탭에 직접 쓰므로, 같은 요청의 후속을 코디네이터에서 받으면 그 워커가 열려 있을 때 `orchestration send`로 넘긴다.
+    - 무엇을 묻는지는 `CLAUDE.md` 질문 규칙(권장안이 분명하면 묻지 않음, 남은 질문은 한 번에 묶음)과 아래 머지 규칙(머지 여부는 묻지 않음)을 따른다
+    - 금지: 워커가 탭에 질문을 글로 적고 턴을 끝냄(사용자 교정 "왜 ask question으로 안물어봐? 다음부터 그걸로 물어봐")
 - 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다. 시험·검증용으로 띄운 세션과 터미널은 자기 `worker_done` 전에 턴이 끝나기를 기다려(`orca terminal wait --for tui-idle`) 세션은 `worker-release`, 터미널은 `orca terminal close`로 모두 닫게 한다.
     - 워커가 띄운 세션은 코디네이터의 Run에 들어가 `worker-list`에 보이지만 보고는 띄운 워커가 받는다. `terminal create`로 띄운 탭은 Run 밖이라 코디네이터가 보고를 받지도 닫지도 못한다
     - 워크트리는 `current`로 띄우고 새 세션이 `EnterWorktree`로 들어가게 한다. `.claude/worktrees/` 아래 워크트리를 `path:`로 지정하면 Orca 워크트리 목록에 없어 탭이 화면에 보이지 않는다
