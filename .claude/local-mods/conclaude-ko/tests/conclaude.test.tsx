@@ -505,6 +505,18 @@ test('plugin prompts and dropped prompts stay out, an interrupted turn says so',
   expect(await ui.find({ type: 'Text', text: /\(중단됨\)/ })).toBeDefined()
 })
 
+test('다음 할 일 모드가 보낸 요청은 사람이 친 요청처럼 목록에 오르고, 다른 모드 요청은 빠짐', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: '다음 할 일 진행:\n- 항목: 머지 확인 · 브랜치 머지 확인', wait: false, origin: { kind: 'plugin', name: 'next-todo-ko' } })
+  await $.prompt.submit({ text: 'from a plugin', wait: false, origin: { kind: 'plugin', name: 'other' } })
+
+  const ui = await $.ui.mount({ plugin: 'conclaude-ko', surface: 'terminal', ...PANE })
+  expect(await ui.find({ type: 'Button', text: /다음 할 일 진행/ })).toBeDefined()
+  expect(await ui.find({ type: 'Button', text: /from a plugin/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('a prompt with no transcript row yet toasts instead of jumping', async ($, on) => {
   const { scrolled, toasts } = engine(on)
   await $.session.start({ cwd: '.', surface: 'terminal', isInteractive: true })

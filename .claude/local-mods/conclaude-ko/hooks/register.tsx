@@ -1632,7 +1632,7 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   on('prompt.submit', async ($, e, next) => {
-    const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
+    const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || (e.origin.kind === 'plugin' && e.origin.name === 'next-todo-ko')
     const notice = isPerson ? parseOrcaNotice(e.text) : undefined
     if (notice) {
       // 코디네이터 우편 알림: 우편함을 읽어 우편 행을 넣고, 알림이 가리키는 행이 이 턴의 답을 받게 함
