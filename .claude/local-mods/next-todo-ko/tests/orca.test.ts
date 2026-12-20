@@ -8,6 +8,8 @@ const SHOW = `terminal show --terminal ${WORKER} --json`
 const SWITCH = `terminal switch --terminal ${WORKER} --json`
 const OPEN = { ok: true, result: { terminal: { handle: WORKER, title: '설계 워커', connected: true } } }
 const STALE = { ok: false, error: { code: 'terminal_handle_stale', message: 'terminal_handle_stale' } }
+// 닫았지만 Orca가 기록을 남긴 워커 탭(실제 Orca 응답 꼴, 제목은 terminal rename 전 Orca가 붙인 이름)
+const RETAINED = { ok: true, result: { terminal: { handle: WORKER, title: 'worker-task_cd96c3dda70e', connected: false, orphaned: true } } }
 
 const RUN = { command: 'next', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 } } as const
 const BAND = {
@@ -65,6 +67,13 @@ test('닫힌 핸들은 종료 코드 1이어도 closed, 실행 실패는 unknown
 
   expect((await $.command.run({ ...RUN, args: '1 탭' })).text).toBe('워커 탭이 닫혀 있습니다')
   expect(ran).toEqual([`C:/orca/orca.exe ${SHOW}`])
+  expect(await tabLine($)).toBe('  워커 term_a · 닫혀 있음')
+})
+
+test('기록이 남은 닫힌 탭은 Orca가 남긴 제목 대신 핸들 앞부분을 보여 줌', async ($, on) => {
+  orca(on, { [SHOW]: RETAINED })
+  await ready($)
+
   expect(await tabLine($)).toBe('  워커 term_a · 닫혀 있음')
 })
 
