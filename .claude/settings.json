@@ -112,6 +112,12 @@
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/require-commit-skill.mjs"],
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/require-followup-fold-into-release-tip.mjs"],
+            "timeout": 15
           }
         ]
       }

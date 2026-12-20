@@ -7,7 +7,7 @@ description: 작업 브랜치를 release에 머지한다. 머지 방식(`--ff-on
 
 ## 원칙
 
-- 커밋 정리는 머지 전에 `squash` 스킬로 끝낸다. 머지 단계에서 커밋을 합치지 않고 브랜치 히스토리를 그대로 올린다.
+- 커밋 정리는 머지 전에 `squash` 스킬로 끝낸다. 머지 단계에서 커밋을 합치지 않고 브랜치 히스토리를 그대로 올린다. 예외는 4단계의 "release 최근 커밋에 합치기"다.
 - `git log --oneline release..<브랜치> -- docs/superpowers/`에 커밋이 나오면 머지하지 않고 먼저 `squash` 스킬로 그 커밋을 결과에서 뺀다.
 - 머지 커밋 메시지는 git 기본 한 줄(`Merge branch '<브랜치>' into release`)에 타입 접두사·본문·`Co-Authored-By`를 붙이지 않는다.
 - 머지로 앱이 바뀌었으면 설치 지시가 없어도 6단계대로 S24에 실사용 앱을 설치하고, 조건이 맞지 않으면 설치하지 않고 보고에 적는다.
@@ -78,6 +78,18 @@ git symbolic-ref --short HEAD | grep -qx release && git merge --no-ff --no-edit 
 - `--ff-only`가 거부되면 그 사이 release가 움직인 것이다. 판정으로 고른 방식이면 다시 리베이스하지 않고 `--no-ff`로 바꾸고, 리베이스 머지를 지정받았으면 3단계를 다시 밟는다(밀림 상한은 3단계와 같다). 세션이 이미 워크트리 밖이면 다시 들어가지 않고 `git -C <작업 워크트리> rebase release`로 낸다.
 - `--no-ff` 충돌은 "충돌 해소"대로 해소한 뒤 머지 커밋을 만든다. 커밋 직전 `git diff --cached --name-only`에 `git diff --name-only HEAD...<브랜치>` 밖의 파일이 있으면 해소하는 사이 다른 세션이 staged 한 것이므로 멈춰 보고한다. 충돌을 해소하며 컴파일을 맞추려고 고친 파일은 예외다.
 
+### release 최근 커밋에 합치기
+
+같은 세션이 방금 release에 올린 최근 커밋의 파일만 다시 고친 후속 브랜치는 커밋을 따로 올리지 않고 그 커밋과 한 커밋으로 바꾼다. 조건(최근 커밋이 3시간 안, 머지 커밋 아님, push 안 됨, 다른 브랜치에 없음, 이 세션 기록에 그 해시가 있음)은 `.claude/hooks/require-followup-fold-into-release-tip.mjs`가 판정해 위의 일반 머지 명령을 거부하고 알린다. 주제가 다른 변경이면 일반 머지 명령 끝에 `# separate-commit`을 붙여 다시 낸다.
+
+1. 작업 워크트리에서 `git rebase release`로 브랜치를 최근 커밋 위에 올린다.
+2. `commit` 스킬로 두 변경을 아우르는 메시지를 새로 써 스크래치패드에 둔다. 앞 커밋 메시지를 이어 붙이지 않는다.
+3. 기본 체크아웃에서 아래를 한 체인으로 낸다. `--date`는 앞 커밋의 `git log -1 --format=%aI <앞 커밋>`, 파일은 두 커밋이 고친 파일 전부다. 경로를 지정한 커밋이라 다른 세션이 staged 해 둔 파일은 실리지 않는다.
+   ```
+   git symbolic-ref --short HEAD | grep -qx release && git rev-parse HEAD | grep -qx <앞 커밋 전체 해시> && git merge --ff-only <브랜치> && git reset --soft <앞 커밋>^ && git commit --date="<앞 커밋 작성 시각>" -F <메시지 파일> -- <파일…> # fold-into-release-tip
+   ```
+4. `git diff --quiet <브랜치> release && echo 같은-트리`로 합친 커밋의 트리가 브랜치 끝과 같은지 본다. 7단계 보고에 앞 커밋 해시가 합친 커밋으로 바뀐 것을 적는다.
+
 ## 충돌 해소 (3·4단계 공통)
 
 | 충돌 | 처리 |
@@ -144,3 +156,4 @@ ANDROID_SERIAL=$S ./gradlew installStable
 - 해당하면 지운 중복 행, 양쪽이 각자 통합한 같은 동작(두 식별자와 호출부 파일)
 - S24 설치 여부(안 했으면 맞지 않은 조건)
 - push 여부
+- release 최근 커밋에 합쳤으면 바뀐 해시(`<앞 커밋> → <합친 커밋>`)

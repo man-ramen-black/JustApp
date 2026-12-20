@@ -1,7 +1,7 @@
 // Claude Code PreToolUse(Bash·PowerShell) hook (Mac/Windows 공통)
 // 이 저장소에 커밋하기 전에 commit 스킬을 이 세션에서 불렀는지와 커밋 제목 길이를 확인해 거부함.
 // commit 스킬 description은 사용자의 커밋 요청에만 걸려, 작업 절차로 커밋하는 워커는 스킬 없이 `git commit -m`을 직접 냄
-// (2026-12-19·20 Orca 워커 커밋 12건 가운데 10건이 스킬 없이 커밋, 제목에 세부를 몰아 쓴 본문 없는 커밋 e3a86f08)
+// (2026-12-19·20 Orca 워커가 커밋한 세션 13개 가운데 10개가 스킬 없이 커밋, 제목에 세부를 몰아 쓴 본문 없는 커밋 e3a86f08)
 // 서브에이전트가 프롬프트로 받은 SKILL.md 경로를 Read로 읽은 것도 호출로 침
 
 import { execFileSync } from "node:child_process";
@@ -66,7 +66,10 @@ export function splitSegments(text) {
       else word += c;
       continue;
     }
-    if (c === "'" || c === '"') {
+    if (c === "#" && word === null) {
+      // 단어 첫머리의 #부터 줄 끝까지는 주석(merge 스킬의 `# fold-into-release-tip` 같은 표시)
+      while (i + 1 < text.length && text[i + 1] !== "\n") i++;
+    } else if (c === "'" || c === '"') {
       quote = c;
       word = word ?? "";
     } else if (c === "\\" && i + 1 < text.length && text[i + 1] !== "\n") {
@@ -86,8 +89,8 @@ export function splitSegments(text) {
   return segments;
 }
 
-/** Git Bash 경로(`/c/...`)·`~`를 node가 여는 경로로 바꿈 */
-function toLocalPath(value, baseDirectory) {
+/** Git Bash 경로(`/c/...`)·`~`를 node가 여는 경로로 바꿈(require-followup-fold-into-release-tip.mjs도 사용) */
+export function toLocalPath(value, baseDirectory) {
   let result = value;
   if (result === "~" || result.startsWith("~/")) result = path.join(os.homedir(), result.slice(1));
   const drive = /^\/([a-zA-Z])(\/.*)?$/.exec(result);
@@ -96,7 +99,7 @@ function toLocalPath(value, baseDirectory) {
 }
 
 /** 단어 목록에서 git 하위 명령과 그 인자, `-C` 경로를 뽑음, git 명령이 아니면 null */
-function parseGit(words) {
+export function parseGit(words) {
   let index = 0;
   while (index < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[index])) index++;
   if (words[index] === "command" || words[index] === "&") index++;
@@ -180,7 +183,7 @@ export function findCommits(command, cwd) {
 }
 
 /** 저장소 공용 git 폴더(워크트리끼리 같음), git 저장소가 아니면 null */
-function commonGitDirectory(directory) {
+export function commonGitDirectory(directory) {
   try {
     const output = execFileSync("git", ["-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
       encoding: "utf8",
