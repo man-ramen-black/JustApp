@@ -72,6 +72,8 @@
   let linkOpener = null;
   // Git 로그 링크 파일(scripts/gitlog_link.py)이 적은 저장소·커밋, 있으면 이 탭은 그 저장소에 고정되고 Log에서 그 커밋을 선택(revealLinkCommit)
   let linkLog = null;
+  // Windows는 링크의 저장소가 드라이브 경로(`C:/Users/…`, git rev-parse 출력)라 `/`로 시작하지 않음
+  const ABSOLUTE_REPO = /^(\/|[A-Za-z]:[\\/])/;
   function documentKind() {
     let doc = null;
     try { doc = window.orca && window.orca.document; } catch (e) { doc = null; }
@@ -82,7 +84,7 @@
       try {
         const v = JSON.parse(text);
         if (v && v.view === 'diff' && v.opener && LINK_OPENERS.indexOf(v.opener.name) >= 0 && v.opener.args && typeof v.opener.args === 'object') linkOpener = { name: v.opener.name, args: v.opener.args };
-        if (v && v.view === 'log' && typeof v.commit === 'string' && /^[0-9a-f]{40,64}$/.test(v.commit) && typeof v.repo === 'string' && v.repo.charAt(0) === '/') linkLog = { commit: v.commit, repo: v.repo };
+        if (v && v.view === 'log' && typeof v.commit === 'string' && /^[0-9a-f]{40,64}$/.test(v.commit) && typeof v.repo === 'string' && ABSOLUTE_REPO.test(v.repo)) linkLog = { commit: v.commit, repo: v.repo };
         return v && v.view === 'diff' ? 'diff' : 'git';
       } catch (e) { return 'git'; }
     }, () => 'git');
