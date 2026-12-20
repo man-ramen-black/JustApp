@@ -1,0 +1,47 @@
+import { expect, test } from 'claude-code/testing'
+
+import { followUpDraft, followUpText, itemLine, listText, proceedText } from '../hooks/message'
+import { cellsOf, oneLineCells, plainText, rowLabel } from '../hooks/row'
+import type { TodoItem } from '../types'
+
+const WORKER_ITEM: TodoItem = { key: '오피스타이쿤 수정 · 브랜치 머지 확인', name: '오피스타이쿤 수정', task: '브랜치 머지 확인', list: 'earlier', owner: 'user', isOptional: false, worker: 'term_4ca675c5-aaaa' }
+const PLAIN_ITEM: TodoItem = { key: '(선택) 태블릿에서 띠 확인', name: '', task: '(선택) 태블릿에서 띠 확인', list: 'now', owner: 'user', isOptional: true }
+const CLAUDE_ITEM: TodoItem = { key: '결정 반영 · 답을 받으면 반영', name: '결정 반영', task: '답을 받으면 반영', list: 'now', owner: 'claude', isOptional: false }
+
+test('한글은 두 칸으로 세어 한 줄로 자름', () => {
+  expect(cellsOf('가a')).toBe(3)
+  expect(oneLineCells('가나다라', 5)).toBe('가나…')
+  expect(oneLineCells('abc\n  d', 10)).toBe('abc d')
+})
+
+test('띠 줄에서는 마크다운 표시를 빼고 목록 표시와 워커 꼬리를 붙임', () => {
+  expect(plainText('**굵게** `코드` 1\\~2')).toBe('굵게 코드 1~2')
+  expect(rowLabel(WORKER_ITEM, 80)).toBe('📌 오피스타이쿤 수정 · 브랜치 머지 확인  ↗ 워커')
+  expect(rowLabel(CLAUDE_ITEM, 80)).toBe('🤖 결정 반영 · 답을 받으면 반영')
+  expect(rowLabel(PLAIN_ITEM, 80)).toBe('(선택) 태블릿에서 띠 확인')
+  expect(rowLabel(WORKER_ITEM, 20).endsWith('…  ↗ 워커')).toBe(true)
+})
+
+test('진행 글은 표식과 항목 원문, 워커 줄만 담음', () => {
+  expect(itemLine(PLAIN_ITEM)).toBe('(선택) 태블릿에서 띠 확인')
+  expect(proceedText(WORKER_ITEM)).toBe('다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]')
+  expect(proceedText(PLAIN_ITEM)).toBe('다음 할 일 진행:\n- 항목: (선택) 태블릿에서 띠 확인')
+})
+
+test('추가 요청 초안은 끝 줄을 비워 두고, /next 글은 그 줄을 채움', () => {
+  expect(followUpDraft(WORKER_ITEM)).toBe('다음 할 일에 이어서 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]\n- 추가 요청: ')
+  expect(followUpText(PLAIN_ITEM, ' 오늘은 건너뛰기 ')).toBe('다음 할 일에 이어서 진행:\n- 항목: (선택) 태블릿에서 띠 확인\n- 추가 요청: 오늘은 건너뛰기')
+})
+
+test('/next 목록 글', () => {
+  expect(listText([WORKER_ITEM, CLAUDE_ITEM])).toBe([
+    '다음 할 일 2',
+    '1. 📌 오피스타이쿤 수정 · 브랜치 머지 확인 ↗ 워커',
+    '2. 🤖 결정 반영 · 답을 받으면 반영',
+    '',
+    '/next <번호>: 진행',
+    '/next <번호> <글>: 글을 덧붙여 보냄',
+    '/next <번호> 탭: 워커 탭 열기',
+  ].join('\n'))
+  expect(listText([])).toBe('다음 할 일이 없습니다. 마지막 응답에 다음 할 일 목록이 없습니다.')
+})

@@ -1,0 +1,421 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import type { TodoItem } from '../types'
+
+const BAND = {
+  plugin: 'next-todo-ko',
+  component: 'AbovePrompt',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isFocused: true,
+    isWorking: false,
+    maxRows: 20,
+    bodyColumns: 80,
+    scroll: { offset: 0, bodyRows: 20 },
+    view: {},
+  },
+} as const
+
+const RUN = { command: 'next', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 } } as const
+const START = { cwd: '.', surface: 'terminal', isInteractive: true } as const
+
+const WORKER = 'term_e4a5a3b8-1111'
+const SHOW = `terminal show --terminal ${WORKER} --json`
+const SWITCH = `terminal switch --terminal ${WORKER} --json`
+const OPEN = { ok: true, result: { terminal: { handle: WORKER, title: '설계 워커', connected: true } } }
+const STALE = { ok: false, error: { code: 'terminal_handle_stale', message: 'terminal_handle_stale' } }
+
+const REPLY = [
+  '작업을 마쳤습니다.',
+  '',
+  '**다음 할 일**',
+  '',
+  '▸ **다음 할 일 모드 설계** · 설계 문서 1절 결정 항목에 번호로 답하기',
+  `[바로가기: ${WORKER}]`,
+  '',
+  '▸ **봉고캣 휴일 전날** · (선택) 오늘 밤 켜지는지 보기',
+  '',
+  '**📌 이전 요청 다음 할 일**',
+  '',
+  '▸ **오피스타이쿤 수정** · 브랜치 머지 확인',
+  '',
+  'C:/Users/t/docs/plan.md',
+].join('\n')
+
+// 번호 단축키 9개를 넘는 10개 항목
+const TEN = ['**다음 할 일**', ...Array.from({ length: 10 }, (_, at) => ['', `▸ **항목 ${at + 1}** · 할 일`]).flat()].join('\n')
+
+const answer = (turnId: string, text: string) =>
+  ({ answer: text, durationMs: 10, isAborted: false, turnId, reason: 'answer' }) as const
+
+// tampered: 대화에서 되살린 띠 목록 대신 들어갈 값(대화 파일을 고친 경우), isStateBroken: 띠 목록 읽기 실패
+type World = { draft?: string; orca?: Record<string, object>; isDropped?: boolean; isReadBroken?: boolean; isStateBroken?: boolean; tampered?: unknown[]; onSubmit?: () => Promise<unknown> }
+
+// 모드 아래 엔진 흉내: 보낸 요청, 입력창에 넣은 글, 토스트, 실행한 orca 인자, 띠 상태 쓰기를 모음
+const engine = (on: On, world: World = {}) => {
+  const submitted: { text: string; origin: { kind: string; name?: string; asUser?: boolean } }[] = []
+  const filled: string[] = []
+  const toasts: string[] = []
+  const ran: string[] = []
+  const writes: { key: string; lasts?: string }[] = []
+  mock.env(on, {})
+  on('state.set', (_$, e, next) => {
+    if (e.plugin !== 'next-todo-ko') return next(e)
+    writes.push({ key: e.key, ...(e.lasts ? { lasts: e.lasts } : {}) })
+    return e.key === 'items' && world.tampered ? next({ ...e, value: { shape: 'items-1', value: world.tampered as TodoItem[] } }) : next(e)
+  })
+  on('state.get', (_$, e, next) => {
+    // 시험 훅이 던지면 건너뛰고 키트가 답하므로 거절로 읽기 실패를 냄
+    if (world.isStateBroken && e.plugin === 'next-todo-ko' && e.key === 'items') return { deny: '띠 목록 읽기 실패' }
+    return next(e)
+  })
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  on('command.register', (_$, e) => ({ value: { command: e.name } }))
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_$, e) => ({ text: e.answer }))
+  on('prompt.submit', async (_$, e) => {
+    submitted.push({ text: e.text, origin: e.origin as { kind: string; name?: string; asUser?: boolean } })
+    await world.onSubmit?.()
+    return world.isDropped ? { drop: 'policy' } : { text: e.text }
+  })
+  on('prompt.read', () => {
+    if (world.isReadBroken) throw new Error('입력창 읽기 실패')
+    return { value: { text: world.draft ?? '', cursor: 0 } }
+  })
+  on('prompt.fill', (_$, e) => {
+    filled.push(e.text)
+    return { isFilled: true }
+  })
+  on('process.run', (_$, e) => {
+    const args = e.argv.slice(1).join(' ')
+    ran.push(args)
+    const reply = world.orca?.[args]
+    if (!reply) return { deny: 'orca 없음' }
+    const ok = (reply as { ok?: boolean }).ok === true
+    return { value: { exitCode: ok ? 0 : 1, stdout: JSON.stringify(reply), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('ui.toast', (_$, e) => {
+    // 터미널 토스트는 줄바꿈을 그리지 못함
+    expect(e.text).not.toContain('\n')
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  return { submitted, filled, toasts, ran, writes }
+}
+
+test('마지막 응답의 다음 할 일이 번호 붙은 띠로 뜸(터미널·데스크톱)', async ($, on) => {
+  engine(on, { orca: { [SHOW]: OPEN } })
+  await $.session.start(START)
+  await $.turn.start({ text: 'q', turnId: 't1' })
+  await $.turn.complete(answer('t1', REPLY))
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /다음 할 일 모드 설계 · .*↗ 워커/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /봉고캣 휴일 전날 · \(선택\) 오늘 밤 켜지는지 보기/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /📌 오피스타이쿤 수정 · 브랜치 머지 확인/ })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('항목을 골라 진행을 누르면 그 항목 글을 이 모드 이름으로 바로 보내고 목록으로 돌아감', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.start({ text: 'q', turnId: 't1' })
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-2' })
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 · 봉고캣 휴일 전날$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Button', text: /워커 탭 열기/ })).toBeUndefined()
+  await ui.press({ key: 'go' })
+
+  expect(world.submitted.map(one => one.text)).toEqual(['다음 할 일 진행:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기'])
+  expect([world.submitted[0]?.origin.kind, world.submitted[0]?.origin.name, world.submitted[0]?.origin.asUser]).toEqual(['plugin', 'next-todo-ko', true])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+  expect(world.toasts).toEqual([])
+  await ui.unmount()
+})
+
+test('바로 보내기가 막히면 같은 글을 입력창에 넣고 알림', async ($, on) => {
+  const world = engine(on, { isDropped: true })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'go' })
+
+  expect(world.filled).toEqual(['다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인'])
+  expect(world.toasts).toEqual(['바로 보내지 못해 입력창에 넣었습니다'])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('추가 요청은 빈 입력창에만 초안을 넣고, 쓰던 글이 있으면 알림만', async ($, on) => {
+  const world = engine(on, { draft: '쓰던 글' })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'more' })
+
+  expect(world.filled).toEqual([])
+  expect(world.toasts).toEqual(['입력창에 쓰던 내용이 있어 넣지 않았습니다'])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 · 📌 오피스타이쿤 수정$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('추가 요청 초안은 항목과 비운 추가 요청 줄을 담음', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'more' })
+
+  expect(world.filled).toEqual(['다음 할 일에 이어서 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 추가 요청: '])
+  expect(world.toasts).toEqual(['입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.'])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('초점 없는 띠의 고르기 안내는 데스크톱이면 클릭만, 터미널이면 ctrl+x tab도 알림', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  // 데스크톱은 isFocused를 주지 않을 수 있음
+  const { isFocused: _, ...unfocused } = BAND.props
+
+  const desktop = await $.ui.mount({ ...BAND, surface: 'desktop', props: unfocused })
+  expect((await desktop.find({ type: 'Text', text: /^다음 할 일 3/ }))?.text).toBe('다음 할 일 3  ·  클릭으로 고르기')
+  await desktop.unmount()
+  const terminal = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, isFocused: false } })
+  expect((await terminal.find({ type: 'Text', text: /^다음 할 일 3/ }))?.text).toBe('다음 할 일 3  ·  ctrl+x tab 또는 클릭으로 고르기')
+  await terminal.unmount()
+})
+
+test('띠가 키보드를 쥐지 않았거나 데스크톱이면 추가 요청 토스트에 Esc 안내가 없음', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+
+  for (const [surface, isFocused] of [['terminal', false], ['desktop', true]] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface, props: { ...BAND.props, isFocused } })
+    await ui.press({ key: 'pick-3' })
+    await ui.press({ key: 'more' })
+    await ui.unmount()
+  }
+
+  expect(world.toasts).toEqual(['입력창에 넣었습니다', '입력창에 넣었습니다'])
+})
+
+test('워커 항목은 탭 상태를 보여 주고 열린 탭으로 옮겨 감', async ($, on) => {
+  const world = engine(on, { orca: { [SHOW]: OPEN, [SWITCH]: { ok: true, result: { navigated: true } } } })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-1' })
+  expect((await ui.find({ type: 'Text', text: /^ {2}워커 / }))?.text).toBe('  워커 설계 워커 · 열려 있음')
+  await ui.press({ key: 'tab' })
+
+  expect(world.ran).toEqual([SHOW, SWITCH])
+  expect(world.toasts).toEqual([])
+  await ui.unmount()
+})
+
+test('닫힌 워커 탭은 옮겨 가지 않고 알림, 진행은 워커 줄을 담아 그대로 보냄', async ($, on) => {
+  const world = engine(on, { orca: { [SHOW]: STALE } })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-1' })
+  expect((await ui.find({ type: 'Text', text: /^ {2}워커 / }))?.text).toBe('  워커 term_e4a5a3b8 · 닫혀 있음')
+  await ui.press({ key: 'tab' })
+  expect(world.ran).toEqual([SHOW])
+  expect(world.toasts).toEqual(['워커 탭이 닫혀 있습니다'])
+
+  await ui.press({ key: 'go' })
+  expect(world.submitted.map(one => one.text)).toEqual([`다음 할 일 진행:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기\n- 워커: [바로가기: ${WORKER}]`])
+  await ui.unmount()
+})
+
+test('목록 없는 답은 띠를 비우고, 글 없는 답·서브에이전트 답·중단·거절·오류로 끝난 턴은 띠를 그대로 둠', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  await $.turn.complete(answer('t2', ''))
+  await $.turn.complete({ ...answer('t3', '목록 없는 서브에이전트 답'), agentId: 'a1' })
+  await $.turn.complete({ answer: '중단된 답', durationMs: 5, isAborted: true, turnId: 't4', reason: 'aborted' })
+  await $.turn.complete({ ...answer('t6', '거절한 답'), reason: 'refusal', refusal: { category: null, explanation: null } })
+  await $.turn.complete({ ...answer('t7', '오류로 끝난 답'), reason: 'error' })
+  const kept = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await kept.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+  await kept.unmount()
+
+  await $.turn.complete(answer('t5', '목록 없는 답'))
+  const cleared = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await cleared.find({ type: 'Text', text: /다음 할 일/ })).toBeUndefined()
+  await cleared.unmount()
+})
+
+test('/next 명령으로 목록 보기, 진행, 글 덧붙여 보내기, 잘못된 번호', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+
+  const list = (await $.command.run({ ...RUN, args: '' })).text ?? ''
+  expect(list.startsWith('다음 할 일 3\n1. 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기 ↗ 워커')).toBe(true)
+  // 시험 키트는 명령 훅 안의 $.prompt.submit을 거절함: "prompt.submit: called from a command.run hook, it would wait on the turn this hook is holding; submit from a later event (turn.complete) (host check)"
+  // 그래서 이 시험은 같은 글을 입력창에 넣는 경로를 봄. /next 바로 보내기는 실제 발동 확인 범위
+  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 바로 보내지 못해 입력창에 넣었습니다')
+  expect((await $.command.run({ ...RUN, args: '2 오늘은 건너뛰기' })).text).toBe('2번 항목을 바로 보내지 못해 입력창에 넣었습니다')
+  expect(world.filled).toEqual([
+    '다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인',
+    '다음 할 일에 이어서 진행:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기\n- 추가 요청: 오늘은 건너뛰기',
+  ])
+  expect(((await $.command.run({ ...RUN, args: '9' })).text ?? '').startsWith('9번 항목이 없습니다\n\n다음 할 일 3')).toBe(true)
+  expect((await $.command.run({ ...RUN, args: '2 탭' })).text).toBe('2번 항목에는 워커 탭이 없습니다')
+  expect(((await $.command.run({ ...RUN, args: '둘' })).text ?? '').startsWith('사용법: /next')).toBe(true)
+  expect(world.filled.length).toBe(2)
+})
+
+test('띠 목록은 대화와 함께 남도록(lasts) 씀', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  await $.turn.complete(answer('t2', '목록 없는 답'))
+
+  expect(world.writes.filter(one => one.key === 'items')).toEqual([
+    { key: 'items', lasts: 'transcript' },
+    { key: 'items', lasts: 'transcript' },
+  ])
+})
+
+test('번호 단축키는 띠가 키보드를 쥐었을 때만 주고, 단축키 없는 줄은 글에 번호를 붙임', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', TEN))
+
+  // 빈 입력창의 숫자가 띠 버튼을 누르지 않게 초점 없는 띠에는 단축키 없음
+  const idle = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, isFocused: false } })
+  const idleRows = await idle.findAll({ type: 'Button' })
+  expect(idleRows.map(one => one.props.hotkey)).toEqual(Array(10).fill(undefined))
+  expect(idleRows.map(one => String(one.props.label).split(' ')[0])).toEqual(['1:', '2:', '3:', '4:', '5:', '6:', '7:', '8:', '9:', '10:'])
+  await idle.press({ key: 'pick-1' })
+  expect((await idle.findAll({ type: 'Button' })).map(one => one.props.hotkey)).toEqual([undefined, undefined, undefined])
+  await idle.unmount()
+
+  // 초점 있는 띠는 9번까지 단축키(엔진이 `1: `을 그림), 10번은 글에 번호
+  const focused = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await focused.press({ key: 'back' })
+  const rows = await focused.findAll({ type: 'Button' })
+  expect(rows.map(one => one.props.hotkey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', undefined])
+  expect(String(rows[0]?.props.label)).toBe('항목 1 · 할 일')
+  expect(String(rows[9]?.props.label)).toBe('10: 항목 10 · 할 일')
+  await focused.unmount()
+})
+
+test('선택 항목 줄은 흐리게, 머리 줄은 띠 폭에 맞춰 한 줄', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.findAll({ type: 'Button' })).map(one => one.props.dimColor === true)).toEqual([false, true, false])
+  await ui.unmount()
+
+  // 폭 20: 안내 글을 뺌, 폭 30: 안내 글을 잘라 붙임
+  const cells = (text: string) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? 2 : 1), 0)
+  for (const [columns, hint] of [[20, undefined], [30, /…$/]] as const) {
+    const narrow = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, bodyColumns: columns } })
+    const texts = (await narrow.findAll({ type: 'Text' })).map(one => one.children.filter(part => typeof part === 'string').join(''))
+    expect(cells(texts.join(''))).toBeLessThanOrEqual(columns)
+    if (hint) expect(texts[1]).toMatch(hint)
+    else expect(texts.length).toBe(1)
+    await narrow.unmount()
+  }
+})
+
+test('바로 보내기가 막혔는데 입력창에 쓰던 글이 있으면 넣지 않고 알림', async ($, on) => {
+  const world = engine(on, { isDropped: true, draft: '쓰던 글' })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'go' })
+  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다')
+
+  expect(world.filled).toEqual([])
+  expect(world.toasts).toEqual(['바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다'])
+  // 보내지 못한 항목은 고른 채로 남김
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 · 📌 오피스타이쿤 수정$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('입력창을 읽지 못하면 넣지 않고 알림, 진행은 고른 항목으로 돌아감', async ($, on) => {
+  const world = engine(on, { isDropped: true, isReadBroken: true })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'go' })
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 · 📌 오피스타이쿤 수정$/ })).toBeDefined()
+  await ui.press({ key: 'more' })
+  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 보내지 못했습니다')
+
+  expect(world.filled).toEqual([])
+  expect(world.toasts).toEqual(['보내지 못했습니다', '입력창에 넣지 못했습니다'])
+  await ui.unmount()
+})
+
+test('진행을 누르면 보내기 전에 목록으로 돌아감(두 번 눌러 두 번 보내지 않게)', async ($, on) => {
+  let ui: Awaited<ReturnType<typeof $.ui.mount<'terminal', 'AbovePrompt'>>> | undefined
+  let seen: string | undefined
+  // 보내는 중(prompt.submit 훅 안)에 띠가 그린 머리 줄
+  const world = engine(on, { onSubmit: async () => (seen = (await ui?.find({ type: 'Text', text: /^다음 할 일/ }))?.text) })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'go' })
+
+  expect(world.submitted.length).toBe(1)
+  expect(seen?.startsWith('다음 할 일 3')).toBe(true)
+  await ui.unmount()
+})
+
+test('/next 처리 중 오류가 나면 실패 글을 냄', async ($, on) => {
+  const world: World = { isDropped: true }
+  engine(on, world)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  world.isStateBroken = true
+
+  expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('/next를 처리하지 못했습니다')
+})
+
+test('대화에서 되살린 띠 목록의 꼴이 틀리면 맞는 항목만 띄움', async ($, on) => {
+  const good = { key: '가 · 나', name: '가', task: '나', list: 'now', owner: 'user', isOptional: false, worker: 'term_a-1' }
+  engine(on, {
+    tampered: [good, { ...good, key: 3 }, { ...good, list: 'later' }, { ...good, worker: 'term_a; rm -rf' }, { ...good, isOptional: 'no' }, null, '글'],
+  })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^다음 할 일/ }))?.text.startsWith('다음 할 일 1')).toBe(true)
+  expect((await ui.findAll({ type: 'Button' })).map(one => one.props.label)).toEqual(['가 · 나  ↗ 워커'])
+  await ui.unmount()
+  expect(((await $.command.run({ ...RUN, args: '' })).text ?? '').startsWith('다음 할 일 1\n1. 가 · 나 ↗ 워커')).toBe(true)
+})

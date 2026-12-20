@@ -138,6 +138,7 @@ f: 찾기  g: 시간순  v: 저장된 세션  x: 지우기  q: 닫기
   - 터미널 요청 줄을 한글 두 칸 기준으로 자름(`oneLineCells`), 원본은 글자 수로 잘라 한글 요청이 줄을 넘침
   - 창을 열 때 `closeOnEscape`를 빼서 Esc가 키보드만 입력창에 돌려줌
   - 워커 세션의 Orca 알림과 재시작 안내를 목록과 대화 행 연결에서 뺌(`isOrcaNotice`)
+  - 다음 할 일 모드(`next-todo-ko`)가 `[진행]`으로 보낸 요청도 사람이 친 요청처럼 목록에 올림(`prompt.submit` 훅의 `isPerson`), 원본 갱신을 가져오면 이 조건을 다시 넣음
 - `tests/conclaude.test.tsx`: 바뀐 문구에 맞춘 기대값, 더한 기능의 테스트
 
 ## 설치와 확인
