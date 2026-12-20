@@ -49,8 +49,10 @@ const WORKER_MAIL = new Set(['worker_done', 'escalation', 'question', 'merge_rea
 const isAddress = (h) => /^[a-z]+:/.test(String(h));
 
 // CLI 결과 → { links, msgs, dispatches, coordinators }
-// - 코디네이터: Run마다 가장 최근에 dispatch: 앞으로 메일을 보낸 터미널, 없으면 run-list의 coordinator_handle
-//   (run-use로 다른 터미널이 Run을 이어받으면 coordinator_handle이 옛 터미널로 남아 메일 쪽을 먼저 봄).
+// - 코디네이터: Run마다 dispatch: 앞으로 메일을 보낸 터미널(메일 시각)과 run-list의 coordinator_handle(Run 갱신 시각)
+//   가운데 가장 최근이면서 화면에 카드가 있는 터미널
+//   (coordinator_handle이 run-use 뒤에도 옛 터미널로 남는 경우와, Orca 재시작으로 코디네이터 handle이 바뀌어
+//   옛 handle의 메일만 남은 경우를 모두 받음).
 //   워커가 보내는 종류(완료 보고, 도움 요청, 질문, 머지 준비)와 그 Run의 워커 터미널이 보낸 메일은 세지 않음
 //   (워커가 완료 보고를 dispatch: 앞으로 잘못 보내면 그 워커가 코디네이터로 잡혀 묶음이 모두 풀렸음).
 //   보낸 쪽이 터미널이 아닌 주소(`orchestration reply`의 답은 `run:<id>`)인 메일도 세지 않음
@@ -69,15 +71,27 @@ export function buildNet({ messages = [], terminals = [], consoles = [], workers
     runHands.get(w.runId).add(h);
   }
 
-  // Run별 코디네이터 handle
-  const coord = new Map();
-  for (const r of runs) if (r?.id && r.coordinator_handle) coord.set(r.id, r.coordinator_handle);
+  // Run별 코디네이터 후보(run-list의 coordinator_handle과 dispatch: 앞으로 메일을 보낸 터미널)와 그 시각
+  const cands = new Map(); // runId → [{ h, t, seq }]
+  const addCand = (run, h, t, seq) => {
+    if (!cands.has(run)) cands.set(run, []);
+    cands.get(run).push({ h, t, seq });
+  };
+  for (const r of runs) if (r?.id && r.coordinator_handle) addCand(r.id, r.coordinator_handle, Date.parse(r.updated_at ?? '') || 0, -1);
   for (const m of mail) {
     const to = String(m.to_handle ?? m.to ?? '');
     const from = m.from_handle ?? m.from;
     const run = runOf(m, to);
     if (!to.startsWith('dispatch:') || !run || !from || isAddress(from) || WORKER_MAIL.has(m.type) || runHands.get(run)?.has(from)) continue;
-    coord.set(run, from);
+    addCand(run, from, Date.parse(m.created_at ?? '') || 0, Number(m.sequence) || 0);
+  }
+  // 가장 최근 후보 가운데 화면에 카드가 있는 것. 카드가 있는 후보가 없으면 가장 최근 후보
+  // (Orca가 다시 시작해 코디네이터 탭 handle이 바뀌면 옛 handle이 보낸 메일이 남아 있어도 카드가 없음.
+  //  새 handle이 아직 메일을 보내지 않았으면 run-use가 고친 coordinator_handle로 묶음을 이어 감)
+  const coord = new Map();
+  for (const [run, list] of cands) {
+    list.sort((a, b) => b.t - a.t || b.seq - a.seq);
+    coord.set(run, (list.find((c) => keyOf.has(c.h)) ?? list[0]).h);
   }
 
   // Dispatch → 워커 handle, Run → 워커 handle 목록

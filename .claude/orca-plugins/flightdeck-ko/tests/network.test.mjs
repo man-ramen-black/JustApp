@@ -125,6 +125,34 @@ test('coordinator: a reply sent from run:<id> to dispatch: does not replace the 
   assert.deepEqual(net.links.map((l) => [l.from, l.to]), [['term_c', 'term_w']]);
 });
 
+test('coordinator: after a restart, a run-list handle with a card wins over newer-looking mail from a closed handle', () => {
+  // Orca 재시작 뒤 코디네이터 탭이 새 handle로 되살아나 run-use만 하고 아직 메일을 보내지 않은 상태
+  const consoles = [card('term_now'), card('term_w')];
+  const workers = [worker('ctx_1', 'term_w')];
+  const messages = [mail(10, 'term_closed', 'dispatch:ctx_1', { type: 'status', created_at: iso(2 * HOUR) })];
+  const runs = [{ ...run('run_a', 'term_now'), updated_at: iso(HOUR) }];
+  const net = buildNet({ messages, consoles, workers, runs, now: NOW });
+  assert.deepEqual(net.coordinators, ['term_now']);
+  assert.deepEqual(net.links.map((l) => [l.from, l.to]), [['term_now', 'term_w']]);
+
+  // 옛 handle 메일이 Run 갱신보다 뒤여도 카드가 없으면 카드가 있는 run-list handle로 묶음
+  const later = [mail(10, 'term_closed', 'dispatch:ctx_1', { type: 'status', created_at: iso(10 * 60 * 1000) })];
+  assert.deepEqual(buildNet({ messages: later, consoles, workers, runs, now: NOW }).coordinators, ['term_now']);
+
+  // 새 handle이 메일을 보내기 시작하면 그 메일로 정함
+  const mine = [...later, mail(11, 'term_now', 'dispatch:ctx_1', { type: 'status', created_at: iso(5 * 60 * 1000) })];
+  assert.deepEqual(buildNet({ messages: mine, consoles, workers, runs, now: NOW }).coordinators, ['term_now']);
+});
+
+test('coordinator: a run updated after the newest dispatch: mail keeps its run-list handle', () => {
+  // 메일을 보낸 옛 코디네이터 탭이 아직 열려 있어도, 그 뒤 run-use로 이어받은 터미널이 코디네이터
+  const consoles = [card('term_old'), card('term_new'), card('term_w')];
+  const workers = [worker('ctx_1', 'term_w')];
+  const messages = [mail(10, 'term_old', 'dispatch:ctx_1', { type: 'status', created_at: iso(2 * HOUR) })];
+  const runs = [{ ...run('run_a', 'term_new'), updated_at: iso(HOUR) }];
+  assert.deepEqual(buildNet({ messages, consoles, workers, runs, now: NOW }).coordinators, ['term_new']);
+});
+
 test('worker: worker-list agentTerminalHandle, else the run: sender of that dispatch', () => {
   const consoles = [card('term_c'), card('term_w1'), card('term_w2')];
   const workers = [worker('ctx_1', 'term_w1', 'running'), worker('ctx_2', null, 'running')];
