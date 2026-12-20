@@ -29,9 +29,9 @@ function changedPaths(cwd) {
 /**
  * 세션(서브에이전트면 그 기록도) 기록 원문
  *
- * 서브에이전트 기록은 메인 기록과 같은 이름의 폴더 아래 subagents/agent-<agent_id>.jsonl
+ * 서브에이전트 기록은 메인 기록과 같은 이름의 폴더 아래 subagents/agent-<agent_id>.jsonl(require-commit-skill.mjs도 사용)
  */
-function transcriptText(payload) {
+export function transcriptText(payload) {
   const files = [];
   if (payload.transcript_path) {
     files.push(payload.transcript_path);
@@ -50,11 +50,11 @@ function transcriptText(payload) {
     .join("\n");
 }
 
-/** Skill 도구 호출, `/스킬` 명령, SKILL.md 읽기 중 하나라도 기록에 있는지 */
+/** Skill 도구 호출(워크트리 사본 `<경로>:<스킬>` 포함), `/스킬` 명령, SKILL.md 읽기 중 하나라도 기록에 있는지 */
 export function skillLoaded(text, skill) {
   const name = skill.replace(/[-]/g, "\\-");
   return [
-    new RegExp(`"name":"Skill","input":\\{"skill":"${name}"`),
+    new RegExp(`"name":"Skill","input":\\{"skill":"(?:[^"]*:)?${name}"`),
     new RegExp(`<command-name>/${name}</command-name>`),
     new RegExp(`skills(?:\\\\|/)+${name}(?:\\\\|/)+SKILL\\.md`),
   ].some((pattern) => pattern.test(text));
