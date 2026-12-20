@@ -5,6 +5,7 @@
 | 모드 | 하는 일 | 원본 |
 |---|---|---|
 | `conclaude-ko` | 대화 옆 창에 이 세션에서 보낸 요청과 답변 한 줄 요약을 모으고, 누르면 그 요청 위치로 스크롤, `[후속 요청]`으로 그 요청을 붙인 초안을 입력창에 넣음, Orca 워커 보고도 받아 요청과 함께 주제별로 보여 줌(`/conClaude`) | [walangstudio/conclaude](https://github.com/walangstudio/conclaude) 0.2.0 |
+| `next-todo-ko` | 마지막 응답 끝 `다음 할 일`·`📌 이전 요청 다음 할 일` 항목을 입력창 위 띠에 번호로 띄우고, 고른 항목을 `[진행]`으로 바로 보내거나 `[추가 요청]` 초안으로 넣거나 Orca 워커 탭으로 옮겨 감(`/next`) | 이 저장소에서 만든 모드 |
 | `cc-plugin-you-should-know@builtin` (내장) | 메인 작업 6단계마다 대화 사본을 같은 모델로 따로 검토해, 놓치기 쉬운 결정·트레이드오프가 있으면 프롬프트 위에 메모를 띄움(메모 본문은 Language 설정 언어, 버튼은 영어) | Claude Code 내장 모드, 기본값 꺼짐 |
 
 모드는 사용자 레벨(`~/.claude`) 플러그인이라 모든 프로젝트에 적용된다. 내장 모드는 Claude Code 실행 파일에 들어 있어 사본 없이 설치기가 사용자 설정에서 켜기만 한다. 이 폴더는 각 PC의 `~/.claude/local-mods`(폴더 마켓플레이스 `local-mods`)를 다른 PC에 똑같이 옮기기 위한 사본이다.
@@ -14,7 +15,7 @@
 | 파일 | 역할 |
 |---|---|
 | `.claude-plugin/marketplace.json` | 폴더 마켓플레이스 매니페스트. `~/.claude/local-mods/.claude-plugin/marketplace.json`과 같은 파일 |
-| `conclaude-ko/` | 모드 본체. `~/.claude/local-mods/<모드 이름>/`과 같은 폴더 |
+| `<모드 이름>/` | 모드 본체. `~/.claude/local-mods/<모드 이름>/`과 같은 폴더 |
 | `install.mjs` | 사용자 레벨 설치기 |
 
 ## 새 PC 설치
@@ -45,6 +46,7 @@
   ```
   claude plugin validate .claude/local-mods
   claude plugin test .claude/local-mods/conclaude-ko
+  claude plugin test .claude/local-mods/next-todo-ko
   ```
 - 새 모드를 더할 때는 이 폴더에 모드 폴더를 두고 `marketplace.json`의 `plugins`에 항목을 추가한다. 설치기는 매니페스트에 적힌 모드를 모두 설치하며, 원본 플러그인을 대체하는 모드는 `install.mjs`의 `REPLACES`에 원본 id를 적는다. 켜 둘 내장 모드는 `BUILTIN_MODS`에 id를 적는다.
 - `conclaude-ko`의 요청 목록(`~/.conclaude/sessions/`)은 PC마다 따로 쌓이며, 이 폴더로 옮기지 않는다.

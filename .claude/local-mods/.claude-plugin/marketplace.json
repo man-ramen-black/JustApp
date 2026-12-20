@@ -11,6 +11,12 @@
       "source": "./conclaude-ko",
       "description": "conClaude 0.2.0을 한국어로 바꾸고 이어서 버튼을 더한 요청 목록 창 로컬 사본",
       "category": "productivity"
+    },
+    {
+      "name": "next-todo-ko",
+      "source": "./next-todo-ko",
+      "description": "응답 끝 다음 할 일 항목을 입력창 위 띠에서 골라 바로 보내거나 추가 요청 초안으로 넣는 모드",
+      "category": "productivity"
     }
   ]
 }
