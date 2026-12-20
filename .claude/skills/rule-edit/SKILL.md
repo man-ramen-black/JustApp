@@ -27,7 +27,7 @@ description: 에이전트 동작을 규정하는 문서(`CLAUDE.md`, `.claude/ru
 | 다른 문서가 가리킬 때만 읽히는 판정 기준·환경 사실·근거 | `.claude/references/<주제>.md`. 가리키는 문서가 없으면 읽히지 않으므로 그 일을 시키는 스킬이나 `CLAUDE.md`에 위치를 한 줄 남긴다 |
 | 특정 작업(커밋·테스트 작성·Compose 화면 등)을 할 때만 필요 | 그 작업의 `.claude/skills/<스킬>/SKILL.md`. description이 발동 조건이다 |
 | 사람이 `/이름`으로 부르는, 단계가 있는 절차 | `.claude/commands/` |
-| 기계적으로 판정할 수 있고 매번 지켜야 하는 것 | `.claude/hooks/` + `.claude/settings.json` |
+| 기계적으로 판정할 수 있고 매번 지켜야 하는 것 | `.claude/hooks/` + `.claude/settings.json`. Claude 사용자 레벨 훅을 추가·수정하면 Codex 이벤트의 입력·출력을 확인하고, 공통 판정은 `~/.codex/hooks.json`에 등록해 실제 세션에서 확인한다 |
 | 저장소 밖 플러그인 스킬(`superpowers:*` 등)의 지시를 덮어쓰는 규칙 | `.claude/hooks/skill-context.mjs`의 그 스킬 항목. 그 스킬을 부를 때 주입된다 |
 | 이 사용자와의 대화 방식·진행 상태 | auto-memory |
 | 이 기계에서만 참인 것(개인 환경 이름·홈 디렉터리 상태) | 사용자 레벨 `~/.claude/` |
