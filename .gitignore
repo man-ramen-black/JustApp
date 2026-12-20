@@ -149,6 +149,8 @@ fabric.properties
 .claude/settings.local.json
 # Claude Code 작업 워크트리
 .claude/worktrees/
+# 규칙 교정 대기 파일(하루 한 번 정식 규칙 파일로 옮겨 커밋)
+.claude/pending-rules/queue.md
 
 # Python
 __pycache__/
