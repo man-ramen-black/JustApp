@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { isQuestionText, itemLine, listText, proceedText, questionDraft, questionText, removeText } from '../hooks/message'
+import { isListKeepingText, itemLine, listText, proceedText, questionDraft, questionText, removeText } from '../hooks/message'
 import { cellsOf, oneLineCells, plainText, rowLabel } from '../hooks/row'
 import type { TodoItem } from '../types'
 
@@ -32,7 +32,8 @@ test('질문 초안은 끝 질문 줄을 비워 두고, /next 글은 그 줄을 
   expect(questionDraft(WORKER_ITEM)).toBe('다음 할 일 질문:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]\n- 질문: ')
   expect(questionText(PLAIN_ITEM, ' 왜 이렇게 하나요 ')).toBe('다음 할 일 질문:\n- 항목: (선택) 태블릿에서 띠 확인\n- 질문: 왜 이렇게 하나요')
   expect(questionText(PLAIN_ITEM, '')).toBe('다음 할 일 질문:\n- 항목: (선택) 태블릿에서 띠 확인\n- 질문:')
-  expect([questionDraft(PLAIN_ITEM), proceedText(PLAIN_ITEM), removeText(PLAIN_ITEM)].map(isQuestionText)).toEqual([true, false, false])
+  expect([questionDraft(PLAIN_ITEM), proceedText(PLAIN_ITEM), removeText(PLAIN_ITEM)].map(isListKeepingText)).toEqual([true, false, false])
+  expect(['\nYou have 1 orchestration message. Run `orca orchestration check --terminal term_a`.', 'You have 3 orchestration messages. Run …', '메일 You have 1 orchestration message.'].map(isListKeepingText)).toEqual([true, true, false])
 })
 
 test('제거 글은 표식과 항목 원문만 담고 워커 줄은 담지 않음', () => {

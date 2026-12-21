@@ -30,8 +30,11 @@ export const questionDraft = (item: TodoItem) => [QUESTION_MARK, ...bodyOf(item)
 // /next <번호> 질문 [글]로 바로 보내는 글
 export const questionText = (item: TodoItem, question: string) => `${questionDraft(item)}${question.trim()}`.trimEnd()
 
-// 질문 글인지(그 답에 다음 할 일 목록이 없어도 띠를 그대로 둠)
-export const isQuestionText = (text: string) => text.startsWith(QUESTION_MARK)
+// Orca가 코디네이터 세션에 우편 도착을 알리며 자동 입력하는 글(앞에 줄바꿈이 붙어 옴)
+const WAKE = /^\s*You have \d+ orchestration messages?\./
+
+// 그 답에 다음 할 일 목록이 없어도 띠를 그대로 둘 턴의 글(질문, Orca 깨움)
+export const isListKeepingText = (text: string) => text.startsWith(QUESTION_MARK) || WAKE.test(text)
 
 /**
  * [제거]로 바로 보내는 글

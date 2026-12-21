@@ -219,6 +219,35 @@ test('질문 글로 시작한 턴의 답에 목록이 없으면 띠를 그대로
   expect(await title()).toBeUndefined()
 })
 
+test('Orca 깨움 턴의 답이 소프트 하이픈뿐이거나 목록이 없으면 띠를 그대로 두고, 새 목록이 있으면 바꿈', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const title = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const text = (await ui.find({ type: 'Text', text: /◆ 다음 할 일/ }))?.text
+    await ui.unmount()
+    return text
+  }
+  const WAKE = '\nYou have 1 orchestration message. Run `orca orchestration check --terminal term_7deb2adf`.'
+
+  // 코디네이터가 승인 알림 메일에 글 없이 답하는 턴
+  await $.turn.start({ text: WAKE, turnId: 't2' })
+  await $.turn.complete(answer('t2', '\u00AD'))
+  expect(await title()).toBe(' ◆ 다음 할 일 3 ')
+  await $.turn.start({ text: WAKE.replace('1 orchestration message', '2 orchestration messages'), turnId: 't3' })
+  await $.turn.complete(answer('t3', '워커가 끝났습니다.'))
+  expect(await title()).toBe(' ◆ 다음 할 일 3 ')
+  // 깨움 턴이 아니어도 소프트 하이픈뿐인 답은 글 없는 답과 같음
+  await $.turn.start({ text: '확인', turnId: 't4' })
+  await $.turn.complete(answer('t4', '\u00AD\n'))
+  expect(await title()).toBe(' ◆ 다음 할 일 3 ')
+
+  await $.turn.start({ text: WAKE, turnId: 't5' })
+  await $.turn.complete(answer('t5', ['워커가 끝났습니다.', '', '**다음 할 일**', '', '▸ **오피스타이쿤 수정** · 브랜치 머지 확인'].join('\n')))
+  expect(await title()).toBe(' ◆ 다음 할 일 1 ')
+})
+
 test('초점 없는 띠의 고르기 안내는 데스크톱이면 클릭만, 터미널이면 ctrl+x tab도 알림', async ($, on) => {
   engine(on)
   await $.session.start(START)

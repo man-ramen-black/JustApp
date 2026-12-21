@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { TodoItem, WorkerTab } from '../types'
-import { isQuestionText, listText, proceedText, questionDraft, questionText, removeText } from './message'
+import { isListKeepingText, listText, proceedText, questionDraft, questionText, removeText } from './message'
 import { showWorker, switchToWorker } from './orca'
 import { checkedTodos, parseTodos } from './parse'
 import { COLOR, GROUP_COLOR } from './look'
@@ -44,8 +44,8 @@ const DRAFT_TEXT: Record<Exclude<Drafted, 'filled'>, string> = { kept: '입력�
 const items = atom({ plugin: 'next-todo-ko', key: 'items' } as const, [], { shape: 'items-1' })
 const picked = atom({ plugin: 'next-todo-ko', key: 'picked' } as const, null)
 const worker = atom({ plugin: 'next-todo-ko', key: 'worker' } as const, null)
-// 지금 턴이 질문 글로 시작했는지
-const asking = atom({ plugin: 'next-todo-ko', key: 'asking' } as const, false)
+// 지금 턴이 목록 없는 답에도 띠를 그대로 둘 글(질문, Orca 깨움)로 시작했는지
+const keepsList = atom({ plugin: 'next-todo-ko', key: 'keepsList' } as const, false)
 
 // 띠 목록 가운데 꼴이 맞는 항목(대화에서 되살린 값은 고쳐졌을 수 있음)
 const readItems = async ($: EngineInterface) => checkedTodos(await read($, items))
@@ -162,9 +162,9 @@ export const register: Register = on => {
   on('command.run', { command: 'next' }, async ($, e) => ({ text: await runNext($, e.args), isTextDisplayOnly: true as const }))
     .catch(() => ({ text: '/next를 처리하지 못했습니다', isTextDisplayOnly: true as const }))
 
-  // 질문 글로 시작한 턴인지 적어 둠(질문 초안은 사용자가 덧붙여 보내므로 보낸 글로 가름)
+  // 질문·Orca 깨움으로 시작한 턴인지 적어 둠(질문 초안은 사용자가 덧붙여 보내므로 보낸 글로 가름)
   on('turn.start', async ($, e, next) => {
-    if (!e.agentId) await update($, asking, () => isQuestionText(e.text))
+    if (!e.agentId) await update($, keepsList, () => isListKeepingText(e.text))
     return next(e)
   }).catch(($, e, next) => next(e))
 
@@ -175,13 +175,14 @@ export const register: Register = on => {
    * 같은 프로세스 안 /resume에는 session.start가 다시 오지 않음.
    */
   on('turn.complete', async ($, e, next) => {
-    // 서브에이전트 답, 중단·거절·오류로 끝난 턴, 글 없는 답(코디네이터가 워커 우편만 받은 턴)은 띠를 그대로 둠
-    if (e.agentId || e.reason !== 'answer' || !e.answer.trim()) return next(e)
+    // 서브에이전트 답, 중단·거절·오류로 끝난 턴, 글 없는 답은 띠를 그대로 둠
+    // 코디네이터가 워커 우편에 답할 글이 없을 때 쓰는 소프트 하이픈(U+00AD)은 trim이 지우지 않아 따로 뺌
+    if (e.agentId || e.reason !== 'answer' || !e.answer.replace(/\u00AD/g, '').trim()) return next(e)
     const list = parseTodos(e.answer)
-    // 질문 답은 목록을 다시 적지 않아도 띠를 그대로 둬 답을 읽고 이어서 고르게 함
-    const wasAsking = await read($, asking)
-    await update($, asking, () => false)
-    if (wasAsking && list.length === 0) return next(e)
+    // 질문 답과 Orca 깨움 턴의 답은 목록을 다시 적지 않아도 띠를 그대로 둠(답을 읽고, 워커 보고를 받은 뒤 이어서 고르게 함)
+    const wasKeeping = await read($, keepsList)
+    await update($, keepsList, () => false)
+    if (wasKeeping && list.length === 0) return next(e)
     await update($, items, () => list, { lasts: 'transcript' })
     await update($, picked, now => (now !== null && list.some(one => one.key === now) ? now : null))
     return next(e)

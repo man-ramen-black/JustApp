@@ -30,6 +30,6 @@ export type WorkerTab = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'next-todo-ko': { items: Shaped<TodoItem[]>; picked: string | null; worker: WorkerTab | null; asking: boolean }
+    'next-todo-ko': { items: Shaped<TodoItem[]>; picked: string | null; worker: WorkerTab | null; keepsList: boolean }
   }
 }
