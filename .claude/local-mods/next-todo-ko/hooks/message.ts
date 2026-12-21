@@ -8,7 +8,7 @@ export const REMOVE_MARK = '다음 할 일 제거:'
 const EXTRA_LINE = '- 추가 요청: '
 
 // 응답에 적힌 꼴 그대로의 항목 글
-export const itemLine = (item: TodoItem) => (item.name ? `${item.name} · ${item.task}` : item.task)
+export const itemLine = (item: TodoItem) => (item.name && item.task ? `${item.name} · ${item.task}` : item.name || item.task)
 
 // 항목 줄과, 워커 항목이면 바로가기 줄
 const bodyOf = (item: TodoItem) => [`- 항목: ${itemLine(item)}`, ...(item.worker ? [`- 워커: [바로가기: ${item.worker}]`] : [])]

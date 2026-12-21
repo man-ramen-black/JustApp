@@ -132,3 +132,33 @@ test('되살린 값은 배열의 꼴 맞는 항목만 남김', () => {
   expect(checkedTodos({ items: [good] })).toEqual([])
   expect(checkedTodos(undefined)).toEqual([])
 })
+
+test('두 줄 문단은 작업 이름 줄 아래 할 일 줄을 ·로 이어 한 줄 꼴과 같은 항목으로 읽음', () => {
+  const answer = [
+    '**다음 할 일**',
+    '',
+    '▸ **머지 확인**',
+    '  브랜치 머지 확인',
+    '  [바로가기: term_4ca675c5-aaaa]',
+    '',
+    '▸ **실기기 확인**',
+    '  (선택) 태블릿에서',
+    '  화면 확인',
+    '',
+    '▸ **이름만 있는 일**',
+    '',
+    '▸ **release 머지** (선택)',
+    '  색이 괜찮으면 머지하라고 말하기',
+    '',
+    '**📌 이전 요청 다음 할 일**',
+    '',
+    '▸ **머지 확인** · 브랜치 머지 확인',
+  ].join('\n')
+
+  expect(parseTodos(answer)).toEqual([
+    { key: '머지 확인 · 브랜치 머지 확인', name: '머지 확인', task: '브랜치 머지 확인', list: 'now', owner: 'user', isOptional: false, worker: 'term_4ca675c5-aaaa' },
+    { key: '실기기 확인 · (선택) 태블릿에서 화면 확인', name: '실기기 확인', task: '(선택) 태블릿에서 화면 확인', list: 'now', owner: 'user', isOptional: true },
+    { key: '이름만 있는 일', name: '이름만 있는 일', task: '', list: 'now', owner: 'user', isOptional: false },
+    { key: 'release 머지 · (선택) 색이 괜찮으면 머지하라고 말하기', name: 'release 머지', task: '(선택) 색이 괜찮으면 머지하라고 말하기', list: 'now', owner: 'user', isOptional: true },
+  ])
+})

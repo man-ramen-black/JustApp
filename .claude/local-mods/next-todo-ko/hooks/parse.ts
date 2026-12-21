@@ -16,6 +16,8 @@ const DASH_ITEM = /^-[ \t]+(.+)$/
 const SHORTCUT_LINE = /^\[바로가기:\s*(term_[\w-]+)\]$/
 const SHORTCUT = /\s*\[바로가기:\s*(term_[\w-]+)\]/g
 const NAMED = /^\*\*(.+?)\*\*\s*·\s*(.*)$/
+// 작업 이름만 있는 항목 첫 줄(할 일은 다음 줄에 들여 씀), 이름 뒤 (선택)은 할 일 앞으로 옮김
+const NAME_ONLY = /^\*\*([^*]+)\*\*\s*(\(선택\))?$/
 const OPTIONAL = /^\(선택\)/
 // 백틱 세 개로 감싼 코드 블록
 const CODE_BLOCK = /^[ \t]*```[\s\S]*?^[ \t]*```[^\n]*$/gm
@@ -27,12 +29,12 @@ type Draft = { text: string; list: TodoItem['list']; owner: TodoItem['owner']; i
 function toItem(draft: Draft): TodoItem {
   const inline = [...draft.text.matchAll(SHORTCUT)][0]?.[1]
   const body = draft.text.replace(SHORTCUT, '').trim()
-  const named = NAMED.exec(body)
+  const named = NAMED.exec(body) ?? NAME_ONLY.exec(body)
   const name = named ? named[1]!.trim() : ''
-  const task = (named ? named[2]! : body).trim()
+  const task = (named ? named[2] ?? '' : body).trim()
   const worker = draft.worker ?? inline
   return {
-    key: name ? `${name} · ${task}` : task,
+    key: name && task ? `${name} · ${task}` : name || task,
     name,
     task,
     list: draft.list,
@@ -46,7 +48,8 @@ function toItem(draft: Draft): TodoItem {
  * 응답 글에서 다음 할 일 항목 읽기
  *
  * 꼴은 JustApp CLAUDE.md 상태 라벨 규칙의 `다음 할 일`·`📌 이전 요청 다음 할 일` 목록.
- * 규칙은 `▸` 문단을 쓰라고 하지만 실제 응답 절반 넘게가 `- ` 목록이라 둘 다 읽음.
+ * 규칙은 `▸ **작업 이름**` 줄 아래에 할 일을 들여 쓰는 두 줄 문단이고, 한 줄 문단(`▸ **작업 이름** · 할 일`)과 `- ` 목록도 읽음.
+ * 두 줄 문단의 할 일 줄은 `·`로 이어 한 줄 꼴과 같은 열쇠가 되게 함.
  * `▸` 문단 바로 아래(빈 줄 없이) `- ` 줄은 그 항목의 선택지라 새 항목으로 보지 않고 이어 붙임.
  * 이번 응답 목록과 이전 요청 목록에 같은 항목이 있으면 먼저 나온 것만 남기고, 워커는 어느 쪽에 있든 남김.
  */
@@ -98,8 +101,11 @@ export function parseTodos(answer: string): TodoItem[] {
       drafts.push(current)
       continue
     }
-    // 같은 문단의 이어지는 줄
-    if (current) current.text = `${current.text} ${line}`
+    // 같은 문단의 이어지는 줄(작업 이름만 있는 첫 줄 다음 줄은 할 일)
+    if (current) {
+      const nameOnly = NAME_ONLY.exec(current.text)
+      current.text = nameOnly ? `**${nameOnly[1]}** · ${nameOnly[2] ? `${nameOnly[2]} ` : ''}${line}` : `${current.text} ${line}`
+    }
   }
 
   // 같은 열쇠는 처음 것만, 처음 것에 없는 워커는 뒤 것에서 가져옴
