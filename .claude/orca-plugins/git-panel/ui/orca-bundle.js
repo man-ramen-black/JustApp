@@ -10866,23 +10866,30 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
    forgotten), in memory when the storage throws. Not sessionStorage: measured in the running Orca (1.4.255), a
    re-created panel frame starts with an empty sessionStorage while localStorage is kept. log.js restores the place on
    mount when those commits are still in the log, without taking the focus; a reveal that arrives first (showInLog) wins.
-   L.place = { read(root) → { sel, anchor, lead, top } | null, write(root, patch) } */
+   L.place = { read(root) → { sel, anchor, lead, top, files, closed, filesTop } | null, write(root, patch) }
+   Changed Files 선택(`files`, 트리 노드 id)·접은 폴더(`closed`)·스크롤(`filesTop`)도 같은 자리에 두고 log-details.js가 그
+   커밋 선택을 되살릴 때 함께 되살림. `Git.host.placeScope`가 있으면 저장소 안에서 그 이름으로 따로 기억함(hosts/orca/panel.js의
+   Git 로그 링크 탭). */
 (function () {
   'use strict';
   const Git = (window.Git = window.Git || {});
   const L = (Git.logUI = Git.logUI || {});
+  // 저장소 경로 뒤에 호스트가 정한 범위 이름(Git 로그 링크 탭마다 따로 기억)
+  const scoped = (root) => root + (Git.host && typeof Git.host.placeScope === 'string' && Git.host.placeScope ? '#' + Git.host.placeScope : '');
   // the host's storage prefix (ui/host/product.js) + 'log.place:' + root, read when used
-  const key = (root) => Git.storagePrefix() + 'log.place:' + root;
+  const key = (root) => Git.storagePrefix() + 'log.place:' + scoped(root);
   const MAX_IDS = 200;
   const MAX_AGE = 12 * 3600 * 1000;                // a working day: yesterday's place is not brought back
   const memory = new Map();
 
   const storage = () => { try { return window.localStorage || null; } catch (e) { return null; } };
+  // Changed Files 트리 노드 id 목록(경로가 들어 있어 길이만 제한)
+  const nodeIds = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === 'string' && x.length < 4096).slice(0, MAX_IDS) : []);
   function read(root) {
     if (!root) return null;
     let text = null;
     try { const s = storage(); text = s ? s.getItem(key(root)) : null; } catch (e) { text = null; }
-    if (text == null) text = memory.has(root) ? memory.get(root) : null;
+    if (text == null) text = memory.has(scoped(root)) ? memory.get(scoped(root)) : null;
     if (!text) return null;
     try {
       const v = JSON.parse(text);
@@ -10890,7 +10897,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       if (!Number.isFinite(v.at) || Date.now() - v.at > MAX_AGE || v.at > Date.now() + 60000) return null;
       const ids = Array.isArray(v.sel) ? v.sel.filter((x) => typeof x === 'string' && /^[0-9a-f]{4,64}$/.test(x)) : [];
       const one = (x) => (typeof x === 'string' && ids.indexOf(x) >= 0 ? x : null);
-      return { sel: ids, anchor: one(v.anchor), lead: one(v.lead), top: Number.isFinite(v.top) && v.top > 0 ? v.top : 0 };
+      return { sel: ids, anchor: one(v.anchor), lead: one(v.lead), top: Number.isFinite(v.top) && v.top > 0 ? v.top : 0,
+        files: nodeIds(v.files), closed: nodeIds(v.closed), filesTop: Number.isFinite(v.filesTop) && v.filesTop > 0 ? v.filesTop : 0 };
     } catch (e) { return null; }
   }
   function write(root, patch) {
@@ -10899,7 +10907,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     next.sel = (next.sel || []).slice(0, MAX_IDS);
     next.at = Date.now();
     const text = JSON.stringify(next);
-    memory.set(root, text);
+    memory.set(scoped(root), text);
     try { const s = storage(); if (s) s.setItem(key(root), text); } catch (e) { /* full or refused: memory keeps it */ }
   }
   /** What a fresh mount restores from `saved` (read()) for a view whose rows are `index` (Map id → row): 'wait' while
@@ -11262,7 +11270,12 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     if (v.details) v.details.update(state.sel.slice());
     const key = state.sel.join(',');
     if (key !== v.emitted) { v.emitted = key; Git.emit('select-commit', { ids: state.sel.slice() }); }
-    if (v.placeDone && L.place && key !== v.placeKey) { v.placeKey = key; L.place.write(R.root, { sel: state.sel.slice(), anchor: state.anchor, lead: state.lead }); }
+    if (v.placeDone && L.place && key !== v.placeKey) {
+      v.placeKey = key;
+      // 다른 커밋을 고르면 앞 커밋의 Changed Files 선택·접은 폴더·스크롤은 버림(log-details.js가 같은 커밋 선택일 때만 되살림)
+      const was = L.place.read(R.root), same = !!was && was.sel.join(',') === key;
+      L.place.write(R.root, Object.assign({ sel: state.sel.slice(), anchor: state.anchor, lead: state.lead }, same ? null : { files: [], closed: [], filesTop: 0 }));
+    }
   }
   function select(ids, anchor, lead) {
     const index = inst.view.index;
@@ -11419,6 +11432,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     };
     if (L.createDetails) {
       v.details = L.createDetails({ reveal: (id) => api.reveal(id), preview: true,
+        // 커밋 선택과 함께 기억하는 Changed Files 상태(log-place.js)
+        place: L.place ? { read: () => L.place.read(R.root), write: (patch) => L.place.write(R.root, patch) } : null,
         onFile: (e) => { previewFile = e; if (preview) preview.show(specOf(e)); },
         layoutChanged: () => { placeDetails(); placePreview(); layout(); } });
       right.appendChild(v.details.files);
@@ -11690,8 +11705,34 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     const editSource = (list) => list.filter((e) => e.status !== 'D').forEach((e) => A.jumpToSource(e.path));
     const history = (list) => { if (list.length) A.showHistory(list[0].path, { rev: list[0].commitId }); };
 
+    // ---------------------------------------------------------------- 다시 만든 페이지에서 되살리는 Changed Files 상태
+    // ctx.place(Log만 넘김, log-place.js)에 지금 커밋 선택과 함께 기억함. 그 커밋 선택을 되살린 첫 로드에서 선택한 파일,
+    // 접은 폴더, 스크롤을 되살리고, 되살리는 동안(restoring)은 기록하지 않음.
+    const closed = new Set();                                  // 접은 폴더 노드 id
+    let restoring = false, pending = null;
+    const remembered = () => { const p = ctx.place && ctx.place.read(); return p && p.sel.join(',') === ids.join(',') ? p : null; };
+    const remember = (patch) => { if (!restoring && remembered()) ctx.place.write(patch); };
+    const rememberClosed = () => remember({ closed: Array.from(closed) });
+    function restoreFiles(p) {
+      // 아래 폴더부터 접어야 위 폴더에 가려 접지 못하는 폴더가 없음
+      const order = tree.rows().map((n) => n.id);
+      p.closed.filter((id) => order.indexOf(id) >= 0).sort((a, b) => order.indexOf(b) - order.indexOf(a)).forEach((id) => { closed.add(id); tree.toggle(id, false); });
+      tree.select(p.files, true);
+      // 선택한 파일로 옮겨 간 스크롤(tree.select)보다 기억한 스크롤이 우선, 그 스크롤 이벤트가 지나간 뒤 기록을 다시 켬
+      const top = p.filesTop;
+      treeEl.scrollTop = top;
+      requestAnimationFrame(() => { treeEl.scrollTop = top; requestAnimationFrame(() => { restoring = false; }); });
+    }
+    let filesScroll = false;
+    treeEl.addEventListener('scroll', () => {
+      if (filesScroll || restoring || treeEl.hidden) return;
+      filesScroll = true;
+      requestAnimationFrame(() => { filesScroll = false; if (!treeEl.hidden) remember({ filesTop: Math.round(treeEl.scrollTop) }); });
+    });
+
     const tree = Git.tree({ el: treeEl, nodes: () => nodes, multi: true, emptyText: t('Select commit to view changes'),
-      onSelect: () => { drawBar(); if (ctx.onFile) ctx.onFile(picked()[0] || entries[0] || null); },
+      onSelect: () => { drawBar(); if (ctx.onFile) ctx.onFile(picked()[0] || entries[0] || null); remember({ files: tree.selected().map((n) => n.id) }); },
+      onToggle: (node, on) => { if (on) closed.delete(node.id); else closed.add(node.id); if (!restoring) rememberClosed(); },
       onActivate(node) { if (node.kind === 'file') showDiff([node.data]); },
       // `ctx.preview` (the Log's own list): a picked file switches the diff that shows in the centre (ui/git/centre.js)
       onPick: ctx.preview ? (node) => { if (node.kind === 'file' && Git.centre) Git.centre.preview(() => L.showEntryDiff(node.data, entries, { preview: true })); } : null,
@@ -11725,14 +11766,20 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         { label: t('Diff Preview Location'), children: [at('bottom', t('Bottom')), at('right', t('Right'))] }] : [])) }));
       bar.appendChild(h('span.g-spacer'));
       if (opts.filesByDir) {
-        bar.appendChild(Git.toolBtn({ icon: 'general/expandAll', title: t('Expand All'), id: 'gl-files-expand', onClick: () => tree.expandAll() }));
-        bar.appendChild(Git.toolBtn({ icon: 'general/collapseAll', title: t('Collapse All'), id: 'gl-files-collapse', onClick: () => tree.collapseAll() }));
+        bar.appendChild(Git.toolBtn({ icon: 'general/expandAll', title: t('Expand All'), id: 'gl-files-expand', onClick: () => { tree.expandAll(); closed.clear(); rememberClosed(); } }));
+        bar.appendChild(Git.toolBtn({ icon: 'general/collapseAll', title: t('Collapse All'), id: 'gl-files-collapse', onClick: () => {
+          tree.collapseAll();
+          // 모두 접기는 트리의 onToggle을 부르지 않으므로 폴더를 직접 모음
+          const dirs = (list) => list.forEach((n) => { if (n.children) { closed.add(n.id); dirs(n.children); } });
+          dirs(nodes);
+          rememberClosed();
+        } }));
       }
     }
     /** What the pane lists: one commit's files, the zipped changes for several commits, and for a merge either the
         "No merged conflicts." note or, on request, what it brought in relative to each parent (commit.details gives
         the changes against every parent). */
-    function build(open) {
+    function build(open, restore) {
       const merge = isMerge() ? loaded[0] : null;
       const plain = merge && parentsOf !== merge.id;
       treeEl.hidden = !!plain;
@@ -11756,7 +11803,10 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
           : L.zipChanges(loaded, (id) => { const i = R.log.order.indexOf(id); return i < 0 ? ids.indexOf(id) : i; });
         nodes = loaded.length ? L.fileTree(entries, opts.filesByDir, '', leaf('')) : [];
       }
-      if (open) tree.expandAll(); else tree.render();
+      if (open) { tree.expandAll(); closed.clear(); } else tree.render();
+      // 되살릴 것이 없으면 다시 그린 지금 상태를 기억(새 커밋에서도 같은 경로의 파일 선택은 남음)
+      if (restore) restoreFiles(restore);
+      else if (open) remember({ files: tree.selected().map((n) => n.id), closed: [], filesTop: Math.round(treeEl.scrollTop) });
       drawBar();
       // the diff preview follows the selected file, else the first one of the commit (IntelliJ's preview)
       if (ctx.onFile) ctx.onFile(picked()[0] || entries[0] || null);
@@ -11883,6 +11933,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         ids = list;
         shown = key;
         if (fresh) { details.scrollTop = 0; parentsOf = null; containingSlots.clear(); containingSince.clear(); }
+        // 기억한 커밋 선택과 같으면 첫 로드에서 Changed Files 상태를 되살림(다른 선택이 오면 취소)
+        if (fresh) { pending = list.length ? remembered() : null; restoring = !!pending; }
         if (!list.length) { loaded = []; filesSlot.cancel(); build(false); drawDetails(); return; }
         if (!fresh) { drawDetails(); return; }                 // refs moved: labels and branches again, files stay
         const wanted = list.slice(0, MAX);
@@ -11893,8 +11945,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
           return all;
         }, {
           loading: () => { loaded = []; loadingFiles(); drawDetails(); },
-          done: (res) => { loaded = res; build(true); drawDetails(); },
-          error: (err) => { loaded = []; nodes = []; entries = []; treeEl.hidden = true; note.hidden = false; Git.clear(note).appendChild(Git.content.failed(err, t('Error loading commit details'))); drawDetails(); },
+          done: (res) => { loaded = res; const p = pending; pending = null; build(true, p); drawDetails(); },
+          error: (err) => { pending = null; restoring = false; loaded = []; nodes = []; entries = []; treeEl.hidden = true; note.hidden = false; Git.clear(note).appendChild(Git.content.failed(err, t('Error loading commit details'))); drawDetails(); },
         });
       } };
   };

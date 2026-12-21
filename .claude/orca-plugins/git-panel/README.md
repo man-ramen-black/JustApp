@@ -30,6 +30,9 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | `.gitpanel` 파일 내용이 `{"view":"diff","opener":{…}}`이면 그 탭은 적힌 diff(opener `diff`·`texts`)만 보이고, 패널이 연 diff로 바뀌지 않으며 가운데 탭 존재도 보고하지 않음 | `hosts/orca/panel.js`(`documentKind`·`linkOpener`), `hosts/orca/editor.js` |
 | `.gitpanel` 파일 내용이 `{"view":"log","commit":…,"repo":…}`이면 그 탭은 터미널이 속한 작업 공간과 상관없이 적힌 저장소에 고정되고, 커밋 목록을 읽은 뒤 Git 도구 창의 Log 탭에서 그 커밋을 선택함 | `hosts/orca/panel.js`(`documentKind`·`linkLog`·`revealLinkCommit`) |
 | Orca 어두운 테마에서 기본 스킨의 따뜻한 회색 바탕·글자·선을 Orca가 패널에 넘기는 테마 색(`--orca-card`·`--orca-background` 등)으로 바꿔 Orca 사이드바와 Flightdeck 사본의 무채색 어두운 바탕에 맞춤. 팝업·대화상자는 한 단계 밝은 `--orca-popover`. 밝은 테마와 IntelliJ 스킨, 상태·diff·그래프·강조 색은 원본 그대로 | `hosts/orca/look/look.css` |
+| Log의 Changed Files에서 고른 파일, 접은 폴더, 스크롤을 커밋 선택과 함께 기억해, 다시 로드한 패널·탭에서 같은 커밋 선택을 되살릴 때 함께 되살림. 원본은 커밋 선택과 커밋 목록 스크롤만 되살림 | `ui/orca-bundle.js`(`/* ==== git/log-place.js ==== */`의 `read`, `git/log.js`의 `selectionChanged`·`createDetails` 호출, `git/log-details.js`의 `restoreFiles`·`remember`) |
+| Git 로그 링크 탭은 Log 자리(커밋 선택, Changed Files)를 링크마다 따로 기억하고, 기억한 자리가 있으면 링크 커밋을 다시 고르지 않음. Orca가 편집기 탭을 다시 보일 때마다 프레임을 새로 만들어 원본 동작으로는 돌아올 때마다 링크 커밋으로 돌아감 | `hosts/orca/panel.js`(`placeScope`·`revealLinkCommit`) |
+| 편집기 탭 전체 화면에서 가운데에 연 탭(diff, 파일 보기, 비교 등)을 저장소마다(링크 탭은 링크마다) 기억해, 다시 만든 프레임에서 다시 열고 앞에 있던 탭을 고름 | `hosts/orca/panel.js`(`keepEditorTabs`) |
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
@@ -37,6 +40,19 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 
 원본에도 다시 여는 수단은 있습니다(오른쪽 세로 막대 맨 아래의 아이콘, ⌘9). 다만 글자 없는 아이콘이 오른쪽 아래 구석에 있어, Git 도구 창 오른쪽 위의 `—`(Hide)로 숨긴 뒤 다시 열 곳을 찾기 어렵습니다.
 숨김 상태는 `localStorage`의 `git-panel:wb.git`에 남아 탭을 다시 열어도 유지됩니다.
+
+## 다시 로드돼도 남는 것
+
+Orca는 편집기 탭(`.gitpanel`)을 다른 탭에 갔다가 다시 보일 때마다 프레임을 새로 만들고(플러그인 로그의 `panel git: boot`가 그때마다 찍힘), 사이드바 패널도 가장 최근에 숨긴 것 하나만 30분까지 유지합니다. 새로 만든 프레임은 `sessionStorage`가 비어 있고 `localStorage`는 남으므로, 아래 상태를 `localStorage`에 12시간까지 남깁니다.
+
+| 상태 | 키(`git-panel:` 뒤) | 되살리는 곳 |
+|---|---|---|
+| Log 커밋 선택과 커밋 목록 스크롤(원본), Changed Files 선택·접은 폴더·스크롤(사본) | `log.place:<저장소>`, 링크 탭은 `log.place:<저장소>#link:<커밋>` | 사이드바 Git 패널, 편집기 탭의 Log |
+| 가운데에 연 탭 목록과 앞에 있던 탭(사본) | `editor.tabs:<저장소>`, 링크 탭은 `editor.tabs:<저장소>#link:<커밋>` | 편집기 탭 전체 화면 |
+
+- 같은 Git 로그 링크를 탭을 닫은 뒤 12시간 안에 다시 누르면 링크 커밋이 아니라 그 탭에서 마지막으로 본 자리가 열립니다. Orca가 편집기 탭을 닫았는지 알려 주지 않아, 다시 보인 탭과 다시 연 탭을 가리지 못합니다.
+- 가운데 탭 안에서 옮겨 간 파일(Next File)은 opener를 거치지 않아 처음 연 파일로 되살아납니다.
+- 사이드바 패널이 가운데로 넘긴 탭(`{"view":"diff"}` 탭)은 원본대로 워커가 기억한 opener로 다시 엽니다.
 
 ## diff 링크 스크립트
 
@@ -66,7 +82,7 @@ python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋…>
 
 ## 원본을 따라갈 때 주의점
 
-- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 두 줄(`/* ==== git/workbench.js ==== */` 아래)과 `hosts/orca/` 세 파일을 다시 고치고, `scripts/`를 옮겨 둡니다.
+- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 부분(`/* ==== git/workbench.js ==== */` 아래 두 곳, `git/log-place.js`·`git/log.js`·`git/log-details.js`)과 `hosts/orca/` 세 파일을 다시 고치고, `scripts/`를 옮겨 둡니다.
 - 업데이트 확인은 `worker.mjs`에서 껐고, 사본 버전에 `-local`이 붙어 있어 켜더라도 `update.mjs` `stateOf`가 버전을 읽지 못해 알림과 Update Now를 띄우지 않습니다. 둘 다 되돌리면 Update Now가 원본 플러그인을 설치하려 합니다.
 - 화면 설정(`localStorage`)은 플러그인 설치 키마다 따로 저장됩니다. 원본에서 사본으로 바꾸면 마지막 저장소, Log 보기 설정, 숨김 상태가 기본값으로 돌아갑니다.
 - 원본과 사본이 같은 `.gitpanel` 편집기와 패널을 내놓으므로 둘 중 하나만 켜 둡니다. 설치기는 사본을 설치한 뒤 원본을 제거합니다.
