@@ -12,7 +12,7 @@ node .claude/orca-plugins/install.mjs
 |---|---|---|---|
 | `agent-center-ko/` | `local.agent-center-ko` | klausbegnis.agent-center 0.4.1 (영어 화면) | 화면 문구와 게임 모드 한국어화, Windows에서 Orca CLI를 찾지 못하던 문제 수정, 오피스 타이쿤 그림의 오피스 테마와 사무실 보기, 완료 말풍선과 경과 시간 추가 |
 | `office-tycoon-ko/` | `local.office-tycoon-ko` | palulabs.office-tycoon 0.2.14 (영어 화면) | 화면 문구 한국어화, 완료 캐릭터 머리 위 경과 시간과 작업 중·백그라운드 작업 대기·응답 대기·막힘 캐릭터 머리 위 상태별 경과 시간 표시 추가, 팀 구역에 Agent Center 전투와 직원 직업, 레벨, 게임 소식, 직원과 몬스터 정보 카드 표시 추가, 어두운 화면 전환은 패널 UI 색만 바꾸고 로프트 창밖은 현재 시각을 따르게 변경, 캐릭터 이름표 글자 1px 키움, 세로로 긴 패널에서 로프트 섬 아래에 빈 책상 섬 줄 추가, 남은 빈 바닥과 휴게 공간에 장식 추가, 가운데 편집기 탭으로 여는 `.officetycoon` 편집기 추가 |
-| `git-panel/` | `local.git-panel` | omerfarukgzr.git-panel 0.1.14 (영어 화면, 번역 안 함) | 편집기 탭에서 숨긴 Git 도구 창(커밋 그래프)을 다시 여는 버튼을 위쪽 막대와 가운데 빈 영역에 추가, Orca 어두운 테마에서 바탕색을 Orca 테마 색에 맞춰 어둡게 변경 |
+| `git-panel/` | `local.git-panel` | omerfarukgzr.git-panel 0.1.14 (영어 화면, 번역 안 함) | 편집기 탭에서 숨긴 Git 도구 창(커밋 그래프)을 다시 여는 버튼을 위쪽 막대와 가운데 빈 영역에 추가, Orca 어두운 테마에서 바탕색을 Orca 테마 색에 맞춰 어둡게 변경, diff 링크·Git 로그 링크 추가, 다른 탭에 갔다 돌아와 다시 로드돼도 Log의 커밋 선택·Changed Files 선택·접은 폴더·스크롤과 편집기 탭 가운데에 연 diff 탭을 되살림 |
 | `flightdeck-ko/` | `local.flightdeck-ko` | asterysk.flightdeck 0.6.0 (영어 화면) | 화면 문구 한국어화, 카드 제목을 탭 제목으로 변경, Orca 어두운 테마에 맞춘 무채색, 작업 중·응답 필요·방금 완료 상태별 애니메이션, 도구 호출 훅으로 카드에 처리 내용 표시, 워커 카드 제목을 작업 제목으로 변경, 세션과 코디네이터, 도구 호출을 선으로 잇고 호출과 메일이 오가는 네트워크 보기 추가, 카드에 저장소 이름 표시, 백그라운드 작업이 붙잡은 세션 구분, 네트워크 보기 통신 기록 숨기기(기본 숨김), 다시 시작한 뒤 Claude 대화 기록으로 처리 내용과 백그라운드 작업 채우기, Stream Deck 덱 구역 숨김, 응답 필요 목록 제거, 오래 기다린 응답 필요·완료 세션 위로 정렬, 세션이 실제로 일하는 워크트리 브랜치 표시 |
 
 ## 자체 플러그인 목록
@@ -29,7 +29,7 @@ node .claude/orca-plugins/install.mjs
 - 플러그인 id는 원본 뒤에 `-ko`를 붙여 원본과 겹치지 않는다. 화면 문구를 번역하지 않은 사본(`git-panel`)은 `-ko` 없이 원본 id를 그대로 쓴다. 폴더에서 설치하므로 설치 키의 게시자는 `local`이라 원본 키와 겹치지 않는다.
 - 사이드바의 html 패널(`agent-center-ko`, `flightdeck-ko`, `git-panel`의 커밋과 Log, `office-tycoon-ko`)은 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 다시 로드하지 않는다. 그래서 네 사본의 최소 Orca 버전은 1.4.291이다.
     - Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지한다(1.4.312의 사이드바 코드에서 읽음). 그보다 오래됐거나 두 개 전에 숨긴 패널은 다시 로드된다.
-    - 가운데 편집기 탭(`customEditors`)에는 같은 설정이 없다.
+    - 가운데 편집기 탭(`customEditors`)에는 같은 설정이 없어 다시 보일 때마다 다시 로드된다. `git-panel`은 다시 로드돼도 선택을 되살리도록 `localStorage`에 남긴다(그 폴더 `README.md`의 "다시 로드돼도 남는 것").
     - `token-status`의 패널은 Orca가 그리는 components 패널이라 이 설정을 받지 않는다.
 - 권한(`capabilities`·`execution`)은 원본과 같다. `flightdeck-ko`만 도구 호출 훅(`contributes.hooks`)을 더했다. `orca plugin inspect <사본 폴더>`로 확인한다.
 

@@ -116,6 +116,8 @@
     Git.host.product = PRODUCT;
     if (editor) view = (await documentKind()) === 'diff' ? 'tab' : '';
     if (view === 'tab' && linkOpener) Git.host.linkOpener = linkOpener;
+    // Git 로그 링크 탭은 Log 자리(커밋 선택, Changed Files)와 가운데 탭을 링크마다 따로 기억(ui/git/log-place.js, keepEditorTabs)
+    if (linkLog) Git.host.placeScope = 'link:' + linkLog.commit;
     Git.addTR({
       'No workspace is focused in Orca.': 'Orca\'da odaklanmış bir çalışma alanı yok.',
       'The workspace {0} is on another host ({1}). {2} opens local repositories only.': '{0} çalışma alanı başka bir makinede ({1}). {2} yalnız yerel depoları açar.',
@@ -318,6 +320,8 @@
     }
     // the view of the center tab's frame (hosts/orca/editor.js)
     if (view === 'tab') await load(here + 'editor.js');
+    // 편집기 탭 전체 화면의 가운데 탭(diff 등)은 탭을 다시 보일 때마다 사라지므로 다시 엶
+    if (editor && view === '') keepEditorTabs();
     await load('git/boot.js');
     if (ws.status === 'local') tell(ws);
     if (linkLog) revealLinkCommit(linkLog.commit);
@@ -353,6 +357,70 @@
     Git.orca.check = check;
   }
 
+  /** 편집기 탭 전체 화면(view '')의 가운데 탭(diff, 파일 보기, 비교 등): Orca는 편집기 탭을 다시 보일 때마다 프레임을 새로
+      만들어 이 탭들이 사라짐. 탭을 연 opener(ui/git/openers.js, 이름과 JSON 인자)를 탭 id마다 기억해 열린 탭 목록과 앞에 있던
+      탭을 저장소(링크 탭은 링크)마다 localStorage에 적고, 저장소를 연 뒤('workbench' 이벤트) 차례로 다시 엶.
+      탭 안에서 옮겨 간 파일(Next File)은 opener를 거치지 않아 처음 연 파일로 되살아남. */
+  function keepEditorTabs() {
+    const Git = window.Git;
+    const O = Git.openers, T = Git.tabs;
+    if (!O || !T || typeof O.run !== 'function' || typeof T.list !== 'function') return;
+    const MAX_TABS = 8;
+    const MAX_AGE = 12 * 3600 * 1000;              // log-place.js와 같은 하루치
+    const keyOf = (root) => STORAGE_PREFIX + 'editor.tabs:' + root + (Git.host.placeScope ? '#' + Git.host.placeScope : '');
+    const openers = new Map();                     // 탭 id → { name, args }
+    let ready = null;                              // 되살리기를 마친 저장소, 그 전에는 적지 않음(빈 목록으로 덮지 않게)
+    function save() {
+      const root = Git.repo && Git.repo.root;
+      if (!root || ready !== root) return;
+      const tabs = T.list().map((x) => x.id).filter((id) => openers.has(id)).slice(-MAX_TABS).map((id) => Object.assign({ id }, openers.get(id)));
+      try { localStorage.setItem(keyOf(root), JSON.stringify({ at: Date.now(), tabs, current: T.active() })); } catch (e) { /* 저장 불가: 되살리지 않음 */ }
+    }
+    function read(root) {
+      try {
+        const v = JSON.parse(localStorage.getItem(keyOf(root)) || 'null');
+        if (!v || !Array.isArray(v.tabs) || !Number.isFinite(v.at) || Date.now() - v.at > MAX_AGE) return null;
+        const tabs = v.tabs.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && O.names().indexOf(x.name) >= 0 && x.args && typeof x.args === 'object');
+        return { tabs: tabs.slice(-MAX_TABS), current: typeof v.current === 'string' ? v.current : null };
+      } catch (e) { return null; }
+    }
+    // opener를 실행하기 전에 기억해야 함: diff는 실행 안에서 바로 탭을 열어 그 자리에서 save()가 불림
+    const run = O.run;
+    O.run = function (name, args) {
+      try {
+        const d = O.describe(name, args || {});
+        if (d && d.id) { const plain = JSON.parse(JSON.stringify(args || {})); delete plain.preview; openers.set(d.id, { name, args: plain }); }
+      } catch (e) { /* 기억하지 못한 탭은 되살리지 않음 */ }
+      return run.call(O, name, args);
+    };
+    ['open', 'close', 'select'].forEach((k) => {
+      const f = T[k];
+      if (typeof f !== 'function') return;
+      T[k] = function () { const r = f.apply(this, arguments); save(); return r; };
+    });
+    // 저장소를 여는 동안(W.open이 앞 저장소의 탭을 닫음)은 적지 않음
+    Git.on('store', (ev) => { if (ev && ev.status === 'loading') ready = null; });
+    Git.on('workbench', (ev) => {
+      const root = Git.repo && Git.repo.root;
+      if (!ev || ev.mode !== 'workbench' || !root) return;
+      openers.clear();
+      const saved = read(root);
+      const done = () => { if (Git.repo.root !== root) return; ready = root; save(); };
+      if (!saved || !saved.tabs.length) { done(); return; }
+      saved.tabs.forEach((x) => { try { O.run(x.name, Object.assign({}, x.args, { preview: true })); } catch (e) { console.error(e); } });
+      // texts는 내용을 읽은 뒤 탭을 열므로 저장한 탭이 모두 열릴 때까지(최대 5초) 기다렸다가 앞에 있던 탭을 고름
+      const started = Date.now();
+      const settle = () => {
+        if (Git.repo.root !== root) return;
+        const open = T.list().map((x) => x.id);
+        if (saved.tabs.some((x) => open.indexOf(x.id) < 0) && Date.now() - started < 5000) { setTimeout(settle, 150); return; }
+        if (saved.current && open.indexOf(saved.current) >= 0) T.select(saved.current);
+        done();
+      };
+      settle();
+    });
+  }
+
   /** Git 로그 링크 탭: 커밋 목록이 읽힌 뒤 Git 도구 창의 Log 탭을 열고 그 커밋을 선택(ui/git/actions-history.js `showInLog`). */
   function revealLinkCommit(commit) {
     const Git = window.Git;
@@ -360,6 +428,11 @@
     const tick = () => {
       // 저장소를 여는 중이면 커밋 목록이 아직 없어 Git.commit이 비어 있음
       if (Git.commit && Git.commit(commit) && Git.log && Git.frame && typeof Git.frame.toggleGit === 'function') {
+        // 이 링크 탭에서 마지막으로 본 자리가 남아 있으면 Log가 그 자리를 되살리므로 링크 커밋을 다시 선택하지 않음
+        // (Orca는 편집기 탭을 다시 보일 때마다 프레임을 새로 만들어 이 함수도 다시 불림)
+        const place = Git.logUI && Git.logUI.place ? Git.logUI.place.read(Git.repo.root) : null;
+        // (커밋을 고르기 전에도 빈 선택이 적히므로 고른 커밋이 있을 때만)
+        if (place && place.sel.length && place.sel.every((id) => Git.commit(id))) return;
         Git.frame.toggleGit(true);
         Git.frame.selectTab('log');
         // 필터에 가려 false면 Log가 필터 초기화 알림을 띄우므로 다시 부르지 않음
