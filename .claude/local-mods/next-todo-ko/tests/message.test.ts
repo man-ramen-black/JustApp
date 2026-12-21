@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { followUpDraft, followUpText, itemLine, listText, proceedText } from '../hooks/message'
+import { followUpDraft, followUpText, itemLine, listText, proceedText, removeText } from '../hooks/message'
 import { cellsOf, oneLineCells, plainText, rowLabel } from '../hooks/row'
 import type { TodoItem } from '../types'
 
@@ -33,6 +33,11 @@ test('추가 요청 초안은 끝 줄을 비워 두고, /next 글은 그 줄을 
   expect(followUpText(PLAIN_ITEM, ' 오늘은 건너뛰기 ')).toBe('다음 할 일에 이어서 진행:\n- 항목: (선택) 태블릿에서 띠 확인\n- 추가 요청: 오늘은 건너뛰기')
 })
 
+test('제거 글은 표식과 항목 원문만 담고 워커 줄은 담지 않음', () => {
+  expect(removeText(WORKER_ITEM)).toBe('다음 할 일 제거:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인')
+  expect(removeText(PLAIN_ITEM)).toBe('다음 할 일 제거:\n- 항목: (선택) 태블릿에서 띠 확인')
+})
+
 test('/next 목록 글', () => {
   expect(listText([WORKER_ITEM, CLAUDE_ITEM])).toBe([
     '다음 할 일 2',
@@ -42,6 +47,7 @@ test('/next 목록 글', () => {
     '/next <번호>: 진행',
     '/next <번호> <글>: 글을 덧붙여 보냄',
     '/next <번호> 탭: 워커 탭 열기',
+    '/next <번호> 제거: 하지 않을 일로 목록에서 빼기',
   ].join('\n'))
   expect(listText([])).toBe('다음 할 일이 없습니다. 마지막 응답에 다음 할 일 목록이 없습니다.')
 })

@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { TodoItem, WorkerTab } from '../types'
-import { followUpDraft, followUpText, listText, proceedText } from './message'
+import { followUpDraft, followUpText, listText, proceedText, removeText } from './message'
 import { showWorker, switchToWorker } from './orca'
 import { checkedTodos, parseTodos } from './parse'
 import { cellsOf, markOf, oneLineCells, plainText, rowLabel } from './row'
@@ -13,7 +13,7 @@ const MAX_HOTKEY = 9
 const HOTKEY_CELLS = 3
 // 목록 머리 줄의 수와 안내 사이
 const HINT_GAP = '  ·  '
-const USAGE = '사용법: /next, /next <번호>, /next <번호> <덧붙일 글>, /next <번호> 탭'
+const USAGE = '사용법: /next, /next <번호>, /next <번호> <덧붙일 글>, /next <번호> 탭, /next <번호> 제거'
 // 워커 탭 상태 글(unknown은 상태 글을 빼고 워커 이름만 보임)
 const TAB_TEXT: Record<Exclude<WorkerTab['state'], 'unknown'>, string> = { checking: '확인 중', open: '열려 있음', closed: '닫혀 있음' }
 
@@ -74,6 +74,28 @@ async function openTab($: EngineInterface, tab: WorkerTab): Promise<string | und
   return (await switchToWorker($, tab.handle)) ? undefined : '워커 탭으로 옮겨 가지 못했습니다'
 }
 
+/**
+ * 항목 제거: 띠에서 바로 빼고, 하지 않기로 한 일이라고 이 세션에 보냄
+ *
+ * 띠에서만 빼면 다음 응답 목록에 그 항목이 다시 적혀 또 뜨므로 받은 쪽이 이후 목록에서 빼도록 요청을 보냄.
+ * 보내지도 입력창에 넣지도 못했으면 띠를 되돌림(그새 다른 답이 띠를 바꿨으면 그대로 둠).
+ */
+async function remove($: EngineInterface, item: TodoItem, consent: string): Promise<Sent> {
+  const before = await readItems($)
+  const after = before.filter(one => one.key !== item.key)
+  await update($, items, () => after, { lasts: 'transcript' })
+  await update($, picked, () => null)
+  const sent = await send($, removeText(item), consent)
+  if (sent === 'kept' || sent === 'failed') {
+    const isUnchanged = (now: unknown) => {
+      const list = checkedTodos(now)
+      return list.length === after.length && list.every((one, at) => one.key === after[at]?.key)
+    }
+    await update($, items, now => (isUnchanged(now) ? before : now), { lasts: 'transcript' })
+  }
+  return sent
+}
+
 // 항목 고르기, 워커 항목이면 탭 상태를 한 번 읽음
 async function pick($: EngineInterface, item: TodoItem) {
   await update($, picked, () => item.key)
@@ -106,6 +128,7 @@ async function runNext($: EngineInterface, args: string): Promise<string> {
     if (!item.worker) return `${at}번 항목에는 워커 탭이 없습니다`
     return (await openTab($, await showWorker($, item.worker))) ?? `${at}번 항목의 워커 탭으로 옮겨 갔습니다`
   }
+  if (extra === '제거') return `${at}번 항목 제거 요청을 ${SENT_TEXT[await remove($, item, `/next ${asked}`)]}`
   const sent = await send($, extra ? followUpText(item, extra) : proceedText(item), `/next ${asked}`)
   return `${at}번 항목을 ${SENT_TEXT[sent]}`
 }
@@ -115,8 +138,8 @@ export const register: Register = on => {
     await $.command.register({
       name: 'next',
       immediate: true,
-      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> <글>로 글을 덧붙여 보냄, /next <번호> 탭으로 워커 탭 열기',
-      argumentHint: '[번호] [덧붙일 글 | 탭]',
+      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> <글>로 글을 덧붙여 보냄, /next <번호> 탭으로 워커 탭 열기, /next <번호> 제거로 목록에서 빼기',
+      argumentHint: '[번호] [덧붙일 글 | 탭 | 제거]',
     }).catch(() => undefined)
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -184,6 +207,7 @@ export const register: Register = on => {
     }
 
     // 고른 항목 보기: 할 일, 워커 탭 제목과 상태, 버튼 줄(괄호 버튼은 단축키 번호를 그리지 않아 이름에 번호를 넣음)
+    // 번호는 버튼마다 고정(워커 탭 열기가 없는 항목도 제거는 4)
     const handle = item.worker
     const tab = handle ? await read($, worker) : null
     const known = tab && tab.handle === handle ? tab : null
@@ -237,6 +261,17 @@ export const register: Register = on => {
               }}
             />
           ) : null}
+          <Button
+            key="remove"
+            {...hotkeyOf('4')}
+            label="4: 제거"
+            onPress={async () => {
+              // 띠에서 먼저 빼 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
+              const sent = await remove($, item, '다음 할 일 제거 버튼')
+              if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
+              if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
+            }}
+          />
           <Button key="back" {...hotkeyOf('0')} label="0: 목록" onPress={() => update($, picked, () => null)} />
         </Box>
       </Box>

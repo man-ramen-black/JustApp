@@ -15,7 +15,7 @@
     {
       "name": "next-todo-ko",
       "source": "./next-todo-ko",
-      "description": "응답 끝 다음 할 일 항목을 입력창 위 띠에서 골라 바로 보내거나 추가 요청 초안으로 넣는 모드",
+      "description": "응답 끝 다음 할 일 항목을 입력창 위 띠에서 골라 바로 보내거나 추가 요청 초안으로 넣거나 목록에서 빼는 모드",
       "category": "productivity"
     }
   ]

@@ -310,7 +310,7 @@ test('번호 단축키는 띠가 키보드를 쥐었을 때만 주고, 단축키
   expect(idleRows.map(one => one.props.hotkey)).toEqual(Array(10).fill(undefined))
   expect(idleRows.map(one => String(one.props.label).split(' ')[0])).toEqual(['1:', '2:', '3:', '4:', '5:', '6:', '7:', '8:', '9:', '10:'])
   await idle.press({ key: 'pick-1' })
-  expect((await idle.findAll({ type: 'Button' })).map(one => one.props.hotkey)).toEqual([undefined, undefined, undefined])
+  expect((await idle.findAll({ type: 'Button' })).map(one => one.props.hotkey)).toEqual([undefined, undefined, undefined, undefined])
   await idle.unmount()
 
   // 초점 있는 띠는 9번까지 단축키(엔진이 `1: `을 그림), 10번은 글에 번호
@@ -418,4 +418,87 @@ test('대화에서 되살린 띠 목록의 꼴이 틀리면 맞는 항목만 띄
   expect((await ui.findAll({ type: 'Button' })).map(one => one.props.label)).toEqual(['가 · 나  ↗ 워커'])
   await ui.unmount()
   expect(((await $.command.run({ ...RUN, args: '' })).text ?? '').startsWith('다음 할 일 1\n1. 가 · 나 ↗ 워커')).toBe(true)
+})
+
+test('제거를 누르면 띠에서 바로 빼고 워커 줄 없는 제거 요청을 이 모드 이름으로 보냄', async ($, on) => {
+  const world = engine(on, { orca: { [SHOW]: OPEN } })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-1' })
+  expect((await ui.findAll({ type: 'Button' })).map(one => [one.props.label, one.props.hotkey])).toEqual([
+    ['1: 진행', '1'], ['2: 추가 요청', '2'], ['3: 워커 탭 열기', '3'], ['4: 제거', '4'], ['0: 목록', '0'],
+  ])
+  await ui.press({ key: 'remove' })
+
+  expect(world.submitted.map(one => one.text)).toEqual(['다음 할 일 제거:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기'])
+  expect([world.submitted[0]?.origin.kind, world.submitted[0]?.origin.name, world.submitted[0]?.origin.asUser]).toEqual(['plugin', 'next-todo-ko', true])
+  expect(world.toasts).toEqual([])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 2/ })).toBeDefined()
+  expect((await ui.findAll({ type: 'Button' })).map(one => String(one.props.label))).toEqual([
+    '봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기',
+    '📌 오피스타이쿤 수정 · 브랜치 머지 확인',
+  ])
+  // 띠 목록은 대화와 함께 남도록 씀
+  expect(world.writes.filter(one => one.key === 'items').at(-1)).toEqual({ key: 'items', lasts: 'transcript' })
+  await ui.unmount()
+})
+
+test('워커 탭 열기가 없는 항목도 제거는 4번, 마지막 항목을 빼면 띠가 사라짐', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', ['**다음 할 일**', '', '▸ **하나뿐인 일** · 확인하기'].join('\n')))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-1' })
+  expect((await ui.findAll({ type: 'Button' })).map(one => one.props.label)).toEqual(['1: 진행', '2: 추가 요청', '4: 제거', '0: 목록'])
+  await ui.press({ key: 'remove' })
+
+  expect(await ui.find({ type: 'Text', text: /다음 할 일/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('제거 요청을 바로 보내지 못했고 입력창에 쓰던 글이 있으면 띠를 되돌리고 그 항목을 다시 고름', async ($, on) => {
+  const world = engine(on, { isDropped: true, draft: '쓰던 글' })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-3' })
+  await ui.press({ key: 'remove' })
+
+  expect(world.filled).toEqual([])
+  expect(world.toasts).toEqual(['바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다'])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 · 📌 오피스타이쿤 수정$/ })).toBeDefined()
+  await ui.press({ key: 'back' })
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('제거 요청을 바로 보내지 못하면 같은 글을 입력창에 넣고 띠에서는 뺀 채로 둠', async ($, on) => {
+  const world = engine(on, { isDropped: true })
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  await ui.press({ key: 'pick-2' })
+  await ui.press({ key: 'remove' })
+
+  expect(world.filled).toEqual(['다음 할 일 제거:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기'])
+  expect(world.toasts).toEqual(['바로 보내지 못해 입력창에 넣었습니다'])
+  expect(await ui.find({ type: 'Text', text: /^다음 할 일 2/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('/next <번호> 제거는 그 항목을 띠에서 빼고 제거 요청을 보냄', async ($, on) => {
+  const world = engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', REPLY))
+
+  // 시험 키트는 명령 훅 안의 $.prompt.submit을 거절해 입력창에 넣는 경로를 봄(/next 진행 시험과 같은 사정)
+  expect((await $.command.run({ ...RUN, args: '1 제거' })).text).toBe('1번 항목 제거 요청을 바로 보내지 못해 입력창에 넣었습니다')
+  expect(world.filled).toEqual(['다음 할 일 제거:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기'])
+  expect(((await $.command.run({ ...RUN, args: '' })).text ?? '').startsWith('다음 할 일 2\n1. 봉고캣 휴일 전날')).toBe(true)
+  expect((await $.command.run({ ...RUN, args: '9 제거' })).text?.startsWith('9번 항목이 없습니다')).toBe(true)
 })
