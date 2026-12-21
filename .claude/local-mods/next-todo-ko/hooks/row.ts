@@ -45,6 +45,52 @@ export const markOf = (item: TodoItem) => (item.list === 'earlier' ? '📌 ' : i
  */
 export function rowLabel(item: TodoItem, cells: number): string {
   const tail = item.worker ? '  ↗ 워커' : ''
-  const head = `${markOf(item)}${item.name ? `${plainText(item.name)} · ` : ''}${plainText(item.task)}`
+  const head = `${markOf(item)}${[plainText(item.name), plainText(item.task)].filter(Boolean).join(' · ')}`
   return `${oneLineCells(head, Math.max(4, cells - cellsOf(tail)))}${tail}`
+}
+
+// 할 일·작업 이름 앞 (선택) 표시(띠는 줄 끝 꼬리로 옮겨 그림)
+const OPTIONAL_HEAD = /^\(선택\)\s*/
+// 띠 줄의 작업 이름 열이 차지할 수 있는 칸 비율
+const NAME_COLUMN_RATIO = 0.4
+// 작업 이름 열과 할 일, 할 일과 꼬리 사이
+const COLUMN_GAP = '  '
+
+// 띠 묶음: 이번 요청의 사용자 몫, Claude 몫, 📌 이전 요청
+export type Group = 'user' | 'claude' | 'earlier'
+export const groupOf = (item: TodoItem): Group => (item.list === 'earlier' ? 'earlier' : item.owner === 'claude' ? 'claude' : 'user')
+export const GROUP_TITLE: Record<Group, string> = { user: '이번 요청', claude: '🤖 Claude', earlier: '📌 이전 요청' }
+
+const bareName = (item: TodoItem) => plainText(item.name).replace(OPTIONAL_HEAD, '')
+const padCells = (text: string, cells: number) => `${text}${' '.repeat(Math.max(0, cells - cellsOf(text)))}`
+
+/**
+ * 띠 줄의 작업 이름 열 폭
+ *
+ * 가장 긴 작업 이름에 맞추되 줄 폭의 40%를 넘으면 그 폭에서 자름(할 일이 보일 자리를 남김).
+ */
+export const nameColumnCells = (items: readonly TodoItem[], cells: number) =>
+  Math.min(Math.max(0, ...items.map(one => cellsOf(bareName(one)))), Math.floor(cells * NAME_COLUMN_RATIO))
+
+/**
+ * 띠 줄 조각: 작업 이름 열, 할 일, 꼬리 앞 빈칸, 꼬리(워커·선택)
+ *
+ * cells는 번호 단축키 표시(`1: `)를 뺀 칸 수, nameCells는 작업 이름 열 폭.
+ * isAligned면 작업 이름을 열 폭으로 채우고 꼬리를 줄 오른쪽 끝에 붙임(고정폭 글꼴인 터미널만).
+ * 아니면 작업 이름과 할 일, 꼬리를 두 칸씩 띄워 이음.
+ */
+export function rowParts(item: TodoItem, nameCells: number, cells: number, isAligned: boolean) {
+  const name = bareName(item)
+  const task = plainText(item.task).replace(OPTIONAL_HEAD, '')
+  const worker = item.worker ? '↗ 워커' : ''
+  const optional = item.isOptional ? '선택' : ''
+  const tail = [worker, optional].filter(Boolean).join(COLUMN_GAP)
+  if (!isAligned) {
+    return { name: name ? `${name}${COLUMN_GAP}` : '', task, pad: tail ? COLUMN_GAP : '', worker, optional }
+  }
+  const nameText = nameCells > 0 ? `${padCells(oneLineCells(name, nameCells), nameCells)}${COLUMN_GAP}` : ''
+  const taskCells = Math.max(4, cells - cellsOf(nameText) - (tail ? cellsOf(tail) + cellsOf(COLUMN_GAP) : 0))
+  const taskText = oneLineCells(task, taskCells)
+  const pad = tail ? ' '.repeat(Math.max(0, taskCells - cellsOf(taskText)) + cellsOf(COLUMN_GAP)) : ''
+  return { name: nameText, task: taskText, pad, worker, optional }
 }

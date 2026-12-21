@@ -114,9 +114,10 @@ test('마지막 응답의 다음 할 일이 번호 붙은 띠로 뜸(터미널·
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect(await ui.find({ type: 'Text', text: /^다음 할 일 3/ })).toBeDefined()
-    expect(await ui.find({ type: 'Button', text: /다음 할 일 모드 설계 · .*↗ 워커/ })).toBeDefined()
-    expect(await ui.find({ type: 'Button', text: /봉고캣 휴일 전날 · \(선택\) 오늘 밤 켜지는지 보기/ })).toBeDefined()
-    expect(await ui.find({ type: 'Button', text: /📌 오피스타이쿤 수정 · 브랜치 머지 확인/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /^다음 할 일 모드 설계 +설계 문서 1절 결정 항목에 번호로 답하기 +↗ 워커$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /^봉고캣 휴일 전날 +오늘 밤 켜지는지 보기 +선택$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', text: /^오피스타이쿤 수정 +브랜치 머지 확인$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^ *📌 이전 요청$/ })).toBeDefined()
     await ui.unmount()
   }
 })
@@ -336,10 +337,10 @@ test('선택 항목 줄은 흐리게, 머리 줄은 띠 폭에 맞춰 한 줄', 
   const cells = (text: string) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? 2 : 1), 0)
   for (const [columns, hint] of [[20, undefined], [30, /…$/]] as const) {
     const narrow = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, bodyColumns: columns } })
-    const texts = (await narrow.findAll({ type: 'Text' })).map(one => one.children.filter(part => typeof part === 'string').join(''))
-    expect(cells(texts.join(''))).toBeLessThanOrEqual(columns)
-    if (hint) expect(texts[1]).toMatch(hint)
-    else expect(texts.length).toBe(1)
+    const head = (await narrow.find({ type: 'Text', text: /^다음 할 일/ }))?.text ?? ''
+    expect(cells(head)).toBeLessThanOrEqual(columns)
+    if (hint) expect(head).toMatch(hint)
+    else expect(head).toBe('다음 할 일 3')
     await narrow.unmount()
   }
 })
@@ -501,4 +502,53 @@ test('/next <번호> 제거는 그 항목을 띠에서 빼고 제거 요청을 �
   expect(world.filled).toEqual(['다음 할 일 제거:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기'])
   expect(((await $.command.run({ ...RUN, args: '' })).text ?? '').startsWith('다음 할 일 2\n1. 봉고캣 휴일 전날')).toBe(true)
   expect((await $.command.run({ ...RUN, args: '9 제거' })).text?.startsWith('9번 항목이 없습니다')).toBe(true)
+})
+
+test('터미널 띠는 작업 이름을 한 열로 맞추고 꼬리를 줄 오른쪽 끝에 붙이며, 묶음이 바뀌는 자리에 소제목을 둠', async ($, on) => {
+  engine(on)
+  await $.session.start(START)
+  await $.turn.complete(answer('t1', [
+    '**다음 할 일**',
+    '',
+    '▸ **짧은 일**',
+    '  (선택) 해 보기',
+    '',
+    '▸ **이름이 조금 더 긴 일**',
+    '  확인하기',
+    `  [바로가기: ${WORKER}]`,
+    '',
+    '🤖 **Claude**',
+    '',
+    '▸ **결정 반영**',
+    '  답을 받으면 반영',
+    '',
+    '**📌 이전 요청 다음 할 일**',
+    '',
+    '▸ **머지 확인** · 브랜치 머지 확인',
+  ].join('\n')))
+  const cells = (text: string) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? 2 : 1), 0)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const rows = (await ui.findAll({ type: 'Button' })).map(one => one.text)
+  // 작업 이름 열 폭은 가장 긴 '이름이 조금 더 긴 일'(20칸), 꼬리는 단축키 표시 3칸을 뺀 77칸 끝에 맞춤
+  const column = (name: string) => `${name}${' '.repeat(20 - cells(name))}  `
+  expect(rows[0]).toBe(`${column('짧은 일')}해 보기${' '.repeat(77 - 22 - cells('해 보기') - cells('선택'))}선택`)
+  expect(cells(rows[0] ?? '')).toBe(77)
+  expect(rows[1]?.startsWith('이름이 조금 더 긴 일  확인하기 ')).toBe(true)
+  expect(rows[1]?.endsWith('  ↗ 워커')).toBe(true)
+  expect(cells(rows[1] ?? '')).toBe(77)
+  expect(rows[2]).toBe(`${column('결정 반영')}답을 받으면 반영`)
+  expect(rows[3]).toBe(`${column('머지 확인')}브랜치 머지 확인`)
+  const texts = (await ui.findAll({ type: 'Text' })).map(one => one.text)
+  expect(texts.filter(text => /^ {3}(🤖 Claude|📌 이전 요청)$/.test(text))).toEqual(['   🤖 Claude', '   📌 이전 요청'])
+  // 선택 항목은 줄 전체를 흐리게, 작업 이름은 굵게
+  const first = await ui.find({ type: 'Button', key: 'pick-1' })
+  expect(first?.props.dimColor).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /^짧은 일 +$/ }))?.props.bold).toBe(true)
+  await ui.unmount()
+
+  // 데스크톱은 글꼴 폭이 달라 열을 맞추지 않고 두 칸씩 띄워 이음
+  const desktop = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await desktop.findAll({ type: 'Button' })).map(one => one.text).slice(0, 2)).toEqual(['짧은 일  해 보기  선택', '이름이 조금 더 긴 일  확인하기  ↗ 워커'])
+  await desktop.unmount()
 })
