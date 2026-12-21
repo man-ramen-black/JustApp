@@ -5,14 +5,25 @@ import type { TodoItem, WorkerTab } from '../types'
 import { followUpDraft, followUpText, listText, proceedText, removeText } from './message'
 import { showWorker, switchToWorker } from './orca'
 import { checkedTodos, parseTodos } from './parse'
-import { cellsOf, GROUP_TITLE, groupOf, markOf, nameColumnCells, oneLineCells, plainText, rowLabel, rowParts } from './row'
+import { COLOR, GROUP_COLOR } from './look'
+import { cellsOf, type Group, GROUP_TITLE, groupOf, markOf, nameColumnCells, oneLineCells, plainText, rowLabel, rowParts } from './row'
 
 // 띠 번호 단축키는 한 자리 숫자만 받음
 const MAX_HOTKEY = 9
 // 번호 단축키 표시(`1: `)가 차지하는 칸
 const HOTKEY_CELLS = 3
-// 목록 머리 줄의 수와 안내 사이
+// 데스크톱 제목 줄의 제목과 안내 사이
 const HINT_GAP = '  ·  '
+// 터미널 카드의 테두리 두 칸과 좌우 여백 두 칸
+const CARD_CELLS = 4
+// 위 테두리에 겹쳐 쓴 제목·안내와 카드 모서리 사이 칸
+const TITLE_OFFSET = 2
+// 위 테두리 안내 앞뒤 빈칸 두 칸과 제목 사이 한 칸
+const HINT_EDGE_CELLS = 3
+// 위 테두리 안내를 잘라서라도 붙일 최소 칸
+const MIN_HINT_CELLS = 4
+// 고른 항목 보기의 워커 줄 머리(목록 줄 꼬리 `↗ 워커`와 같은 표시)
+const WORKER_HEAD = '↗ 워커  '
 const USAGE = '사용법: /next, /next <번호>, /next <번호> <덧붙일 글>, /next <번호> 탭, /next <번호> 제거'
 // 워커 탭 상태 글(unknown은 상태 글을 빼고 워커 이름만 보임)
 const TAB_TEXT: Record<Exclude<WorkerTab['state'], 'unknown'>, string> = { checking: '확인 중', open: '열려 있음', closed: '닫혀 있음' }
@@ -173,60 +184,91 @@ export const register: Register = on => {
     // 빈 입력창에 친 숫자도 띠 버튼 단축키를 누르므로 단축키는 띠가 키보드를 쥐었을 때만 줌
     const isFocused = e.props.isFocused === true
     const hotkeyOf = (digit: string) => (isFocused ? { hotkey: digit } : {})
+    // 테두리 카드와 작업 이름 열 맞춤은 고정폭 글꼴인 터미널에서만 맞음(데스크톱은 앱이 띠 틀을 그림)
+    const isTerminal = e.surface === 'terminal'
+    const innerCells = isTerminal ? cells - CARD_CELLS : cells
 
-    // 목록 보기: 띠 폭 한 줄 머리, 묶음 소제목, 번호 붙은 항목 줄(굵은 작업 이름 열, 할 일, 오른쪽 끝 꼬리)
-    if (!item) {
-      const head = oneLineCells(`다음 할 일 ${list.length}`, cells)
-      const hintCells = cells - cellsOf(head) - cellsOf(HINT_GAP)
-      // 데스크톱은 isFocused를 주지 않을 수 있어 단축키가 없을 수 있음
-      const hint = isFocused ? '번호를 눌러 고르기' : e.surface === 'desktop' ? '클릭으로 고르기' : 'ctrl+x tab 또는 클릭으로 고르기'
-      // 작업 이름 열 맞춤은 고정폭 글꼴인 터미널에서만 맞음
-      const isAligned = e.surface === 'terminal'
-      const nameCells = isAligned ? nameColumnCells(list, cells - HOTKEY_CELLS) : 0
+    /**
+     * 띠 틀: 터미널은 둥근 테두리 카드에 제목·안내를 위 테두리에 겹쳐 쓰고, 그 밖은 제목 줄 한 줄을 앞에 둠
+     *
+     * 겹쳐 쓴 글은 테두리 상자 뒤에 둔 절대 위치 형제여야 그려짐(테두리 상자 안에 두면 테두리에 가림).
+     * 안내는 제목 오른쪽에 자리가 남을 때만 잘라 붙임.
+     */
+    const frame = (title: string, hint: string, body: unknown[]) => {
+      if (!isTerminal) {
+        return (
+          <Box flexDirection="column">
+            <Text bold color={COLOR.accent}>
+              {`◆ ${title}`}
+              {hint ? <Text color={COLOR.dim}>{`${HINT_GAP}${hint}`}</Text> : null}
+            </Text>
+            {body}
+          </Box>
+        )
+      }
+      const titleText = ` ◆ ${oneLineCells(title, cells - 2 * TITLE_OFFSET - cellsOf(' ◆  '))} `
+      const hintCells = cells - 2 * TITLE_OFFSET - cellsOf(titleText) - HINT_EDGE_CELLS
+      const hintText = hint && hintCells >= MIN_HINT_CELLS ? ` ${oneLineCells(hint, hintCells)} ` : ''
       return (
         <Box flexDirection="column">
-          <Text bold>
-            {head}
-            {hintCells >= 4 ? <Text dimColor>{`${HINT_GAP}${oneLineCells(hint, hintCells)}`}</Text> : null}
-          </Text>
-          {list.flatMap((one, index) => {
-            const digit = String(index + 1)
-            const hasHotkey = isFocused && index < MAX_HOTKEY
-            // 단축키 있는 plain 버튼은 엔진이 `1: `을 그리고, 없으면 글에 번호를 직접 붙임
-            const prefix = hasHotkey ? '' : `${digit}: `
-            const rowCells = cells - (hasHotkey ? HOTKEY_CELLS : cellsOf(prefix))
-            const parts = rowParts(one, nameCells, rowCells, isAligned)
-            const dim = one.isOptional ? { dimColor: true } : {}
-            // 📌·🤖 표시는 줄마다 붙이지 않고 묶음이 바뀌는 자리에 소제목 한 줄로 씀(맨 앞 사용자 몫 묶음은 소제목 없음)
-            const group = groupOf(one)
-            const title = group !== (index > 0 ? groupOf(list[index - 1]!) : 'user')
-              ? [<Text key={`group-${digit}`} dimColor>{`${isAligned ? ' '.repeat(HOTKEY_CELLS) : ''}${GROUP_TITLE[group]}`}</Text>]
-              : []
-            return [
-              ...title,
-              <Button
-                key={`pick-${digit}`}
-                plain
-                {...(hasHotkey ? { hotkey: digit } : {})}
-                {...dim}
-                label={`${prefix}${rowLabel(one, rowCells)}`}
-                onPress={() => pick($, one)}
-              >
-                {prefix ? <Text dimColor>{prefix}</Text> : null}
-                {parts.name ? <Text bold {...dim}>{parts.name}</Text> : null}
-                {parts.task ? <Text {...dim}>{parts.task}</Text> : null}
-                {parts.pad ? <Text>{parts.pad}</Text> : null}
-                {parts.worker ? <Text color="suggestion">{parts.worker}</Text> : null}
-                {parts.worker && parts.optional ? <Text>{'  '}</Text> : null}
-                {parts.optional ? <Text dimColor>{parts.optional}</Text> : null}
-              </Button>,
-            ]
-          })}
+          <Box borderStyle="round" borderColor={COLOR.border} flexDirection="column" paddingX={1} width={cells}>
+            {body}
+          </Box>
+          <Box position="absolute" top={0} left={TITLE_OFFSET}>
+            <Text bold color={COLOR.accent}>{titleText}</Text>
+          </Box>
+          {hintText ? (
+            <Box position="absolute" top={0} right={TITLE_OFFSET}>
+              <Text color={COLOR.dim}>{hintText}</Text>
+            </Box>
+          ) : null}
         </Box>
       )
     }
 
-    // 고른 항목 보기: 할 일, 워커 탭 제목과 상태, 버튼 줄(괄호 버튼은 단축키 번호를 그리지 않아 이름에 번호를 넣음)
+    // 목록 보기: 번호 붙은 항목 줄(굵은 작업 이름 열, 할 일, 오른쪽 끝 꼬리), 묶음이 바뀌는 자리에 소제목
+    if (!item) {
+      // 데스크톱은 isFocused를 주지 않을 수 있어 단축키가 없을 수 있음
+      const hint = isFocused ? '번호를 눌러 고르기' : e.surface === 'desktop' ? '클릭으로 고르기' : 'ctrl+x tab 또는 클릭으로 고르기'
+      const nameCells = isTerminal ? nameColumnCells(list, innerCells - HOTKEY_CELLS) : 0
+      // 📌·🤖 표시는 줄마다 붙이지 않고 묶음이 바뀌는 자리에 소제목 한 줄로 씀(맨 앞 사용자 몫 묶음은 소제목 없음)
+      const groupTitle = (group: Group, digit: string) => {
+        const head = isTerminal ? `┄┄ ${GROUP_TITLE[group]} ` : GROUP_TITLE[group]
+        const rule = isTerminal ? '┄'.repeat(Math.max(0, innerCells - cellsOf(head))) : ''
+        return <Text key={`group-${digit}`} color={GROUP_COLOR[group]}>{`${head}${rule}`}</Text>
+      }
+      const rows = list.flatMap((one, index) => {
+        const digit = String(index + 1)
+        const hasHotkey = isFocused && index < MAX_HOTKEY
+        // 단축키 있는 plain 버튼은 엔진이 `1: `을 그리고, 없으면 같은 색으로 글에 번호를 직접 붙임
+        const prefix = hasHotkey ? '' : `${digit}: `
+        const rowCells = innerCells - (hasHotkey ? HOTKEY_CELLS : cellsOf(prefix))
+        const parts = rowParts(one, nameCells, rowCells, isTerminal)
+        const group = groupOf(one)
+        const title = group !== (index > 0 ? groupOf(list[index - 1]!) : 'user') ? [groupTitle(group, digit)] : []
+        return [
+          ...title,
+          <Button
+            key={`pick-${digit}`}
+            plain
+            {...(hasHotkey ? { hotkey: digit } : {})}
+            label={`${prefix}${rowLabel(one, rowCells)}`}
+            onPress={() => pick($, one)}
+          >
+            {prefix ? <Text color="suggestion">{prefix}</Text> : null}
+            {parts.name ? <Text bold color={one.isOptional ? COLOR.dim : COLOR.name}>{parts.name}</Text> : null}
+            {parts.task ? <Text color={one.isOptional ? COLOR.dim : COLOR.task}>{parts.task}</Text> : null}
+            {parts.pad ? <Text>{parts.pad}</Text> : null}
+            {parts.worker ? <Text bold color={COLOR.worker}>{parts.worker}</Text> : null}
+            {parts.worker && parts.optional ? <Text>{'  '}</Text> : null}
+            {parts.optional ? <Text color={COLOR.dim}>{parts.optional}</Text> : null}
+          </Button>,
+        ]
+      })
+      return frame(`다음 할 일 ${list.length}`, hint, rows)
+    }
+
+    // 고른 항목 보기: 작업 이름, 할 일, 워커 탭 제목과 상태, 버튼 줄
     // 번호는 버튼마다 고정(워커 탭 열기가 없는 항목도 제거는 4)
     const handle = item.worker
     const tab = handle ? await read($, worker) : null
@@ -236,65 +278,100 @@ export const register: Register = on => {
     const stateText = state === 'unknown' ? '' : ` · ${TAB_TEXT[state]}`
     // 띠가 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(conclaude-ko 후속 요청 토스트와 같은 조건)
     const filledText = isFocused && e.surface !== 'desktop' ? '입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.' : '입력창에 넣었습니다'
-    return (
-      <Box flexDirection="column">
-        <Text bold>{oneLineCells(`다음 할 일 · ${markOf(item)}${plainText(item.name) || `${at + 1}번 항목`}`, cells)}</Text>
-        <Text dimColor wrap="wrap">{`  ${plainText(item.task)}`}</Text>
-        {handle ? <Text dimColor>{`  ${oneLineCells(`워커 ${workerName}${stateText}`, cells - 2)}`}</Text> : null}
-        <Box gap="sm">
-          <Button
-            key="go"
-            {...hotkeyOf('1')}
-            variant="primary"
-            label="1: 진행"
-            onPress={async () => {
-              // 보내기 전에 목록으로 돌려 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
-              await update($, picked, () => null)
-              const sent = await send($, proceedText(item), '다음 할 일 진행 버튼')
-              if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
-              if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
-            }}
-          />
-          <Button
-            key="more"
-            {...hotkeyOf('2')}
-            label="2: 추가 요청"
-            onPress={async () => {
-              const drafted = await fillDraft($, item)
-              if (drafted !== 'filled') {
-                void $.ui.toast(DRAFT_TEXT[drafted])
-                return
-              }
-              await update($, picked, () => null)
-              void $.ui.toast(filledText)
-            }}
-          />
-          {handle ? (
-            <Button
-              key="tab"
-              {...hotkeyOf('3')}
-              label="3: 워커 탭 열기"
-              {...(state === 'closed' ? { dimColor: true } : {})}
-              onPress={async () => {
+
+    /**
+     * 버튼 하나: 터미널은 바탕색을 깐 칩, 그 밖은 앱 버튼
+     *
+     * 이름에는 번호를 넣음(단축키가 없을 때 엔진이 번호를 그리지 않음). 터미널 칩은 단축키가 없으면 번호를 직접 붙임.
+     */
+    const chip = (one: { key: string; digit: string; text: string; color: string; background?: string; isDim?: boolean; onPress: () => unknown }) => {
+      const label = `${one.digit}: ${one.text}`
+      if (!isTerminal) {
+        const look = one.key === 'go' ? { variant: 'primary' as const } : one.isDim ? { dimColor: true } : {}
+        return <Button key={one.key} {...hotkeyOf(one.digit)} {...look} label={label} onPress={one.onPress} />
+      }
+      const shown = one.key === 'tab' ? `↗ ${one.text}` : one.text
+      return (
+        <Button key={one.key} plain {...hotkeyOf(one.digit)} label={label} onPress={one.onPress}>
+          {isFocused ? null : <Text color="suggestion">{`${one.digit}: `}</Text>}
+          <Text bold color={one.color} {...(one.background ? { backgroundColor: one.background } : {})}>
+            {one.background ? ` ${shown} ` : shown}
+          </Text>
+        </Button>
+      )
+    }
+    const buttons = [
+      chip({
+        key: 'go',
+        digit: '1',
+        text: '진행',
+        color: COLOR.accent,
+        background: COLOR.goBg,
+        onPress: async () => {
+          // 보내기 전에 목록으로 돌려 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
+          await update($, picked, () => null)
+          const sent = await send($, proceedText(item), '다음 할 일 진행 버튼')
+          if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
+          if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
+        },
+      }),
+      chip({
+        key: 'more',
+        digit: '2',
+        text: '추가 요청',
+        color: COLOR.text,
+        background: COLOR.chipBg,
+        onPress: async () => {
+          const drafted = await fillDraft($, item)
+          if (drafted !== 'filled') {
+            void $.ui.toast(DRAFT_TEXT[drafted])
+            return
+          }
+          await update($, picked, () => null)
+          void $.ui.toast(filledText)
+        },
+      }),
+      ...(handle
+        ? [
+            chip({
+              key: 'tab',
+              digit: '3',
+              text: '워커 탭 열기',
+              ...(state === 'closed' ? { color: COLOR.dim, isDim: true } : { color: COLOR.worker, background: COLOR.workerBg }),
+              onPress: async () => {
                 const note = await openTab($, { handle, state })
                 if (note) void $.ui.toast(note)
-              }}
-            />
-          ) : null}
-          <Button
-            key="remove"
-            {...hotkeyOf('4')}
-            label="4: 제거"
-            onPress={async () => {
-              // 띠에서 먼저 빼 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
-              const sent = await remove($, item, '다음 할 일 제거 버튼')
-              if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
-              if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
-            }}
-          />
-          <Button key="back" {...hotkeyOf('0')} label="0: 목록" onPress={() => update($, picked, () => null)} />
-        </Box>
-      </Box>
-    )
+              },
+            }),
+          ]
+        : []),
+      chip({
+        key: 'remove',
+        digit: '4',
+        text: '제거',
+        color: COLOR.remove,
+        background: COLOR.removeBg,
+        onPress: async () => {
+          // 띠에서 먼저 빼 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
+          const sent = await remove($, item, '다음 할 일 제거 버튼')
+          if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
+          if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
+        },
+      }),
+      chip({ key: 'back', digit: '0', text: '목록', color: COLOR.dim, onPress: () => update($, picked, () => null) }),
+    ]
+    const name = `${markOf(item)}${plainText(item.name) || `${at + 1}번 항목`}`
+    return frame(`다음 할 일 ${at + 1}/${list.length}`, '', [
+      <Text key="name" bold color={COLOR.name}>{isTerminal ? oneLineCells(name, innerCells) : name}</Text>,
+      <Text key="task" color={COLOR.text} wrap="wrap">{plainText(item.task)}</Text>,
+      handle ? (
+        <Text key="worker" color={state === 'closed' ? COLOR.dim : COLOR.worker}>
+          {`${WORKER_HEAD}${oneLineCells(`${workerName}${stateText}`, innerCells - cellsOf(WORKER_HEAD))}`}
+        </Text>
+      ) : null,
+      <Box key="buttons" gap={isTerminal ? 2 : 'sm'}>
+        {buttons}
+      </Box>,
+    ])
   })
 }

@@ -47,7 +47,7 @@ const ready = async ($: Engine) => {
 const tabLine = async ($: Engine) => {
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pick-1' })
-  const found = await ui.find({ type: 'Text', text: /^ {2}워커 / })
+  const found = await ui.find({ type: 'Text', text: /^↗ 워커 {2}/ })
   await ui.unmount()
   return found ? (found as { text?: string }).text : undefined
 }
@@ -58,7 +58,7 @@ test('열린 탭은 open, ORCA_CLI_COMMAND 실행 파일로 조회와 옮겨 가
 
   expect((await $.command.run({ ...RUN, args: '1 탭' })).text).toBe('1번 항목의 워커 탭으로 옮겨 갔습니다')
   expect(ran).toEqual([`C:/orca/orca.exe ${SHOW}`, `C:/orca/orca.exe ${SWITCH}`])
-  expect(await tabLine($)).toBe('  워커 설계 워커 · 열려 있음')
+  expect(await tabLine($)).toBe('↗ 워커  설계 워커 · 열려 있음')
 })
 
 test('닫힌 핸들은 종료 코드 1이어도 closed, 실행 실패는 unknown', async ($, on) => {
@@ -67,21 +67,21 @@ test('닫힌 핸들은 종료 코드 1이어도 closed, 실행 실패는 unknown
 
   expect((await $.command.run({ ...RUN, args: '1 탭' })).text).toBe('워커 탭이 닫혀 있습니다')
   expect(ran).toEqual([`C:/orca/orca.exe ${SHOW}`])
-  expect(await tabLine($)).toBe('  워커 term_a · 닫혀 있음')
+  expect(await tabLine($)).toBe('↗ 워커  term_a · 닫혀 있음')
 })
 
 test('기록이 남은 닫힌 탭은 Orca가 남긴 제목 대신 핸들 앞부분을 보여 줌', async ($, on) => {
   orca(on, { [SHOW]: RETAINED })
   await ready($)
 
-  expect(await tabLine($)).toBe('  워커 term_a · 닫혀 있음')
+  expect(await tabLine($)).toBe('↗ 워커  term_a · 닫혀 있음')
 })
 
 test('조회 실패는 탭 상태 글을 빼고, 탭 옮겨 가기는 orca가 ok를 답할 때만 성공', async ($, on) => {
   const ran = orca(on, {})
   await ready($)
 
-  expect(await tabLine($)).toBe('  워커 term_a')
+  expect(await tabLine($)).toBe('↗ 워커  term_a')
   expect((await $.command.run({ ...RUN, args: '1 탭' })).text).toBe('워커 탭으로 옮겨 가지 못했습니다')
   expect(ran.slice(-2)).toEqual([`C:/orca/orca.exe ${SHOW}`, `C:/orca/orca.exe ${SWITCH}`])
 })
