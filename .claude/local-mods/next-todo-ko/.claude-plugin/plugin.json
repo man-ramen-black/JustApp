@@ -1,7 +1,7 @@
 {
   "name": "next-todo-ko",
-  "version": "0.4.0",
-  "description": "응답 끝 다음 할 일 항목을 입력창 위 띠에 번호로 띄우고, 고른 항목을 바로 보내거나 Orca 워커 탭으로 옮겨 가거나 목록에서 빼는 모드",
+  "version": "0.5.0",
+  "description": "응답 끝 다음 할 일 항목을 입력창 위 띠에 번호로 띄우고, 고른 항목을 바로 보내거나 상세 내용이나 덧붙인 질문의 답을 묻거나 Orca 워커 탭으로 옮겨 가거나 목록에서 빼는 모드",
   "author": { "name": "jinhyuk.lee" },
   "types": "./types/index.d.ts"
 }

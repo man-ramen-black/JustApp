@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { TodoItem, WorkerTab } from '../types'
-import { listText, proceedText, removeText } from './message'
+import { isQuestionText, listText, proceedText, questionDraft, questionText, removeText } from './message'
 import { showWorker, switchToWorker } from './orca'
 import { checkedTodos, parseTodos } from './parse'
 import { COLOR, GROUP_COLOR } from './look'
@@ -24,7 +24,7 @@ const HINT_EDGE_CELLS = 3
 const MIN_HINT_CELLS = 4
 // 고른 항목 보기의 워커 줄 머리(목록 줄 꼬리 `↗ 워커`와 같은 표시)
 const WORKER_HEAD = '↗ 워커  '
-const USAGE = '사용법: /next, /next <번호>, /next <번호> 탭, /next <번호> 제거'
+const USAGE = '사용법: /next, /next <번호>, /next <번호> 질문 [덧붙일 질문], /next <번호> 탭, /next <번호> 제거'
 // 워커 탭 상태 글(unknown은 상태 글을 빼고 워커 이름만 보임)
 const TAB_TEXT: Record<Exclude<WorkerTab['state'], 'unknown'>, string> = { checking: '확인 중', open: '열려 있음', closed: '닫혀 있음' }
 
@@ -37,10 +37,15 @@ const SENT_TEXT: Record<Sent, string> = {
   failed: '보내지 못했습니다',
 }
 
+type Drafted = 'filled' | 'kept' | 'failed'
+const DRAFT_TEXT: Record<Exclude<Drafted, 'filled'>, string> = { kept: '입력창에 쓰던 내용이 있어 넣지 않았습니다', failed: '입력창에 넣지 못했습니다' }
+
 // 띠 목록, 고른 항목의 열쇠, 고른 워커 항목의 탭 상태
 const items = atom({ plugin: 'next-todo-ko', key: 'items' } as const, [], { shape: 'items-1' })
 const picked = atom({ plugin: 'next-todo-ko', key: 'picked' } as const, null)
 const worker = atom({ plugin: 'next-todo-ko', key: 'worker' } as const, null)
+// 지금 턴이 질문 글로 시작했는지
+const asking = atom({ plugin: 'next-todo-ko', key: 'asking' } as const, false)
 
 // 띠 목록 가운데 꼴이 맞는 항목(대화에서 되살린 값은 고쳐졌을 수 있음)
 const readItems = async ($: EngineInterface) => checkedTodos(await read($, items))
@@ -56,6 +61,19 @@ async function send($: EngineInterface, text: string, consent: string): Promise<
   const sent = await $.prompt.submit({ text, asUser: true, consent: consent.slice(0, 200) }).catch(() => undefined)
   if (sent && sent.drop === undefined) return 'sent'
   // 입력창을 읽지 못하면 덮어쓸 수 있어 넣지 않음
+  const box = await $.prompt.read().catch(() => undefined)
+  if (!box) return 'failed'
+  if (box.text.trim()) return 'kept'
+  const filled = await $.prompt.fill({ text }).catch(() => undefined)
+  return filled?.isFilled ? 'filled' : 'failed'
+}
+
+/**
+ * 질문 초안을 입력창에 넣기
+ *
+ * 쓰던 글은 덮어쓰지 않음(요청 목록 모드 conclaude-ko의 후속 요청 버튼과 같은 동작).
+ */
+async function fillDraft($: EngineInterface, text: string): Promise<Drafted> {
   const box = await $.prompt.read().catch(() => undefined)
   if (!box) return 'failed'
   if (box.text.trim()) return 'kept'
@@ -124,9 +142,10 @@ async function runNext($: EngineInterface, args: string): Promise<string> {
     return (await openTab($, await showWorker($, item.worker))) ?? `${at}번 항목의 워커 탭으로 옮겨 갔습니다`
   }
   if (extra === '제거') return `${at}번 항목 제거 요청을 ${SENT_TEXT[await remove($, item, `/next ${asked}`)]}`
+  const question = /^질문(?:\s+([\s\S]*))?$/.exec(extra)
+  if (question) return `${at}번 항목 질문을 ${SENT_TEXT[await send($, questionText(item, question[1] ?? ''), `/next ${asked}`)]}`
   if (extra) return `${USAGE}\n\n${listText(list)}`
-  const sent = await send($, proceedText(item), `/next ${asked}`)
-  return `${at}번 항목을 ${SENT_TEXT[sent]}`
+  return `${at}번 항목을 ${SENT_TEXT[await send($, proceedText(item), `/next ${asked}`)]}`
 }
 
 export const register: Register = on => {
@@ -134,14 +153,20 @@ export const register: Register = on => {
     await $.command.register({
       name: 'next',
       immediate: true,
-      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> 탭으로 워커 탭 열기, /next <번호> 제거로 목록에서 빼기',
-      argumentHint: '[번호] [탭 | 제거]',
+      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> 질문 [글]로 상세 내용이나 덧붙인 질문의 답 받기, /next <번호> 탭으로 워커 탭 열기, /next <번호> 제거로 목록에서 빼기',
+      argumentHint: '[번호] [질문 [덧붙일 질문] | 탭 | 제거]',
     }).catch(() => undefined)
     return next(e)
   }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'next' }, async ($, e) => ({ text: await runNext($, e.args), isTextDisplayOnly: true as const }))
     .catch(() => ({ text: '/next를 처리하지 못했습니다', isTextDisplayOnly: true as const }))
+
+  // 질문 글로 시작한 턴인지 적어 둠(질문 초안은 사용자가 덧붙여 보내므로 보낸 글로 가름)
+  on('turn.start', async ($, e, next) => {
+    if (!e.agentId) await update($, asking, () => isQuestionText(e.text))
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   /**
    * 메인 대화의 답이 끝날 때마다 띠 목록을 그 답의 목록으로 바꿈
@@ -153,6 +178,10 @@ export const register: Register = on => {
     // 서브에이전트 답, 중단·거절·오류로 끝난 턴, 글 없는 답(코디네이터가 워커 우편만 받은 턴)은 띠를 그대로 둠
     if (e.agentId || e.reason !== 'answer' || !e.answer.trim()) return next(e)
     const list = parseTodos(e.answer)
+    // 질문 답은 목록을 다시 적지 않아도 띠를 그대로 둬 답을 읽고 이어서 고르게 함
+    const wasAsking = await read($, asking)
+    await update($, asking, () => false)
+    if (wasAsking && list.length === 0) return next(e)
     await update($, items, () => list, { lasts: 'transcript' })
     await update($, picked, now => (now !== null && list.some(one => one.key === now) ? now : null))
     return next(e)
@@ -261,6 +290,17 @@ export const register: Register = on => {
     const state: WorkerTab['state'] = known ? known.state : 'checking'
     const workerName = known?.title || handle?.slice(0, 13)
     const stateText = state === 'unknown' ? '' : ` · ${TAB_TEXT[state]}`
+    // 진행: 보내기 전에 목록으로 돌려 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
+    const sendPicked = async (text: string, consent: string) => {
+      await update($, picked, () => null)
+      const sent = await send($, text, consent)
+      if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
+      if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
+    }
+    // 띠가 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(conclaude-ko 후속 요청 토스트와 같은 조건)
+    const filledText = isFocused && e.surface !== 'desktop'
+      ? '입력창에 넣었습니다. Esc를 누른 뒤 질문을 덧붙이거나 그대로 Enter를 누르세요.'
+      : '입력창에 넣었습니다. 질문을 덧붙이거나 그대로 보내세요.'
 
     /**
      * 버튼 하나: 터미널은 바탕색을 깐 칩, 그 밖은 앱 버튼
@@ -290,12 +330,23 @@ export const register: Register = on => {
         text: '진행',
         color: COLOR.accent,
         background: COLOR.goBg,
+        onPress: () => sendPicked(proceedText(item), '다음 할 일 진행 버튼'),
+      }),
+      // 질문: 작업을 진행시키지 않고 답만 받는 버튼이라 회색 칩, 질문을 덧붙일 수 있게 초안으로 넣음
+      chip({
+        key: 'ask',
+        digit: '2',
+        text: '질문',
+        color: COLOR.text,
+        background: COLOR.chipBg,
         onPress: async () => {
-          // 보내기 전에 목록으로 돌려 두 번 눌러도 한 번만 보냄, 보내지도 넣지도 못했으면 그 항목을 다시 고름
+          const drafted = await fillDraft($, questionDraft(item))
+          if (drafted !== 'filled') {
+            void $.ui.toast(DRAFT_TEXT[drafted])
+            return
+          }
           await update($, picked, () => null)
-          const sent = await send($, proceedText(item), '다음 할 일 진행 버튼')
-          if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
-          if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
+          void $.ui.toast(filledText)
         },
       }),
       ...(handle

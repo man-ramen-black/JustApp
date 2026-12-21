@@ -3,6 +3,8 @@ import { markOf } from './row'
 
 // 보내는 글 첫 줄(코디네이터 규칙이 이 표식으로 다음 할 일 모드 요청을 알아봄)
 export const PROCEED_MARK = '다음 할 일 진행:'
+export const QUESTION_MARK = '다음 할 일 질문:'
+const QUESTION_LINE = '- 질문: '
 export const REMOVE_MARK = '다음 할 일 제거:'
 
 // 응답에 적힌 꼴 그대로의 항목 글
@@ -17,6 +19,19 @@ const bodyOf = (item: TodoItem) => [`- 항목: ${itemLine(item)}`, ...(item.work
  * 받은 쪽이 할 일은 규칙 문서에 두고, 글에는 표식과 항목 원문만 담음.
  */
 export const proceedText = (item: TodoItem) => [PROCEED_MARK, ...bodyOf(item)].join('\n')
+
+/**
+ * [질문]으로 입력창에 넣는 초안(커서가 서는 끝 줄은 비워 둠)
+ *
+ * 질문 줄을 비운 채 보내면 받은 쪽이 그 항목의 상세 내용을, 채워 보내면 그 질문의 답을 씀(받는 쪽 규칙은 JustApp `CLAUDE.md`).
+ */
+export const questionDraft = (item: TodoItem) => [QUESTION_MARK, ...bodyOf(item), QUESTION_LINE].join('\n')
+
+// /next <번호> 질문 [글]로 바로 보내는 글
+export const questionText = (item: TodoItem, question: string) => `${questionDraft(item)}${question.trim()}`.trimEnd()
+
+// 질문 글인지(그 답에 다음 할 일 목록이 없어도 띠를 그대로 둠)
+export const isQuestionText = (text: string) => text.startsWith(QUESTION_MARK)
 
 /**
  * [제거]로 바로 보내는 글
@@ -34,6 +49,7 @@ export function listText(items: readonly TodoItem[]): string {
     ...items.map((item, at) => `${at + 1}. ${markOf(item)}${itemLine(item)}${item.worker ? ' ↗ 워커' : ''}`),
     '',
     '/next <번호>: 진행',
+    '/next <번호> 질문 [글]: 상세 내용 묻기, 글을 덧붙이면 그 질문의 답 받기',
     '/next <번호> 탭: 워커 탭 열기',
     '/next <번호> 제거: 하지 않을 일로 목록에서 빼기',
   ].join('\n')
