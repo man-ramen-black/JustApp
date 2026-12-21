@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { TodoItem, WorkerTab } from '../types'
-import { followUpDraft, followUpText, listText, proceedText, removeText } from './message'
+import { listText, proceedText, removeText } from './message'
 import { showWorker, switchToWorker } from './orca'
 import { checkedTodos, parseTodos } from './parse'
 import { COLOR, GROUP_COLOR } from './look'
@@ -24,7 +24,7 @@ const HINT_EDGE_CELLS = 3
 const MIN_HINT_CELLS = 4
 // 고른 항목 보기의 워커 줄 머리(목록 줄 꼬리 `↗ 워커`와 같은 표시)
 const WORKER_HEAD = '↗ 워커  '
-const USAGE = '사용법: /next, /next <번호>, /next <번호> <덧붙일 글>, /next <번호> 탭, /next <번호> 제거'
+const USAGE = '사용법: /next, /next <번호>, /next <번호> 탭, /next <번호> 제거'
 // 워커 탭 상태 글(unknown은 상태 글을 빼고 워커 이름만 보임)
 const TAB_TEXT: Record<Exclude<WorkerTab['state'], 'unknown'>, string> = { checking: '확인 중', open: '열려 있음', closed: '닫혀 있음' }
 
@@ -36,9 +36,6 @@ const SENT_TEXT: Record<Sent, string> = {
   kept: '바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다',
   failed: '보내지 못했습니다',
 }
-
-type Drafted = 'filled' | 'kept' | 'failed'
-const DRAFT_TEXT: Record<Exclude<Drafted, 'filled'>, string> = { kept: '입력창에 쓰던 내용이 있어 넣지 않았습니다', failed: '입력창에 넣지 못했습니다' }
 
 // 띠 목록, 고른 항목의 열쇠, 고른 워커 항목의 탭 상태
 const items = atom({ plugin: 'next-todo-ko', key: 'items' } as const, [], { shape: 'items-1' })
@@ -63,19 +60,6 @@ async function send($: EngineInterface, text: string, consent: string): Promise<
   if (!box) return 'failed'
   if (box.text.trim()) return 'kept'
   const filled = await $.prompt.fill({ text }).catch(() => undefined)
-  return filled?.isFilled ? 'filled' : 'failed'
-}
-
-/**
- * 추가 요청 초안을 입력창에 넣기
- *
- * 쓰던 글은 덮어쓰지 않음(요청 목록 모드 conclaude-ko의 후속 요청 버튼과 같은 동작).
- */
-async function fillDraft($: EngineInterface, item: TodoItem): Promise<Drafted> {
-  const box = await $.prompt.read().catch(() => undefined)
-  if (!box) return 'failed'
-  if (box.text.trim()) return 'kept'
-  const filled = await $.prompt.fill({ text: followUpDraft(item) }).catch(() => undefined)
   return filled?.isFilled ? 'filled' : 'failed'
 }
 
@@ -140,7 +124,8 @@ async function runNext($: EngineInterface, args: string): Promise<string> {
     return (await openTab($, await showWorker($, item.worker))) ?? `${at}번 항목의 워커 탭으로 옮겨 갔습니다`
   }
   if (extra === '제거') return `${at}번 항목 제거 요청을 ${SENT_TEXT[await remove($, item, `/next ${asked}`)]}`
-  const sent = await send($, extra ? followUpText(item, extra) : proceedText(item), `/next ${asked}`)
+  if (extra) return `${USAGE}\n\n${listText(list)}`
+  const sent = await send($, proceedText(item), `/next ${asked}`)
   return `${at}번 항목을 ${SENT_TEXT[sent]}`
 }
 
@@ -149,8 +134,8 @@ export const register: Register = on => {
     await $.command.register({
       name: 'next',
       immediate: true,
-      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> <글>로 글을 덧붙여 보냄, /next <번호> 탭으로 워커 탭 열기, /next <번호> 제거로 목록에서 빼기',
-      argumentHint: '[번호] [덧붙일 글 | 탭 | 제거]',
+      description: '마지막 응답의 다음 할 일 목록 보기, /next <번호>로 진행, /next <번호> 탭으로 워커 탭 열기, /next <번호> 제거로 목록에서 빼기',
+      argumentHint: '[번호] [탭 | 제거]',
     }).catch(() => undefined)
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -276,8 +261,6 @@ export const register: Register = on => {
     const state: WorkerTab['state'] = known ? known.state : 'checking'
     const workerName = known?.title || handle?.slice(0, 13)
     const stateText = state === 'unknown' ? '' : ` · ${TAB_TEXT[state]}`
-    // 띠가 키보드를 쥔 동안에는 Esc로 입력창에 돌려줘야 이어 쓸 수 있음(conclaude-ko 후속 요청 토스트와 같은 조건)
-    const filledText = isFocused && e.surface !== 'desktop' ? '입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 쓰고 Enter를 누르세요.' : '입력창에 넣었습니다'
 
     /**
      * 버튼 하나: 터미널은 바탕색을 깐 칩, 그 밖은 앱 버튼
@@ -313,22 +296,6 @@ export const register: Register = on => {
           const sent = await send($, proceedText(item), '다음 할 일 진행 버튼')
           if (sent === 'kept' || sent === 'failed') await update($, picked, () => item.key)
           if (sent !== 'sent') void $.ui.toast(SENT_TEXT[sent])
-        },
-      }),
-      chip({
-        key: 'more',
-        digit: '2',
-        text: '추가 요청',
-        color: COLOR.text,
-        background: COLOR.chipBg,
-        onPress: async () => {
-          const drafted = await fillDraft($, item)
-          if (drafted !== 'filled') {
-            void $.ui.toast(DRAFT_TEXT[drafted])
-            return
-          }
-          await update($, picked, () => null)
-          void $.ui.toast(filledText)
         },
       }),
       ...(handle
