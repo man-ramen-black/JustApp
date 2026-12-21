@@ -17,7 +17,7 @@
 
 ## Orca에서 파일을 열 때 에이전트 세션 탭이 함께 열림
 
-- **증상**: Claude·Codex 터미널 응답 속 파일 경로나 깃로그 링크를 눌러 파일을 열면, 예전에 닫은 Claude·Codex 세션이 새 탭으로 함께 열린다.
+- **증상**: Claude·Codex 터미널 응답 속 파일 경로나 Git Log 링크를 눌러 파일을 열면, 예전에 닫은 Claude·Codex 세션이 새 탭으로 함께 열린다.
 - **원인**: Orca가 링크로 파일을 열 때 그 작업 공간을 다시 활성화하고, 활성화할 때 남아 있는 에이전트 세션 기록을 `claude --resume`·`codex resume`으로 되살린다. 에이전트가 턴 도중일 때 `orca terminal close`·`worker-release`로 닫힌 탭과, Claude 백그라운드 작업으로 자기 탭을 닫은 세션은 그 기록이 남는다. 턴이 끝난 뒤 닫은 탭은 되살아나지 않는다.
     - 시험: 턴 도중에 닫은 Claude·Codex 탭과 백그라운드 작업으로 자기 탭을 닫은 Claude 탭 3개가 모두 `orca worktree activate`로 되살아났다. 되살아난 탭을 턴이 끝난 뒤 닫았을 때와, 별도 프로세스에서 턴 종료를 기다려 자기 탭을 닫았을 때는 다시 활성화해도 열리지 않았다.
 - **대응**: 근본 수정은 Orca 쪽 몫이다. 이쪽에서는 `~/.claude/hooks/require-agent-idle-before-tab-close.mjs`가 턴 종료 대기 없이 에이전트 탭을 닫는 명령을 막는다. 이미 열린 탭은 `orca terminal wait --terminal <핸들> --for tui-idle && orca terminal close --terminal <핸들>`로 닫는다.

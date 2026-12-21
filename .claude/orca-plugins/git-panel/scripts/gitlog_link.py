@@ -7,13 +7,14 @@ Git 도구 창의 Log 탭에서 그 커밋을 선택한다. 커밋마다 링크 
 `.claude/orca-plugins/install.mjs`가 플러그인과 함께 `~/.orca/local-plugins/git-panel/scripts/`에 설치한다.
 
 사용 예
-    python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋…>
+    python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋|브랜치…>
     gitlog_link.py a77d9d2d                 # 커밋 하나
     gitlog_link.py a77d9d2d 3f1c0b2e HEAD   # 여러 커밋, 입력 순서대로 출력
+    gitlog_link.py chore/x                  # 브랜치는 그 tip 커밋
 
 - 커밋은 지금 디렉터리의 저장소에서 찾는다. 링크는 메인 체크아웃의 `.git-panel/links/log-<해시 8자>.gitpanel`에 두고
   Log도 메인 체크아웃으로 연다. 메인 체크아웃의 Log는 모든 로컬 브랜치를 걸으므로 머지하지 않은 워크트리 브랜치의 커밋도 보인다
-- 파일 이름에 공백이 없어 `깃로그: <경로>`처럼 라벨 뒤에 두어도 터미널이 경로를 링크로 알아본다
+- 파일 이름에 공백이 없어 `Git Log: <경로>`처럼 라벨 뒤에 두어도 터미널이 경로를 링크로 알아본다
 - 같은 커밋은 같은 파일을 다시 쓰고, Git 로그 링크는 최근 60개만 남긴다(diff 링크 40개와 따로 셈)
 """
 import argparse

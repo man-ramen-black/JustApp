@@ -71,12 +71,12 @@ python3 ~/.orca/local-plugins/git-panel/scripts/gitdiff_link.py <커밋|base..ti
 `scripts/gitlog_link.py`는 커밋마다 링크 파일(메인 체크아웃의 `.git-panel/links/log-<해시 8자>.gitpanel`)을 만들고 그 절대 경로를 출력합니다. Orca에서 그 경로를 누르면 편집기 탭 전체 화면이 그 저장소로 열리고 Log 탭에서 그 커밋이 선택됩니다.
 
 ```
-python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋…>
+python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋|브랜치…>
 ```
 
 - 커밋은 지금 디렉터리의 저장소에서 찾고, Log는 메인 체크아웃으로 엽니다. 메인 체크아웃의 Log는 모든 로컬 브랜치를 걸어 머지하지 않은 워크트리 브랜치의 커밋도 선택됩니다
 - 다른 저장소 세션의 터미널에서 눌러도 Orca는 작업 공간 밖 파일을 그 세션 쪽에 열기 때문에, 탭이 작업 공간을 따르지 않고 링크에 적힌 저장소를 엽니다
-- 파일 이름에 공백이 없어 `깃로그: <경로>`처럼 라벨 뒤에 두어도 터미널이 경로를 링크로 알아봅니다
+- 파일 이름에 공백이 없어 `Git Log: <경로>`처럼 라벨 뒤에 두어도 터미널이 경로를 링크로 알아봅니다
 - 최근 60개만 남깁니다(diff 링크 40개와 따로 셈)
 - 커밋 목록 상한을 넘었거나 어느 브랜치에도 없는 커밋은 60초 뒤 찾지 못했다는 알림을 띄웁니다
 
