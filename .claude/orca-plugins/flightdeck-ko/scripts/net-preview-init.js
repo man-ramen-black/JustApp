@@ -2,6 +2,7 @@
 // - 브라우저에서 editor/index.html을 열기 전에 넣으면(Playwright page.addInitScript 등) __MC_PREVIEW__가
 //   가짜 세션과 계속 생기는 도구 호출·오케스트레이션 메일을 돌려줌
 // - 주소 해시로 세션 구성을 바꿈. #g=4,3&s=2는 워커 4명·3명인 오케스트레이션 둘과 묶음 밖 세션 둘(기본 #g=4&s=2).
+//   t는 총 진행 시간(분, 기본 72). #g=4&t=754는 모든 카드가 12시간 34분
 //   #g=&s=7은 오케스트레이션 없이 세션 일곱. 묶음 밖 마지막 세션은 도구 호출 없이 마지막 응답만 있는 세션,
 //   묶음 밖 세션이 둘 이상이면 첫 세션은 본 에이전트가 끝나고 백그라운드 작업이 턴을 붙잡은 세션(셸 하나는 끝났는지 모르는 작업)
 (() => {
@@ -9,11 +10,12 @@
   const q = new URLSearchParams(location.hash.slice(1))
   const groupSizes = (q.get('g') ?? '4').split(',').filter(Boolean).map(Number)
   const soloCount = Number(q.get('s') ?? 2)
+  const totalMin = Number(q.get('t') ?? 72)
   const TITLES = ['qa-test-flow 시작', '클로드 설정 검토 문서', '노션을 옵시디언으로 이전', 'dev-test-flow 실행', '반복 요청 검토 문서 작성', '빌드 실패 조사',
     'Orca 세션 현황 보드 플러그인', '앱 설치 알림 수정', '기기 사용 기록 화면', '리뷰 지적 반영', '규칙 문서 정리', '토큰 사용량 표시', '위젯 새로 고침 오류', '설정 화면 Compose 전환']
   const STATUS = ['GO', 'HOLD', 'DONE', 'GO', 'NO-GO', 'GO', 'DONE', 'GO']
   const REPOS = ['NetmarbleApp', 'JustApp', 'remoteplay-sdk-android']
-  const mk = (key, title, agent, status, branch, project = REPOS[0]) => ({ key, callsign: key, status, state: status === 'GO' ? 'working' : 'done', terminalId: key, title, agent, branch, workspace: 'ws', project, tokens: 120000, inStateMs: 60000, totalMs: 72 * 60000, trace: [0.2, 0.6, 0.4, 0.9, 0.5, 0.7], steps: [] })
+  const mk = (key, title, agent, status, branch, project = REPOS[0]) => ({ key, callsign: key, status, state: status === 'GO' ? 'working' : 'done', terminalId: key, title, agent, branch, workspace: 'ws', project, tokens: 120000, inStateMs: 60000, totalMs: totalMin * 60000, trace: [0.2, 0.6, 0.4, 0.9, 0.5, 0.7], steps: [] })
   const cons = []
   const links = []
   const coordinators = []
@@ -49,7 +51,7 @@
   const held = soloCount > 1 ? cons[cons.length - soloCount] : null
   if (held) {
     const t1 = Date.now() - 7 * 60000, t2 = Date.now() - 5 * 60000
-    Object.assign(held, { status: 'GO', state: 'working', held: true, heldMs: 4 * 60000, inStateMs: 3 * 3600000, totalMs: (23 * 60 + 58) * 60000, bg: [
+    Object.assign(held, { status: 'GO', state: 'working', held: true, heldMs: 4 * 60000, inStateMs: 3 * 3600000, bg: [
       { id: 'b1', t: t1, kind: 'shell', text: '백그라운드 명령 · 훅 건너뜀 알림 집계', cat: 'shell', node: '셸', unsure: true },
       { id: 'a1', t: t2, kind: 'agent', text: '백그라운드 에이전트 · 규칙 문서 대조', cat: 'agent', node: '서브에이전트 · 규칙 문서 대조' }] })
     held.steps.push({ t: t1, text: '명령 · 훅 건너뜀 알림 집계', running: false, cat: 'shell', node: '셸', end: t1, bgId: 'b1' })

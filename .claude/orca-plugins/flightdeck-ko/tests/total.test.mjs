@@ -1,7 +1,7 @@
 // 한국어 사본: 총 진행 시간. 마지막 사용자 요청부터 지금(완료면 끝난 때)까지이고, 상태가 오가거나 자동 입력으로 턴이 새로 시작돼도 이어짐
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHistory, lastRequestAt } from '../src/transcript.mjs';
@@ -201,4 +201,21 @@ test('a status event without times starts the state time again', () => {
   f.upsert({ terminalId: 'x', state: 'waiting' }, 'w1');
   assert.equal(one(f).inStateMs, 0);
   assert.equal(one(f).totalMs, 5 * MIN);
+});
+
+// 패널 화면 스크립트에서 카드 그리기 함수만 떼어 그려 봄
+const page = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8');
+const conHtml = new Function('document', page.slice(page.indexOf('const esc ='), page.indexOf('function hintItems()')) + '\nreturn conHtml')({});
+const card = (o) => ({ key: 'a', status: 'GO', title: '일', agent: 'claude', terminalId: 'a', trace: [], steps: [], tokens: 1, inStateMs: 3 * MIN, totalMs: 45 * MIN, ...o });
+const text = (html, cls) => html.match(new RegExp(`<span class="${cls}"[^>]*>(.*?)</span>`))?.[1].replace(/<[^>]+>/g, '');
+
+test('the card names the total in full and says what it counts', () => {
+  const go = conHtml(card());
+  assert.equal(text(go, 'tot'), '총 진행 45분');
+  assert.match(go, /<span>총 진행<\/span><b>45분<\/b>/, 'the card view cell has the same name');
+  assert.match(go, /총 진행 45분: 마지막 요청부터 지금까지 걸린 시간, 기다린 시간 포함/);
+  const done = conHtml(card({ status: 'DONE', totalMs: 13_000 }), { net: true, cls: 'dense tiny' });
+  assert.equal(text(done, 'tot'), '총 진행 13초');
+  assert.match(done, /마지막 요청부터 끝날 때까지 걸린 시간, 기다린 시간 포함/);
+  assert.equal(text(conHtml(card({ totalMs: null })), 'tot'), undefined, 'no total known, no label');
 });
