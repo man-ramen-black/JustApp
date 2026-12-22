@@ -31,6 +31,8 @@
   for (let i = 0; i < soloCount; i++, k++) cons.push(mk('s' + i, TITLES[k % TITLES.length], 'claude', STATUS[k % STATUS.length], `fix/solo-${i}`, REPOS[(i + 1) % REPOS.length]))
   const quiet = soloCount ? cons[cons.length - 1] : null
   if (quiet) { quiet.status = 'DONE'; quiet.last = '빌드는 통과했고 계측 테스트 3건이 남았습니다.\n다음 차례에 S24로 돌리겠습니다.' }
+  // 완료 세션은 첫 하나만 방금 완료(3분 이내, 흔들림)로 두고 나머지는 끝난 지 오래된 완료로 둠
+  cons.filter((c) => c.status === 'DONE').slice(1).forEach((c) => { c.inStateMs = 25 * 60000 })
 
   const TOOLS = [
     ['shell', '셸', '명령 · gradle 컴파일'], ['file', '파일', '읽기 · worker.mjs'], ['search', '코드 검색', '검색 · buildNet'],
