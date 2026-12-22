@@ -100,6 +100,10 @@ details.box>.body{display:flex;flex-direction:column;gap:8px}
 .working i{display:inline-block;width:3px;height:3px;margin-left:2px;border-radius:50%;background:currentColor;animation:dotup 1.2s ease-in-out infinite;vertical-align:2px}
 .working i:nth-child(2){animation-delay:.15s}.working i:nth-child(3){animation-delay:.3s}
 @keyframes dotup{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+/* 한국어 사본: 없어진 카드를 원래 자리에 잠시 띄워 사라지게 하는 껍데기(leaveGhost). 안의 카드는 멈춘 모습으로 둠 */
+.ghost{position:fixed;pointer-events:none;z-index:0}
+.ghost>*{width:100%;height:100%;margin:0!important}
+.ghost *,.ghost *::before,.ghost *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .con .row{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
 .con .cs{font-weight:700;letter-spacing:.12em;color:var(--hi);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -158,7 +162,8 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .seg button[aria-pressed="true"]{background:#262626;color:var(--hi)}
 /* 네트워크 보기는 창 아래까지 채움(#net의 min-height를 JS가 창 높이에 맞춤). 내용이 더 길면 페이지가 스크롤됨 */
 .net{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;min-width:0}
-.net-stage{border:1px solid var(--line);border-radius:8px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow-x:auto}
+/* 세로는 내용만큼 늘어나 스크롤할 것이 없음. 카드가 줄어 옛 자리에서 옮겨 오는 동안 세로 스크롤 막대가 잠깐 생기지 않게 막음 */
+.net-stage{border:1px solid var(--line);border-radius:8px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow-x:auto;overflow-y:hidden}
 .net-stats{display:flex;flex-wrap:wrap;gap:4px 14px;font:10.5px/1.6 var(--mono);color:var(--dim)}
 .net-stats b{color:var(--fg);font-weight:500}
 /* 한국어 사본: 통계 줄 오른쪽 끝의 통신 기록 숨기기·표시 버튼. 숨기고 응답 필요 목록도 없으면 오른쪽 열을 접어 세션 그림이 그 폭을 씀 */
@@ -436,37 +441,85 @@ function hintItems() {
   ].map((t) => `<li>${t}</li>`).join('')
 }
 
-// 상태가 바뀌어 자리가 달라진 카드는 옛 자리에서 새 자리로 옮겨 보임
-// - 다시 그리기 전에 자리를 재 두고, 그린 뒤 차이만큼 되돌린 자리에서 새 자리로 풀어 줌
-// - 옮기는 중에 다시 그리면 지금 보이는 자리에서 이어 감(잰 자리에 진행 중인 이동이 들어 있음)
-// - 새로 생긴 카드, 숨겨져 크기가 0인 자리, MOVE_MIN 안쪽 차이(완료 카드 흔들림, 같은 자리의 높이 변화)는 그대로 둠
-// - 움직임 줄이기 설정이면 옮기지 않음. 전역 CSS 규칙은 CSS 애니메이션만 멈춰 Web Animations는 따로 확인
+// 다시 그릴 때 카드의 자리 이동, 생김, 없어짐을 이어 보여 줌
+// - 자리 이동: 다시 그리기 전에 자리를 재 두고, 그린 뒤 차이만큼 되돌린 자리에서 새 자리로 풀어 줌
+//   옮기는 중에 다시 그리면 지금 보이는 자리에서 이어 감(잰 자리에 진행 중인 이동이 들어 있음)
+// - 생김: 조금 작고 투명한 모습에서 제 크기로 나타나고, 상태 색 빛이 둘레에 번졌다 사라짐.
+//   스냅숏이 연달아 와 다시 그려도 끊기지 않게 시작 시각을 entering에 두고 그 시점부터 이어 감
+// - 없어짐: 떼어 낸 옛 카드를 원래 자리에 잠시 띄워 줄어들며 사라지게 하고(leaveGhost), 남은 카드는 그 뒤에 빈자리로 옮겨 감
+// - 처음 그리기, 숨겨져 크기가 0인 자리, MOVE_MIN 안쪽 차이(완료 카드 흔들림, 같은 자리의 높이 변화)는 그대로 둠
+// - 움직임 줄이기 설정이면 모두 건너뜀. 전역 CSS 규칙은 CSS 애니메이션만 멈춰 Web Animations는 따로 확인
 const MOVE_MS = 420
 const MOVE_MIN = 8
+const LEAVE_MS = 360
+const LEAVE_WAIT = 180 // 없어지는 카드가 있을 때 남은 카드가 옮기기 시작할 때까지 기다리는 시간
+const ENTER_WAIT = 180 // 새 카드가 나타나기 전에 다른 카드가 자리를 비켜 줄 시간
+const ENTER_MS = 460
+const GLOW_MS = 1300
+const EASE = 'cubic-bezier(.2,.8,.2,1)'
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const entering = new WeakMap() // 뿌리 요소 → (카드 key → 나타나기 시작한 시각)
+
+// at: 나타나기 시작한 뒤 지난 시간. 끝 값을 비워 완료 카드의 흐린 표시 같은 원래 값으로 이어지게 함
+function enterCard(el, at) {
+  const run = (frames, duration) => { el.animate(frames, { duration, delay: ENTER_WAIT, easing: EASE, fill: 'backwards' }).currentTime = at }
+  run([{ opacity: 0, transform: 'scale(.92)' }, {}], ENTER_MS)
+  if (el.matches('.con')) run([{ boxShadow: '0 0 0 1px var(--c), 0 0 26px 2px color-mix(in srgb, var(--c) 45%, transparent)' }, { boxShadow: '0 0 0 1px transparent, 0 0 26px 2px transparent' }], GLOW_MS)
+}
+
+// 화면 좌표에 고정해 띄움(스크롤 영역과 배치에 영향 없음). 선 계산과 누르기 대상에서 빠지도록 표지 속성을 지움
+function leaveGhost(root, { r, el, ctx }) {
+  const g = document.createElement('div')
+  g.className = 'ghost' + ctx
+  g.inert = true
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' })
+  for (const e of [el, ...el.querySelectorAll('[data-nid]')]) for (const n of ['data-ck', 'data-nid', 'data-tk', 'data-open']) e.removeAttribute(n)
+  g.append(el)
+  root.parentElement.append(g)
+  g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }], { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' }).finished.finally(() => g.remove())
+}
+
 function moveFrom(root, sel, keyOf) {
   const was = new Map()
   for (const el of root.querySelectorAll(sel)) {
     const r = el.getBoundingClientRect()
-    if (r.width || r.height) was.set(keyOf(el), { r, cls: el.className })
+    if (r.width || r.height) was.set(keyOf(el), { r, el, cls: el.className, ctx: (el.closest('.compact') ? ' compact' : '') + (el.closest('.ntree') ? ' ntree' : '') })
   }
-  // 옮기기 시작한 수를 돌려줌
+  // 세션이 하나도 없다는 안내가 보이던 화면이면 첫 카드도 새로 생긴 카드로 봄
+  const drawn = was.size > 0 || !!root.querySelector('.empty')?.offsetParent
+  // 움직임이 모두 끝날 때까지 남은 시간(ms)을 돌려줌. 움직이는 것이 없으면 0
   return () => {
-    if (!was.size || lessMotion.matches || document.hidden || moveOff) return 0
-    let n = 0
-    for (const el of root.querySelectorAll(sel)) {
-      const b = was.get(keyOf(el))
-      if (!b) continue
+    const ins = entering.get(root) ?? new Map()
+    entering.set(root, ins)
+    if (!drawn || lessMotion.matches || document.hidden || moveOff) { ins.clear(); return 0 }
+    const now = performance.now()
+    const els = [...root.querySelectorAll(sel)]
+    const keys = new Set(els.map(keyOf))
+    let wait = 0, left = 0
+    for (const [k, b] of was) if (!keys.has(k)) { leaveGhost(root, b); wait = LEAVE_WAIT }
+    for (const k of ins.keys()) if (!keys.has(k)) ins.delete(k)
+    for (const el of els) {
       const r = el.getBoundingClientRect()
       if (!r.width && !r.height) continue
+      const k = keyOf(el)
+      const b = was.get(k)
+      if (!b && !ins.has(k)) ins.set(k, now)
+      if (ins.has(k)) {
+        const at = now - ins.get(k)
+        if (at < ENTER_WAIT + GLOW_MS) enterCard(el, at)
+        else ins.delete(k)
+        // 다 나타난 뒤 빛만 남은 동안은 자리 이동도 함께 보여 줌
+        if (at < ENTER_WAIT + ENTER_MS) { left = Math.max(left, ENTER_WAIT + ENTER_MS - at); continue }
+      }
+      if (!b) continue
       const dx = b.r.left - r.left, dy = b.r.top - r.top
       if (Math.abs(dx) < MOVE_MIN && Math.abs(dy) < MOVE_MIN) continue
       // 상태가 바뀐 카드(상태 class가 달라짐)는 자리를 비켜 주는 카드 위로 지나감
       const z = el.className !== b.cls ? 2 : 1
-      el.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: z }, { transform: 'none', zIndex: z }], { duration: MOVE_MS, easing: 'cubic-bezier(.2,.8,.2,1)' })
-      n++
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: z }, { transform: 'none', zIndex: z }], { duration: MOVE_MS, delay: wait, easing: EASE, fill: 'backwards' })
+      left = Math.max(left, wait + MOVE_MS)
     }
-    return n
+    return left
   }
 }
 
@@ -688,7 +741,7 @@ const NET = (() => {
   const endedSteps = new Set()
   let on = false
   let raf = 0
-  let moveUntil = 0 // 카드 자리 이동이 끝나는 시각(performance.now 기준)
+  let moveUntil = 0 // 카드 자리 이동과 새 카드 나타나기가 끝나는 시각(performance.now 기준)
   let W = 0, H = 0, dpr = 1
   let hover = null
   let pollTimer = null
@@ -887,7 +940,8 @@ const NET = (() => {
       paint()
       if (narrow || !measure()) break
     }
-    if (settle && settle()) moveUntil = performance.now() + MOVE_MS
+    const left = settle ? settle() : 0
+    if (left) moveUntil = performance.now() + left
   }
 
   // 선 경로: 그려진 카드·도구 칸 위치로 계산. 점 목록으로 두어 입자가 길이 비율로 따라감
@@ -1017,19 +1071,25 @@ const NET = (() => {
     }
   }
 
-  function drawEdges() {
+  function drawEdges(t) {
+    const ins = entering.get($('net-groups'))
     for (const e of edges.values()) {
       const lit = hover && (e.a === hover || e.b === hover)
       const base = e.kind === 'orch' ? (e.active ? 0.3 : 0.15) : (e.active ? 0.28 : 0.1)
       const a = lit ? Math.min(0.75, base * 2.4) : hover ? base * 0.55 : base
+      // 새로 생긴 카드에 붙은 선은 카드가 나타나는 동안 한쪽 끝에서부터 그어짐
+      const born = Math.max(ins?.get('c:' + e.a) ?? -Infinity, ins?.get('c:' + e.b) ?? -Infinity)
+      const grown = Math.max(0, Math.min(1, (t - born - ENTER_WAIT) / ENTER_MS))
+      if (!grown) continue
+      const pts = grown < 1 ? [...e.pts.filter((_, i) => e.lens[i] < grown * e.total), posAt(e, grown)] : e.pts
       ctx.beginPath()
-      e.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))
+      pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))
       ctx.lineWidth = e.kind === 'orch' ? 1.5 : 1
       ctx.strokeStyle = `rgba(255,255,255,${a})`
       ctx.stroke()
       // 양 끝 연결점
       ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, a + 0.15)})`
-      for (const p of [e.pts[0], e.pts[e.pts.length - 1]]) { ctx.beginPath(); ctx.arc(p.x, p.y, e.kind === 'orch' ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill() }
+      for (const p of [pts[0], pts[pts.length - 1]]) { ctx.beginPath(); ctx.arc(p.x, p.y, e.kind === 'orch' ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill() }
     }
   }
 
@@ -1106,7 +1166,7 @@ const NET = (() => {
     if (!reduce.matches) ambient(t)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, W, H)
-    drawEdges()
+    drawEdges(t)
     drawParticles(t)
     drawSparks(t)
     // 흘릴 데이터가 없으면 멈춘 그림으로 둠
@@ -1261,9 +1321,12 @@ function createMesh({ root, canvas, cards, extras = () => [], linked = () => [],
   const FRAME_MS = 33 // 약 30프레임. 꾸밈이라 화면 주사율만큼 그리지 않음
   const CHECK_MS = 300 // 카드 자리가 바뀌었는지 확인하는 주기
   const SPEED = 0.24 // 입자 속도(px/ms)
+  const FADE_MS = 600 // 카드가 생기거나 없어졌을 때 옛 선에서 새 선으로 바뀌는 시간
   const ctx = canvas.getContext('2d')
   const layer = document.createElement('canvas') // 선과 연결점을 미리 그려 둔 판. 프레임마다 그대로 옮겨 그림
   const lctx = layer.getContext('2d')
+  const prev = document.createElement('canvas') // 카드가 생기거나 없어지기 전의 선 판. 새 판과 겹쳐 서서히 바꿈
+  let fadeAt = -Infinity, keySig = ''
   let sig = ''
   let routes = [] // { key, pts, lens, total }
   let byKey = new Map()
@@ -1481,6 +1544,13 @@ function createMesh({ root, canvas, cards, extras = () => [], linked = () => [],
     W = root.offsetWidth; H = root.offsetHeight
     const next = [W, H, o, window.devicePixelRatio || 1, ...cs.map((c) => `${c.key}:${c.b.x},${c.b.y},${c.b.w},${c.b.h}`), ...ex.map((b) => `${b.x},${b.y},${b.w},${b.h}`), ...pairs.map((p) => p.join('>'))].join(';')
     if (next === sig) return false
+    const keys = cs.map((c) => c.key).sort().join(';')
+    if (sig && keys !== keySig && layer.width && !lessMotion.matches) {
+      prev.width = layer.width; prev.height = layer.height
+      prev.getContext('2d').drawImage(layer, 0, 0)
+      fadeAt = performance.now()
+    }
+    keySig = keys
     sig = next
     color = getComputedStyle(document.body).getPropertyValue('--muted').trim() || color
     dpr = window.devicePixelRatio || 1
@@ -1532,7 +1602,11 @@ function createMesh({ root, canvas, cards, extras = () => [], linked = () => [],
   function draw(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
+    const fade = Math.max(0, Math.min(1, (t - fadeAt) / FADE_MS))
+    if (fade < 1) { ctx.globalAlpha = 1 - fade; ctx.drawImage(prev, 0, 0) }
+    ctx.globalAlpha = fade
     ctx.drawImage(layer, 0, 0)
+    ctx.globalAlpha = 1
     if (lessMotion.matches) return
     ctx.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr)
     const alive = []

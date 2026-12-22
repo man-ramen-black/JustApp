@@ -79,6 +79,20 @@
     const c = cons.find((x) => x.key === key)
     if (c) Object.assign(c, { status, state: status === 'GO' ? 'working' : 'done', inStateMs: 0 })
   }
+  // __MC_PREVIEW_ADD__('새 세션', 'c0')는 세션을 더하고(둘째 값은 코디네이터 key, 없으면 묶음 밖) key를 돌려줌. __MC_PREVIEW_REMOVE__(key)는 뺌
+  let added = 0
+  globalThis.__MC_PREVIEW_ADD__ = (title, coord) => {
+    const c = mk('n' + added, title, 'claude', 'GO', `feature/new-${added++}`)
+    add(c, true)
+    cons.push(c)
+    if (coord) links.push({ from: coord, to: c.key, active: true })
+    return c.key
+  }
+  globalThis.__MC_PREVIEW_REMOVE__ = (key) => {
+    const i = cons.findIndex((x) => x.key === key)
+    if (i >= 0) cons.splice(i, 1)
+    for (let j = links.length - 1; j >= 0; j--) if (links[j].from === key || links[j].to === key) links.splice(j, 1)
+  }
   const snap = () => {
     const counts = { GO: 0, HOLD: 0, 'NO-GO': 0, DONE: 0, IDLE: 0 }
     for (const c of cons) counts[c.status]++
