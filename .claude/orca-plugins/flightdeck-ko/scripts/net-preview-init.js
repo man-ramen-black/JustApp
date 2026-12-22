@@ -13,7 +13,7 @@
     'Orca 세션 현황 보드 플러그인', '앱 설치 알림 수정', '기기 사용 기록 화면', '리뷰 지적 반영', '규칙 문서 정리', '토큰 사용량 표시', '위젯 새로 고침 오류', '설정 화면 Compose 전환']
   const STATUS = ['GO', 'HOLD', 'DONE', 'GO', 'NO-GO', 'GO', 'DONE', 'GO']
   const REPOS = ['NetmarbleApp', 'JustApp', 'remoteplay-sdk-android']
-  const mk = (key, title, agent, status, branch, project = REPOS[0]) => ({ key, callsign: key, status, state: status === 'GO' ? 'working' : 'done', terminalId: key, title, agent, branch, workspace: 'ws', project, tokens: 120000, inStateMs: 60000, trace: [0.2, 0.6, 0.4, 0.9, 0.5, 0.7], steps: [] })
+  const mk = (key, title, agent, status, branch, project = REPOS[0]) => ({ key, callsign: key, status, state: status === 'GO' ? 'working' : 'done', terminalId: key, title, agent, branch, workspace: 'ws', project, tokens: 120000, inStateMs: 60000, totalMs: 72 * 60000, trace: [0.2, 0.6, 0.4, 0.9, 0.5, 0.7], steps: [] })
   const cons = []
   const links = []
   const coordinators = []
@@ -49,7 +49,7 @@
   const held = soloCount > 1 ? cons[cons.length - soloCount] : null
   if (held) {
     const t1 = Date.now() - 7 * 60000, t2 = Date.now() - 5 * 60000
-    Object.assign(held, { status: 'GO', state: 'working', held: true, heldMs: 4 * 60000, inStateMs: 3 * 3600000, bg: [
+    Object.assign(held, { status: 'GO', state: 'working', held: true, heldMs: 4 * 60000, inStateMs: 3 * 3600000, totalMs: (23 * 60 + 58) * 60000, bg: [
       { id: 'b1', t: t1, kind: 'shell', text: '백그라운드 명령 · 훅 건너뜀 알림 집계', cat: 'shell', node: '셸', unsure: true },
       { id: 'a1', t: t2, kind: 'agent', text: '백그라운드 에이전트 · 규칙 문서 대조', cat: 'agent', node: '서브에이전트 · 규칙 문서 대조' }] })
     held.steps.push({ t: t1, text: '명령 · 훅 건너뜀 알림 집계', running: false, cat: 'shell', node: '셸', end: t1, bgId: 'b1' })

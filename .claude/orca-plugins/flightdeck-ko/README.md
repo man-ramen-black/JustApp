@@ -44,6 +44,18 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
     - 판정은 상태 이벤트의 본 에이전트 상태(`mainAgent.state`)가 완료인데 전체 상태가 작업 중인 경우. `agents.list`에는 본 에이전트 상태가 없어, 상태 이벤트를 아직 못 받은 Claude 세션은 대화 기록의 턴 끝 표시(`system` `turn_duration`)가 마지막 입력보다 뒤인지로 짐작함
     - 어느 작업이 끝났는지는 플러그인 API로 오지 않아, Claude 세션의 붙잡힌 턴은 갱신(15초)마다 대화 기록 끝 1MB의 작업 끝 알림(`<task-notification>`)과 대조해 끝난 작업을 지움. 붙잡힌 턴을 처음 대조할 때 한 번은 파일 전체에서 아직 도는 백그라운드 명령을 찾음(끝부분 밖에서 띄운 오래 도는 명령용)
     - 대화 기록을 못 읽는 세션(Codex 등)에서 띄운 뒤 본 에이전트가 다시 깨어난 작업은 끝났는지 알 수 없어 진행 중으로 세지 않고 `?`로 표시
+- 카드에 총 진행 시간 추가. 상태 시간은 작업 중과 백그라운드 작업을 오갈 때마다 0부터 다시 세어 일이 얼마나 걸리고 있는지 알 수 없었음
+    - 마지막 사용자 요청부터 지금까지이고, 응답을 기다린 시간도 포함함. 완료·실패면 끝난 때 값에서 멈춤
+    - 표시 자리
+        - 카드 보기와 높은 네트워크 카드: 맨 아래 숫자 칸의 `총 진행`(지금 상태의 시간은 그 옆 `상태 경과`)
+        - 낮은 네트워크 카드: 그래프 오른쪽 아래에 겹친 `총 1시간 12분`
+        - 한 줄 보기: 상태 표지 앞. 목록 폭이 480px보다 좁으면 빼고 풍선 도움말로만 보여 줌
+    - Claude 세션은 대화 기록에서 마지막 사용자 요청 시각을 읽어(`src/transcript.mjs`의 `isUserRequest`) 플러그인이나 Orca를 다시 시작해도 이어짐
+        - 요청으로 보는 것: `origin.kind`가 `human`인 입력(워커가 받은 지시문 포함), 사용자가 모드 버튼으로 보낸 입력(`plugin`이면서 `asUser`)
+        - 이어서 세는 것: 백그라운드 작업 끝 알림, 다른 세션의 메시지, 압축 요약, Orca 우편 깨움. 우편 깨움은 사람이 친 글과 똑같이 `human`으로 기록돼 문구(`You have N orchestration message`)로 가림
+        - 하던 턴 안에서 읽은 끼어든 입력(`queued_command`)은 하던 일에 덧붙인 말로 보고 이어서 셈. 그 턴이 끝난 뒤 새 턴으로 시작한 입력은 새 요청으로 보고 0부터 셈
+    - 대화 기록이 없는 세션(Codex 등)은 작업을 시작한 것을 처음 본 시각부터 세고, 완료한 뒤 다시 작업을 시작하면 0부터 셈
+    - 카드 정렬 순서에는 쓰지 않음
 - Stream Deck 덱 구역을 화면에서 숨김(코드와 설정은 남음). 원본 덱의 동작 키(RACE, ABORT 등)는 워크스페이스를 만들거나 에이전트를 멈춤
 - 오케스트레이션 워커 카드의 제목을 Orca 자동 탭 제목(`worker-task_…`) 대신 작업 제목으로 씀. `agents.list`의 작업 제목이 없으면 `orca orchestration worker-list`로 Run을 찾아 `task-list --run`에서 읽음
 - 네트워크 보기 추가(머리글의 `카드 | 네트워크`, 편집기 탭은 네트워크가 기본)
@@ -78,16 +90,16 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 | 파일 | 바꾼 곳 |
 |---|---|
 | `orca-plugin.json` | id `flightdeck-ko`, 버전, 설명·명령·설정 제목 한국어화, `contributes.hooks` 추가, 패널 `whenHidden`, `engines.orca` |
-| `panel/index.html` | 색 변수, 글꼴, 애니메이션 CSS, 카드 그리기(`conHtml`: 제목·저장소 표지·처리 내용·흔들림, 두 보기가 함께 씀), 문구, 네트워크 보기(`NET` 모듈), 장식 연결망(`createMesh`), 응답 필요 목록 뺌, 브랜치 표지(한 줄 보기 `br-c`, 폴더 경로 풍선 도움말) |
+| `panel/index.html` | 색 변수, 글꼴, 애니메이션 CSS, 카드 그리기(`conHtml`: 제목·저장소 표지·처리 내용·흔들림, 두 보기가 함께 씀), 문구, 네트워크 보기(`NET` 모듈), 장식 연결망(`createMesh`), 응답 필요 목록 뺌, 브랜치 표지(한 줄 보기 `br-c`, 폴더 경로 풍선 도움말), 총 진행 시간(`kv` 셋째 칸, `tot`) |
 | `editor/index.html` | `scripts/build-editor.mjs`로 `panel/index.html`에서 생성 |
 | `scripts/build-editor.mjs` | 편집기 탭 제목, CRLF 줄 끝과 Windows 경로 대응 |
 | `src/orcacli.mjs` | Windows CLI 후보(`windowsCandidates`) |
-| `src/fleet.mjs` | 상태 이름, 활동 기록 문구, 탭 제목 우선 이름, 워커 작업 제목, `describeTool`·`toolNode`·`toolStep`, 스냅숏의 `steps`·`tabTitle`, 백그라운드 작업(`backgroundTask`, 스냅숏의 `held`·`heldMs`·`bg`), 스냅숏 정렬(오래 기다린 세션 먼저), 스냅숏의 `branch`·`cwd`(세션 작업 폴더 우선, `locationTargets`·`setLocation`) |
-| `src/transcript.mjs` | 새 파일. Claude Code 대화 기록에서 최근 도구 호출, 백그라운드 작업과 그 끝 알림, 턴 끝 표시, 마지막 작업 폴더와 브랜치를 읽음 |
+| `src/fleet.mjs` | 상태 이름, 활동 기록 문구, 탭 제목 우선 이름, 워커 작업 제목, `describeTool`·`toolNode`·`toolStep`, 스냅숏의 `steps`·`tabTitle`, 백그라운드 작업(`backgroundTask`, 스냅숏의 `held`·`heldMs`·`bg`), 스냅숏 정렬(오래 기다린 세션 먼저), 스냅숏의 `branch`·`cwd`(세션 작업 폴더 우선, `locationTargets`·`setLocation`), 스냅숏의 `totalMs`(`setRequest`·`endedAt`·`workAt`), 시각이 없는 상태 이벤트에서 상태 시간이 새로 시작하지 않던 문제 수정 |
+| `src/transcript.mjs` | 새 파일. Claude Code 대화 기록에서 최근 도구 호출, 백그라운드 작업과 그 끝 알림, 턴 끝 표시, 마지막 작업 폴더와 브랜치, 마지막 사용자 요청 시각을 읽음 |
 | `src/network.mjs` | 새 파일. CLI 터미널 handle을 카드에 맞추고 코디네이터·워커 선과 메일을 계산(`mapHandles`·`buildNet`) |
-| `src/worker.mjs` | 알림·상태 표시줄 문구, 도구 호출 훅 등록, `mc.net` 핸들러(읽어 둔 자료 먼저 주기 포함), 워커 작업 제목 조회, 갱신마다 대화 기록 반영(`syncHistory`, 세션 작업 폴더와 브랜치 포함), `mc.reply` 핸들러 뺌 |
+| `src/worker.mjs` | 알림·상태 표시줄 문구, 도구 호출 훅 등록, `mc.net` 핸들러(읽어 둔 자료 먼저 주기 포함), 워커 작업 제목 조회, 갱신마다 대화 기록 반영(`syncHistory`, 세션 작업 폴더와 브랜치 포함), 갱신과 상태 이벤트, 도구 호출마다 마지막 사용자 요청 시각 반영(`syncRequests`), `mc.reply` 핸들러 뺌 |
 | `scripts/net-preview-init.js` | 새 파일. 브라우저에서 네트워크 보기를 미리 볼 때 넣는 가짜 자료. 주소 해시로 세션 구성을 바꾸고, 세션을 워커처럼 상태순으로 놓음. 완료 세션은 첫 하나만 방금 완료이고 나머지는 25분 지난 완료임. `__MC_PREVIEW_SET__(key, 상태)`로 상태를 바꿔 자리 이동을, `__MC_PREVIEW_ADD__(제목, 코디네이터 key)`와 `__MC_PREVIEW_REMOVE__(key)`로 세션 생김과 없어짐을 볼 수 있음 |
-| `tests/*.test.mjs` | 한국어 문구 기대값, 처리 내용 테스트, `network.test.mjs`(네트워크 자료·`mc.net`·워커 작업 제목), `transcript.test.mjs`(대화 기록 읽기와 반영), `orcacli.test.mjs`(Windows·macOS CLI 찾기) |
+| `tests/*.test.mjs` | 한국어 문구 기대값, 처리 내용 테스트, `network.test.mjs`(네트워크 자료·`mc.net`·워커 작업 제목), `transcript.test.mjs`(대화 기록 읽기와 반영), `total.test.mjs`(총 진행 시간), `orcacli.test.mjs`(Windows·macOS CLI 찾기) |
 
 ## 권한
 
@@ -101,7 +113,8 @@ Orca 커뮤니티 플러그인 Flightdeck 0.6.0의 화면을 한국어로 바꾸
 - 반복 애니메이션은 카드의 `--ph`(현재 시각 기준 음수 지연)로 위상을 맞춘다. 화면이 3초마다 카드를 다시 그려도 움직임이 처음부터 다시 시작하지 않는다.
 - Orca 플러그인 API의 `agents.list`는 에이전트의 마지막 응답을 주지 않는다(1.4.312 기준). 처리 내용은 도구 호출 훅으로만 채운다.
 - Orca 내부 상태에는 턴을 붙잡은 백그라운드 명령 목록(`backgroundCommands`, 최대 4개)이 있지만 플러그인 API로는 오지 않는다(1.4.312 기준). 백그라운드 작업 목록은 도구 호출 결과로 따로 모으고, `src/fleet.mjs`의 `backgroundTask`가 Orca와 같은 필드로 작업 id를 고른다.
-- 대화 기록 읽기는 Claude Code의 기록 형식(`tool_use`·`tool_result`·`toolUseResult.backgroundTaskId`·`<task-notification>`·`system` `turn_duration`)에 기댄다. Claude Code가 형식을 바꾸면 `src/transcript.mjs`와 `tests/transcript.test.mjs`를 맞춘다.
+- 대화 기록 읽기는 Claude Code의 기록 형식(`tool_use`·`tool_result`·`toolUseResult.backgroundTaskId`·`<task-notification>`·`system` `turn_duration`·`origin`·`promptSource`)에 기댄다. Claude Code가 형식을 바꾸면 `src/transcript.mjs`와 `tests/transcript.test.mjs`를 맞춘다.
+- Orca가 우편 깨움 문구(`You have N orchestration message(s). Run …`)를 바꾸면 총 진행 시간이 메일마다 0으로 돌아간다. `src/transcript.mjs`의 `MAIL_WAKE`를 맞춘다.
 - `orca orchestration task-list`는 터미널 환경 변수가 없는 플러그인 워커에서 `--run` 없이 부르면 실패한다(1.4.312에서 직접 돌려 봄). 워커 작업 제목은 `--run <id>`로 읽는다.
 - 네트워크 보기를 브라우저에서 고칠 때는 `editor/index.html`을 열기 전에 `scripts/net-preview-init.js`를 넣는다(Playwright `page.addInitScript`).
     - 주소 해시로 세션 구성을 바꾼다. `#g=4,3&s=2`는 오케스트레이션 두 개(워커 4명, 3명)와 묶음 밖 세션 2개이고, 해시가 없으면 `g=4&s=2`다.

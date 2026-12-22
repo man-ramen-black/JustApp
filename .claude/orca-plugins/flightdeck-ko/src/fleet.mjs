@@ -153,6 +153,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
     const key = keyOf(a);
     if (!key) return null;
     const prev = consoles.get(key);
+    const before = prev?.state ?? null; // prev와 아래 c는 같은 객체라 c.state를 바꾸기 전에 따로 둠
     const outcome = a.mainAgent?.outcome ?? a.outcome ?? prev?.outcome ?? null;
     const status = missionStatus(a.state, a.state === 'done' ? outcome : null);
     const c = prev ?? {
@@ -188,7 +189,13 @@ export function createFleet({ now = () => Date.now() } = {}) {
     if (a.state === 'done') c.bg = null;
     c.state = a.state;
     c.outcome = a.state === 'done' ? outcome : null;
-    c.stateStartedAt = a.mainAgent?.stateStartedAt ?? a.stateStartedAt ?? (prev && prev.state === a.state ? prev.stateStartedAt : now());
+    c.stateStartedAt = a.mainAgent?.stateStartedAt ?? a.stateStartedAt ?? (prev && before === a.state ? prev.stateStartedAt : now());
+    // 한국어 사본: 총 진행 시간의 끝. 전체 상태가 완료가 된 시각이라 agents.list의 값을 쓰고, 상태 이벤트에는 본 에이전트의 시각만 있어
+    // (백그라운드 작업을 기다렸으면 그보다 이름) 완료를 처음 받은 시각을 씀
+    c.endedAt = a.state !== 'done' ? null
+      : (a.mainAgent ? null : a.stateStartedAt) ?? (before === 'done' ? prev.endedAt : null) ?? a.receivedAt ?? now();
+    // 대화 기록에서 사용자 요청을 읽지 못하는 세션(Codex 등)의 총 진행 시간 시작. 완료에서 다시 작업을 시작하면 새로 셈
+    if (a.state !== 'done' && (!prev || before === 'done')) c.workAt = a.mainAgent?.stateStartedAt ?? a.stateStartedAt ?? now();
     const from = prev?.status ?? null;
     c.status = status;
     consoles.set(key, c);
@@ -274,6 +281,14 @@ export function createFleet({ now = () => Date.now() } = {}) {
     }
   }
 
+  // 한국어 사본: 총 진행 시간. 마지막 사용자 요청부터 지금(완료·실패면 끝난 때)까지이고, 상태가 오가거나 자동 입력으로 턴이 새로 시작돼도 이어서 셈.
+  // 시작을 모르거나 끝난 뒤 들어온 요청이 아직 상태에 반영되지 않았으면 null
+  function totalMs(c, t) {
+    const start = c.requestAt ?? c.workAt;
+    const end = c.state === 'done' ? c.endedAt : t;
+    return start == null || end == null || (c.state === 'done' && end < start) ? null : Math.max(0, end - start);
+  }
+
   function snapshot() {
     const t = now();
     const list = [...consoles.values()].map((c) => {
@@ -302,6 +317,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
         cwd: c.location?.cwd ?? null,
         tokens: c.sessionId != null ? tokensBySession.get(c.sessionId) ?? null : null,
         inStateMs: Math.max(0, t - (c.stateStartedAt || t)),
+        totalMs: totalMs(c, t),
         trace: c.trace.slice()
       };
     });
@@ -384,7 +400,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
     return out;
   }
 
-  // 한국어 사본: 대화 기록을 읽을 수 있는 Claude 세션 목록(작업 폴더·브랜치를 갱신마다 읽음)
+  // 한국어 사본: 대화 기록을 읽을 수 있는 Claude 세션 목록(작업 폴더·브랜치와 마지막 사용자 요청을 갱신마다 읽음)
   function locationTargets() {
     return [...consoles.values()].filter((c) => c.agent === 'claude' && c.sessionId).map((c) => ({ key: c.key, sessionId: c.sessionId }));
   }
@@ -392,6 +408,12 @@ export function createFleet({ now = () => Date.now() } = {}) {
   function setLocation(key, loc) {
     const c = consoles.get(key);
     if (c) c.location = loc ?? null;
+  }
+
+  // 대화 기록에서 읽은 마지막 사용자 요청 시각
+  function setRequest(key, at) {
+    const c = consoles.get(key);
+    if (c) c.requestAt = at ?? null;
   }
 
   // 한국어 사본: 대화 기록에서 읽은 도구 호출과 백그라운드 작업을 반영. first면 훅으로 받은 줄 앞에 지난 호출을 채움
@@ -443,7 +465,7 @@ export function createFleet({ now = () => Date.now() } = {}) {
     return c ? nameOf(c) : 'agent';
   }
 
-  return { upsert, syncWorkspace, retain, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory, locationTargets, setLocation };
+  return { upsert, syncWorkspace, retain, setWorkspaces, setSessions, sample, snapshot, forget, displayName, toolStep, titleOf, unknownTasks, setTaskTitles, historyTargets, loadHistory, locationTargets, setLocation, setRequest };
 }
 
 export function statusBarText(counts, { mission = false } = {}) {

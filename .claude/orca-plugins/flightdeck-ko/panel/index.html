@@ -129,6 +129,12 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .compact .con .br-c{display:inline-block;flex:0 0 auto;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:14px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--fg)}
 .compact .con .t-latest{display:block}
 .compact .con .t1:not(.t-latest){display:none}
+/* 한국어 사본: 총 진행 시간(tot). 카드 보기와 높은 네트워크 카드는 맨 아래 숫자 칸(kv)이 보여 줌
+   - 한 줄 보기: 상태 표지 앞에 붙임. 사이드바처럼 좁으면 이름과 최근 호출이 밀리지 않게 빼고 풍선 도움말로만 보여 줌
+   - 네트워크 보기의 낮은 카드(dense·tiny): 그래프 오른쪽 아래에 겹쳐 놓아 다른 글과 카드 크기에 영향이 없음 */
+.con .tot{display:none;font:600 10.5px/14px var(--sans);font-variant-numeric:tabular-nums;color:var(--hi);white-space:nowrap}
+.grid.compact{container-type:inline-size}
+@container (min-width:480px){.compact .con .tot{display:block;flex:0 0 auto}}
 .compact .con .t1{flex:1 1 auto;min-width:0;color:var(--muted)}
 .deckhdr{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 .deckgrid{display:grid;gap:6px;max-width:300px}
@@ -136,7 +142,8 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .deckkey:hover{border-color:var(--hover)}.deckkey:active{transform:scale(.96)}
 .deckkey img{display:block;width:100%;height:100%}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+/* 한국어 사본: 총 진행 칸을 더해 세 칸. 칸 너비를 글자에 맞춰 좁은 카드에서도 한 줄에 들어가게 함 */
+.kv{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 8px;white-space:nowrap}
 .kv span{display:block;font-size:10px;letter-spacing:.04em;color:var(--muted)}
 .kv b{font-weight:500;color:var(--hi);font-family:var(--mono)}
 .comm{display:flex;gap:8px;font-size:11.5px}
@@ -210,6 +217,8 @@ body:not(.mission) .con .cs{letter-spacing:.02em}
 .net .con.dense .t1:not(.t-latest){grid-area:sub}
 .net .con.dense .steps{grid-area:steps}
 .net .con.dense svg{grid-area:graph;height:100%;min-height:0}
+.net .con.dense .tot{display:block;grid-area:graph;place-self:end;margin:0 1px 1px;padding:0 2px;border-radius:3px;background:rgba(11,11,11,.78);font-size:9.5px;line-height:13px;letter-spacing:-.02em;z-index:1}
+.ntree .con.dense .tot{margin:0;padding:0 1px;letter-spacing:-.05em}
 .net .con.dense .working,.net .con.dense .t2,.net .con.dense .kv{display:none}
 .net .con.tiny{padding-top:6px;padding-bottom:6px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "steps graph"}
 .net .con.tiny .t1,.net .con.tiny .t2{display:none}
@@ -338,8 +347,8 @@ const nameOf = (a) => mission ? a.callsign : a.title || a.task || a.workspace ||
 // 한국어 사본: 세션의 저장소 이름. Git 작업 공간은 Orca 프로젝트 이름, 폴더 작업 공간은 작업 공간 이름
 const repoOf = (a) => a.project || (a.workspace && !a.branch ? a.workspace : '')
 const L = () => mission
-  ? { sub: 'FLIGHT DIRECTOR VIEW', cons: (n) => `CONSOLES · ${n} ON LOOP`, comms: 'COMMS LOOP', fuel: 'FUEL BURN · TODAY', tokens: 'TOKENS', inState: 'IN STATE', empty: 'No agents on loop. Launch one in Orca and it reports in here.', quiet: 'Quiet loop.' }
-  : { sub: 'ORCA 에이전트', cons: (n) => `에이전트 · ${n}`, comms: '활동 기록', fuel: '오늘 쓴 토큰', tokens: '토큰', inState: '경과', empty: '에이전트가 없습니다. Orca에서 에이전트를 시작하면 여기에 나타납니다.', quiet: '아직 기록이 없습니다.' }
+  ? { sub: 'FLIGHT DIRECTOR VIEW', cons: (n) => `CONSOLES · ${n} ON LOOP`, comms: 'COMMS LOOP', fuel: 'FUEL BURN · TODAY', tokens: 'TOKENS', inState: 'IN STATE', total: 'TOTAL', empty: 'No agents on loop. Launch one in Orca and it reports in here.', quiet: 'Quiet loop.' }
+  : { sub: 'ORCA 에이전트', cons: (n) => `에이전트 · ${n}`, comms: '활동 기록', fuel: '오늘 쓴 토큰', tokens: '토큰', inState: '상태 경과', total: '총 진행', empty: '에이전트가 없습니다. Orca에서 에이전트를 시작하면 여기에 나타납니다.', quiet: '아직 기록이 없습니다.' }
 
 async function request(name, input) {
   if (host?.plugin?.request) return host.plugin.request(name, input, { timeoutMs: 30000 })
@@ -403,6 +412,9 @@ function conHtml(a, o = {}) {
   const steps = held ? heldSteps(a).slice(-n) : (a.steps || []).slice(-n)
   const word2 = held ? '백그라운드 작업' : word(a.status)
   const stateMs = held ? a.heldMs : a.inStateMs
+  // 한국어 사본: 마지막 사용자 요청부터 센 총 진행 시간. 작업 중과 백그라운드 작업을 오가도 이어지고, 완료·실패면 끝난 때 값에서 멈춤
+  const total = a.totalMs != null ? dur(a.totalMs) : '—'
+  const totalTip = `${l.total} ${total}: 마지막으로 요청한 때부터 ${a.status === 'DONE' || a.status === 'NO-GO' ? '끝날 때까지' : '지금까지'}`
   const latest = steps.length ? steps[steps.length - 1].text : last.split('\n').pop()
   const spin = a.status === 'GO' ? '<i class="spin-i"></i>' : ''
   const working = a.status === 'GO' ? `<span class="working">${held ? '백그라운드 작업이 끝나기를 기다리는 중' : '처리 중'}<i></i><i></i><i></i></span>` : o.net ? '<span class="working"></span>' : ''
@@ -415,7 +427,7 @@ function conHtml(a, o = {}) {
     : o.net ? `<span class="steps">${(last ? last.split('\n').slice(-n) : [a.status === 'GO' ? '다음 도구 호출을 기다리는 중' : '아직 기록된 도구 호출이 없습니다']).map(plain).join('')}</span>`
     : last ? `<span class="last" title="${esc(last)}">${esc(last)}</span>` : a.status === 'GO' ? `<span class="steps">${plain('다음 도구 호출을 기다리는 중')}</span>` : ''
   return `
-    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(fresh || a.status === 'NO-GO' ? 4000 : a.status === 'DONE' ? 6000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
+    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(fresh || a.status === 'NO-GO' ? 4000 : a.status === 'DONE' ? 6000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기${a.totalMs != null ? '\n' + esc(totalTip) : ''}">
       <span class="cs cs-c">${esc(name)}</span>
       ${a.branch && !mission ? `<span class="br-c" title="${esc(a.branch + (a.cwd ? '\n' + a.cwd : ''))}">${esc(shortBranch(a.branch))}</span>` : ''}
       <span class="row"><span class="cs">${repo && o.net ? `<span class="repo rt">${esc(repo)}</span>` : ''}${esc(name)}</span><span class="pill st-${a.status}">${spin}${esc(word2)}${o.net ? ' ' + dur(stateMs) : ''}</span></span>
@@ -424,8 +436,9 @@ function conHtml(a, o = {}) {
       ${working}
       ${body}
       ${trace(a.trace, a.status)}
-      <span class="kv"><span><span>${l.tokens}</span><b>${compact(a.tokens)}</b></span><span><span>${l.inState}</span><b>${dur(stateMs)}</b></span></span>
+      <span class="kv"><span><span>${l.tokens}</span><b>${compact(a.tokens)}</b></span><span><span>${l.inState}</span><b>${dur(stateMs)}</b></span><span title="${esc(totalTip)}"><span>${l.total}</span><b>${total}</b></span></span>
       <span class="t1 t-latest">${esc(latest || '')}</span>
+      ${a.totalMs != null ? `<span class="tot" title="${esc(totalTip)}">${mission ? '' : '총 '}${total}</span>` : ''}
       <span class="pill pill-c st-${a.status}">${spin}${esc(word2)}</span>
     </button>`
 }

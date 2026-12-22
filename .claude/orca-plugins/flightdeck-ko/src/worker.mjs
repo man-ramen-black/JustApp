@@ -133,6 +133,7 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     if (postTimer || stopped) return;
     postTimer = setTimeout(() => {
       postTimer = null;
+      syncRequests();
       publish();
     }, POST_DEBOUNCE_MS);
     postTimer.unref?.();
@@ -197,6 +198,7 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     // 기다리지 않음: 제목을 찾으면 다음 게시에 반영
     taskBusy ??= readTaskTitles().catch((e) => orca.log(`Flightdeck: task titles failed: ${e?.message ?? e}`)).finally(() => { taskBusy = null; });
     syncHistory();
+    syncRequests();
     fleet.sample();
     publish();
     if (!stopped) {
@@ -220,6 +222,15 @@ export function startWorker(orca, { pollMs = POLL_MS, pulseMs = PULSE_MS, now = 
     if (!history.location) return;
     for (const { key, sessionId } of fleet.locationTargets()) {
       try { fleet.setLocation(key, history.location(sessionId)); } catch (e) { orca.log(`Flightdeck: location ${sessionId}: ${e?.message ?? e}`); }
+    }
+  }
+
+  // 한국어 사본: 총 진행 시간의 시작(마지막 사용자 요청). 새 요청이 다음 갱신을 기다리지 않고 0부터 보이도록 상태 이벤트와 도구 호출 때도 읽음
+  // (파일 크기가 그대로면 읽지 않고, 늘었으면 늘어난 부분만 읽음)
+  function syncRequests() {
+    if (!history?.requestAt) return;
+    for (const { key, sessionId } of fleet.locationTargets()) {
+      try { fleet.setRequest(key, history.requestAt(sessionId)); } catch (e) { orca.log(`Flightdeck: request ${sessionId}: ${e?.message ?? e}`); }
     }
   }
 
