@@ -7772,7 +7772,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         onclick: () => Tabs.select(tab.id), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); Tabs.select(tab.id); } } },
         h('span.etab-custom-icon', { html: tab.icon ? (Git.ICONS || {})[tab.icon] || '' : '' }),
         h('span.etab-name.t.t12', tab.title),
-        tab.closable === false ? null : h('span.etab-end', h('button.icon-btn.r4.etab-close', { type: 'button', title: t('Close Tab') + ' (⌘W)', 'aria-label': t('Close Tab'),
+        tab.closable === false ? null : h('span.etab-end', h('button.icon-btn.r4.etab-close', { type: 'button', title: t('Close Tab') + ' (⌃W)', 'aria-label': t('Close Tab'),
           onclick: (e) => { e.stopPropagation(); Tabs.close(tab.id); }, html: Git.popupMenu ? Git.popupMenu.glyph('xmark') : '×' })));
       edTabs.appendChild(el);
     });
@@ -8170,7 +8170,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     else if (mod && e.key === '0') { e.preventDefault(); F.showRight('commit', 'toggle'); }
     else if (mod && e.key.toLowerCase() === 'k' && Git.actions.checkinProject) { e.preventDefault(); Git.actions.checkinProject(); }
     else if (mod && e.key === '1' && Git.views.files) { e.preventDefault(); F.showRight('files', 'toggle'); }
-    else if (mod && e.key.toLowerCase() === 'w' && state.current) { e.preventDefault(); Tabs.close(state.current); }
+    // ⌃W·⌘W(탭 닫기)는 pages.js가 두 화면 꼴을 함께 처리함(사본)
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Git.repo.root && Git.store.status === 'ready') Git.store.refresh(); });
   Git.on('store', (ev) => { if (ev && ev.error && Git.store.status === 'ready' && ev.error.code) Git.actions.errorNotice(ev.error); });
@@ -8347,6 +8347,26 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     if ((Git.openDialogs && Git.openDialogs().length) || (Git.popupMenu && Git.popupMenu.isOpen())) return;
     e.preventDefault();
     close(stack[stack.length - 1].id);
+  });
+
+  // ---------------------------------------------------------------- ⌃W: 안쪽부터 한 단계씩 닫기(사본)
+  // 앞에 보이는 diff(편집기 탭, 단일 화면의 맨 위 페이지) 하나를 닫고, 닫을 것이 없으면 호스트에 알림
+  // (Git.host.leaveTab, 편집기 탭에만 있음). ⌘W는 Orca가 먼저 가져가 탭을 바로 닫으므로 여기까지 오지 않음.
+  // 한글 입력 상태에서는 e.key가 'ㅈ'이라 e.code로도 판정
+  const textField = (el) => !!(el && el.closest && el.closest('textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type=checkbox]):not([type=radio]):not([type=button])'));
+  document.addEventListener('keydown', (e) => {
+    if (!(e.code === 'KeyW' || String(e.key).toLowerCase() === 'w') || e.shiftKey || e.altKey || e.ctrlKey === e.metaKey || e.defaultPrevented) return;
+    if (!single() && W.mode !== 'workbench') return;
+    if (textField(e.target)) return;                       // 글 입력칸의 ⌃W는 단어 지우기로 쓰는 키: 창을 닫지 않음
+    e.preventDefault();
+    if (e.repeat) return;                                  // 누르고 있어도 한 단계만
+    // 대화상자(병합 도구 포함)나 메뉴가 열려 있으면 그 뒤의 창을 닫지 않음
+    if ((Git.openDialogs && Git.openDialogs().length) || (Git.popupMenu && Git.popupMenu.isOpen())) return;
+    if (!single()) { if (Tabs.active()) { Tabs.close(Tabs.active()); return; } } else {
+      const top = stack[stack.length - 1];
+      if (top && !top.base) { close(top.id); return; }
+    }
+    if (Git.host && typeof Git.host.leaveTab === 'function') Git.host.leaveTab();
   });
 })();
 ;

@@ -37,6 +37,7 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 코드 글자 크기와 줄 높이를 Orca 편집기에서 떼어 냄(글꼴 종류는 계속 Orca를 따름). diff 도구 막대의 `−`·크기 숫자·`+` 버튼이나 ⌥⌘-·⌥⌘0·⌥⌘=로 줄이고 기본값으로 되돌리고 키움. diff, 파일 보기, blame, Log의 diff 미리보기가 같은 크기를 씀 | `ui/orca-bundle.js`(look.js 부분의 `Git.codeSize`·`normalise`, diffview-bar.js 부분의 `toolbar`·`SIZE_KEYS`, 줄 높이가 바뀔 때 읽던 줄을 지키는 diffview.js·fileview.js·log-preview.js 부분), `ui/css/orca-bundle.css`(`.gd-size`) |
 | 파일 하나의 diff를 그 diff만 보이는 Orca 탭으로 엶(`Show Diff in Its Own Orca Tab`). Log의 Changed Files와 Commit의 변경 목록, Stash는 우클릭 메뉴에, 앞의 두 목록과 diff 도구 막대는 같은 이름의 버튼에도 있음 | `ui/orca-bundle.js`(openers.js 부분의 `Git.ownTab`, log-details.js·commit.js·stash-view.js·diffview-bar.js 부분의 메뉴와 버튼), `hosts/orca/tab.mjs`(`own`), `hosts/orca/worker.mjs`(`tab.own`), `hosts/orca/panel.js`(`openOwnTab`·`linkRepo`), `hosts/orca/editor.js`(`showLink`), `tests/own-link.test.mjs` |
+| ⌃W로 앞에 보이는 diff부터 하나씩 닫음. 글 입력칸에 커서가 있거나 대화상자·메뉴가 열려 있으면 닫지 않음. 닫을 diff가 없으면 ⌘W로 탭을 닫으라는 알림을 띄움 | `ui/orca-bundle.js`(pages.js 부분 끝의 `keydown`, workbench.js 부분의 ⌃W 분기 삭제), `hosts/orca/panel.js`(`leaveTab`) |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
 | 사이드바 패널(커밋, Log)에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함 | `orca-plugin.json` |
 
@@ -78,6 +79,18 @@ Orca는 편집기 탭(`.gitpanel`)을 다른 탭에 갔다가 다시 보일 때�
 - 작업 공간 폴더가 저장소나 워크트리의 루트가 아니면 열지 못하고 알림을 띄웁니다
 
 시험은 저장소 루트에서 `node --test .claude/orca-plugins/git-panel/tests/*.test.mjs`로 돌립니다.
+
+## ⌃W와 ⌘W
+
+| 초점이 있는 곳 | ⌃W |
+|---|---|
+| 전체 화면 Hay Git | 앞에 보이는 diff 탭 하나를 닫음. 닫을 탭이 없으면 알림 |
+| 단독 diff 탭, 사이드바가 가운데로 넘긴 diff 탭 | 그 위에 겹쳐 연 화면(파일 보기 등) 하나를 닫음. 없으면 알림 |
+| 사이드바 Commit·Git 패널 | 패널 위에 겹쳐 연 화면 하나를 닫음. 없으면 아무 일도 없음(가운데 탭은 닫지 않음) |
+
+- ⌃W로 Hay Git 탭 자체를 닫지는 못합니다. Orca 1.4.318은 플러그인에 편집기 탭을 닫는 기능을 주지 않고, 화면이 스스로 `window.close()`를 부르면 그 화면을 새로 만들어 되돌립니다
+- ⌘W는 Orca가 플러그인 화면보다 먼저 가져가 탭을 바로 닫으므로 안쪽 diff부터 닫게 할 수 없습니다
+- 커밋 메시지를 쓰다가 ⌃W로 diff를 닫아도 메시지는 남습니다. ⌘W로 탭을 닫으면 원본과 같이 쓰던 메시지가 사라집니다
 
 ## diff 링크 스크립트
 

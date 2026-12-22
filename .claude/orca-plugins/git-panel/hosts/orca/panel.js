@@ -327,6 +327,16 @@
         return !!(r && r.taken);
       };
     }
+    // ⌃W로 안쪽 창을 다 닫은 뒤(사본, ui/git/pages.js)
+    // 플러그인은 자기 탭을 닫을 수 없음: 호스트 API에 없고, window.close()는 Orca가 화면을 새로 만들어 되돌림(1.4.318에서 확인).
+    // 그래서 탭을 닫는 키를 알려 줌
+    if (editor) {
+      let hint = null;
+      Git.host.leaveTab = () => {
+        if (hint && !hint.closed) return;
+        hint = Git.notify({ kind: 'info', title: t('No diff left to close'), text: t('Orca does not let a plugin close its own tab. Press ⌘W to close it.') });
+      };
+    }
     // Centre presence (ui/git/centre.js): Orca tells nothing when the center tab closes or hides, so the tab's frame
     // reports itself to the worker while it renders and the panels ask the worker (hosts/orca/tab.mjs). The panels and
     // the editor frame may not share a storage, so the base's localStorage default is not used here.
