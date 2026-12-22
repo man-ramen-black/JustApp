@@ -6,7 +6,8 @@
     - 열린 워커는 `worker-show`의 `liveness`가 `live`인 것이다. `terminalState`가 `retained`여도 `unverifiable`·`exited`면 프로세스가 없어 `send`가 닫힌 세션을 다시 연다
     - 금지: "마비노기 모바일 아르바이트 매크로" 세션이 있는데 마비노기 매크로 추가 요청에 새 워커를 띄움
     - 규칙 교정(`CLAUDE.md` git 절의 대기 규칙 파일에 적는 교정)은 고치는 문장이 달라도 같은 주제로 보고, 그날 띄운 `규칙 교정 <MM/DD>` 워커가 열려 있으면 그 워커에 넘긴다. 앞 교정을 아는 워커가 고쳐야 넣었다 곧 빼는 교정이 줄어든다
-- **없으면 요청마다 전용 워커를 `--keep-open`·`--task-title "<요청 요약>"`으로 띄우고, 기본값(xhigh)에 맡기지 않고 난이도에 맞춰 `--model claude-opus-5-5 --effort <medium|high|xhigh>`를 붙인다.**
+- **없으면 요청마다 전용 워커를 `--keep-open`·`--task-title "<요청 요약>"`으로 띄우고, 기본값(xhigh)에 맡기지 않고 난이도에 맞춰 `--model opus --effort <medium|high|xhigh>`를 붙인다.**
+    - 모델은 버전까지 적지 않고 별칭으로 지정한다. 버전을 적으면 새 모델이 나와도 옛 모델로 뜬다
     - low는 쓰지 않는다. 조회·설명·목록 찾기와 설정·스크립트 수정은 medium, 코드 기능 작업·이미지 등 애셋 가공은 high, 설계·까다로운 디버깅만 xhigh다
     - 후속 요청이 그 워커의 effort보다 어려운 일로 바뀌면 `orchestration send`로 넘기지 않고, 그 워커가 확인한 사실을 지시문에 옮겨 맞는 effort의 새 워커를 띄운다(옛 워커 탭은 닫지 않는다)
     - 금지: Orca 애완동물 기능 설명 요청을 xhigh 워커로 띄움, medium으로 띄운 설명 워커에 애완동물 시트 편집 후속을 넘김
