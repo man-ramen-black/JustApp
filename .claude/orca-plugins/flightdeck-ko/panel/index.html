@@ -71,7 +71,8 @@ details.box>.body{display:flex;flex-direction:column;gap:8px}
 @keyframes scan{from{background-position:-50% 0}to{background-position:150% 0}}
 .con.s-HOLD{border-color:var(--hold-b);animation:holdglow 1.8s ease-in-out infinite;animation-delay:var(--ph)}
 @keyframes holdglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 1px var(--hold-b),0 0 16px 0 rgba(242,180,90,.28)}}
-.con.s-NO-GO{border-color:var(--nogo-b);background:linear-gradient(180deg,var(--nogo-bg),var(--card) 60%)}
+.con.s-NO-GO{border-color:var(--nogo-b);background:linear-gradient(180deg,var(--nogo-bg),var(--card) 60%);animation:nogoglow 4s ease-in-out infinite;animation-delay:var(--ph)}
+@keyframes nogoglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 1px #a34a4a,0 0 20px 1px rgba(239,131,131,.36)}}
 .con.fresh{animation:wiggle 4s ease-in-out infinite;animation-delay:var(--ph);border-color:var(--done-b)}
 @keyframes wiggle{0%,9%,100%{transform:none;box-shadow:0 0 0 0 transparent}1%{transform:translateX(-3px) rotate(-1deg)}2%{transform:translateX(3px) rotate(1deg);box-shadow:0 0 18px 0 rgba(134,213,160,.35)}3%{transform:translateX(-3px) rotate(-.6deg)}4%{transform:translateX(2px) rotate(.4deg)}5%{transform:translateX(-1px)}6%{transform:none;box-shadow:0 0 12px 0 rgba(134,213,160,.2)}}
 .con.s-DONE:not(.fresh),.con.s-IDLE{opacity:.72}
@@ -414,7 +415,7 @@ function conHtml(a, o = {}) {
     : o.net ? `<span class="steps">${(last ? last.split('\n').slice(-n) : [a.status === 'GO' ? '다음 도구 호출을 기다리는 중' : '아직 기록된 도구 호출이 없습니다']).map(plain).join('')}</span>`
     : last ? `<span class="last" title="${esc(last)}">${esc(last)}</span>` : a.status === 'GO' ? `<span class="steps">${plain('다음 도구 호출을 기다리는 중')}</span>` : ''
   return `
-    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(a.status === 'DONE' ? 4000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
+    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(a.status === 'DONE' || a.status === 'NO-GO' ? 4000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
       <span class="cs cs-c">${esc(name)}</span>
       ${a.branch && !mission ? `<span class="br-c" title="${esc(a.branch + (a.cwd ? '\n' + a.cwd : ''))}">${esc(shortBranch(a.branch))}</span>` : ''}
       <span class="row"><span class="cs">${repo && o.net ? `<span class="repo rt">${esc(repo)}</span>` : ''}${esc(name)}</span><span class="pill st-${a.status}">${spin}${esc(word2)}${o.net ? ' ' + dur(stateMs) : ''}</span></span>
@@ -435,7 +436,7 @@ function hintItems() {
     `${w('HOLD')}: 답을 기다리는 에이전트입니다. 카드를 눌러 그 터미널에서 답합니다.`,
     `<b>에이전트</b>: 모든 워크스페이스의 에이전트와 마지막 응답입니다. 누르면 그 터미널로 이동합니다.`,
     `<b>네트워크</b>: 코디네이터, 워커, 세션이 호출한 셸·파일·스킬·서브에이전트를 차례로 놓고 선으로 잇습니다. 도구 호출과 오케스트레이션 메일이 선을 따라 오갑니다. 카드를 누르면 그 터미널로 이동합니다.`,
-    `색: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}. 방금 완료한 카드는 3분 동안 흔들리고, 그 뒤로는 초록빛이 천천히 번졌다 사라집니다.`,
+    `색: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}. 방금 완료한 카드는 3분 동안 흔들리고, 그 뒤로는 초록빛이 천천히 번졌다 사라집니다. 실패한 카드는 붉은빛이 천천히 번졌다 사라집니다.`,
     `카드 사이의 가장 옅은 선과 그 선을 오가는 회색 빛은 꾸밈입니다. 실제 호출이나 메일과는 관계없습니다.`
   ].map((t) => `<li>${t}</li>`).join('')
 }
