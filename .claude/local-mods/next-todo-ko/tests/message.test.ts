@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { isListKeepingText, itemLine, listText, proceedText, questionDraft, questionText, removeText } from '../hooks/message'
+import { isListKeepingText, itemLine, listText, proceedDraft, proceedText, questionDraft, questionText, removeText } from '../hooks/message'
 import { cellsOf, oneLineCells, plainText, rowLabel } from '../hooks/row'
 import type { TodoItem } from '../types'
 
@@ -22,17 +22,20 @@ test('띠 줄에서는 마크다운 표시를 빼고 목록 표시와 워커 꼬
   expect(rowLabel(WORKER_ITEM, 20).endsWith('…  ↗ 워커')).toBe(true)
 })
 
-test('진행 글은 표식과 항목 원문, 워커 줄만 담음', () => {
+test('진행 초안은 끝 추가 요청 줄을 비워 두고, /next 글은 덧붙인 글이 있을 때만 그 줄을 담음', () => {
   expect(itemLine(PLAIN_ITEM)).toBe('(선택) 태블릿에서 띠 확인')
   expect(proceedText(WORKER_ITEM)).toBe('다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]')
   expect(proceedText(PLAIN_ITEM)).toBe('다음 할 일 진행:\n- 항목: (선택) 태블릿에서 띠 확인')
+  expect(proceedText(PLAIN_ITEM, '  ')).toBe(proceedText(PLAIN_ITEM))
+  expect(proceedText(PLAIN_ITEM, ' 테스트도 같이 고쳐줘 ')).toBe('다음 할 일 진행:\n- 항목: (선택) 태블릿에서 띠 확인\n- 추가 요청: 테스트도 같이 고쳐줘')
+  expect(proceedDraft(WORKER_ITEM)).toBe('다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]\n- 추가 요청: ')
 })
 
 test('질문 초안은 끝 질문 줄을 비워 두고, /next 글은 그 줄을 채우거나 비운 채 보냄', () => {
   expect(questionDraft(WORKER_ITEM)).toBe('다음 할 일 질문:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인\n- 워커: [바로가기: term_4ca675c5-aaaa]\n- 질문: ')
   expect(questionText(PLAIN_ITEM, ' 왜 이렇게 하나요 ')).toBe('다음 할 일 질문:\n- 항목: (선택) 태블릿에서 띠 확인\n- 질문: 왜 이렇게 하나요')
   expect(questionText(PLAIN_ITEM, '')).toBe('다음 할 일 질문:\n- 항목: (선택) 태블릿에서 띠 확인\n- 질문:')
-  expect([questionDraft(PLAIN_ITEM), proceedText(PLAIN_ITEM), removeText(PLAIN_ITEM)].map(isListKeepingText)).toEqual([true, false, false])
+  expect([questionDraft(PLAIN_ITEM), proceedDraft(PLAIN_ITEM), removeText(PLAIN_ITEM)].map(isListKeepingText)).toEqual([true, false, false])
   expect(['\nYou have 1 orchestration message. Run `orca orchestration check --terminal term_a`.', 'You have 3 orchestration messages. Run …', '메일 You have 1 orchestration message.'].map(isListKeepingText)).toEqual([true, true, false])
 })
 
@@ -48,6 +51,7 @@ test('/next 목록 글', () => {
     '2. 🤖 결정 반영 · 답을 받으면 반영',
     '',
     '/next <번호>: 진행',
+    '/next <번호> 진행 [글]: 글을 덧붙이면 그 요청을 반영해 진행',
     '/next <번호> 질문 [글]: 상세 내용 묻기, 글을 덧붙이면 그 질문의 답 받기',
     '/next <번호> 탭: 워커 탭 열기',
     '/next <번호> 제거: 하지 않을 일로 목록에서 빼기',

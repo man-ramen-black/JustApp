@@ -123,10 +123,10 @@ test('마지막 응답의 다음 할 일이 번호 붙은 띠로 뜸(터미널·
   }
 })
 
-test('항목을 골라 진행을 누르면 그 항목 글을 이 모드 이름으로 바로 보내고 목록으로 돌아감', async ($, on) => {
-  const world = engine(on)
+test('진행은 빈 입력창에만 항목과 비운 추가 요청 줄을 담은 초안을 넣고 보내지 않으며, 쓰던 글이 있으면 알림만', async ($, on) => {
+  const world: World = { draft: '쓰던 글' }
+  const seen = engine(on, world)
   await $.session.start(START)
-  await $.turn.start({ text: 'q', turnId: 't1' })
   await $.turn.complete(answer('t1', REPLY))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
@@ -134,25 +134,15 @@ test('항목을 골라 진행을 누르면 그 항목 글을 이 모드 이름�
   expect(await ui.find({ type: 'Text', text: /^봉고캣 휴일 전날$/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: /워커 탭 열기/ })).toBeUndefined()
   await ui.press({ key: 'go' })
+  expect(seen.filled).toEqual([])
+  expect(seen.toasts).toEqual(['입력창에 쓰던 내용이 있어 넣지 않았습니다'])
+  expect(await ui.find({ type: 'Text', text: /^봉고캣 휴일 전날$/ })).toBeDefined()
 
-  expect(world.submitted.map(one => one.text)).toEqual(['다음 할 일 진행:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기'])
-  expect([world.submitted[0]?.origin.kind, world.submitted[0]?.origin.name, world.submitted[0]?.origin.asUser]).toEqual(['plugin', 'next-todo-ko', true])
-  expect(await ui.find({ type: 'Text', text: /◆ 다음 할 일 3( |$)/ })).toBeDefined()
-  expect(world.toasts).toEqual([])
-  await ui.unmount()
-})
-
-test('바로 보내기가 막히면 같은 글을 입력창에 넣고 알림', async ($, on) => {
-  const world = engine(on, { isDropped: true })
-  await $.session.start(START)
-  await $.turn.complete(answer('t1', REPLY))
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-
-  await ui.press({ key: 'pick-3' })
+  world.draft = ''
   await ui.press({ key: 'go' })
-
-  expect(world.filled).toEqual(['다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인'])
-  expect(world.toasts).toEqual(['바로 보내지 못해 입력창에 넣었습니다'])
+  expect(seen.filled).toEqual(['다음 할 일 진행:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기\n- 추가 요청: '])
+  expect(seen.toasts.at(-1)).toBe('입력창에 넣었습니다. Esc를 누른 뒤 추가 요청을 덧붙이거나 그대로 Enter를 누르세요.')
+  expect(seen.submitted).toEqual([])
   expect(await ui.find({ type: 'Text', text: /◆ 다음 할 일 3( |$)/ })).toBeDefined()
   await ui.unmount()
 })
@@ -179,7 +169,7 @@ test('질문은 빈 입력창에만 항목과 비운 질문 줄을 담은 초안
   await ui.unmount()
 })
 
-test('띠가 키보드를 쥐지 않았거나 데스크톱이면 질문 토스트에 Esc 안내가 없음', async ($, on) => {
+test('띠가 키보드를 쥐지 않았거나 데스크톱이면 진행·질문 토스트에 Esc 안내가 없음', async ($, on) => {
   const world = engine(on)
   await $.session.start(START)
   await $.turn.complete(answer('t1', REPLY))
@@ -187,11 +177,16 @@ test('띠가 키보드를 쥐지 않았거나 데스크톱이면 질문 토스�
   for (const [surface, isFocused] of [['terminal', false], ['desktop', true]] as const) {
     const ui = await $.ui.mount({ ...BAND, surface, props: { ...BAND.props, isFocused } })
     await ui.press({ key: 'pick-3' })
+    await ui.press({ key: 'go' })
+    await ui.press({ key: 'pick-3' })
     await ui.press({ key: 'ask' })
     await ui.unmount()
   }
 
-  expect(world.toasts).toEqual(Array(2).fill('입력창에 넣었습니다. 질문을 덧붙이거나 그대로 보내세요.'))
+  expect(world.toasts).toEqual(['terminal', 'desktop'].flatMap(() => [
+    '입력창에 넣었습니다. 추가 요청을 덧붙이거나 그대로 보내세요.',
+    '입력창에 넣었습니다. 질문을 덧붙이거나 그대로 보내세요.',
+  ]))
 })
 
 test('질문 글로 시작한 턴의 답에 목록이 없으면 띠를 그대로 두고, 다른 턴은 그대로 비움', async ($, on) => {
@@ -280,7 +275,7 @@ test('워커 항목은 탭 상태를 보여 주고 열린 탭으로 옮겨 감',
   await ui.unmount()
 })
 
-test('닫힌 워커 탭은 옮겨 가지 않고 알림, 진행은 워커 줄을 담아 그대로 보냄', async ($, on) => {
+test('닫힌 워커 탭은 옮겨 가지 않고 알림, 진행 초안은 워커 줄을 담음', async ($, on) => {
   const world = engine(on, { orca: { [SHOW]: STALE } })
   await $.session.start(START)
   await $.turn.complete(answer('t1', REPLY))
@@ -293,7 +288,7 @@ test('닫힌 워커 탭은 옮겨 가지 않고 알림, 진행은 워커 줄을 
   expect(world.toasts).toEqual(['워커 탭이 닫혀 있습니다'])
 
   await ui.press({ key: 'go' })
-  expect(world.submitted.map(one => one.text)).toEqual([`다음 할 일 진행:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기\n- 워커: [바로가기: ${WORKER}]`])
+  expect(world.filled).toEqual([`다음 할 일 진행:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기\n- 워커: [바로가기: ${WORKER}]\n- 추가 요청: `])
   await ui.unmount()
 })
 
@@ -326,18 +321,22 @@ test('/next 명령으로 목록 보기, 진행, 질문, 잘못된 번호·인자
   // 시험 키트는 명령 훅 안의 $.prompt.submit을 거절함: "prompt.submit: called from a command.run hook, it would wait on the turn this hook is holding; submit from a later event (turn.complete) (host check)"
   // 그래서 이 시험은 같은 글을 입력창에 넣는 경로를 봄. /next 바로 보내기는 실제 발동 확인 범위
   expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 바로 보내지 못해 입력창에 넣었습니다')
+  expect((await $.command.run({ ...RUN, args: '3 진행' })).text).toBe('3번 항목을 바로 보내지 못해 입력창에 넣었습니다')
+  expect((await $.command.run({ ...RUN, args: '1 진행 테스트도 같이 고쳐줘' })).text).toBe('1번 항목을 바로 보내지 못해 입력창에 넣었습니다')
   expect((await $.command.run({ ...RUN, args: '1 질문' })).text).toBe('1번 항목 질문을 바로 보내지 못해 입력창에 넣었습니다')
   expect((await $.command.run({ ...RUN, args: '2 질문 왜 오늘 밤에 보나요' })).text).toBe('2번 항목 질문을 바로 보내지 못해 입력창에 넣었습니다')
   expect(((await $.command.run({ ...RUN, args: '2 오늘 해야 하나요' })).text ?? '').startsWith('사용법: /next')).toBe(true)
   expect(world.filled).toEqual([
     '다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인',
+    '다음 할 일 진행:\n- 항목: 오피스타이쿤 수정 · 브랜치 머지 확인',
+    `다음 할 일 진행:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기\n- 워커: [바로가기: ${WORKER}]\n- 추가 요청: 테스트도 같이 고쳐줘`,
     `다음 할 일 질문:\n- 항목: 다음 할 일 모드 설계 · 설계 문서 1절 결정 항목에 번호로 답하기\n- 워커: [바로가기: ${WORKER}]\n- 질문:`,
     '다음 할 일 질문:\n- 항목: 봉고캣 휴일 전날 · (선택) 오늘 밤 켜지는지 보기\n- 질문: 왜 오늘 밤에 보나요',
   ])
   expect(((await $.command.run({ ...RUN, args: '9' })).text ?? '').startsWith('9번 항목이 없습니다\n\n다음 할 일 3')).toBe(true)
   expect((await $.command.run({ ...RUN, args: '2 탭' })).text).toBe('2번 항목에는 워커 탭이 없습니다')
   expect(((await $.command.run({ ...RUN, args: '둘' })).text ?? '').startsWith('사용법: /next')).toBe(true)
-  expect(world.filled.length).toBe(3)
+  expect(world.filled.length).toBe(5)
 })
 
 test('띠 목록은 대화와 함께 남도록(lasts) 씀', async ($, on) => {
@@ -432,20 +431,12 @@ test('바로 보내기가 막혔는데 입력창에 쓰던 글이 있으면 넣�
   const world = engine(on, { isDropped: true, draft: '쓰던 글' })
   await $.session.start(START)
   await $.turn.complete(answer('t1', REPLY))
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
-  await ui.press({ key: 'pick-3' })
-  await ui.press({ key: 'go' })
   expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다')
-
   expect(world.filled).toEqual([])
-  expect(world.toasts).toEqual(['바로 보내지 못했습니다. 입력창에 쓰던 내용이 있어 넣지 않았습니다'])
-  // 보내지 못한 항목은 고른 채로 남김
-  expect(await ui.find({ type: 'Text', text: /^📌 오피스타이쿤 수정$/ })).toBeDefined()
-  await ui.unmount()
 })
 
-test('입력창을 읽지 못하면 넣지 않고 알림, 진행은 고른 항목으로 돌아감', async ($, on) => {
+test('입력창을 읽지 못하면 넣지 않고 알림, 진행은 고른 항목에 머묾', async ($, on) => {
   const world = engine(on, { isDropped: true, isReadBroken: true })
   await $.session.start(START)
   await $.turn.complete(answer('t1', REPLY))
@@ -457,11 +448,11 @@ test('입력창을 읽지 못하면 넣지 않고 알림, 진행은 고른 항�
   expect((await $.command.run({ ...RUN, args: '3' })).text).toBe('3번 항목을 보내지 못했습니다')
 
   expect(world.filled).toEqual([])
-  expect(world.toasts).toEqual(['보내지 못했습니다'])
+  expect(world.toasts).toEqual(['입력창에 넣지 못했습니다'])
   await ui.unmount()
 })
 
-test('진행을 누르면 보내기 전에 목록으로 돌아감(두 번 눌러 두 번 보내지 않게)', async ($, on) => {
+test('제거를 누르면 보내기 전에 띠에서 빼고 목록으로 돌아감(두 번 눌러 두 번 보내지 않게)', async ($, on) => {
   let ui: Awaited<ReturnType<typeof $.ui.mount<'terminal', 'AbovePrompt'>>> | undefined
   let seen: string | undefined
   // 보내는 중(prompt.submit 훅 안)에 띠가 그린 머리 줄
@@ -471,10 +462,10 @@ test('진행을 누르면 보내기 전에 목록으로 돌아감(두 번 눌러
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
   await ui.press({ key: 'pick-3' })
-  await ui.press({ key: 'go' })
+  await ui.press({ key: 'remove' })
 
   expect(world.submitted.length).toBe(1)
-  expect(seen).toBe(' ◆ 다음 할 일 3 ')
+  expect(seen).toBe(' ◆ 다음 할 일 2 ')
   await ui.unmount()
 })
 
