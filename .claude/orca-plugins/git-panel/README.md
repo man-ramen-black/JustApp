@@ -35,11 +35,20 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | 편집기 탭 전체 화면에서 가운데에 연 탭(diff, 파일 보기, 비교 등)을 저장소마다(링크 탭은 링크마다) 기억해, 다시 만든 프레임에서 다시 열고 앞에 있던 탭을 고름 | `hosts/orca/panel.js`(`keepEditorTabs`) |
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
+| 코드 글자 크기와 줄 높이를 Orca 편집기에서 떼어 냄(글꼴 종류는 계속 Orca를 따름). diff 도구 막대의 `−`·크기 숫자·`+` 버튼이나 ⌥⌘-·⌥⌘0·⌥⌘=로 줄이고 기본값으로 되돌리고 키움. diff, 파일 보기, blame, Log의 diff 미리보기가 같은 크기를 씀 | `ui/orca-bundle.js`(look.js 부분의 `Git.codeSize`·`normalise`, diffview-bar.js 부분의 `toolbar`·`SIZE_KEYS`, 줄 높이가 바뀔 때 읽던 줄을 지키는 diffview.js·fileview.js·log-preview.js 부분), `ui/css/orca-bundle.css`(`.gd-size`) |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
 | 사이드바 패널(커밋, Log)에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함 | `orca-plugin.json` |
 
 원본에도 다시 여는 수단은 있습니다(오른쪽 세로 막대 맨 아래의 아이콘, ⌘9). 다만 글자 없는 아이콘이 오른쪽 아래 구석에 있어, Git 도구 창 오른쪽 위의 `—`(Hide)로 숨긴 뒤 다시 열 곳을 찾기 어렵습니다.
 숨김 상태는 `localStorage`의 `git-panel:wb.git`에 남아 탭을 다시 열어도 유지됩니다.
+
+### 코드 글자 크기를 떼어 낸 이유
+
+원본은 Orca의 `editor.readTypography`가 주는 글자 크기를 그대로 씁니다. 이 값에는 편집기 글자 확대(⌘+·⌘-)가 들어 있고, Orca는 그 확대 값 하나를 코드 편집기와 마크다운 화면에 함께 씁니다. 그래서 마크다운 글자를 키우면 diff도 커졌습니다.
+
+- 기본값은 사본을 처음 연 때 Orca가 준 크기와 줄 높이 비율입니다
+- ⌘+·⌘-·⌘0은 Orca가 플러그인 화면보다 먼저 가져가므로 diff 탭에서 눌러도 diff 크기가 아니라 Orca 편집기와 마크다운 크기가 바뀝니다
+- Orca 창 전체 확대는 플러그인 화면도 함께 키우며 플러그인이 가를 수 없습니다
 
 ## 다시 로드돼도 남는 것
 
@@ -48,6 +57,7 @@ Orca는 편집기 탭(`.gitpanel`)을 다른 탭에 갔다가 다시 보일 때�
 | 상태 | 키(`git-panel:` 뒤) | 되살리는 곳 |
 |---|---|---|
 | Log 커밋 선택과 커밋 목록 스크롤(원본), Changed Files 선택·접은 폴더·스크롤(사본) | `log.place:<저장소>`, 링크 탭은 `log.place:<저장소>#link:<커밋>` | 사이드바 Git 패널, 편집기 탭의 Log |
+| 코드 글자 크기와 기본값(사본). 12시간이 지나도 지우지 않음 | `code.size` | diff, 파일 보기, blame, diff 미리보기 |
 | 가운데에 연 탭 목록과 앞에 있던 탭(사본) | `editor.tabs:<저장소>`, 링크 탭은 `editor.tabs:<저장소>#link:<커밋>` | 편집기 탭 전체 화면 |
 
 - 같은 Git 로그 링크를 탭을 닫은 뒤 12시간 안에 다시 누르면 링크 커밋이 아니라 그 탭에서 마지막으로 본 자리가 열립니다. Orca가 편집기 탭을 닫았는지 알려 주지 않아, 다시 보인 탭과 다시 연 탭을 가리지 못합니다.
@@ -82,7 +92,7 @@ python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋|브랜치
 
 ## 원본을 따라갈 때 주의점
 
-- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 부분(`/* ==== git/workbench.js ==== */` 아래 두 곳, `git/log-place.js`·`git/log.js`·`git/log-details.js`)과 `hosts/orca/` 세 파일을 다시 고치고, `scripts/`를 옮겨 둡니다.
+- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 부분(`/* ==== git/workbench.js ==== */` 아래 두 곳, `git/log-place.js`·`git/log.js`·`git/log-details.js`, 코드 글자 크기는 `git/look.js`·`git/diffview-bar.js`·`git/diffview.js`·`git/fileview.js`·`git/log-preview.js`)과 `ui/css/orca-bundle.css`의 `.gd-size`, `hosts/orca/` 세 파일을 다시 고치고, `scripts/`를 옮겨 둡니다.
 - 업데이트 확인은 `worker.mjs`에서 껐고, 사본 버전에 `-local`이 붙어 있어 켜더라도 `update.mjs` `stateOf`가 버전을 읽지 못해 알림과 Update Now를 띄우지 않습니다. 둘 다 되돌리면 Update Now가 원본 플러그인을 설치하려 합니다.
 - 화면 설정(`localStorage`)은 플러그인 설치 키마다 따로 저장됩니다. 원본에서 사본으로 바꾸면 마지막 저장소, Log 보기 설정, 숨김 상태가 기본값으로 돌아갑니다.
 - 원본과 사본이 같은 `.gitpanel` 편집기와 패널을 내놓으므로 둘 중 하나만 켜 둡니다. 설치기는 사본을 설치한 뒤 원본을 제거합니다.

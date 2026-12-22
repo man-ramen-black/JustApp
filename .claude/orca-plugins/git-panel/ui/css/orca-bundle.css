@@ -676,13 +676,13 @@ body { background: var(--g-panel); color: var(--g-text); overflow: hidden; }
 /* the diff viewer's toolbar in a narrow page: tighter, the differences count gives way first; on a very narrow page the
    count, the switch and the gear go to a second row instead of being cut off at the right end */
 .wb-page-body .g-diff { container: gd-page / inline-size; }
-@container gd-page (max-width: 520px) {
+@container gd-page (max-width: 700px) {
   .wb-page-body .gd-toolbar .g-toolbar-sep { margin: 0 2px; }
   .wb-page-body .gd-toolbar .gd-seg { margin: 0 2px; }
   .wb-page-body .gd-toolbar .gd-files { padding: 0 3px; }
   .wb-page-body .gd-toolbar .gd-count { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
 }
-@container gd-page (max-width: 380px) {
+@container gd-page (max-width: 520px) {   /* 사본: 글자 크기와 단독 탭 버튼이 늘어 원본(520, 380px)보다 일찍 줄임 */
   .wb-page-body .gd-toolbar { flex-wrap: wrap; height: auto; min-height: 34px; padding: 3px 6px; row-gap: 2px; }
   .wb-page-body .gd-toolbar > .g-spacer { flex: 1 0 0; }
   .wb-page-body .gd-toolbar > .gd-count { margin-left: auto; }
@@ -1330,6 +1330,10 @@ body.gc-dragging.gc-no-drop, body.gc-dragging.gc-no-drop * { cursor: not-allowed
 .gd-files { flex: none; padding: 0 5px; color: var(--g-muted); white-space: nowrap; }
 .gd-count { flex: none; padding: 0 6px 0 10px; white-space: nowrap; }
 .gd-seg { display: inline-flex; flex: none; padding: 1px; border: 1px solid var(--g-line-strong); border-radius: var(--g-radius); }
+/* 코드 글자 크기(사본): 줄이기, 지금 크기, 키우기 */
+.gd-size { display: inline-flex; align-items: center; flex: none; }
+.gd-size .g-tool { min-width: 22px; padding: 0 3px; }
+.gd-size-now { color: var(--g-muted); font-variant-numeric: tabular-nums; }
 .gd-seg .g-tool { min-width: 30px; height: 22px; border-radius: calc(var(--g-radius) - 2px); }
 .gd-seg .g-tool.on { background: var(--g-raised); box-shadow: inset 0 0 0 1px var(--gd-seg-line); }
 

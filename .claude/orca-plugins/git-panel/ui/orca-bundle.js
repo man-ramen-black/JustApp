@@ -3508,7 +3508,10 @@ return He}()
    The look is written as inline custom properties on <html>, which win over both skins; a field the host does not give
    is removed, so the skin's value holds. A change of fonts emits 'look' (the diff and the file view redraw: their row
    math reads --gd-line when drawing); a change of `icons` also redraws the page (Git.frame.rebuild, as a skin does).
-   Git.look = { current() -> the applied look (normalised) or null, apply(look) } */
+   Git.look = { current() -> the applied look (normalised) or null, apply(look) }
+   사본: 코드 글자 크기(--gd-size, --gd-line)는 호스트를 따르지 않고 Git.codeSize가 정함. Orca의 editor.readTypography에는
+   편집기 글자 확대(⌘+)가 들어 있고 그 확대 값을 마크다운 화면과 함께 쓰기 때문. 글꼴 종류는 그대로 호스트를 따름.
+     Git.codeSize = { now() -> px, base() -> px, MIN, MAX, set(px), step(1|-1), reset() } */
 (function () {
   'use strict';
   const Git = window.Git;
@@ -3519,19 +3522,35 @@ return He}()
   const px = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : 0);
   const withFallback = (family, generic, stack) => (!family ? '' : new RegExp('\\b' + generic + '\\b', 'i').test(family) ? family : family + ', ' + stack);
 
+  // ---------------------------------------------------------------- 코드 글자 크기(사본)
+  // prefs 'code.size' = { size, base, line }. base·line은 처음 받은 호스트 글자 크기와 줄 높이(0은 자동)로, 처음 보이는
+  // 크기이자 되돌릴 기본값. 줄 높이는 처음 받은 비율로 계산: 호스트의 줄 높이를 계속 읽으면 확대할 때 비율이 달라짐
+  const SIZE_KEY = 'code.size', MIN = 8, MAX = 40;
+  const prefs = () => (Git.host && Git.host.prefs) || null;
+  function readSize() {
+    let v = null;
+    try { v = prefs() ? prefs().get(SIZE_KEY, null) : null; } catch (e) { v = null; }
+    if (!v || typeof v !== 'object' || !px(v.size, MIN, MAX) || !px(v.base, MIN, MAX)) return null;
+    return { size: px(v.size, MIN, MAX), base: px(v.base, MIN, MAX), line: px(v.line, px(v.base, MIN, MAX), 120) };
+  }
+  function writeSize(v) { try { if (prefs()) prefs().set(SIZE_KEY, v); } catch (e) { /* 저장 불가 */ } }
+  const lineOf = (v) => (v.line ? Math.max(v.size, Math.round(v.size * v.line / v.base)) : Math.round(v.size * 1.5));
+
   /** The look as CSS: { '--g-mono': '…', … } (only what the host gave), plus the icon key. */
   function normalise(look) {
     const out = { vars: {}, icons: '' };
-    if (!look || typeof look !== 'object') return out;
+    if (!look || typeof look !== 'object') look = {};
     const code = look.code && typeof look.code === 'object' ? look.code : null;
     if (code) {
       const family = withFallback(clean(code.family), 'monospace', MONO);
       if (family) { out.vars['--g-mono'] = family; out.vars['--gd-font'] = family; }
-      const size = px(code.size, 8, 40);
-      if (size) {
-        out.vars['--gd-size'] = size + 'px';
-        out.vars['--gd-line'] = (px(code.lineHeight, size, 120) || Math.round(size * 1.5)) + 'px';
-      }
+      const size = px(code.size, MIN, MAX);
+      if (size && !readSize()) writeSize({ size, base: size, line: px(code.lineHeight, size, 120) });
+    }
+    const own = readSize();
+    if (own) {
+      out.vars['--gd-size'] = own.size + 'px';
+      out.vars['--gd-line'] = lineOf(own) + 'px';
     }
     const ui = look.ui && typeof look.ui === 'object' ? look.ui : null;
     if (ui) {
@@ -3542,9 +3561,10 @@ return He}()
     return out;
   }
   const NAMES = ['--g-font', '--g-mono', '--gd-font', '--gd-size', '--gd-line'];
-  let applied = null, sig = '';
+  let applied = null, sig = '', given = null;   // given: 호스트가 마지막으로 준 값, 크기만 바꿀 때 다시 씀
 
   function apply(look) {
+    given = look;
     const next = normalise(look);
     const nextSig = JSON.stringify(next);
     if (nextSig === sig) return false;
@@ -3570,6 +3590,27 @@ return He}()
     current: () => (applied ? { vars: Object.assign({}, applied.vars), icons: applied.icons } : null),
     apply,
   };
+  /** 지금 화면의 글자 크기. 호스트가 크기를 주지 않으면(옛 Orca) 스킨의 크기 */
+  const shownSize = () => { const v = readSize(); return v ? v.size : px(parseFloat(getComputedStyle(document.body).getPropertyValue('--gd-size')), MIN, MAX) || 13; };
+  Git.codeSize = {
+    MIN, MAX,
+    now: shownSize,
+    base: () => { const v = readSize(); return v ? v.base : shownSize(); },
+    set(size) {
+      const v = readSize() || { size: shownSize(), base: shownSize(), line: 0 };
+      const want = Math.max(MIN, Math.min(MAX, Math.round(size)));
+      if (!Number.isFinite(want) || want === v.size) return;
+      writeSize(Object.assign(v, { size: want }));
+      apply(given);
+    },
+    step: (d) => Git.codeSize.set(shownSize() + d),
+    reset: () => Git.codeSize.set(Git.codeSize.base()),
+  };
+  // 다른 프레임(다른 편집기 탭, 사이드바 패널)에서 바꾼 크기
+  window.addEventListener('storage', (e) => { if (e.key === null || e.key === Git.storagePrefix() + SIZE_KEY) apply(given); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(given); });
+  // 호스트의 답이 오기 전에도 저장한 크기로 그림
+  if (readSize()) apply(null);
   ask();
   try {
     if (Git.host && typeof Git.host.onLookChange === 'function') Git.host.onLookChange((l) => { if (l && typeof l === 'object') apply(l); else ask(); });
@@ -12613,6 +12654,13 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     });
     const watch = window.ResizeObserver ? new ResizeObserver(() => { if (!m) return; if (!placed) place(); else marks(); }) : null;
     if (watch) watch.observe(root);
+    const offLook = Git.on('look', () => {        // 글자 크기(사본): 줄 높이로 계산한 스크롤과 표시를 새 줄 높이로 옮김
+      if (!m || !scroll || !placed) return;
+      const was = LH;
+      LH = parseFloat(getComputedStyle(root).getPropertyValue('--gd-line')) || 18;
+      if (was !== LH) scroll.scrollTop = scroll.scrollTop * LH / was;
+      marks();
+    });
     return {
       el: h('div.glt-preview', root),
       /** Draws only when the revision, the file or a viewer setting is not what is already shown (a revision never changes). */
@@ -12623,7 +12671,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         shown = key;
         draw();
       },
-      stop() { if (watch) watch.disconnect(); slot.cancel(); },
+      stop() { if (watch) watch.disconnect(); offLook(); slot.cancel(); },
     };
   };
 })();
@@ -15302,7 +15350,10 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       const P = Git.diffParts;
       const old = keep === 'scroll' && placed ? positions() : keep === 'scroll' ? saved : null;
       sig = signature(src); c.dirty = false;
+      const was = LH;
       LH = parseFloat(getComputedStyle(c.root).getPropertyValue('--gd-line')) || 18;
+      // 줄 높이가 바뀌면(글자 크기) 읽던 줄이 그대로 보이게 스크롤을 같은 비율로 옮김
+      if (old && was !== LH) Object.keys(old).forEach((k) => { old[k] = old[k] * LH / was; });
       forced = narrow();
       solo = !src.left ? 'ins' : !src.right ? 'del' : null;
       const only = solo ? src.right || src.left : null;
@@ -15438,7 +15489,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       const live = (ev) => { if (c.spec && (c.spec.kind === 'local' || c.spec.kind === 'file')) c.update(ev); };
       subs = [Git.on('change', (ev) => { if (ev && ev.reason === 'log') return; live(null); }), Git.on('files', live),
         Git.on('diff-settings', (name) => { draw(name === 'sync' ? 'scroll' : 'cur'); if (name === 'sync' && settings.sync && mode === 'side' && scr.R) follow('R'); }),
-        Git.on('skin', () => draw('cur')), Git.on('look', () => draw('cur')), Git.on('lang', () => { if (src) src.title = titleOf(c.spec); draw('scroll'); }),
+        Git.on('skin', () => draw('cur')), Git.on('look', () => draw('scroll')), Git.on('lang', () => { if (src) src.title = titleOf(c.spec); draw('scroll'); }),
         Git.on('included', () => { const box = c.root && c.root.querySelector('.gd-include input'); if (box && Git._commit) box.checked = Git._commit.S.included.has(c.spec.path); })];
       window.addEventListener('resize', resized);
       window.addEventListener('keydown', modKey, true);
@@ -15888,6 +15939,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
   Git.addTR({
     'Revert': 'Geri al', 'Append': 'Ekle', 'Annotate with Git Blame': 'Git Blame ile annotate et', 'Include into commit': 'Commit\'e dahil et',
     'Side-by-side needs a wider panel': 'Yan yana görünüm için panel daha geniş olmalı',
+    'Decrease Font Size': 'Yazı boyutunu küçült', 'Increase Font Size': 'Yazı boyutunu büyüt', 'Reset Font Size ({0} px)': 'Yazı boyutunu sıfırla ({0} px)',
   });
 
   const tool = (name, icon, title, o) => { const b = Git.toolBtn(Object.assign({ icon, title }, o)); b.dataset.gd = name; return b; };
@@ -15908,6 +15960,12 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     gear.setAttribute('aria-haspopup', 'menu');
     // diff.files.count.progress: "1 file" / "{1}/{0} files"
     const counter = fi >= 0 ? h('span.gd-files', list.length > 1 ? t('{0}/{1} files', fi + 1, list.length) : t('1 file')) : null;
+    // 코드 글자 크기(사본, look.js의 Git.codeSize): 줄이기, 지금 크기(누르면 기본값), 키우기
+    const Z = Git.codeSize, now = Z.now();
+    const size = h('div.gd-size', { role: 'group' },
+      tool('size-down', 'general/remove', t('Decrease Font Size') + '  ⌥⌘-', { disabled: now <= Z.MIN, onClick: () => Z.step(-1) }),
+      h('button.g-tool.gd-size-now', { type: 'button', dataset: { gd: 'size-reset' }, title: t('Reset Font Size ({0} px)', Z.base()) + '  ⌥⌘0', onclick: () => Z.reset() }, String(now)),
+      tool('size-up', 'general/add', t('Increase Font Size') + '  ⌥⌘=', { disabled: now >= Z.MAX, onClick: () => Z.step(1) }));
     const el = h('div.g-toolbar.gd-toolbar', { role: 'toolbar', 'aria-label': t('Diff') }, tb.prev, tb.next, sep(),
       tool('jump', 'general/edit', t('Jump to Source') + '  ⌘↓', { disabled: !x.canJump(), onClick: () => x.jump() }), sep(),
       tool('prev-file', 'general/left', t('Compare Previous File') + '  ⇧⌘[', { disabled: !x.hasFile(-1), onClick: () => x.fileStep(-1) }),
@@ -15915,7 +15973,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       tool('next-file', 'general/right', t('Compare Next File') + '  ⇧⌘]', { disabled: !x.hasFile(1), onClick: () => x.fileStep(1) }), sep(),
       tool('collapse', 'general/collapseAll', t('Collapse Unchanged Fragments'), { active: S.collapse, disabled: !!solo || x.off(),
         onClick: () => { x.unfold(); L.setting('collapse', !S.collapse); } }),
-      h('span.g-spacer'), tb.count,
+      h('span.g-spacer'), tb.count, size,
       h('div.gd-seg', { role: 'group', title: narrow ? why : null, class: narrow ? 'gd-seg-narrow' : '' }, seg('side', 'diff/sideBySide', 'Side-by-side viewer'), seg('unified', 'diff/unified', 'Unified viewer')),
       gear);
     return { el: h('div.gd-bar', el), tb };
@@ -15991,6 +16049,17 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     e.preventDefault();
     return true;
   };
+
+  // ⌥⌘= / ⌥⌘- / ⌥⌘0(사본): 코드가 보이는 화면(diff, 파일 보기, diff 미리보기)의 글자 크기. ⌘= / ⌘- / ⌘0은 Orca가 먼저 가져가 자기
+  // 편집기와 마크다운 글자를 바꾸고, ⌃-는 Orca의 뒤로 가기라 쓰지 않음. ⌥를 누르면 e.key가 다른 글자가 되어 e.code로 판정
+  const SIZE_KEYS = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1, Digit0: 0, Numpad0: 0 };
+  document.addEventListener('keydown', (e) => {
+    if (!e.metaKey || !e.altKey || e.ctrlKey || e.defaultPrevented || !Object.prototype.hasOwnProperty.call(SIZE_KEYS, e.code)) return;
+    if (!Array.from(document.querySelectorAll('.g-diff, .fv-root')).some((el) => el.clientHeight > 0)) return;
+    e.preventDefault();
+    const d = SIZE_KEYS[e.code];
+    if (d) Git.codeSize.step(d); else Git.codeSize.reset();
+  });
 
   /** The right header's checkbox of a local change: the whole file in or out of the commit (Git._commit.S.included). */
   B.includeBox = function (path) {
@@ -16075,7 +16144,10 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     }
     function draw(keepScroll) {
       if (!v.root) return;
-      const top = scroll ? scroll.scrollTop : 0, left = scroll ? scroll.scrollLeft : 0;
+      // 줄 높이가 바뀌면(글자 크기) 읽던 줄이 그대로 보이게 스크롤을 같은 비율로 옮김
+      const rowPx = parseFloat(getComputedStyle(v.root).getPropertyValue('--fv-line')) || 18, was = v.rowPx || rowPx;
+      v.rowPx = rowPx;
+      const top = scroll ? scroll.scrollTop * rowPx / was : 0, left = scroll ? scroll.scrollLeft : 0;
       if (!body) {
         Git.clear(v.root);
         scroll = h('div.fv-scroll', { tabIndex: 0 });
