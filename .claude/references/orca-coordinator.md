@@ -17,7 +17,7 @@
     - 금지: 워커가 탭에 질문을 글로 적고 턴을 끝냄(사용자 교정 "왜 ask question으로 안물어봐? 다음부터 그걸로 물어봐")
 - **가볍게 물은 조사 요청은 지시문에서 사용자가 묻지 않은 항목으로 넓히지 않고, 문서를 만들지 말고 열 줄 안팎의 응답으로 답하라고 적는다.** 더 깊은 조사는 사용자가 그 답을 보고 시킬 때 한다.
     - 금지: "요새 제미나이가 그렇게 좋다던데 조사 좀 해줘"를 가격·데이터 학습 여부·Claude Code 비교까지 다섯 항목으로 넓혀 넘김(135줄 문서가 나오고 워커 컨텍스트가 20만 토큰이 됨)
-- 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다. 시험·검증용으로 띄운 세션과 터미널은 시험이 끝나면 자기 턴을 마치기 전에(사용자 답을 기다리느라 `worker_done`을 미룰 때도) 그 세션의 턴이 끝나기를 기다려(`orca terminal wait --for tui-idle`) 세션은 `worker-release`, 터미널은 `orca terminal close`로 모두 닫게 한다.
+- 워커 지시문에는 새 세션이 필요하면 `orca terminal create` 대신 `orchestration worker-start --worktree current --keep-open`으로 띄우고, 그 세션의 `worker_done`을 받은 뒤 합쳐서 자기 `worker_done`을 보내라고 적는다. 시험·검증용으로 띄운 세션과 터미널은 시험이 끝나면 자기 턴을 마치기 전에(사용자 답을 기다리느라 `worker_done`을 미룰 때도) 그 세션의 턴이 끝나기를 기다려(`orca terminal wait --for tui-idle`) 세션은 `worker-release`, 터미널은 `orca terminal close`로 모두 닫게 한다. 플러그인 화면 확인은 편집기 탭을 열어 찍고 닫는 `.claude/orca-plugins/shot-editor-tab.py`로 하게 하고, 확인용 탭을 사용자에게 닫아 달라고 넘기지 않게 한다.
     - 워커가 띄운 세션은 코디네이터의 Run에 들어가 `worker-list`에 보이지만 보고는 띄운 워커가 받는다. `terminal create`로 띄운 탭은 Run 밖이라 코디네이터가 보고를 받지도 닫지도 못한다
     - 워크트리는 `current`로 띄우고 새 세션이 `EnterWorktree`로 들어가게 한다. `.claude/worktrees/` 아래 워크트리를 `path:`로 지정하면 Orca 워크트리 목록에 없어 탭이 화면에 보이지 않는다
 - **워커 메일(`worker_done`·`escalation`·`question`·승인 상태 알림)로 깨어난 턴은 그 메일이 코디네이터 탭의 마지막 사용자 메시지(깨움 문장 제외, 질문과 작업 요청 모두)로 띄우거나 `send`로 넘긴 일의 결과(`worker_done`)이고 사용자가 아직 그 결과를 받지 못했을 때만 그 턴에 바로 결과를 답하고, 맞지 않는 메일에는 응답 글을 한 줄도 쓰지 않는다.**

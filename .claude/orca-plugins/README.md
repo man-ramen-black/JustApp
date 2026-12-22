@@ -58,6 +58,13 @@ node .claude/orca-plugins/install.mjs
   orca plugin check .claude/orca-plugins/<폴더>
   orca plugin test .claude/orca-plugins/<폴더>
   ```
+- 편집기 탭 화면은 아래 도구로 확인한다. 탭을 열어 Orca 창 전체를 찍고 그 탭을 닫는다. `orca plugin open --editor`를 직접 쓰면 닫는 CLI 명령이 없어 탭이 사용자 Orca에 남는다.
+  ```
+  python3 .claude/orca-plugins/shot-editor-tab.py <설치 키> <편집기 파일> --out <사진.png>
+  ```
+    - 화면이 잠겨 있으면 닫을 수 없어 열지 않고 끝난다. 이때는 확인하지 못했다고 보고한다.
+    - 찍는 몇 초 동안 Orca가 그 파일의 작업 공간으로 바뀌고, 닫은 뒤에도 그 작업 공간에 머문다. 사용자가 Orca에 입력하는 중이면 다른 앱이 앞에 올 때 실행한다.
+    - `orca plugin shot --editor`는 탭을 스스로 닫지만 html 편집기(`git-panel`)는 그려지기 전에 찍혀 빈 화면이 나온다.
 - 사본 파일은 원본과 비교하기 쉽도록 원본의 주석과 이름을 유지한다(JustApp 주석 형식·이름 규칙 적용 대상에서 제외). 새로 더한 코드의 주석만 한국어 명사형으로 쓴다.
 - 새 플러그인을 더할 때는 원본을 그대로 복사해 먼저 커밋하고(번역 커밋의 차이가 보이도록), manifest `id`에 `-ko`를 붙인 뒤 문구를 바꾼다. 원본을 대체하면 `install.mjs`의 `REPLACES`에 원본 키를 적는다.
 - 원본 새 버전을 따라갈 때는 원본 두 버전의 차이를 사본에 옮기고 문구만 다시 한국어로 맞춘다.
