@@ -76,12 +76,12 @@ details.box>.body{display:flex;flex-direction:column;gap:8px}
 .con.fresh{animation:wiggle 4s ease-in-out infinite;animation-delay:var(--ph);border-color:var(--done-b)}
 @keyframes wiggle{0%,9%,100%{transform:none;box-shadow:0 0 0 0 transparent}1%{transform:translateX(-3px) rotate(-1deg)}2%{transform:translateX(3px) rotate(1deg);box-shadow:0 0 18px 0 rgba(134,213,160,.35)}3%{transform:translateX(-3px) rotate(-.6deg)}4%{transform:translateX(2px) rotate(.4deg)}5%{transform:translateX(-1px)}6%{transform:none;box-shadow:0 0 12px 0 rgba(134,213,160,.2)}}
 .con.s-DONE:not(.fresh),.con.s-IDLE{opacity:.72}
-/* 한국어 사본: 끝난 지 3분이 지난 완료 카드. 왼쪽 초록 띠를 따라 빛이 내려가고 카드 둘레에 초록빛이 옅게 번졌다 사라짐(4초 주기)
-   - 흔들림(fresh)이 끝난 뒤에도 완료 카드가 멈춰 보이지 않게 함. 자리를 바꾸는 transform은 쓰지 않음 */
-.con.s-DONE:not(.fresh){animation:donebreath 4s ease-in-out infinite;animation-delay:var(--ph)}
-.con.s-DONE:not(.fresh)::before{content:'';position:absolute;left:0;top:0;width:3px;height:45%;z-index:1;background:linear-gradient(180deg,transparent,#f0fff5,transparent);opacity:0;animation:donesweep 4s ease-in-out infinite;animation-delay:var(--ph)}
-@keyframes donesweep{0%{transform:translateY(-100%);opacity:0}10%{opacity:1}65%{opacity:1}75%,100%{transform:translateY(222%);opacity:0}}
-@keyframes donebreath{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 1px #4b8a60,0 0 16px 0 rgba(134,213,160,.28)}}
+/* 한국어 사본: 끝난 지 3분이 지난 완료 카드. 초록빛 한 줄기가 테두리를 한 바퀴 돌고 잠시 쉼(6초 주기)
+   - 흔들림(fresh)이 끝난 뒤에도 완료 카드가 멈춰 보이지 않게 함. 실패 카드의 번지는 빛과는 움직임을 달리해 색 말고도 구분되게 함
+   - 각도를 @property로 등록해야 원뿔 그라데이션이 프레임마다 이어서 돎. 마스크로 안쪽을 비워 글자를 덮지 않음 */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.con.s-DONE:not(.fresh)::before{content:'';position:absolute;inset:0;z-index:1;border-radius:7px;padding:1.5px;pointer-events:none;opacity:0;background:conic-gradient(from var(--ang),transparent 0 72%,rgba(134,213,160,.25) 80%,#86d5a0 95%,#eafff2 98%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:doneorbit 6s cubic-bezier(.45,.1,.55,.9) infinite;animation-delay:var(--ph)}
+@keyframes doneorbit{0%{--ang:0deg;opacity:0}8%{opacity:1}62%{opacity:1}72%,100%{--ang:360deg;opacity:0}}
 .spin-i{display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;margin-right:5px;vertical-align:-1px}
 .last{font:11px/1.45 var(--mono);color:#cfcfcf;background:var(--sunk);border:1px solid #1f1f1f;border-radius:5px;padding:5px 7px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
 .steps{font:11px/1.5 var(--mono);background:var(--sunk);border:1px solid #1f1f1f;border-radius:5px;padding:5px 7px;display:flex;flex-direction:column;gap:1px;min-height:5.6em}
@@ -416,7 +416,7 @@ function conHtml(a, o = {}) {
     : o.net ? `<span class="steps">${(last ? last.split('\n').slice(-n) : [a.status === 'GO' ? '다음 도구 호출을 기다리는 중' : '아직 기록된 도구 호출이 없습니다']).map(plain).join('')}</span>`
     : last ? `<span class="last" title="${esc(last)}">${esc(last)}</span>` : a.status === 'GO' ? `<span class="steps">${plain('다음 도구 호출을 기다리는 중')}</span>` : ''
   return `
-    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(a.status === 'DONE' || a.status === 'NO-GO' ? 4000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
+    <button class="con s-${a.status}${fresh ? ' fresh' : ''}${o.cls ? ' ' + o.cls : ''}" data-ck="${esc(a.key)}" ${o.net ? `data-nid="${esc(a.key)}" ` : ''}${a.terminalId ? `data-open="${esc(a.terminalId)}"` : 'disabled'} style="--c:${COLOR[a.status]};--ph:${phase(fresh || a.status === 'NO-GO' ? 4000 : a.status === 'DONE' ? 6000 : 1800)}" aria-label="${esc(name)}, ${esc(word(a.status))}. 터미널 열기" title="${esc(name)} 터미널 열기">
       <span class="cs cs-c">${esc(name)}</span>
       ${a.branch && !mission ? `<span class="br-c" title="${esc(a.branch + (a.cwd ? '\n' + a.cwd : ''))}">${esc(shortBranch(a.branch))}</span>` : ''}
       <span class="row"><span class="cs">${repo && o.net ? `<span class="repo rt">${esc(repo)}</span>` : ''}${esc(name)}</span><span class="pill st-${a.status}">${spin}${esc(word2)}${o.net ? ' ' + dur(stateMs) : ''}</span></span>
@@ -437,7 +437,7 @@ function hintItems() {
     `${w('HOLD')}: 답을 기다리는 에이전트입니다. 카드를 눌러 그 터미널에서 답합니다.`,
     `<b>에이전트</b>: 모든 워크스페이스의 에이전트와 마지막 응답입니다. 누르면 그 터미널로 이동합니다.`,
     `<b>네트워크</b>: 코디네이터, 워커, 세션이 호출한 셸·파일·스킬·서브에이전트를 차례로 놓고 선으로 잇습니다. 도구 호출과 오케스트레이션 메일이 선을 따라 오갑니다. 카드를 누르면 그 터미널로 이동합니다.`,
-    `색: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}. 방금 완료한 카드는 3분 동안 흔들리고, 그 뒤로는 초록빛이 천천히 번졌다 사라집니다. 실패한 카드는 붉은빛이 천천히 번졌다 사라집니다.`,
+    `색: ${['GO', 'HOLD', 'NO-GO', 'DONE'].map((s) => `<span style="color:${COLOR[s]}">${esc(word(s))}</span>`).join(' · ')}. 방금 완료한 카드는 3분 동안 흔들리고, 그 뒤로는 초록빛이 테두리를 돕니다. 실패한 카드는 붉은빛이 천천히 번졌다 사라집니다.`,
     `카드 사이의 가장 옅은 선과 그 선을 오가는 회색 빛은 꾸밈입니다. 실제 호출이나 메일과는 관계없습니다.`
   ].map((t) => `<li>${t}</li>`).join('')
 }
