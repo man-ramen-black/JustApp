@@ -17,6 +17,8 @@
 // workspace folder, and the tab's frame shows the worktree before it runs the opener (hosts/orca/editor.js).
 //   tab.open    { workspaceId, root, opener: { name, args, worktree? } } -> { taken: true } | { taken: false, reason }
 //   tab.current { root } -> { opener | null }
+//   tab.own     { workspaceId, repo, opener } -> { taken: true, path } | { taken: false, reason }
+//               사본: diff 하나만 보이는 단독 탭. 링크 파일(.git-panel/links/, scripts/gitdiff_link.py와 같은 폴더와 꼴)을 쓰고 엶
 // Centre presence (ui/git/centre.js): Orca says nothing when the tab is closed or hidden, so the tab's frame reports
 // itself while it renders, and a report older than PRESENCE_TTL counts as gone.
 //   centre.beat  { root, diff, visible } -> { ok }        the frame: shows a diff / is laid out (every second, and on change)
@@ -89,6 +91,76 @@ export function cleanSpec(s) {
   return null;
 }
 
+// ---------------------------------------------------------------- 단독 탭의 링크 파일(사본)
+export const LINKS_REL = '.' + PRODUCT.id + '/links';
+const LINKS_KEEP = 40;                                      // scripts/gitdiff_link.py KEEP
+const LOG_LINK = /^log-[0-9a-f]{8,}\.gitpanel$/;            // gitlog_link.py가 만드는 이름, 정리 개수에서 뺌
+const HASH = /^[0-9a-f]{4,64}$/i;
+/** 단독 탭이 보일 수 있는 opener. 가운데 탭과 달리 스태시도 받음: 링크 파일은 opener를 그대로 실음 */
+export function cleanOwn(o) {
+  if (!o || typeof o !== 'object' || !o.args || typeof o.args !== 'object') return null;
+  const a = o.args;
+  if (o.name === 'diff' && a.kind === 'stash') {
+    if (!plain(a, 0) || Buffer.byteLength(JSON.stringify(a)) > MAX_ARGS || !str(a.path) || !str(a.rev, 64) || !HASH.test(a.rev) || !str(a.stash, 64)) return null;
+    return { name: 'diff', args: JSON.parse(JSON.stringify(a)) };
+  }
+  if (o.name !== 'diff' && o.name !== 'texts') return null;
+  const out = cleanOpener({ name: o.name, args: a });
+  return out && str(out.args.path) ? out : null;
+}
+const sideKey = (s) => (s && s.at ? [s.at.path, s.at.worktree ? 'local' : s.at.rev || ''] : null);
+const usesWorktree = (o) => o.args.kind === 'local' || o.args.kind === 'stash' || [o.args.left, o.args.right].some((s) => s && s.at && s.at.worktree);
+/** 같은 diff인지 가르는 값: 저장소는 작업 폴더의 파일을 보이는 diff에서만 가름(커밋은 해시로 충분) */
+function ownKey(o, repo) {
+  const a = o.args;
+  return JSON.stringify([o.name, a.kind || '', a.path, a.commit || a.rev || '', sideKey(a.left), sideKey(a.right), usesWorktree(o) ? repo : '']);
+}
+/** 탭 제목 뒤에 붙는 표시: `@<해시 8자>`, `@local`, `@stash-<해시 8자>`, 두 리비전은 `@<앞>..<뒤>` */
+function ownLabel(o) {
+  const a = o.args, short = (v) => String(v || '').replace(/[^0-9A-Za-z._-]/g, '_').slice(0, 8);
+  if (a.kind === 'commit') return short(a.commit);
+  if (a.kind === 'local') return 'local';
+  if (a.kind === 'stash') return 'stash-' + short(a.rev);
+  const side = (s) => (!s || !s.at ? 'none' : s.at.worktree ? 'local' : short(s.at.rev));
+  return side(a.left) + '..' + side(a.right);
+}
+const safeName = (s) => String(s).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120).replace(/[. ]+$/, '') || 'file';
+/** 링크 파일 이름 후보: 이름이 같은 다른 diff가 이미 있으면 폴더, 저장소, 번호 순으로 덧붙임 */
+function ownNames(o, repo) {
+  const parts = o.args.path.split('/'), name = safeName(parts.pop()), label = ' @' + ownLabel(o) + '.gitpanel';
+  const extra = ['', parts[parts.length - 1], parts.join('_'), path.basename(repo)].filter((x, i, all) => (i === 0 || x) && all.indexOf(x) === i);
+  for (let i = 2; i < 100; i++) extra.push(String(i));
+  return extra.map((x) => name + (x ? ' (' + safeName(x) + ')' : '') + label);
+}
+function readLink(file) {
+  try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); return v && v.view === 'diff' && v.opener && v.opener.args ? v : null; } catch (e) { return null; }
+}
+/** 링크 파일을 쓰고 이름을 돌려줌. 같은 diff의 링크가 있으면 다시 쓰지 않아 Orca가 이미 열린 탭으로 감. `home`: 작업 공간 폴더 */
+export function writeOwnLink(dir, home, repo, opener) {
+  fs.mkdirSync(dir, { recursive: true });
+  const text = JSON.stringify({ view: 'diff', repo, opener }) + '\n', key = ownKey(opener, repo);
+  for (const name of ownNames(opener, repo)) {
+    const file = path.join(dir, name);
+    if (fs.existsSync(file)) {
+      const old = readLink(file);
+      // gitdiff_link.py의 링크에는 저장소가 없고 작업 공간의 저장소로 열림
+      const at = old && (typeof old.repo === 'string' ? old.repo : home);
+      if (!old || ownKey(old.opener, at) !== key) continue;
+      const now = new Date();
+      if (fs.existsSync(at) && (typeof old.repo === 'string' || repo === home)) { fs.utimesSync(file, now, now); return name; }
+    }
+    fs.writeFileSync(file, text);
+    return name;
+  }
+  return null;
+}
+/** 최근 40개만 남김(scripts/gitdiff_link.py prune과 같은 기준) */
+export function pruneLinks(dir, keepName) {
+  const links = fs.readdirSync(dir).filter((n) => n.endsWith('.gitpanel') && !LOG_LINK.test(n))
+    .map((n) => ({ n, at: fs.statSync(path.join(dir, n)).mtimeMs })).sort((a, b) => b.at - a.at);
+  for (const { n } of links.slice(LINKS_KEEP)) if (n !== keepName) fs.rmSync(path.join(dir, n), { force: true });
+}
+
 const real = (p) => { try { return fs.realpathSync(p); } catch (e) { return null; } };
 /**
  * Where the note goes for workspace folder `ws` and repository `root`: { dir, rel, exclude } (`rel`: the path Orca
@@ -145,16 +217,18 @@ export function linkedWorktree(root, wt) {
  */
 export function ensureNote(note) {
   const n = typeof note === 'string' ? { dir: note, rel: NOTE_REL, exclude: null } : note;
-  if (n.exclude) {
-    let text = '';
-    try { text = fs.readFileSync(n.exclude, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    if (!text.split(/\r?\n/).some((l) => l.trim() === WT_EXCLUDE)) {
-      fs.mkdirSync(path.dirname(n.exclude), { recursive: true });
-      fs.appendFileSync(n.exclude, (text && !text.endsWith('\n') ? '\n' : '') + '# ' + PRODUCT.name + ': the marker its editor tab opens\n' + WT_EXCLUDE + '\n');
-    }
-  }
+  if (n.exclude) hideFolder(n.exclude);
   fs.mkdirSync(n.dir, { recursive: true });
   try { fs.writeFileSync(path.join(n.dir, path.basename(n.rel)), NOTE_TEXT, { flag: 'wx' }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+}
+
+/** `/.git-panel/` 줄이 없으면 `info/exclude`에 한 번 더함 */
+function hideFolder(exclude) {
+  let text = '';
+  try { text = fs.readFileSync(exclude, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  if (text.split(/\r?\n/).some((l) => l.trim() === WT_EXCLUDE)) return;
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  fs.appendFileSync(exclude, (text && !text.endsWith('\n') ? '\n' : '') + '# ' + PRODUCT.name + ': the marker its editor tab opens\n' + WT_EXCLUDE + '\n');
 }
 
 /** `host`: orca.host; `home`: core/home.js store; `bridge`: hosts/orca/bridge.mjs; `now`: the clock (tests). */
@@ -178,18 +252,23 @@ export function createTabs({ host, home, bridge, log = () => {}, now = Date.now 
     if (opener) mem.set(root, opener);
     return { opener };
   }
+  /** The local workspace with this id, or null. */
+  async function localWorkspace(workspaceId) {
+    if (typeof workspaceId !== 'string' || !workspaceId) return null;
+    let ws;
+    try {
+      const list = await host.call('workspace.list', {});
+      ws = (list && list.workspaces || []).find((w) => w && w.id === workspaceId);
+    } catch (e) { return null; }
+    return ws && isLocalHost(ws) && typeof ws.path === 'string' && path.isAbsolute(ws.path) ? ws : null;
+  }
   async function open(input) {
     const no = (reason) => ({ taken: false, reason });
     const { workspaceId } = input || {};
     const spec = cleanOpener(input && input.opener);
     if (!spec) return no('opener');
-    if (typeof workspaceId !== 'string' || !workspaceId) return no('workspace');
-    let ws;
-    try {
-      const list = await host.call('workspace.list', {});
-      ws = (list && list.workspaces || []).find((w) => w && w.id === workspaceId);
-    } catch (e) { return no('workspace'); }
-    if (!ws || !isLocalHost(ws) || typeof ws.path !== 'string' || !path.isAbsolute(ws.path)) return no('workspace');
+    const ws = await localWorkspace(workspaceId);
+    if (!ws) return no('workspace');
     const note = noteDir(ws.path, input.root);
     if (!note) return no('folder');
     const root = real(input.root);
@@ -211,6 +290,33 @@ export function createTabs({ host, home, bridge, log = () => {}, now = Date.now 
     }
     return { taken: true };
   }
+  /** 단독 탭(사본): `repo`는 diff가 속한 저장소나 워크트리 폴더, 링크 파일은 작업 공간 폴더에 둠(Orca는 작업 공간 안의 파일만 엶). */
+  async function own(input) {
+    const no = (reason) => ({ taken: false, reason });
+    const opener = cleanOwn(input && input.opener);
+    if (!opener) return no('opener');
+    const repo = str(input.repo) && path.isAbsolute(input.repo) ? real(input.repo) : null;
+    if (!repo || !fs.existsSync(path.join(repo, '.git'))) return no('repo');
+    const ws = await localWorkspace(input.workspaceId);
+    if (!ws) return no('workspace');
+    const note = noteDir(ws.path, ws.path);                             // 작업 공간 폴더가 저장소나 워크트리의 루트일 때만
+    if (!note) return no('folder');
+    const folder = real(ws.path), dir = path.join(folder, LINKS_REL);
+    let name;
+    try {
+      hideFolder(note.exclude || path.join(folder, '.git', 'info', 'exclude'));
+      name = writeOwnLink(dir, folder, repo, opener);
+      if (!name) return no('note');
+      pruneLinks(dir, name);
+    } catch (e) { log('tab: cannot write the link (' + ((e && e.code) || e) + ')'); return no('note'); }
+    try {
+      await host.call('editor.open', { workspaceId: ws.id, path: LINKS_REL + '/' + name });
+    } catch (e) {
+      log('tab: editor.open refused (' + ((e && e.code) || e) + ')');
+      return no('editor');
+    }
+    return { taken: true, path: LINKS_REL + '/' + name };
+  }
   // ---------------------------------------------------------------- centre presence
   const presence = new Map();   // root as reported -> { diff, visible, at }
   const seen = new Map();       // root as asked -> real root (realpath once per path)
@@ -226,5 +332,5 @@ export function createTabs({ host, home, bridge, log = () => {}, now = Date.now 
     const p = root ? presence.get(root) : null;
     return { shown: !!(p && p.diff && p.visible && now() - p.at < PRESENCE_TTL) };
   }
-  return { open, current, beat, state };
+  return { open, current, own, beat, state };
 }

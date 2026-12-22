@@ -36,6 +36,7 @@ diff 링크와 Git 로그 링크 파일을 만드는 `scripts/gitdiff_link.py`·
 | 업데이트 확인(6시간마다 GitHub 두 곳 읽기)을 끔 | `hosts/orca/worker.mjs`(`activate`의 `start`) |
 | diff 링크·Git 로그 링크 파일을 만드는 스크립트 추가 | `scripts/gitdiff_link.py`, `scripts/gitlog_link.py` |
 | 코드 글자 크기와 줄 높이를 Orca 편집기에서 떼어 냄(글꼴 종류는 계속 Orca를 따름). diff 도구 막대의 `−`·크기 숫자·`+` 버튼이나 ⌥⌘-·⌥⌘0·⌥⌘=로 줄이고 기본값으로 되돌리고 키움. diff, 파일 보기, blame, Log의 diff 미리보기가 같은 크기를 씀 | `ui/orca-bundle.js`(look.js 부분의 `Git.codeSize`·`normalise`, diffview-bar.js 부분의 `toolbar`·`SIZE_KEYS`, 줄 높이가 바뀔 때 읽던 줄을 지키는 diffview.js·fileview.js·log-preview.js 부분), `ui/css/orca-bundle.css`(`.gd-size`) |
+| 파일 하나의 diff를 그 diff만 보이는 Orca 탭으로 엶(`Show Diff in Its Own Orca Tab`). Log의 Changed Files와 Commit의 변경 목록, Stash는 우클릭 메뉴에, 앞의 두 목록과 diff 도구 막대는 같은 이름의 버튼에도 있음 | `ui/orca-bundle.js`(openers.js 부분의 `Git.ownTab`, log-details.js·commit.js·stash-view.js·diffview-bar.js 부분의 메뉴와 버튼), `hosts/orca/tab.mjs`(`own`), `hosts/orca/worker.mjs`(`tab.own`), `hosts/orca/panel.js`(`openOwnTab`·`linkRepo`), `hosts/orca/editor.js`(`showLink`), `tests/own-link.test.mjs` |
 | 이름을 `Hay Git (local)`로, 버전을 `0.1.14-local.1`로 바꿔 원본과 구분 | `orca-plugin.json` |
 | 사이드바 패널(커밋, Log)에 `whenHidden: "keep"`을 둬 다른 사이드바 패널로 바꿨다가 돌아와도 패널을 다시 로드하지 않음(Orca 1.4.291 이상이라 `engines.orca`도 올림). Orca는 숨긴 패널을 가장 최근 것 하나만 30분까지 유지함 | `orca-plugin.json` |
 
@@ -63,6 +64,20 @@ Orca는 편집기 탭(`.gitpanel`)을 다른 탭에 갔다가 다시 보일 때�
 - 같은 Git 로그 링크를 탭을 닫은 뒤 12시간 안에 다시 누르면 링크 커밋이 아니라 그 탭에서 마지막으로 본 자리가 열립니다. Orca가 편집기 탭을 닫았는지 알려 주지 않아, 다시 보인 탭과 다시 연 탭을 가리지 못합니다.
 - 가운데 탭 안에서 옮겨 간 파일(Next File)은 opener를 거치지 않아 처음 연 파일로 되살아납니다.
 - 사이드바 패널이 가운데로 넘긴 탭(`{"view":"diff"}` 탭)은 원본대로 워커가 기억한 opener로 다시 엽니다.
+
+## 단독 diff 탭
+
+`Show Diff in Its Own Orca Tab`은 워커가 아래 diff 링크 스크립트와 같은 꼴의 링크 파일을 지금 작업 공간의 `.git-panel/links/`에 쓰고 그 파일을 Orca 탭으로 엽니다. 다른 파일이나 커밋을 골라도 그 탭은 바뀌지 않습니다.
+원본에 있던 `Show Diff in a New Tab`은 그대로이며, 전체 화면 Hay Git 안에 탭을 하나 더 만듭니다.
+
+- 탭 제목은 링크 파일 이름입니다. 커밋은 `Foo.kt @1a2b3c4d`, 커밋 전 변경은 `Foo.kt @local`, 스태시는 `Foo.kt @stash-1a2b3c4d`, 두 리비전 비교는 `Foo.kt @<앞>..<뒤>` 꼴입니다. 이름이 같은 다른 파일은 폴더 이름을 괄호로 붙입니다
+- 같은 diff를 다시 열면 같은 파일을 쓰므로 Orca가 이미 열린 탭으로 갑니다
+- 커밋 전 변경의 탭은 파일이 더 바뀌면 바뀐 내용으로 갱신합니다. 커밋하거나 되돌려 변경이 없어지면 `No local changes` 안내로 바뀌고, 그 파일이 다시 바뀌면 diff를 다시 보입니다
+- 링크 파일에 저장소를 적으므로(`repo`) 작업 공간을 옮겨도 처음 연 저장소의 diff를 보입니다
+- 링크 정리는 diff 링크 스크립트와 같은 40개 기준을 함께 씁니다. 40개를 넘어 지워진 링크의 탭은 다시 열어야 합니다
+- 작업 공간 폴더가 저장소나 워크트리의 루트가 아니면 열지 못하고 알림을 띄웁니다
+
+시험은 저장소 루트에서 `node --test .claude/orca-plugins/git-panel/tests/*.test.mjs`로 돌립니다.
 
 ## diff 링크 스크립트
 
@@ -92,7 +107,7 @@ python3 ~/.orca/local-plugins/git-panel/scripts/gitlog_link.py <커밋|브랜치
 
 ## 원본을 따라갈 때 주의점
 
-- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 부분(`/* ==== git/workbench.js ==== */` 아래 두 곳, `git/log-place.js`·`git/log.js`·`git/log-details.js`, 코드 글자 크기는 `git/look.js`·`git/diffview-bar.js`·`git/diffview.js`·`git/fileview.js`·`git/log-preview.js`)과 `ui/css/orca-bundle.css`의 `.gd-size`, `hosts/orca/` 세 파일을 다시 고치고, `scripts/`를 옮겨 둡니다.
+- 원본 저장소는 `ui/git/*.js`를 나눠 두고 `tools/orca-paket.mjs`로 `ui/orca-bundle.js` 하나로 묶어 배포합니다. 이 사본은 배포본만 있으므로 묶인 파일을 직접 고쳤습니다. 원본 새 버전을 따라갈 때는 새 배포본을 복사한 뒤 위 표의 `ui/orca-bundle.js` 부분(`/* ==== git/workbench.js ==== */` 아래 두 곳, `git/log-place.js`·`git/log.js`·`git/log-details.js`, 코드 글자 크기는 `git/look.js`·`git/diffview-bar.js`·`git/diffview.js`·`git/fileview.js`·`git/log-preview.js`)과 `ui/css/orca-bundle.css`의 `.gd-size`, `hosts/orca/`의 `panel.js`·`editor.js`·`tab.mjs`·`worker.mjs`·`look/look.css`를 다시 고치고, `scripts/`와 `tests/`를 옮겨 둡니다. 단독 diff 탭의 메뉴와 버튼은 `Git.ownTab`으로 찾습니다.
 - 업데이트 확인은 `worker.mjs`에서 껐고, 사본 버전에 `-local`이 붙어 있어 켜더라도 `update.mjs` `stateOf`가 버전을 읽지 못해 알림과 Update Now를 띄우지 않습니다. 둘 다 되돌리면 Update Now가 원본 플러그인을 설치하려 합니다.
 - 화면 설정(`localStorage`)은 플러그인 설치 키마다 따로 저장됩니다. 원본에서 사본으로 바꾸면 마지막 저장소, Log 보기 설정, 숨김 상태가 기본값으로 돌아갑니다.
 - 원본과 사본이 같은 `.gitpanel` 편집기와 패널을 내놓으므로 둘 중 하나만 켜 둡니다. 설치기는 사본을 설치한 뒤 원본을 제거합니다.

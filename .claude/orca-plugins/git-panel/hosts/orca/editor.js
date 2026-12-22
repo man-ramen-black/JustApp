@@ -18,6 +18,20 @@
       'Burada görmek için Git Log ya da Commit panelinde değişen bir dosyaya çift tıkla ya da oradan bir geçmiş veya karşılaştırma aç.',
   });
   Git.views = Git.views || {};
+  /** 링크 탭에서 보일 diff가 없을 때의 안내: 커밋했거나 되돌린 로컬 변경. 파일이 다시 바뀌면 diff를 다시 보임 */
+  function showLink(el) {
+    const op = Git.host.linkOpener, path = op.args.path;
+    const local = op.name === 'diff' && op.args.kind === 'local';
+    if (local) {
+      Git.clear(el).appendChild(h('div.wb-tab-empty#wb-tab-empty', { role: 'status' },
+        h('div.wb-tab-empty-title', t('No local changes')),
+        h('div.wb-tab-empty-text', t('{0} has no uncommitted changes now. Its diff comes back here when the file changes again.', path))));
+    }
+    const run = () => { if (Git.workbench.view === 'tab' && !(Git.pages && Git.pages.top()) && (!local || Git.localFile(path))) show(op); };
+    if (local && !watching) { watching = true; Git.on('change', () => Promise.resolve().then(run)); }
+    Promise.resolve().then(run);
+  }
+  let watching = false;
   /** The folder the worker files this tab's opener under: the workspace's own, also while a worktree is shown. */
   const home = () => (Git.worktrees && Git.worktrees.home()) || Git.repo.root;
   const refused = new Set();   // worktrees that could not be shown: tried once, until a panel forwards again
@@ -42,7 +56,7 @@
         h('div.wb-tab-empty-title', t('Nothing to show yet')),
         h('div.wb-tab-empty-text', t('Double-click a changed file in the Git Log or Commit panel, or open a history or a comparison there, to see it here.'))));
       // diff 링크 탭: 링크 파일에 적힌 diff만 보임
-      if (Git.host.linkOpener) { Promise.resolve().then(() => show(Git.host.linkOpener)); return; }
+      if (Git.host.linkOpener) { showLink(el); return; }
       const shown = Git.repo.root;
       Git.orca.request('tab.current', { root: home() }).then((r) => { if (r && r.opener && Git.repo.root === shown) show(r.opener); }, () => { /* the note stays */ });
     },

@@ -5008,6 +5008,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
                     their tabs (diffview-load.js tabId / titleOf, fileview.js, actions-history.js, actions-branches.js,
                     log-actions.js), so a second diff of the same kind lands in the same tab
      Git.open(name, args)
+     사본: Git.ownTab = { can(), open(name, args), ofSpec(spec), label() }   diff 하나를 단독 Orca 탭으로 엶
+                    (Git.host.openOwnTab, hosts/orca/tab.mjs `own`). 다른 파일을 골라도 바뀌지 않게 파일 목록은 넘기지 않음
    Openers (defined next to the code they open):
      diff      { kind: 'commit'|'local', path, commit?, parent?, files?, tabId? }   diffview.js (actions-changes.js)
      file      { path, rev?, line? }                                                 the read-only file view
@@ -5084,6 +5086,32 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     return answer ? null : here();
   };
 
+  // ---------------------------------------------------------------- 단독 탭(사본)
+  Git.addTR({ 'Show Diff in Its Own Orca Tab': "Diff'i kendi Orca sekmesinde göster" });
+  const FIELDS = { local: ['path'], commit: ['commit', 'path', 'parent'], stash: ['stash', 'ref', 'part', 'rev', 'path', 'status', 'oldPath'] };
+  /** 그 diff 하나를 보이는 데 드는 인자만 남긴 opener, 단독 탭으로 열 수 없으면 null */
+  function alone(name, a) {
+    if (!a) return null;
+    if (name === 'texts') return a.path ? { name, args: { id: a.id, title: a.title, path: a.path, what: a.what, left: a.left || null, right: a.right || null } } : null;
+    if (name !== 'diff' || !FIELDS[a.kind]) return null;
+    const args = { kind: a.kind };
+    FIELDS[a.kind].forEach((k) => { if (a[k] != null) args[k] = a[k]; });
+    if (a.kind === 'stash') args.changes = (a.changes || []).filter((x) => x.path === a.path);
+    return { name, args };
+  }
+  Git.ownTab = {
+    label: () => t('Show Diff in Its Own Orca Tab'),
+    can: () => !!(Git.host && typeof Git.host.openOwnTab === 'function'),
+    /** diff 탭의 spec(diffview.js)에서 opener를 만듦. `texts`는 내용을 이미 읽은 spec이라 연 인자(`source`)를 씀 */
+    ofSpec: (spec) => (!spec ? null : spec.kind === 'texts' ? alone('texts', spec.source) : alone('diff', spec)),
+    open(name, args) {
+      const op = alone(name, args);
+      if (!op || !Git.ownTab.can()) return;
+      const failed = () => Git.notify({ kind: 'warning', title: t('Show Diff in Its Own Orca Tab'), text: 'Orca did not open the tab. The workspace folder must be the root of a Git repository.' });
+      Promise.resolve(Git.host.openOwnTab(JSON.parse(JSON.stringify(op)))).then((ok) => { if (!ok) failed(); }, failed);
+    },
+  };
+
   // ---------------------------------------------------------------- the built-in openers
   O.define('diff', (a) => (Git.diffTab ? Git.diffTab.open(a) : null));
   O.define('file', (a) => (Git.fileView ? Git.fileView.open(a.path, { rev: a.rev || null, line: a.line != null ? a.line : null }) : null));
@@ -5099,7 +5127,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         return { title: s.title || '', text: ok ? c.text : null, locked: !!s.locked, path: s.path || (s.at && s.at.path) || null };
       };
       const items = Array.isArray(a.items) && a.items.length ? a.items : null;
-      Git.diffTab.open({ kind: 'texts', id: a.id || 'diff:texts', title: a.title, path: a.path, left: side(a.left, p.left), right: side(a.right, p.right), preview: !!a.preview,
+      Git.diffTab.open({ kind: 'texts', id: a.id || 'diff:texts', title: a.title, path: a.path, left: side(a.left, p.left), right: side(a.right, p.right), preview: !!a.preview, source: a,
         files: items ? items.map((x) => x.path) : undefined,
         openFile: items ? (path) => { const it = items.find((x) => x.path === path); if (it) texts(Object.assign({}, a, { path: it.path, title: it.title, left: it.left, right: it.right })); } : undefined });
     }, (err) => { if (Git.actions && Git.actions.errorNotice) Git.actions.errorNotice(err, t(a.what || 'Show Diff')); });
@@ -11650,6 +11678,9 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     before: ch.status === 'A' || !parent ? null : { path: ch.oldPath || ch.path, rev: parent }, after: ch.status === 'D' ? null : { path: ch.path, rev: commitId } });
 
   // ---------------------------------------------------------------- what the entries do (also used by the compare tab)
+  const entrySides = (x) => ({ path: x.path, title: Git.fileName(x.path),
+    left: { title: x.before ? Git.short(x.before.rev) + ' ' + x.before.path : '', at: x.before ? { path: x.before.path, rev: x.before.rev } : null, locked: true, path: x.before && x.before.path },
+    right: { title: x.after ? Git.short(x.after.rev) + ' ' + x.after.path : '', at: x.after ? { path: x.after.path, rev: x.after.rev } : null, locked: true, path: x.after && x.after.path } });
   /** The diff of an entry: one commit's change in the commit diff tab; a zipped change from before its oldest commit to
       after its newest one. `all`: the entries of the same list, for Compare Previous / Next File. */
   L.showEntryDiff = function (e, all, o) {
@@ -11661,11 +11692,14 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       return;
     }
     // a zipped change: its two sides as descriptors (ui/git/openers.js `texts`), the other zipped files for Next File
-    const sides = (x) => ({ path: x.path, title: Git.fileName(x.path),
-      left: { title: x.before ? Git.short(x.before.rev) + ' ' + x.before.path : '', at: x.before ? { path: x.before.path, rev: x.before.rev } : null, locked: true, path: x.before && x.before.path },
-      right: { title: x.after ? Git.short(x.after.rev) + ' ' + x.after.path : '', at: x.after ? { path: x.after.path, rev: x.after.rev } : null, locked: true, path: x.after && x.after.path } });
     const others = (all || []).filter((x) => !x.single);
-    Git.open('texts', Object.assign({ id: 'diff:combined', what: 'Show Diff', items: others.map(sides) }, sides(e), preview ? { preview: true } : null));
+    Git.open('texts', Object.assign({ id: 'diff:combined', what: 'Show Diff', items: others.map(entrySides) }, entrySides(e), preview ? { preview: true } : null));
+  };
+  /** showEntryDiff가 여는 그 파일의 diff만 단독 Orca 탭으로 엶(사본). */
+  L.ownEntryDiff = function (e) {
+    if (!e) return;
+    if (e.single) { Git.ownTab.open('diff', { kind: 'commit', commit: e.commitId, path: e.path, parent: e.parent || null }); return; }
+    Git.ownTab.open('texts', Object.assign({ id: 'diff:combined', what: 'Show Diff' }, entrySides(e)));
   };
   /** The file as of the commit against what is in the working tree now (IntelliJ's Compare with Local); `before`: the
       version before the commit (Compare Before with Local). */
@@ -11713,6 +11747,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     const merge = o && o.merge;
     const items = [
       { label: t('Show Diff'), shortcut: '⌘D', action: () => L.showEntryDiff(one, o && o.all) },
+      { label: Git.ownTab.label(), disabled: !Git.ownTab.can(), action: () => L.ownEntryDiff(one) },
       { label: t('Compare with Local'), disabled: !Git.diffTab || !one.after, action: () => L.compareWithLocal(one) },
       { label: t('Compare Before with Local'), disabled: !Git.diffTab || !one.before, action: () => L.compareWithLocal(one, true) },
       { label: t('Edit Source'), shortcut: '⌘↓', disabled: list.every((e) => e.status === 'D'), action: () => list.filter((e) => e.status !== 'D').forEach((e) => A.jumpToSource(e.path)) },
@@ -11798,6 +11833,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       const layoutFlag = (key, label) => ({ label, checked: !!opts[key], action: () => { opts[key] = !opts[key]; L.saveOpts(); if (ctx.layoutChanged) ctx.layoutChanged(); } });
       const at = (value, label) => ({ label, checked: (opts.previewAt || 'bottom') === value, action: () => { opts.previewAt = value; L.saveOpts(); if (ctx.layoutChanged) ctx.layoutChanged(); } });
       bar.appendChild(Git.toolBtn({ icon: 'vcs/diff', title: t('Show Diff') + '  ⌘D', id: 'gl-files-diff', disabled: !list.length, onClick: () => showDiff(list) }));
+      if (Git.ownTab.can()) bar.appendChild(Git.toolBtn({ icon: 'general/openNewTab', title: Git.ownTab.label(), id: 'gl-files-own', disabled: !list.length, onClick: () => L.ownEntryDiff(list[0]) }));
       bar.appendChild(Git.toolBtn({ icon: 'vcs/revert', title: t('Revert Selected Changes'), id: 'gl-files-revert', disabled: !list.length || !!R.op, onClick: () => L.revertEntries(list) }));
       bar.appendChild(Git.toolBtn({ icon: 'general/history', title: t('History Up to Here'), id: 'gl-files-history', disabled: !list.length || !Git.views.history, onClick: () => history(list) }));
       // Vcs.Log.ChangesBrowser.PresentationSettings: Group By, then Configure Layout (Show Details, Show Diff Preview, its location)
@@ -13955,6 +13991,14 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     if (f.set === 'a') { const a = S().amendInfo; if (a) Git.actions.showCommitDiff(a.id, f.path, { files: a.files.map((x) => x.path), preview }); return; }
     Git.actions.showLocalDiff(f.path, { preview });
   }
+  /** openDiff와 같은 diff를 단독 Orca 탭으로 엶(사본). diff가 없는 행(충돌, 무시한 파일)은 openDiff처럼 다룸 */
+  function ownDiff(f) {
+    if (!f) return;
+    if (f.set === 'c' || f.set === 'i') { openDiff(f); return; }
+    const a = f.set === 'a' ? S().amendInfo : null;
+    if (f.set === 'a' && !a) return;
+    Git.ownTab.open('diff', a ? { kind: 'commit', commit: a.id, path: f.path } : { kind: 'local', path: f.path });
+  }
   const jumpable = (files) => files.filter((f) => f.status !== 'D' && f.set !== 'c' && !f.dir);
   function jump(files) { jumpable(files).slice(0, 10).forEach((f) => Git.actions.jumpToSource(f.path)); }
   const tracked = (f) => f.set !== 'u' && f.set !== 'i' && f.status !== 'A';
@@ -13962,11 +14006,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     const sel = C.ui ? pick(C.ui.tree.selected()) : { changed: [] };
     Git.actions.rollback(sel.changed.length ? sel.changed : Git.localChanges().map((f) => f.path));
   }
-  function diffSelection() {
-    const sel = C.ui ? pick(C.ui.tree.selected()) : { files: [] };
-    const f = sel.files[0] || sets().changes[0] || sets().unversioned[0];
-    openDiff(f);
-  }
+  const selectedForDiff = () => { const sel = C.ui ? pick(C.ui.tree.selected()) : { files: [] }; return sel.files[0] || sets().changes[0] || sets().unversioned[0]; };
+  function diffSelection() { openDiff(selectedForDiff()); }
   function deletable(sel) { return sel.files.filter((f) => f.set === 'f' || f.set === 'u' || f.set === 'i').filter((f) => f.status !== 'D').map((f) => f.path); }
 
   /** ⋮ Options ▸ Show on Double-Click: Diff (default) or Source. */
@@ -14008,6 +14049,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     items.push({ label: t('Rollback…'), shortcut: '⌥⌘Z', disabled: !sel.changed.length, action: () => A.rollback(sel.changed) });
     items.push({ label: t('Show Diff'), shortcut: '⌘D', disabled: !diffable, action: () => openDiff(diffable) });
     items.push({ label: t('Show Diff in a New Tab'), disabled: !(diffable && diffable.set !== 'a'), action: () => A.showDiffInNewTab(diffable.path) });
+    items.push({ label: Git.ownTab.label(), disabled: !diffable || !Git.ownTab.can(), action: () => ownDiff(diffable) });
     items.push({ label: t('Jump to Source'), shortcut: '⌘↓', disabled: !jumpable(sel.files).length, action: () => jump(sel.files) });
     items.push({ label: t('Copy Path/Reference…'), action: () => Git.changesMenus.copyPath(ev, sel.files.map((f) => f.path)) });
     const del = deletable(sel);
@@ -14118,9 +14160,10 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     view.classList.add('gc-view');
     const rollback = tool('vcs/revert', t('Rollback…') + '  ⌥⌘Z', 'gc-rollback', rollbackSelection);
     const showDiff = tool('vcs/diff', t('Show Diff') + '  ⌘D', 'gc-diff', diffSelection);
+    const showOwn = Git.ownTab.can() ? tool('general/openNewTab', Git.ownTab.label(), 'gc-own', () => ownDiff(selectedForDiff())) : null;
     const locateBtn = tool('general/locate', t('Select Opened File in Changes View'), 'gc-locate', locate);
     const bar = h('div.g-toolbar.gc-toolbar', { role: 'toolbar', 'aria-label': t('Commit') },
-      tool('general/refresh', t('Refresh'), 'gc-refresh', refreshNow), rollback, showDiff, view, h('span.g-toolbar-sep'), locateBtn,
+      tool('general/refresh', t('Refresh'), 'gc-refresh', refreshNow), rollback, showDiff, showOwn, view, h('span.g-toolbar-sep'), locateBtn,
       tool('general/expandAll', t('Expand All'), 'gc-expand', () => C.ui.tree.expandAll()),
       tool('general/collapseAll', t('Collapse All'), 'gc-collapse', () => C.ui.tree.collapseAll()));
 
@@ -14680,6 +14723,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       '-',
       { label: t('Show Diff'), shortcut: '⌘D', disabled: !first, action: () => openDiff(s, first) },
       { label: t('Show Diff in a New Tab'), disabled: !first, action: () => openDiff(s, first, { newTab: true }) },
+      { label: Git.ownTab.label(), disabled: !first || !Git.ownTab.can(), action: () => openDiff(s, first, { own: true }) },
       { label: t('Compare with Local'), disabled: !first, action: () => openDiff(s, first) },
     ]);
   }
@@ -14727,7 +14771,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
   function openDiff(s, f, o) {
     if (!f) return;
     const partId = f.part === 'index' ? s.indexId : f.part === 'untracked' ? s.untrackedId : s.id;
-    Git.open('diff', Object.assign({ kind: 'stash', stash: s.id, ref: A.stashTitle(s), part: f.part, rev: partId, path: f.change.path,
+    const open = o && o.own ? Git.ownTab.open : Git.open;
+    open('diff', Object.assign({ kind: 'stash', stash: s.id, ref: A.stashTitle(s), part: f.part, rev: partId, path: f.change.path,
       status: f.change.status, oldPath: f.change.oldPath || null, files: allFiles(s, f.part), changes: (s.files && s.files[f.part]) || [] },
     o && o.newTab ? { tabId: 'diff:stash#' + Date.now() } : null, o && o.preview ? { preview: true } : null));
   }
@@ -14798,6 +14843,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
         if (node.kind !== 'file') return;
         const f = { part: node.data.part, change: node.data.change };
         Git.menu(ev, [{ label: t('Show Diff'), shortcut: '⌘D', action: () => openDiff(node.data.stash, f) },
+          { label: Git.ownTab.label(), disabled: !Git.ownTab.can(), action: () => openDiff(node.data.stash, f, { own: true }) },
           { label: t('Compare with Local'), action: () => openDiff(node.data.stash, f) },
           { label: t('Jump to Source'), shortcut: '⌘↓', disabled: f.change.status === 'D', action: () => A.jumpToSource(f.change.path) }]);
       } });
@@ -15960,6 +16006,7 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
     gear.setAttribute('aria-haspopup', 'menu');
     // diff.files.count.progress: "1 file" / "{1}/{0} files"
     const counter = fi >= 0 ? h('span.gd-files', list.length > 1 ? t('{0}/{1} files', fi + 1, list.length) : t('1 file')) : null;
+    const own = Git.ownTab.can() ? Git.ownTab.ofSpec(x.spec()) : null;   // 지금 보이는 diff를 단독 탭으로(사본)
     // 코드 글자 크기(사본, look.js의 Git.codeSize): 줄이기, 지금 크기(누르면 기본값), 키우기
     const Z = Git.codeSize, now = Z.now();
     const size = h('div.gd-size', { role: 'group' },
@@ -15967,7 +16014,8 @@ window.Git.ICONS = {"general/add":"<svg width=\"16\" height=\"16\" viewBox=\"0 0
       h('button.g-tool.gd-size-now', { type: 'button', dataset: { gd: 'size-reset' }, title: t('Reset Font Size ({0} px)', Z.base()) + '  ⌥⌘0', onclick: () => Z.reset() }, String(now)),
       tool('size-up', 'general/add', t('Increase Font Size') + '  ⌥⌘=', { disabled: now >= Z.MAX, onClick: () => Z.step(1) }));
     const el = h('div.g-toolbar.gd-toolbar', { role: 'toolbar', 'aria-label': t('Diff') }, tb.prev, tb.next, sep(),
-      tool('jump', 'general/edit', t('Jump to Source') + '  ⌘↓', { disabled: !x.canJump(), onClick: () => x.jump() }), sep(),
+      tool('jump', 'general/edit', t('Jump to Source') + '  ⌘↓', { disabled: !x.canJump(), onClick: () => x.jump() }),
+      own ? tool('own-tab', 'general/openNewTab', Git.ownTab.label(), { onClick: () => Git.ownTab.open(own.name, own.args) }) : null, sep(),
       tool('prev-file', 'general/left', t('Compare Previous File') + '  ⇧⌘[', { disabled: !x.hasFile(-1), onClick: () => x.fileStep(-1) }),
       counter,
       tool('next-file', 'general/right', t('Compare Next File') + '  ⇧⌘]', { disabled: !x.hasFile(1), onClick: () => x.fileStep(1) }), sep(),

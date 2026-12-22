@@ -70,6 +70,8 @@
   // diff 링크 파일(scripts/gitdiff_link.py)이 적은 opener, 있으면 이 탭은 그 diff만 보임(editor.js)
   const LINK_OPENERS = ['diff', 'texts'];
   let linkOpener = null;
+  // 단독 탭(tab.mjs `own`)의 링크 파일은 저장소도 적음, 있으면 이 탭은 작업 공간이 바뀌어도 그 저장소에 고정됨
+  let linkRepo = null;
   // Git 로그 링크 파일(scripts/gitlog_link.py)이 적은 저장소·커밋, 있으면 이 탭은 그 저장소에 고정되고 Log에서 그 커밋을 선택(revealLinkCommit)
   let linkLog = null;
   // Windows는 링크의 저장소가 드라이브 경로(`C:/Users/…`, git rev-parse 출력)라 `/`로 시작하지 않음
@@ -83,7 +85,10 @@
       if (!text) return 'git';
       try {
         const v = JSON.parse(text);
-        if (v && v.view === 'diff' && v.opener && LINK_OPENERS.indexOf(v.opener.name) >= 0 && v.opener.args && typeof v.opener.args === 'object') linkOpener = { name: v.opener.name, args: v.opener.args };
+        if (v && v.view === 'diff' && v.opener && LINK_OPENERS.indexOf(v.opener.name) >= 0 && v.opener.args && typeof v.opener.args === 'object') {
+          linkOpener = { name: v.opener.name, args: v.opener.args };
+          if (typeof v.repo === 'string' && ABSOLUTE_REPO.test(v.repo)) linkRepo = v.repo;
+        }
         if (v && v.view === 'log' && typeof v.commit === 'string' && /^[0-9a-f]{40,64}$/.test(v.commit) && typeof v.repo === 'string' && ABSOLUTE_REPO.test(v.repo)) linkLog = { commit: v.commit, repo: v.repo };
         return v && v.view === 'diff' ? 'diff' : 'git';
       } catch (e) { return 'git'; }
@@ -268,7 +273,10 @@
     const note = (from, to) => { try { Git.orca.request('note', { view: view || 'git', from, to }).catch(() => {}); } catch (e) { /* no worker */ } };
 
     // Git 로그 링크 탭: 터미널이 속한 작업 공간과 상관없이 링크가 적은 저장소를 엶
-    let ws = linkLog ? { status: 'local', path: linkLog.repo, name: folderName(linkLog.repo) } : await resolve();
+    const pinned = (repo) => ({ status: 'local', path: repo, name: folderName(repo) });
+    let ws = linkLog ? pinned(linkLog.repo) : await resolve();
+    // 단독 탭: 작업 공간의 저장소와 같으면 workspaceId가 있는 답을 그대로 둠(Jump to Source가 Orca 편집기로 엶)
+    if (linkRepo && !(ws.status === 'local' && ws.path === linkRepo)) ws = pinned(linkRepo);
     Git.orca.workspace = ws;
     // "boot #n": how often this view's page has booted with the same sessionStorage. It tells whether Orca keeps a
     // panel's storage when it re-creates the frame (the Log remembers its place there, ui/git/log-place.js).
@@ -307,6 +315,18 @@
           .then((r) => !!(r && r.taken), () => false);
       };
     }
+    // 단독 탭(사본, ui/git/openers.js Git.ownTab): 사이드바 패널과 편집기 탭 모두 워커가 링크 파일을 쓰고 엶. 단독 탭 안에는 두지 않음
+    if (!linkOpener) {
+      Git.host.openOwnTab = async (opener) => {
+        const repo = Git.repo && Git.repo.root;
+        if (!repo) return false;
+        // Git 로그 링크 탭은 저장소에 고정돼 workspaceId가 없으므로 지금 작업 공간을 물음
+        const w = Git.orca.workspace && Git.orca.workspace.workspaceId ? Git.orca.workspace : await resolve();
+        if (!w || w.status !== 'local' || !w.workspaceId) return false;
+        const r = await Git.orca.request('tab.own', { workspaceId: w.workspaceId, repo, opener }, { retries: 2, timeoutMs: 20000 });
+        return !!(r && r.taken);
+      };
+    }
     // Centre presence (ui/git/centre.js): Orca tells nothing when the center tab closes or hides, so the tab's frame
     // reports itself to the worker while it renders and the panels ask the worker (hosts/orca/tab.mjs). The panels and
     // the editor frame may not share a storage, so the base's localStorage default is not used here.
@@ -333,7 +353,7 @@
     // follow the focused workspace
     let key = keyOf(ws), timer = null;
     function apply(next) {
-      if (linkLog) return;   // Git 로그 링크 탭은 링크가 적은 저장소에 고정
+      if (linkLog || linkRepo) return;   // Git 로그 링크 탭과 단독 탭은 링크가 적은 저장소에 고정
       const k = keyOf(next);
       if (k === key) return;
       key = k;
