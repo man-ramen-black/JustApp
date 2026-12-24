@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.black.app.R
@@ -39,6 +40,7 @@ import com.black.core.ui.theme.BlackTheme
 import com.black.core.util.AppPermission
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
@@ -477,6 +479,31 @@ class MainScreenTest : BaseUiTest() {
                 clickedTools,
             )
         }
+    }
+
+    /**
+     * 탭을 누를 때 리플이 선택 표시 상자의 둥근 모서리 밖으로 번지지 않는지 검증
+     *
+     * Given:
+     * - 도구 탭을 고른 MainScreen 호스팅
+     * When:
+     * - 기록 탭을 누른 채 리플이 퍼지기를 기다림
+     * Then:
+     * - 바뀐 픽셀이 있고, 그 픽셀을 담는 사각형의 네 모서리 픽셀은 그대로
+     */
+    @Test
+    fun test_14_tabRippleKeepsRoundedCorners() {
+        /** Given **/
+        hostMainScreen()
+
+        /** When **/
+        val changed = captureRippleChange(MainTestTags.tab(MainTab.RECORDS)) { center }
+
+        /** Then **/
+        assertNotNull(changed)
+        val bounds = checkNotNull(changed).bounds
+        val corners = listOf(bounds.topLeft, bounds.topRight, bounds.bottomLeft, bounds.bottomRight)
+        assertEquals(emptyList<IntOffset>(), corners.filter { it in changed.pixels })
     }
 
     /** MainScreen을 [width] 폭, [uiState] 상태로 HiltTestActivity에 setContent로 호스팅 */

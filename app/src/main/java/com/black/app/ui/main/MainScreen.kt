@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.black.app.ui.main.tool.ToolOpenSource
 import com.black.app.ui.main.tool.ToolsTab
 import com.black.core.ui.component.containerBox
 import com.black.core.ui.theme.AppColors
+import com.black.core.ui.theme.AppShapes
 import com.black.core.ui.theme.AppTypography
 import com.black.core.util.AppPermission
 
@@ -310,10 +312,16 @@ private fun MainTabItem(
         Box(
             modifier = Modifier
                 .size(width = TAB_INDICATOR_WIDTH, height = TAB_INDICATOR_HEIGHT)
-                .then(if (selected) Modifier.containerBox() else Modifier)
-                .indication(interactionSource, ripple()),
+                .then(if (selected) Modifier.containerBox() else Modifier),
             contentAlignment = Alignment.Center,
         ) {
+            // 리플을 상자 모서리 안에만 그림, 글자 크기를 키운 배지가 상자 밖으로 나가도 잘리지 않도록 clip을 상자가 아닌 이 층에만 둠
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(AppShapes.Container)
+                    .indication(interactionSource, ripple()),
+            )
             BadgedBox(
                 badge = {
                     if (badgeCount > 0) {
