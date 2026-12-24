@@ -18,11 +18,15 @@
         android:onClick="@{() -> viewModel.close()}"
         >
 
+        <!-- 상자 안 빈 자리의 터치가 바깥 레이아웃의 닫기로 넘어가지 않도록 clickable로 받음 -->
         <View
             android:id="@+id/background"
             android:layout_width="300dp"
             android:layout_height="300dp"
             android:background="@drawable/bg_border_filled"
+            android:clickable="true"
+            android:focusable="false"
+            android:importantForAccessibility="no"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
