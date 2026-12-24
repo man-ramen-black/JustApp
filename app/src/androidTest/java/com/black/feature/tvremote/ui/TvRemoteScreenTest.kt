@@ -15,11 +15,13 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -636,6 +638,107 @@ class TvRemoteScreenTest : BaseUiTest() {
         /** Then **/
         assertEquals(1, connectCount)
         assertTagMatches(TvRemoteTestTags.CONNECTION_STATUS, !hasClickAction())
+    }
+
+    /**
+     * 연결 상태 버튼은 보이는 상자 안을 눌러야 연결을 요청하고 상자 옆 빈 자리는 반응하지 않는지 검증
+     *
+     * 상자 경계는 문구 경계에서 안쪽 요소를 더해 구함(왼쪽은 여백 12dp, 점 8dp, 점과 문구 사이 8dp, 오른쪽은 꺾쇠 18dp, 여백 6dp).
+     *
+     * Given:
+     * - 연결 설정을 접은 상태, connectionState REGISTERED
+     * When:
+     * - 상자 왼쪽과 오른쪽 가장자리에서 10dp 바깥을 차례로 누름
+     * - 상자 왼쪽과 오른쪽 가장자리에서 2dp 안쪽을 차례로 누름
+     * Then:
+     * - 바깥을 누른 뒤 onConnect 0번, 안쪽을 누른 뒤 2번
+     */
+    @Test
+    fun test_19_connectionStatusTouchAreaMatchesVisibleBox() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false, connectionState = HidRemoteState.REGISTERED)
+        hostTvRemoteContent()
+        val text = composeRule.onNodeWithText("MIBOX4 · 연결 안 됨", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val boxLeft = text.left - 28.dp
+        val boxRight = text.right + 24.dp
+        val centerY = (text.top + text.bottom) / 2
+
+        /** When **/
+        clickRoot(boxLeft - 10.dp, centerY)
+        clickRoot(boxRight + 10.dp, centerY)
+        val outsideCount = connectCount
+        clickRoot(boxLeft + 2.dp, centerY)
+        clickRoot(boxRight - 2.dp, centerY)
+
+        /** Then **/
+        assertEquals(0, outsideCount)
+        assertEquals(2, connectCount)
+    }
+
+    /**
+     * 둥근 리모컨 버튼의 원 밖 모서리를 누르면 진동도 전송도 하지 않는지 검증
+     *
+     * Given:
+     * - 연결 설정을 접은 상태, 진동 요청을 기록하는 View로 콘텐츠 호스팅
+     * When:
+     * - 홈 버튼 영역의 왼쪽 위 모서리(원 밖) 탭
+     * Then:
+     * - 진동과 pressed 비어 있음
+     */
+    @Test
+    fun test_20_roundKeyCornerOutsideCircleIgnored() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+        hostTvRemoteContent(recordHaptics = true)
+
+        /** When **/
+        composeRule.onNodeWithTag(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName)
+            .performTouchInput { click(Offset(2f, 2f)) }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        assertEquals(emptyList<Int>(), hapticView.feedbacks)
+        assertEquals(emptyList<TvRemoteButton>(), pressed)
+    }
+
+    /**
+     * 둥근 리모컨 버튼의 가장자리를 눌러도 전송하는지 검증
+     *
+     * 누르는 동안 버튼이 작아지므로, 줄어든 뒤에 손을 떼어도 처음 보이던 가장자리 안이면 눌린 것으로 처리해야 함.
+     *
+     * Given:
+     * - 연결 설정을 접은 상태, 진동 요청을 기록하는 View로 콘텐츠 호스팅
+     * When:
+     * - 홈 버튼 왼쪽 끝에서 1px 안쪽을 누르고, 줄어든 뒤 손을 뗌
+     * Then:
+     * - 진동 [VIRTUAL_KEY, VIRTUAL_KEY_RELEASE], pressed [HOME]
+     */
+    @Test
+    fun test_21_roundKeyEdgePressSendsAfterShrink() {
+        /** Given **/
+        contentUiState.value = READY_STATE.copy(settingsExpanded = false)
+        hostTvRemoteContent(recordHaptics = true)
+        val homeBounds = composeRule.onNodeWithTag(TvRemoteTestTags.BUTTON_PREFIX + TvRemoteButton.HOME.broadcastName).fetchSemanticsNode().boundsInRoot
+        val edge = Offset(homeBounds.left + 1f, homeBounds.center.y)
+
+        /** When **/
+        composeRule.onRoot().performTouchInput {
+            down(edge)
+            advanceEventTime(200)
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().performTouchInput { up() }
+        composeRule.waitForIdle()
+
+        /** Then **/
+        assertEquals(listOf(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.VIRTUAL_KEY_RELEASE), hapticView.feedbacks)
+        assertEquals(listOf(TvRemoteButton.HOME), pressed)
+    }
+
+    /** 루트 기준 ([x], [y]) 자리 탭 */
+    private fun clickRoot(x: Dp, y: Dp) {
+        composeRule.onRoot().performTouchInput { click(Offset(x.toPx(), y.toPx())) }
+        composeRule.waitForIdle()
     }
 
     /** 리모컨 위 연결 상태 줄의 병합된 문구 */

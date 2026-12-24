@@ -408,7 +408,7 @@ private fun RemoteControl(
  * 리모컨 위 대상 기기 이름과 연결 상태 줄
  *
  * 연결 설정을 접어도 연결 여부가 보이도록 리모컨 바로 위에 둠.
- * [onConnect]가 있으면 [StatusRow]의 조치가 필요한 상태값처럼 상자 버튼(상태 + 꺾쇠)으로 그리고 줄 전체를 눌러 연결.
+ * [onConnect]가 있으면 [StatusRow]의 조치가 필요한 상태값처럼 상자 버튼(상태 + 꺾쇠)으로 그리고 그 상자를 눌러 연결.
  * 기기 이름이 길면 꺾쇠 자리를 남기고 문구를 말줄임.
  */
 @Composable
@@ -423,17 +423,26 @@ private fun ConnectionStatus(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(CONNECTION_STATUS_HEIGHT)
-            .then(if (onConnect == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onConnect))
-            // 상태 점과 문구를 한 노드로 읽고 검증하도록 병합
-            .semantics(mergeDescendants = true) {}
-            .testTag(TvRemoteTestTags.CONNECTION_STATUS),
+            .height(CONNECTION_STATUS_HEIGHT),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 꺾쇠 벡터 오른쪽의 빈 여백(약 6dp)을 감안해 버튼일 때 끝 여백을 줄임
         Row(
-            modifier = (if (actionable) Modifier.containerBox() else Modifier)
+            modifier = Modifier
+                .testTag(TvRemoteTestTags.CONNECTION_STATUS)
+                .then(
+                    if (onConnect == null) {
+                        Modifier
+                    } else {
+                        // 줄이 아니라 보이는 상자만 눌리고 리플도 상자 모서리 안에만 그리도록 상자에 clip과 클릭을 둠
+                        Modifier
+                            .containerBox(clip = true)
+                            .clickable(role = Role.Button, onClick = onConnect)
+                    },
+                )
+                // 상태 점과 문구를 한 노드로 읽고 검증하도록 병합
+                .semantics(mergeDescendants = true) {}
                 .padding(start = 12.dp, end = if (actionable) 6.dp else 12.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -578,7 +587,6 @@ private fun RemoteKey(
     val haptics = rememberKeyPressHaptics()
     Box(
         modifier = modifier
-            .keyPressHaptics(haptics, enabled)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -589,6 +597,8 @@ private fun RemoteKey(
                 background = if (pressed) AppColors.ContainerPressed else AppColors.ContainerBackground,
                 clip = true,
             )
+            // 원 밖 모서리를 눌렀을 때 전송 없이 진동만 하지 않도록 clip 뒤에 둠
+            .keyPressHaptics(haptics, enabled)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
