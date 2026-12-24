@@ -93,19 +93,25 @@ fun DdayWidgetContent(style: DdayStyle, result: DdayLoadResult, widestText: Dday
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         rootModifier = rootModifier.cornerRadius(android.R.dimen.system_app_widget_background_radius)
     }
+    // 문구만 있는 상태는 안쪽 여백까지 위젯 바탕 전체를 누르도록 뿌리에 클릭을 둠
+    when (result) {
+        DdayLoadResult.NoPermission -> rootModifier = rootModifier.clickable(actionStartActivity(ddaySettingsIntent(context)))
+        // 일시적인 조회 실패가 다음 자정·캘린더 변경까지 남지 않도록 누르면 다시 조회
+        DdayLoadResult.Failed -> rootModifier = rootModifier.clickable(actionSendBroadcast(DdayWidgetReceiver.refreshIntent(context)))
+        is DdayLoadResult.Loaded -> Unit
+    }
     Box(modifier = rootModifier, contentAlignment = Alignment.CenterStart) {
         when (result) {
             DdayLoadResult.NoPermission -> MessageText(
                 text = context.getString(R.string.dday_permission_required),
                 style = style,
-                modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(ddaySettingsIntent(context))),
+                modifier = GlanceModifier.fillMaxSize(),
             )
 
-            // 일시적인 조회 실패가 다음 자정·캘린더 변경까지 남지 않도록 누르면 다시 조회
             DdayLoadResult.Failed -> MessageText(
                 text = context.getString(R.string.dday_load_failed_retry),
                 style = style,
-                modifier = GlanceModifier.fillMaxSize().clickable(actionSendBroadcast(DdayWidgetReceiver.refreshIntent(context))),
+                modifier = GlanceModifier.fillMaxSize(),
             )
 
             is DdayLoadResult.Loaded -> if (result.items.isEmpty()) {

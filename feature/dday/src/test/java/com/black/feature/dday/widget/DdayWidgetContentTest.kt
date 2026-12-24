@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.provider.CalendarContract
+import androidx.glance.BackgroundModifier
 import androidx.glance.Visibility
 import androidx.glance.VisibilityModifier
 import androidx.glance.action.ActionModifier
@@ -278,5 +279,41 @@ class DdayWidgetContentTest : BaseTest() {
         /** Then **/
         onNode(hasClickAction().and(hasAnyDescendant(hasText("캘린더 권한이 필요합니다."))))
             .assertHasStartActivityClickAction(expectedIntent)
+    }
+
+    /**
+     * 권한 안내 상태는 안쪽 여백을 뺀 자리가 아니라 위젯 바탕 전체를 누를 수 있는지 검증
+     *
+     * Given: NoPermission 결과
+     * When: 위젯 본문을 그림
+     * Then: 클릭 영역이 바탕색을 칠한 뿌리 하나
+     */
+    @Test
+    fun test_10_noPermissionClickCoversWholeWidget() = assertClickOnBackground(DdayLoadResult.NoPermission)
+
+    /**
+     * 조회 실패 상태는 안쪽 여백을 뺀 자리가 아니라 위젯 바탕 전체를 누를 수 있는지 검증
+     *
+     * Given: Failed 결과
+     * When: 위젯 본문을 그림
+     * Then: 클릭 영역이 바탕색을 칠한 뿌리 하나
+     */
+    @Test
+    fun test_11_failedClickCoversWholeWidget() = assertClickOnBackground(DdayLoadResult.Failed)
+
+    /** [result]를 그린 위젯에서 클릭 영역이 바탕색을 칠한 뿌리 하나인지 확인 */
+    private fun assertClickOnBackground(result: DdayLoadResult) = runGlanceAppWidgetUnitTest {
+        /** Given **/
+        setContext(context)
+        val hasBackground = GlanceNodeMatcher<MappedNode>("hasBackground") { node ->
+            node.value.emittable.modifier.any { it is BackgroundModifier }
+        }
+
+        /** When **/
+        provideComposable { DdayWidgetContent(style, result, widestText) }
+
+        /** Then **/
+        onAllNodes(hasClickAction()).assertCountEquals(1)
+        onNode(hasClickAction()).assert(hasBackground) { "클릭 영역이 위젯 바탕 전체가 아님" }
     }
 }
