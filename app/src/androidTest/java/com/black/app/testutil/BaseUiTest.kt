@@ -5,12 +5,15 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -28,9 +31,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -352,6 +358,48 @@ abstract class BaseUiTest {
     }
 
     /**
+     * testTag가 [tag]인 노드를 누르고 있는 동안 리플로 바뀐 픽셀
+     *
+     * [position] 자리를 누르기 전과 누른 채 리플이 다 퍼진 뒤의 그림을 비교하고 손을 뗌. 바뀐 픽셀이 없으면 null
+     */
+    protected fun captureRippleChange(tag: String, position: TouchInjectionScope.() -> Offset): PixelChange? {
+        val node = composeRule.onNodeWithTag(tag)
+        val before = captureTag(tag).toPixelMap()
+        node.performTouchInput { down(position()) }
+        composeRule.waitForIdle()
+        // 리플은 Compose 시계가 아니라 플랫폼 RippleDrawable이 실제 시간으로 그림
+        SystemClock.sleep(RIPPLE_SPREAD_MILLIS)
+        val after = captureTag(tag).toPixelMap()
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+
+        val changed = buildSet {
+            for (y in 0 until before.height) {
+                for (x in 0 until before.width) {
+                    if (before[x, y] != after[x, y]) {
+                        add(IntOffset(x, y))
+                    }
+                }
+            }
+        }
+        if (changed.isEmpty()) {
+            return null
+        }
+        return PixelChange(
+            pixels = changed,
+            bounds = IntRect(changed.minOf { it.x }, changed.minOf { it.y }, changed.maxOf { it.x }, changed.maxOf { it.y }),
+        )
+    }
+
+    /**
+     * 두 그림 사이에 바뀐 픽셀
+     *
+     * @property pixels 바뀐 픽셀 좌표
+     * @property bounds 바뀐 픽셀을 모두 담는 사각형, 오른쪽과 아래쪽도 바뀐 픽셀 좌표를 포함
+     */
+    protected class PixelChange(val pixels: Set<IntOffset>, val bounds: IntRect)
+
+    /**
      * testTag가 [tag]인 노드의 루트 기준 위쪽 좌표
      *
      * 구획·행의 세로 순서 비교에 사용. 스크롤 영역 밖으로 일부가 잘린 노드도 원래 위치로 비교하도록 잘리지 않은 경계를 씀
@@ -610,6 +658,9 @@ abstract class BaseUiTest {
     companion object {
         /** [waitUntilTagExists]·[waitUntilTagMatches]·[waitUntilTextExists]·[waitUntil]·[waitUntilFlowValue] 기본 대기 시간 */
         const val DEFAULT_TIMEOUT_MILLIS = 10_000L
+
+        /** [captureRippleChange]가 리플이 다 퍼지기를 기다리는 시간 */
+        private const val RIPPLE_SPREAD_MILLIS = 700L
 
         /** [waitUntil] 기본 확인 간격 */
         const val DEFAULT_POLL_INTERVAL_MILLIS = 200L

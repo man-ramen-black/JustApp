@@ -1,6 +1,9 @@
 package com.black.core.ui.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -40,7 +45,7 @@ import com.black.core.ui.theme.AppTypography
 fun SectionHeader(
     title: String,
     trailing: (@Composable () -> Unit)? = null,
-    topPadding: Dp = 24.dp,
+    topPadding: Dp = SECTION_TOP_PADDING,
 ) {
     HorizontalDivider(modifier = Modifier.padding(top = topPadding))
     if (trailing == null) {
@@ -70,6 +75,7 @@ fun SectionHeader(
  * 눌러 펴고 접는 섹션 머리
  *
  * [SectionHeader] 끝에 펼침·접힘 아이콘을 붙이고 머리 전체를 눌러 [onToggle] 호출.
+ * 구분선 위 여백은 앞 구획과의 간격이라 누르는 영역에서 뺌.
  * 스크린 리더가 버튼과 현재 상태(펼침·접힘)를 읽도록 역할과 상태 설명을 붙임.
  */
 @Composable
@@ -83,6 +89,7 @@ fun CollapsibleSectionHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = SECTION_TOP_PADDING)
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics { stateDescription = state },
     ) {
@@ -97,9 +104,13 @@ fun CollapsibleSectionHeader(
                     tint = AppColors.Caption,
                 )
             },
+            topPadding = 0.dp,
         )
     }
 }
+
+/** 섹션 머리 구분선 위 여백 */
+private val SECTION_TOP_PADDING = 24.dp
 
 /**
  * 라벨 + 스위치 행
@@ -187,7 +198,7 @@ fun AppSwitch(
  * 상태 섹션 한 행(라벨 + 상태값)
  *
  * [onClick]이 있으면 조치가 필요한 상태라 상태값을 [containerBox] 버튼(값 + [NavigationChevron])으로 그리고,
- * 행을 누르면 조치 화면으로 이동. [value]가 비어 있으면 버튼에 꺾쇠만 표시.
+ * 행을 누르면 조치 화면으로 이동. 라벨을 눌러도 리플은 버튼 상자 안에만 그림. [value]가 비어 있으면 버튼에 꺾쇠만 표시.
  */
 @Composable
 fun StatusRow(
@@ -196,12 +207,13 @@ fun StatusRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             // 누를 수 있는 행이 Android 권장 최소 터치 높이(48dp)를 갖도록 보장
             .heightIn(min = 48.dp)
-            .clickableIfPresent(onClick)
+            .clickableIfPresent(interactionSource, onClick)
             // 라벨·상태값을 한 노드로 검증하도록 병합
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +233,7 @@ fun StatusRow(
                 style = AppTypography.StatusValue,
             )
         } else {
-            StatusActionButton(value = value)
+            StatusActionButton(value = value, interactionSource = interactionSource)
         }
     }
 }
@@ -229,14 +241,15 @@ fun StatusRow(
 /**
  * [StatusRow]의 조치가 필요한 상태값 버튼
  *
- * 클릭은 행 전체가 받으므로 모양만 그림. 꺾쇠 벡터 오른쪽의 빈 여백(약 6dp)을 감안해 끝 여백을 줄이고,
+ * 클릭은 행 전체가 받으므로 모양과, 행의 [interactionSource]를 받은 리플만 그림. 꺾쇠 벡터 오른쪽의 빈 여백(약 6dp)을 감안해 끝 여백을 줄이고,
  * 값이 비어 꺾쇠만 있으면 좌우 여백을 같게 둠.
  */
 @Composable
-private fun StatusActionButton(value: String) {
+private fun StatusActionButton(value: String, interactionSource: InteractionSource) {
     Row(
         modifier = Modifier
-            .containerBox()
+            .containerBox(clip = true)
+            .indication(interactionSource, ripple())
             .padding(start = if (value.isEmpty()) 6.dp else 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -291,10 +304,10 @@ fun NavigationChevron(
     )
 }
 
-/** [onClick]이 있을 때만 버튼 역할의 클릭 처리 추가 */
-private fun Modifier.clickableIfPresent(onClick: (() -> Unit)?): Modifier {
+/** [onClick]이 있을 때만 버튼 역할의 클릭 처리 추가, 리플은 [interactionSource]를 받는 [StatusActionButton]이 그림 */
+private fun Modifier.clickableIfPresent(interactionSource: MutableInteractionSource, onClick: (() -> Unit)?): Modifier {
     if (onClick == null) {
         return this
     }
-    return clickable(role = Role.Button, onClick = onClick)
+    return clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
 }
